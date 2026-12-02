@@ -1,5 +1,5 @@
 # ==========================================
-# STAGE 1: Composer Dependencies
+# STAGE 1: Dependency Assembly (Composer)
 # ==========================================
 FROM composer:2 AS vendor-builder
 
@@ -36,51 +36,44 @@ COPY vite.config.js tailwind.config.js postcss.config.js ./
 RUN npm run build
 
 # ==========================================
-# STAGE 3: Production Runtime (PHP 8.4-FPM + Nginx)
+# STAGE 3: Production Runtime (Ubuntu 24.04 + PHP 8.4-FPM + Nginx)
 # ==========================================
-FROM php:8.4-fpm-bookworm
+FROM ubuntu:24.04
 
 ENV DEBIAN_FRONTEND=noninteractive
 ENV TZ=Asia/Jakarta
 
-RUN apt-get update && apt-get install -y --no-install-recommends \
-    nginx \
+RUN sed -i 's|http://archive.ubuntu.com/ubuntu|http://mirror.biznetgio.com/ubuntu|g' /etc/apt/sources.list.d/ubuntu.sources 2>/dev/null || true \
+    && apt-get update && apt-get install -y --no-install-recommends \
+    software-properties-common \
     ca-certificates \
     curl \
     unzip \
-    libicu-dev \
-    libzip-dev \
-    libpng-dev \
-    libjpeg62-turbo-dev \
-    libfreetype6-dev \
-    libxml2-dev \
-    libonig-dev \
-    && docker-php-ext-configure gd --with-freetype --with-jpeg \
-    && docker-php-ext-install -j"$(nproc)" \
-       bcmath exif gd intl mbstring opcache pcntl pdo_mysql zip xml \
+    nginx \
+    && add-apt-repository -y ppa:ondrej/php \
+    && apt-get update && apt-get install -y --no-install-recommends \
+    php8.4-fpm \
+    php8.4-cli \
+    php8.4-mysql \
+    php8.4-gd \
+    php8.4-zip \
+    php8.4-intl \
+    php8.4-mbstring \
+    php8.4-xml \
+    php8.4-curl \
+    php8.4-bcmath \
     && apt-get clean && rm -rf /var/lib/apt/lists/*
 
-# PHP Production & OPcache tuning
-RUN { \
-    echo "upload_max_filesize=50M"; \
-    echo "post_max_size=50M"; \
-    echo "memory_limit=512M"; \
-    echo "max_execution_time=300"; \
-    echo "max_input_time=300"; \
-    echo "date.timezone=Asia/Jakarta"; \
-    echo "opcache.enable=1"; \
-    echo "opcache.memory_consumption=128"; \
-    echo "opcache.interned_strings_buffer=16"; \
-    echo "opcache.max_accelerated_files=10000"; \
-    echo "opcache.validate_timestamps=0"; \
-} > /usr/local/etc/php/conf.d/aergas-prod.ini \
-&& { \
-    echo "[www]"; \
-    echo "clear_env = no"; \
-    echo "listen = 127.0.0.1:9000"; \
-} > /usr/local/etc/php-fpm.d/zz-aergas.conf
+# Konfigurasi PHP-FPM Production
+RUN sed -i 's|^listen = .*|listen = 127.0.0.1:9000|g' /etc/php/8.4/fpm/pool.d/www.conf \
+    && sed -i 's|^;clear_env = no|clear_env = no|g' /etc/php/8.4/fpm/pool.d/www.conf \
+    && sed -i 's|^upload_max_filesize = .*|upload_max_filesize = 50M|g' /etc/php/8.4/fpm/php.ini \
+    && sed -i 's|^post_max_size = .*|post_max_size = 50M|g' /etc/php/8.4/fpm/php.ini \
+    && sed -i 's|^memory_limit = .*|memory_limit = 512M|g' /etc/php/8.4/fpm/php.ini \
+    && sed -i 's|^max_execution_time = .*|max_execution_time = 300|g' /etc/php/8.4/fpm/php.ini \
+    && mkdir -p /run/php
 
-# Nginx & Entrypoint
+# Konfigurasi Nginx & Entrypoint
 COPY docker/nginx/prod.conf /etc/nginx/sites-available/default
 COPY docker/entrypoint.prod.sh /usr/local/bin/entrypoint-prod.sh
 RUN sed -i 's/\r$//' /usr/local/bin/entrypoint-prod.sh && chmod +x /usr/local/bin/entrypoint-prod.sh

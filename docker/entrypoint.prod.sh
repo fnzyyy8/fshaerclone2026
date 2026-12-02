@@ -1,7 +1,8 @@
 #!/bin/sh
 set -e
 
-mkdir -p /var/www/html/storage/app/public \
+mkdir -p /run/php \
+         /var/www/html/storage/app/public \
          /var/www/html/storage/framework/cache/data \
          /var/www/html/storage/framework/sessions \
          /var/www/html/storage/framework/views \
@@ -15,5 +16,5 @@ if [ $# -gt 0 ]; then
     exec "$@"
 fi
 
-php-fpm -D
+php-fpm8.4 -D
 exec nginx -g 'daemon off;'
