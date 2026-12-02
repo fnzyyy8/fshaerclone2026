@@ -160,7 +160,7 @@
         @endif
         <div class="company-name">
             PT PERUSAHAAN GAS NEGARA (PERSERO) TBK.<br>
-            Area Jakarta, Bogor dan Bekasi
+            Area {{ mb_strtoupper($customer->documentLocation()['kota_kabupaten'] ?? '-') }}
         </div>
 
         <div class="title">
@@ -187,13 +187,36 @@
             <div class="info-label">Nama Pelanggan</div>
             <div class="info-value">{{ $customer->nama_pelanggan ?? '-' }}</div>
         </div>
+        @php
+            $loc = $customer->documentLocation();
+        @endphp
         <div class="info-row">
             <div class="info-label">Alamat</div>
-            <div class="info-value">{{ $customer->alamat ?? '-' }}</div>
+            <div class="info-value">{{ $loc['alamat'] ?? '-' }}</div>
+        </div>
+        <div class="info-row">
+            <div class="info-label">Padukuhan</div>
+            <div class="info-value">{{ $loc['padukuhan'] ?? '-' }}</div>
+        </div>
+        <div class="info-row">
+            <div class="info-label">RT / RW</div>
+            <div class="info-value">{{ $loc['rt'] ?? '-' }} / {{ $loc['rw'] ?? '-' }}</div>
         </div>
         <div class="info-row">
             <div class="info-label">Kelurahan</div>
-            <div class="info-value">{{ $customer->kelurahan ?? '-' }}</div>
+            <div class="info-value">{{ $loc['kelurahan'] ?? '-' }}</div>
+        </div>
+        <div class="info-row">
+            <div class="info-label">Kecamatan</div>
+            <div class="info-value">{{ $loc['kecamatan'] ?? '-' }}</div>
+        </div>
+        <div class="info-row">
+            <div class="info-label">Kota / Kabupaten</div>
+            <div class="info-value">{{ $loc['kota_kabupaten'] ?? '-' }}</div>
+        </div>
+        <div class="info-row">
+            <div class="info-label">Provinsi</div>
+            <div class="info-value">{{ $loc['provinsi'] ?? '-' }}</div>
         </div>
         <div class="info-row">
             <div class="info-label">No. Telepon</div>
@@ -276,7 +299,7 @@
                         <tr>
                             <td class="center">{{ $no++ }}</td>
                             <td>{{ $material['name'] }}</td>
-                            <td class="center">{{ $material['qty'] }}</td>
+                            <td class="center">{{ is_numeric($material['qty']) ? rtrim(rtrim(number_format((float) $material['qty'], 2, '.', ''), '0'), '.') : $material['qty'] }}</td>
                             <td class="center">{{ $material['unit'] }}</td>
                             <td>&nbsp;</td>
                         </tr>

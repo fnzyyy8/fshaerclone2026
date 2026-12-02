@@ -68,7 +68,7 @@
                     </div>
                 @endif
 
-                @if(auth()->user()->hasAnyRole(['admin', 'tracer', 'super_admin']))
+                @if(auth()->user()->hasAnyRole(['admin', 'tracer', 'super_admin', 'customer_inputer']))
                     <a href="{{ route('customers.create') }}" @click="savePageState()"
                         class="flex items-center space-x-2 px-4 py-2 bg-gradient-to-r from-aergas-navy to-aergas-orange text-white rounded-lg hover:shadow-lg transition-all duration-300">
                         <i class="fas fa-plus"></i>
@@ -827,27 +827,26 @@
                         if (!confirm('Validate this customer?')) return;
 
                         try {
-                            const response = await fetch(`/customers/${reffId}`, {
-                                method: 'PUT',
+                            // Same endpoint as the detail page: sets status "lanjut" and records who validated
+                            const response = await fetch(`/customers/${encodeURIComponent(reffId)}/validate`, {
+                                method: 'POST',
                                 headers: {
                                     'Content-Type': 'application/json',
                                     'Accept': 'application/json',
                                     'X-CSRF-TOKEN': window.csrfToken
                                 },
-                                body: JSON.stringify({
-                                    status: 'lanjut',
-                                    progress_status: 'sk'
-                                })
+                                body: JSON.stringify({})
                             });
 
-                            if (response.ok) {
-                                window.showToast('success', 'Customer validated successfully');
+                            const result = await response.json().catch(() => ({}));
+                            if (response.ok && result.success) {
+                                window.showToast('success', 'Pelanggan berhasil divalidasi');
                                 this.fetchCustomers();
                             } else {
-                                throw new Error('Validation failed');
+                                throw new Error(result.message || 'Validasi gagal');
                             }
                         } catch (error) {
-                            window.showToast('error', 'Failed to validate customer');
+                            window.showToast('error', error.message || 'Gagal memvalidasi pelanggan');
                         }
                     },
 

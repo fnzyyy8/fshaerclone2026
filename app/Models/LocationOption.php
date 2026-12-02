@@ -257,4 +257,57 @@ class LocationOption extends Model
     {
         Cache::forget(self::CACHE_KEY);
     }
+
+    /**
+     * Fill empty upper levels (kecamatan, kota_kabupaten, provinsi) from the
+     * location hierarchy, starting at the most specific level that is filled.
+     * Values that are already set are never changed. A parent is only filled
+     * when every matching option by that name points to the same parent name,
+     * so an ambiguous name (same kelurahan in two kecamatan) is left empty.
+     *
+     * @param  array<string, string|null>  $location  keyed by LocationOption::TYPES
+     * @return array<string, string|null>
+     */
+    public static function fillMissingParents(array $location): array
+    {
+        $hierarchy = static::getHierarchyForForms();
+
+        $byId = [];
+        foreach ($hierarchy as $type => $options) {
+            foreach ($options as $option) {
+                $byId[$option['id']] = $option + ['type' => $type];
+            }
+        }
+
+        $childToParent = [
+            'kelurahan' => 'kecamatan',
+            'kecamatan' => 'kota_kabupaten',
+            'kota_kabupaten' => 'provinsi',
+        ];
+
+        foreach ($childToParent as $childType => $parentType) {
+            $childName = trim((string) ($location[$childType] ?? ''));
+            if ($childName === '' || trim((string) ($location[$parentType] ?? '')) !== '') {
+                continue;
+            }
+
+            $needle = mb_strtolower($childName);
+            $parentNames = [];
+            foreach ($hierarchy[$childType] ?? [] as $option) {
+                if (mb_strtolower(trim($option['name'])) !== $needle || !$option['parent_id']) {
+                    continue;
+                }
+                $parent = $byId[$option['parent_id']] ?? null;
+                if ($parent && $parent['type'] === $parentType) {
+                    $parentNames[mb_strtolower(trim($parent['name']))] = $parent['name'];
+                }
+            }
+
+            if (count($parentNames) === 1) {
+                $location[$parentType] = reset($parentNames);
+            }
+        }
+
+        return $location;
+    }
 }

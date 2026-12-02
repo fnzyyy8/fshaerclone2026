@@ -280,32 +280,36 @@
                     <td class="info-label">Nama Lengkap</td>
                     <td class="info-value">{{ $customer->nama_pelanggan ?? '-' }}</td>
                 </tr>
+                @php
+                    $loc = $customer->documentLocation();
+                @endphp
                 <tr>
                     <td class="info-label">Alamat</td>
-                    <td class="info-value">{{ $customer->alamat ?? '-' }}</td>
+                    <td class="info-value">{{ $loc['alamat'] ?? '-' }}</td>
+                </tr>
+                <tr>
+                    <td class="info-label">Padukuhan</td>
+                    <td class="info-value">{{ $loc['padukuhan'] ?? '-' }}</td>
                 </tr>
                 <tr>
                     <td class="info-label">RT / RW</td>
-                    <td class="info-value">{{ $customer->rt ?? '-' }} / {{ $customer->rw ?? '-' }}</td>
+                    <td class="info-value">{{ $loc['rt'] ?? '-' }} / {{ $loc['rw'] ?? '-' }}</td>
                 </tr>
-                @php
-                    $locationDefaults = \App\Models\AppSetting::getLocationDefaults();
-                @endphp
                 <tr>
                     <td class="info-label">Kelurahan</td>
-                    <td class="info-value">{{ $customer->kelurahan ?? '-' }}</td>
+                    <td class="info-value">{{ $loc['kelurahan'] ?? '-' }}</td>
                 </tr>
                 <tr>
                     <td class="info-label">Kecamatan</td>
-                    <td class="info-value">{{ $customer->kecamatan ?: $locationDefaults['kecamatan'] }}</td>
+                    <td class="info-value">{{ $loc['kecamatan'] ?? '-' }}</td>
                 </tr>
                 <tr>
                     <td class="info-label">Kota / Kabupaten</td>
-                    <td class="info-value">{{ $customer->kota_kabupaten ?: ($customer->kota ?: $locationDefaults['kota_kabupaten']) }}</td>
+                    <td class="info-value">{{ $loc['kota_kabupaten'] ?? '-' }}</td>
                 </tr>
                 <tr>
                     <td class="info-label">Provinsi</td>
-                    <td class="info-value">{{ $customer->provinsi ?: $locationDefaults['provinsi'] }}</td>
+                    <td class="info-value">{{ $loc['provinsi'] ?? '-' }}</td>
                 </tr>
             </table>
         </div>

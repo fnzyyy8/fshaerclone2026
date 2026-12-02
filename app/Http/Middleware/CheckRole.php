@@ -129,7 +129,7 @@ class CheckRole
         }
 
         // Role priority (highest to lowest)
-        $priority = ['cgp', 'sk', 'sr', 'gas_in', 'jalur', 'admin', 'tracer', 'super_admin'];
+        $priority = ['cgp', 'sk', 'sr', 'gas_in', 'jalur', 'customer_inputer', 'admin', 'tracer', 'super_admin'];
 
         // Sort user's roles by priority
         usort($roles, fn($a, $b) => array_search($a, $priority, true) <=> array_search($b, $priority, true));
@@ -143,6 +143,7 @@ class CheckRole
             'sr'        => '/sr',
             'gas_in'    => '/gas-in',
             'jalur'     => '/jalur',
+            'customer_inputer' => '/customers',
             default     => '/dashboard', // admin, tracer, super_admin
         };
     }

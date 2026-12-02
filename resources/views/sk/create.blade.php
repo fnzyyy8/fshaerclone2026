@@ -253,6 +253,15 @@
               <input type="number" x-model="material.qty_tee_1_2" min="0" max="100"
                 class="w-full px-3 py-2 border rounded focus:ring-2 focus:ring-blue-500" placeholder="0">
             </div>
+
+            <div>
+              <label class="block text-sm font-medium text-gray-700 mb-1">
+                Jumlah Tungku Kompor <span class="text-gray-400 font-normal">(opsional)</span>
+              </label>
+              <input type="number" x-model="material.jumlah_tungku" min="1" max="10"
+                class="w-full px-3 py-2 border rounded focus:ring-2 focus:ring-blue-500" placeholder="contoh: 2">
+              <p class="text-xs text-gray-500 mt-1">Dicetak di tabel Kebutuhan Konversi Peralatan Gas pada BA SK.</p>
+            </div>
           </div>
         </div>
 
@@ -298,6 +307,7 @@
               <div class="mb-3">
                 <h4 class="font-semibold text-gray-800" x-text="ph.label"></h4>
                 <p class="text-xs text-gray-500" x-text="`Accept: ${acceptString(ph.accept)}`"></p>
+                @include('components.geo-camera-button')
               </div>
 
               <!-- Preview (Image or PDF thumbnail) -->
@@ -433,6 +443,7 @@
 @endsection
 
 @push('scripts')
+  <x-geo-camera />
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
   <script>
     if (typeof pdfjsLib !== 'undefined') {
@@ -442,6 +453,7 @@
   <script>
     function skCreate() {
       return {
+        ...GeoCamera.alpineMixin(),
         photoDefs: @json($photoDefs),
 
         reff: @json(request('reff_id', old('reff_id_pelanggan', ''))),
@@ -461,7 +473,8 @@
           qty_klem_pipa_1_2: '',
           qty_double_nipple_1_2: '',
           qty_seal_tape: '',
-          qty_tee_1_2: ''
+          qty_tee_1_2: '',
+          jumlah_tungku: ''
         },
 
         pickedFiles: {},
@@ -798,8 +811,8 @@
               const value = this.material[key];
               if (value !== '' && value !== null) {
                 formData.append(key, value);
-              } else if (key !== 'qty_tee_1_2') {
-                // For required fields (all except qty_tee_1_2), send 0 if empty
+              } else if (!['qty_tee_1_2', 'jumlah_tungku'].includes(key)) {
+                // For required fields (all except the optional ones), send 0 if empty
                 formData.append(key, '0');
               }
             });

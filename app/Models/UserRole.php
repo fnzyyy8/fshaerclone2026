@@ -32,7 +32,8 @@ class UserRole extends Model
         'gas_in',
         'cgp',
         'tracer',
-        'jalur'
+        'jalur',
+        'customer_inputer'
     ];
 
     // Relations

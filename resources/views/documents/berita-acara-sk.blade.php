@@ -109,6 +109,14 @@
             margin: 0 5px;
         }
 
+        .underline.short {
+            min-width: 40px;
+        }
+
+        .underline.medium {
+            min-width: 110px;
+        }
+
         .footer-notes {
             margin-top: 20px;
             font-size: 8pt;
@@ -131,7 +139,7 @@
         @endif
         <div class="company-name">
             PT Perusahaan Gas Negara (Persero) Tbk.<br>
-            Area Jakarta, Bogor dan Bekasi
+            Area {{ mb_strtoupper($customer->documentLocation()['kota_kabupaten'] ?? '-') }}
         </div>
 
         <div class="title">
@@ -155,21 +163,29 @@
             Nama <span class="underline">{{ $customer->nama_pelanggan ?? '-' }}</span> (sesuai KTP/SIM/Paspor)
         </div>
         <div class="info-row">
-            NIK (No KTP) <span class="underline">{{ $customer->nik ?? '-' }}</span>
+            NIK (No KTP) <span class="underline">{{ $customer->no_ktp ?: '-' }}</span>
         </div>
         <div class="info-row">
             NPWP (jika ada) <span class="underline">{{ $customer->npwp ?? '-' }}</span>
         </div>
-        <div class="info-row">
-            Alamat (sesuai KTP) <span class="underline">{{ $customer->alamat ?? '-' }}</span>
-        </div>
         @php
-            $locationDefaults = \App\Models\AppSetting::getLocationDefaults();
+            $loc = $customer->documentLocation();
         @endphp
+        <div class="info-row">
+            Alamat (sesuai KTP) <span class="underline">{{ $loc['alamat'] ?? '-' }}</span>
+        </div>
         <div class="info-row" style="margin-left: 100px;">
-            Kel. <span class="underline">{{ $customer->kelurahan ?? '-' }}</span>,
-            Kec. <span class="underline">{{ $customer->kecamatan ?: $locationDefaults['kecamatan'] }}</span>,
-            Kota <span class="underline">{{ $customer->kota_kabupaten ?: ($customer->kota ?: $locationDefaults['kota_kabupaten']) }}</span>
+            Padukuhan <span class="underline medium">{{ $loc['padukuhan'] ?? '-' }}</span>
+            RT <span class="underline short">{{ $loc['rt'] ?? '-' }}</span> /
+            RW <span class="underline short">{{ $loc['rw'] ?? '-' }}</span>
+        </div>
+        <div class="info-row" style="margin-left: 100px;">
+            Kel. <span class="underline medium">{{ $loc['kelurahan'] ?? '-' }}</span>,
+            Kec. <span class="underline medium">{{ $loc['kecamatan'] ?? '-' }}</span>
+        </div>
+        <div class="info-row" style="margin-left: 100px;">
+            Kota/Kab. <span class="underline medium">{{ $loc['kota_kabupaten'] ?? '-' }}</span>,
+            Prov. <span class="underline medium">{{ $loc['provinsi'] ?? '-' }}</span>
         </div>
         <div class="info-row">
             No. HPWA <span class="underline">{{ $customer->no_telepon ?? '-' }}</span>
@@ -199,7 +215,7 @@
                 <tr>
                     <td class="center">1</td>
                     <td>Pipa Instalasi</td>
-                    <td class="center">{{ $sk->panjang_pipa_galvanize_3_4_m ?? '0' }}</td>
+                    <td class="center">{{ $sk->panjang_pipa_gl_medium_m !== null ? rtrim(rtrim(number_format((float) $sk->panjang_pipa_gl_medium_m, 2, '.', ''), '0'), '.') : '' }}</td>
                     <td class="center">meter</td>
                     <td>&nbsp;</td>
                 </tr>
@@ -229,7 +245,7 @@
                 <tr>
                     <td class="center">1</td>
                     <td>Kompor</td>
-                    <td class="center">{{ $sk->jumlah_tungku ?? '2' }}</td>
+                    <td class="center">{{ $sk->jumlah_tungku ?? '' }}</td>
                     <td>&nbsp;</td>
                 </tr>
                 <tr>

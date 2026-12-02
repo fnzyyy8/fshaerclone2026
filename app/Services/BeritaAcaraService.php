@@ -25,7 +25,7 @@ class BeritaAcaraService
 
             $data = [
                 'title' => 'Berita Acara Sambungan Kompor dan Peralatan Gas',
-                'date' => Carbon::now(),
+                'date' => $sk->tanggal_instalasi ? Carbon::parse($sk->tanggal_instalasi) : Carbon::now(),
                 'customer' => $sk->calonPelanggan,
                 'sk' => $sk,
                 'type' => 'sk',
@@ -74,7 +74,7 @@ class BeritaAcaraService
 
             $data = [
                 'title' => 'Berita Acara Service Regulator',
-                'date' => Carbon::now(),
+                'date' => $sr->tanggal_pemasangan ? Carbon::parse($sr->tanggal_pemasangan) : Carbon::now(),
                 'customer' => $sr->calonPelanggan,
                 'sr' => $sr,
                 'type' => 'sr',
@@ -123,7 +123,7 @@ class BeritaAcaraService
 
             $data = [
                 'title' => 'Berita Acara Gas In',
-                'date' => Carbon::now(),
+                'date' => $gasIn->tanggal_gas_in ? Carbon::parse($gasIn->tanggal_gas_in) : null,
                 'customer' => $gasIn->calonPelanggan,
                 'gasIn' => $gasIn,
                 'type' => 'gas_in',

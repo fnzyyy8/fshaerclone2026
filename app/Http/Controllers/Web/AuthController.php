@@ -445,7 +445,7 @@ class AuthController extends Controller
             $roles = [$user->role];
         }
 
-        $priority = ['cgp','sk','sr','gas_in','jalur','admin','tracer','super_admin'];
+        $priority = ['cgp','sk','sr','gas_in', 'jalur', 'customer_inputer', 'admin','tracer','super_admin'];
 
         usort($roles, fn($a, $b) => array_search($a, $priority, true) <=> array_search($b, $priority, true));
         $top = $roles[0] ?? $user->role ?? 'admin';
@@ -456,6 +456,7 @@ class AuthController extends Controller
             'sr'        => $isFirstLogin ? '/sr/create'     : '/sr',
             'gas_in'    => $isFirstLogin ? '/gas-in/create' : '/gas-in',
             'jalur'     => '/jalur',
+            'customer_inputer' => '/customers',
             default     => '/dashboard',
         };
     }

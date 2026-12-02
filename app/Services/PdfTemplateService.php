@@ -69,9 +69,25 @@ class PdfTemplateService
             $pdf->SetFont('Arial', '', 9);
             $pdf->SetTextColor(0, 0, 0);
 
-            // Tahun (tahun saat print)
-            $pdf->SetXY(126, 44);
-            $pdf->Cell(30, 5, Carbon::now()->format('Y'));
+            // Hari, tanggal, bulan, tahun = tanggal pemasangan SR (MGRT dipasang saat SR).
+            // Tanpa data SR: hanya tahun cetak, sisanya diisi manual.
+            $sr = $customer->srData;
+            $tgl = $this->tanggalParts($sr?->tanggal_pemasangan);
+            if ($tgl) {
+                $this->fitCell($pdf, 38, 44, 13, 5, $tgl['hari'], 9);
+                $pdf->SetXY(66, 44);
+                $pdf->Cell(9, 5, $tgl['tanggal'], 0, 0, 'C');
+                $this->fitCell($pdf, 87, 44, 22, 5, $tgl['bulan'], 9);
+                $pdf->SetXY(120, 44);
+                $pdf->Cell(19, 5, $tgl['tahun'], 0, 0, 'C');
+            } else {
+                $pdf->SetXY(126, 44);
+                $pdf->Cell(30, 5, Carbon::now()->format('Y'));
+            }
+
+            // No Seri Meter Gas (dari data SR)
+            $pdf->SetXY(67, 115);
+            $pdf->Cell(120, 5, $sr?->no_seri_mgrt ?? '');
 
             // =========================================
             // MAPPING KOORDINAT - SESUAIKAN DENGAN PDF
@@ -87,13 +103,18 @@ class PdfTemplateService
             $pdf->SetXY(67, 81);
             $pdf->Cell(100, 5, $customer->nama_pelanggan ?? '');
 
-            // Alamat (jarak ~7mm dari nama)
-            $pdf->SetXY(67, 92.5);
-            $pdf->Cell(120, 5, $customer->alamat ?? '');
+            // Alamat: baris 1 = alamat, padukuhan, RT/RW; baris 2 = kecamatan s.d. provinsi
+            $loc = $customer->documentLocation();
+            $this->fitCell($pdf, 67, 90.5, 120, 4, $loc['alamat_baris'], 9);
+            $this->fitCell($pdf, 67, 94.5, 120, 4, implode(', ', array_filter([
+                $loc['kecamatan'] ? 'Kec. ' . $loc['kecamatan'] : null,
+                $loc['kota_kabupaten'] ? 'Kota/Kab. ' . $loc['kota_kabupaten'] : null,
+                $loc['provinsi'] ? 'Prov. ' . $loc['provinsi'] : null,
+            ])), 9);
 
             // Kelurahan (jarak ~7mm dari alamat)
             $pdf->SetXY(67, 104);
-            $pdf->Cell(80, 5, $customer->kelurahan ?? '');
+            $pdf->Cell(80, 5, $loc['kelurahan'] ?? '');
 
 
             // =========================================
@@ -231,6 +252,33 @@ class PdfTemplateService
             $pdf->SetXY(226, 42.75); // Placeholder coordinate
             $pdf->Cell(80, 5, $customer->kelurahan ?? '');
 
+            // NO METER + BILL OF MATERIAL SR dari data SR
+            $sr = $customer->srData;
+            if ($sr) {
+                $pdf->SetXY(226, 18.6);
+                $pdf->Cell(60, 5, $sr->no_seri_mgrt ?? '');
+
+                // Urutan sama dengan baris 1-16 di template
+                $this->writeQtyColumn($pdf, [
+                    $sr->qty_tapping_saddle,
+                    $sr->qty_coupler_20mm,
+                    $sr->panjang_pipa_pe_20mm_m,
+                    $sr->qty_elbow_90x20,
+                    $sr->qty_transition_fitting,
+                    $sr->panjang_pondasi_tiang_sr_m,
+                    $sr->panjang_pipa_galvanize_3_4_m,
+                    $sr->qty_klem_pipa,
+                    $sr->qty_ball_valve_3_4,
+                    $sr->qty_double_nipple_3_4,
+                    $sr->qty_long_elbow_3_4,
+                    $sr->qty_regulator_service,
+                    $sr->qty_coupling_mgrt,
+                    $sr->qty_meter_gas_rumah_tangga,
+                    $sr->panjang_casing_1_inch_m,
+                    $sr->qty_sealtape,
+                ], 262.5, 12.5, array_map(fn ($i) => 58.2 + $i * 4.3, range(0, 15)), 3.6, true);
+            }
+
 
             // If there are more pages in template, import them
             for ($i = 2; $i <= $pageCount; $i++) {
@@ -326,9 +374,41 @@ class PdfTemplateService
             $pdf->SetFont('Arial', '', 12);
             $pdf->SetTextColor(0, 0, 0);
 
-            // Tahun (tahun saat print)
-            $pdf->SetXY(32, 47);
-            $pdf->Cell(30, 5, Carbon::now()->format('Y'));
+            // Hari, tanggal, bulan, tahun = tanggal instalasi SK.
+            // Tanpa data SK: hanya tahun cetak, sisanya diisi manual.
+            $sk = $customer->skData;
+            $tgl = $this->tanggalParts($sk?->tanggal_instalasi);
+            if ($tgl) {
+                $this->fitCell($pdf, 44, 41.5, 20, 5, $tgl['hari'], 12);
+                $pdf->SetXY(88, 41.5);
+                $pdf->Cell(30, 5, $tgl['tanggal'], 0, 0, 'C');
+                $pdf->SetXY(140, 41.5);
+                $pdf->Cell(38, 5, $tgl['bulan'], 0, 0, 'C');
+                $pdf->SetXY(32, 47);
+                $pdf->Cell(30, 5, $tgl['tahun']);
+            } else {
+                $pdf->SetXY(32, 47);
+                $pdf->Cell(30, 5, Carbon::now()->format('Y'));
+            }
+
+            // NIK (No KTP) dan e-Mail dari data pelanggan
+            $pdf->SetXY(39, 63);
+            $pdf->Cell(100, 5, $customer->no_ktp ?? '', 0, 0, 'C');
+            $this->fitCell($pdf, 113, 85, 65, 5, $customer->email ?? '', 12);
+
+            // Tabel Kebutuhan Sambungan Kompor: baris 1 Pipa Instalasi -> Panjang (meter)
+            $panjangPipa = $this->formatQty($sk?->panjang_pipa_gl_medium_m);
+            if ($panjangPipa !== null) {
+                $pdf->SetXY(75, 118.5);
+                $pdf->Cell(31, 5, $panjangPipa, 0, 0, 'C');
+            }
+
+            // Tabel Kebutuhan konversi peralatan Gas: baris 1 Kompor -> Jumlah Tungku (opsional)
+            $jumlahTungku = $this->formatQty($sk?->jumlah_tungku);
+            if ($jumlahTungku !== null) {
+                $pdf->SetXY(103, 150.2);
+                $pdf->Cell(35, 5, $jumlahTungku, 0, 0, 'C');
+            }
 
             // =========================================
             // MAPPING KOORDINAT - DATA SAMA DENGAN BA MGRT
@@ -342,9 +422,11 @@ class PdfTemplateService
             $pdf->SetXY(39, 57);
             $pdf->Cell(100, 5, $customer->nama_pelanggan ?? '', 0, 0, 'C');
 
-            // Alamat
-            $pdf->SetXY(57, 73.5);
-            $pdf->MultiCell(120, 5.5, $customer->alamat ?? '', 0, 'L');
+            // Alamat (sesuai KTP), dua baris titik-titik di template:
+            // baris 1 = alamat, padukuhan, RT/RW; baris 2 = kelurahan s.d. provinsi
+            $loc = $customer->documentLocation();
+            $this->fitCell($pdf, 57, 73.5, 120, 5.5, $loc['alamat_baris'], 12);
+            $this->fitCell($pdf, 57, 79, 120, 5.5, $loc['wilayah'], 12);
 
             // No Telepon
             $pdf->SetXY(50.25, 85);
@@ -493,6 +575,39 @@ class PdfTemplateService
             $pdf->SetXY(219, 56);
             $pdf->Cell(80, 5, $customer->kelurahan ?? '');
 
+            // NO METER dari data SR (jika MGRT sudah terpasang)
+            $sr = $customer->srData;
+            if ($sr?->no_seri_mgrt) {
+                $pdf->SetXY(219, 32.7);
+                $pdf->Cell(60, 5, $sr->no_seri_mgrt);
+            }
+
+            // DAFTAR MATERIAL SAMBUNGAN KOMPOR dari data SK
+            $sk = $customer->skData;
+            if ($sk) {
+                // Urutan sama dengan baris 1-11 di template
+                $this->writeQtyColumn($pdf, [
+                    $sk->panjang_pipa_gl_medium_m,
+                    $sk->qty_elbow_1_2_galvanis,
+                    $sk->qty_sockdraft_galvanis_1_2,
+                    $sk->qty_ball_valve_1_2,
+                    $sk->qty_nipel_selang_1_2,
+                    $sk->qty_elbow_reduce_3_4_1_2,
+                    $sk->qty_long_elbow_3_4_male_female,
+                    $sk->qty_klem_pipa_1_2,
+                    $sk->qty_double_nipple_1_2,
+                    $sk->qty_seal_tape,
+                    $sk->qty_tee_1_2,
+                ], 254.5, 15.5, [70.25, 74.15, 78.1, 82.05, 86.0, 89.95, 93.85, 97.8, 101.75, 105.7, 109.2], 3.5, false);
+
+                // TANGGAL (kolom KSM) = tanggal instalasi SK
+                $tglSk = $this->tanggalParts($sk->tanggal_instalasi);
+                if ($tglSk) {
+                    $pdf->SetXY(219, 124.0);
+                    $pdf->Cell(18.5, 3.3, $tglSk['lengkap'], 0, 0, 'C');
+                }
+            }
+
 
             // If there are more pages in template, import them
             for ($i = 2; $i <= $pageCount; $i++) {
@@ -548,6 +663,96 @@ class PdfTemplateService
             'no_seri_mgrt' => ['x' => 45, 'y' => 95],
             'reff_id_pelanggan' => ['x' => 45, 'y' => 102],
         ];
+    }
+
+    /**
+     * Format a material quantity for print: null stays null, whole numbers
+     * lose their decimals ("2.00" -> "2"), others keep up to 2 decimals ("1.50" -> "1.5").
+     */
+    protected function formatQty($value): ?string
+    {
+        if ($value === null || $value === '') {
+            return null;
+        }
+
+        if (!is_numeric($value)) {
+            return (string) $value;
+        }
+
+        return rtrim(rtrim(number_format((float) $value, 2, '.', ''), '0'), '.');
+    }
+
+    /**
+     * Indonesian day / date / month / year parts of a date, or null when there is no date.
+     *
+     * @return array{hari: string, tanggal: string, bulan: string, tahun: string, lengkap: string}|null
+     */
+    protected function tanggalParts($date): ?array
+    {
+        if (!$date) {
+            return null;
+        }
+
+        $d = Carbon::parse($date)->locale('id');
+
+        return [
+            'hari' => $d->translatedFormat('l'),
+            'tanggal' => $d->format('j'),
+            'bulan' => $d->translatedFormat('F'),
+            'tahun' => $d->format('Y'),
+            'lengkap' => $d->translatedFormat('d/m/Y'),
+        ];
+    }
+
+    /**
+     * Write material quantities into a template's QTY column.
+     * Rows with no data keep whatever the template prints; rows with data
+     * get the template's printed default blanked out first, so the PDF
+     * always shows the recorded quantity.
+     *
+     * @param  array<int, mixed>  $values  quantities in row order
+     * @param  array<int, float>  $rowCenters  vertical centre (mm) of each template row, same order
+     */
+    protected function writeQtyColumn($pdf, array $values, float $x, float $width, array $rowCenters, float $cellHeight, bool $coverTemplate): void
+    {
+        foreach (array_values($values) as $i => $value) {
+            $text = $this->formatQty($value);
+            if ($text === null) {
+                continue;
+            }
+
+            if (!isset($rowCenters[$i])) {
+                break;
+            }
+
+            $y = $rowCenters[$i] - $cellHeight / 2;
+            if ($coverTemplate) {
+                $pdf->SetFillColor(255, 255, 255);
+                $pdf->Rect($x + 0.3, $y + 0.1, $width - 0.6, $cellHeight - 0.2, 'F');
+            }
+            $pdf->SetXY($x, $y);
+            $pdf->Cell($width, $cellHeight, $text, 0, 0, 'C');
+        }
+    }
+
+    /**
+     * Write one line of text at (x, y), shrinking the font (down to $minSize)
+     * so it fits in $width instead of wrapping over the next template field.
+     * Restores the given base font size afterwards.
+     */
+    protected function fitCell($pdf, float $x, float $y, float $width, float $height, ?string $text, float $size, float $minSize = 6): void
+    {
+        $text = (string) ($text ?? '');
+        $fontSize = $size;
+        $pdf->SetFontSize($fontSize);
+        while ($fontSize > $minSize && $pdf->GetStringWidth($text) > $width) {
+            $fontSize -= 0.5;
+            $pdf->SetFontSize($fontSize);
+        }
+
+        $pdf->SetXY($x, $y);
+        $pdf->Cell($width, $height, $text);
+        $pdf->SetFontSize($size);
     }
 
     /**

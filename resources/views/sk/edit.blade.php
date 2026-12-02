@@ -121,6 +121,15 @@
           <input type="number" x-model="material.qty_tee_1_2" min="0" max="100"
             class="w-full px-3 py-2 border rounded focus:ring-2 focus:ring-blue-500" placeholder="0">
         </div>
+
+        <div>
+          <label class="block text-sm font-medium text-gray-700 mb-1">
+            Jumlah Tungku Kompor <span class="text-gray-400 font-normal">(opsional)</span>
+          </label>
+          <input type="number" x-model="material.jumlah_tungku" min="1" max="10"
+            class="w-full px-3 py-2 border rounded focus:ring-2 focus:ring-blue-500" placeholder="contoh: 2">
+          <p class="text-xs text-gray-500 mt-1">Dicetak di tabel Kebutuhan Konversi Peralatan Gas pada BA SK.</p>
+        </div>
       </div>
 
       <div class="flex justify-end gap-3 pt-4">
@@ -186,6 +195,13 @@
                 <i class="fas fa-folder-open mr-1"></i>Pilih
               </label>
 
+              @if (preg_match('/\bfoto\b/i', $ph['label']) && !preg_match('/\bscan\b/i', $ph['label']))
+                <button type="button" @click="takePhoto(@js($ph['label']))" :disabled="uploading"
+                  class="px-3 py-2 bg-purple-600 text-white rounded hover:bg-purple-700 disabled:opacity-50 text-sm">
+                  <i class="fas fa-camera mr-1"></i>Kamera
+                </button>
+              @endif
+
               <button type="button" @click="clearPick" class="px-3 py-2 bg-gray-100 hover:bg-gray-200 rounded text-sm">
                 <i class="fas fa-trash mr-1"></i>Hapus
               </button>
@@ -249,6 +265,7 @@
 @endsection
 
 @push('scripts')
+  <x-geo-camera />
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
   <script>
     if (typeof pdfjsLib !== 'undefined') {
@@ -289,7 +306,8 @@
           qty_klem_pipa_1_2: @json($sk->qty_klem_pipa_1_2 ?? ''),
           qty_double_nipple_1_2: @json($sk->qty_double_nipple_1_2 ?? ''),
           qty_seal_tape: @json($sk->qty_seal_tape ?? ''),
-          qty_tee_1_2: @json($sk->qty_tee_1_2 ?? '')
+          qty_tee_1_2: @json($sk->qty_tee_1_2 ?? ''),
+          jumlah_tungku: @json($sk->jumlah_tungku ?? '')
         },
         updating: false,
 
@@ -343,6 +361,9 @@
               const value = this.material[key];
               if (value !== '' && value !== null) {
                 formData.append(key, value);
+              } else if (['qty_tee_1_2', 'jumlah_tungku'].includes(key)) {
+                // Optional fields: send empty so a cleared value is saved as empty
+                formData.append(key, '');
               }
             });
             if (this.createdBy) formData.append('created_by', this.createdBy);
@@ -376,6 +397,12 @@
 
     function slotUploader(slot) {
       return {
+        // Take a watermarked photo (GeoCamera) and treat it like a picked file
+        async takePhoto(label) {
+          const file = await GeoCamera.capture({ title: label, fileBase: slot });
+          if (file) this.onPick({ target: { files: [file] } });
+        },
+
         file: null,
         preview: null,
         isPdf: false,

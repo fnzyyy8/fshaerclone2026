@@ -705,6 +705,10 @@
                         <p class="text-xs text-gray-500 mt-1">JPG, PNG, PDF (Max 5MB)</p>
                     </label>
                 </div>
+                <button type="button" id="replaceCameraBtn" onclick="takeReplacePhoto()"
+                        class="hidden w-full mt-3 bg-purple-600 hover:bg-purple-700 text-white px-3 py-2 rounded text-sm font-medium transition-colors">
+                    <i class="fas fa-camera mr-1"></i>Ambil Foto (Kamera + Lokasi)
+                </button>
                 <div id="selectedFileName" class="text-sm text-gray-600 mt-2 hidden"></div>
             </div>
 
@@ -774,7 +778,31 @@
 @endsection
 
 @push('scripts')
+<x-geo-camera />
+@php
+    // Slot field name -> label (e.g. pneumatic_start -> "Foto Pneumatic START SK"),
+    // used to offer the camera only for "Foto" slots in the Replace Photo modal.
+    $replaceSlotLabels = [];
+    foreach (['SK', 'SR', 'GAS_IN'] as $moduleKey) {
+        foreach ((array) config("aergas_photos.modules.$moduleKey.slots", []) as $slotKey => $slotRule) {
+            $replaceSlotLabels[$slotKey] = $slotRule['label'] ?? '';
+        }
+    }
+@endphp
 <script>
+const REPLACE_SLOT_LABELS = @json($replaceSlotLabels);
+let replaceSlot = { field: '', label: '' };
+
+async function takeReplacePhoto() {
+    const file = await GeoCamera.capture({ title: replaceSlot.label, fileBase: replaceSlot.field || 'foto' });
+    if (!file) return;
+    const input = document.getElementById('replacePhotoFile');
+    const dt = new DataTransfer();
+    dt.items.add(file);
+    input.files = dt.files;
+    handleFileSelect(input);
+}
+
 // Lazy loading images using Intersection Observer
 document.addEventListener('DOMContentLoaded', function() {
     const lazyImages = document.querySelectorAll('.lazy-image');
@@ -1281,6 +1309,8 @@ function openReplacePhotoModal(photoId, fieldName, moduleName) {
     document.getElementById('replacePhotoId').value = photoId;
     document.getElementById('replaceModuleName').value = moduleName;
     document.getElementById('replacePhotoFieldName').textContent = formatFieldName(fieldName);
+    replaceSlot = { field: fieldName, label: REPLACE_SLOT_LABELS[fieldName] || '' };
+    document.getElementById('replaceCameraBtn').classList.toggle('hidden', !GeoCamera.isPhotoSlot(replaceSlot.label));
     document.getElementById('replacePhotoModal').classList.remove('hidden');
     document.getElementById('replacePhotoModal').classList.add('flex');
     document.body.style.overflow = 'hidden';

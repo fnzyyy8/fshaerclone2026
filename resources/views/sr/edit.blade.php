@@ -193,6 +193,13 @@
                 <i class="fas fa-folder-open mr-1"></i>Pilih
               </label>
 
+              @if (preg_match('/\bfoto\b/i', $ph['label']) && !preg_match('/\bscan\b/i', $ph['label']))
+                <button type="button" @click="takePhoto(@js($ph['label']))" :disabled="uploading"
+                  class="px-3 py-2 bg-purple-600 text-white rounded hover:bg-purple-700 disabled:opacity-50 text-sm">
+                  <i class="fas fa-camera mr-1"></i>Kamera
+                </button>
+              @endif
+
               <button type="button" @click="clearPick" class="px-3 py-2 bg-gray-100 hover:bg-gray-200 rounded text-sm">
                 <i class="fas fa-trash mr-1"></i>Hapus
               </button>
@@ -256,6 +263,7 @@
 @endsection
 
 @push('scripts')
+  <x-geo-camera />
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
   <script>
     if (typeof pdfjsLib !== 'undefined') {
@@ -386,6 +394,12 @@
 
     function slotUploader(slot) {
       return {
+        // Take a watermarked photo (GeoCamera) and treat it like a picked file
+        async takePhoto(label) {
+          const file = await GeoCamera.capture({ title: label, fileBase: slot });
+          if (file) this.onPick({ target: { files: [file] } });
+        },
+
         file: null,
         preview: null,
         isPdf: false,

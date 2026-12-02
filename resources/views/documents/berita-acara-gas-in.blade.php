@@ -418,6 +418,9 @@
                     Pada hari ini</td>
                 <td
                     style="border: 0; border-bottom: 1px solid white; padding: 0 5px 2px 0; margin: 0; width: 250px; vertical-align: baseline;">
+                    @if(!empty($date))
+                        {{ $date->copy()->locale('id')->translatedFormat('l, d F Y') }}
+                    @endif
                 </td>
                 <td style="border: 0; padding: 0; margin: 0; width: auto; vertical-align: baseline;">, telah dilakukan
                     penyalaan Gas pertama kali ("Tanggal Dimulai")</td>
@@ -445,32 +448,32 @@
                     <td class="info-label" style="width: 10px;">Nama Lengkap</td>
                     <td class="info-value" colspan="3">{{ $customer->nama_pelanggan ?? '-' }}</td>
                 </tr>
-                <tr>
-                    <td class="info-label">Alamat</td>
-                    <td class="info-value" colspan="5">{{ $customer->alamat ?? '-' }}</td>
-                </tr>
-                <tr>
-                    <td class="info-label"></td>
-                    <td class="info-value"></td>
-                    <td class="info-label" style="width: 30px;">RT</td>
-                    <td class="info-value" style="width: 100px;">{{ $customer->rt ?? '-' }}</td>
-                    <td class="info-label" style="width: 30px; padding-left: 15px;">RW</td>
-                    <td class="info-value" style="width: 100px;">{{ $customer->rw ?? '-' }}</td>
-                </tr>
                 @php
-                    $locationDefaults = \App\Models\AppSetting::getLocationDefaults();
+                    $loc = $customer->documentLocation();
                 @endphp
                 <tr>
+                    <td class="info-label">Alamat</td>
+                    <td class="info-value" colspan="5">{{ $loc['alamat'] ?? '-' }}</td>
+                </tr>
+                <tr>
+                    <td class="info-label">Padukuhan</td>
+                    <td class="info-value">{{ $loc['padukuhan'] ?? '-' }}</td>
+                    <td class="info-label" style="width: 30px;">RT</td>
+                    <td class="info-value" style="width: 100px;">{{ $loc['rt'] ?? '-' }}</td>
+                    <td class="info-label" style="width: 30px; padding-left: 15px;">RW</td>
+                    <td class="info-value" style="width: 100px;">{{ $loc['rw'] ?? '-' }}</td>
+                </tr>
+                <tr>
                     <td class="info-label">Kelurahan</td>
-                    <td class="info-value">{{ $customer->kelurahan ?? '-' }}</td>
+                    <td class="info-value">{{ $loc['kelurahan'] ?? '-' }}</td>
                     <td class="info-label">Kecamatan</td>
-                    <td class="info-value" colspan="3">{{ $customer->kecamatan ?: $locationDefaults['kecamatan'] }}</td>
+                    <td class="info-value" colspan="3">{{ $loc['kecamatan'] ?? '-' }}</td>
                 </tr>
                 <tr>
                     <td class="info-label">Kota / Kabupaten</td>
-                    <td class="info-value">{{ $customer->kota_kabupaten ?: $locationDefaults['kota_kabupaten'] }}</td>
+                    <td class="info-value">{{ $loc['kota_kabupaten'] ?? '-' }}</td>
                     <td class="info-label">Provinsi</td>
-                    <td class="info-value" colspan="3">{{ $customer->provinsi ?: $locationDefaults['provinsi'] }}</td>
+                    <td class="info-value" colspan="3">{{ $loc['provinsi'] ?? '-' }}</td>
                 </tr>
                 <tr>
                     <td class="info-label">Latitude/Latitude</td>
@@ -548,7 +551,7 @@
                 style="width: 35%; font-size: 8pt; padding-bottom: 8px !important; border-bottom: 0 !important;">: Meter
                 konvensional / Smart Meter</td>
             <td class="info-label" style="width: 110px; font-size: 8pt;">SN Meter</td>
-            <td class="info-value" style="font-size: 8pt; padding-bottom: 8px !important;" colspan="3">: </td>
+            <td class="info-value" style="font-size: 8pt; padding-bottom: 8px !important;" colspan="3">: {{ $customer->srData?->no_seri_mgrt }}</td>
         </tr>
         <tr>
             <td class="info-label" style="width: 80px; font-size: 8pt; padding-left: 0 !important;">Qmin/Qmax</td>

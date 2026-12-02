@@ -162,6 +162,7 @@
               <div class="mb-3">
                 <h4 class="font-semibold text-gray-800" x-text="ph.label"></h4>
                 <p class="text-xs text-gray-500" x-text="`Accept: ${acceptString(ph.accept)}`"></p>
+                @include('components.geo-camera-button')
               </div>
 
               <!-- Preview (Image or PDF thumbnail) -->
@@ -281,6 +282,7 @@
 @endsection
 
 @push('scripts')
+  <x-geo-camera />
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
   <script>
     if (typeof pdfjsLib !== 'undefined') {
@@ -290,6 +292,7 @@
   <script>
     function gasInCreate() {
       return {
+        ...GeoCamera.alpineMixin(),
         photoDefs: @json($photoDefs),
 
         reff: @json(request('reff_id', old('reff_id_pelanggan', ''))),

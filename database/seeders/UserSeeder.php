@@ -184,6 +184,17 @@ class UserSeeder extends Seeder
                 'roles' => ['cgp'],
                 'is_active' => true,
             ],
+
+            // Customer Inputer (hanya lihat + tambah calon pelanggan)
+            [
+                'username' => 'inputer001',
+                'email' => 'inputer001@aergas.com',
+                'password' => Hash::make('password'),
+                'name' => 'Inputer 1',
+                'full_name' => 'Customer Inputer 1',
+                'roles' => ['customer_inputer'],
+                'is_active' => true,
+            ],
         ];
 
         foreach ($users as $userData) {

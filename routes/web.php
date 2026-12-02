@@ -242,17 +242,27 @@ Route::middleware(['auth', 'user.active'])->group(function () {
     // Customer Routes
     Route::prefix('customers')->name('customers.')->group(function () {
 
-        Route::middleware('role:sk,sr,gas_in,cgp,admin,super_admin,tracer')->group(function () {
+        // Lihat data calon pelanggan (customer_inputer: hanya lihat + tambah)
+        Route::middleware('role:sk,sr,gas_in,cgp,admin,super_admin,tracer,customer_inputer')->group(function () {
             Route::get('/', [CalonPelangganController::class, 'index'])->name('index');
             Route::get('/stats/json', [CalonPelangganController::class, 'getStats'])->name('stats');
+
+            Route::get('/validate-reff/{reffId}', [CalonPelangganController::class, 'validateReff'])
+                ->where('reffId', '[A-Z0-9\-]+')->name('validate-reff');
+        });
+
+        // Tambah calon pelanggan
+        Route::middleware('role:admin,tracer,super_admin,customer_inputer')->group(function () {
+            Route::get('/create', [CalonPelangganController::class, 'create'])->name('create');
+            Route::post('/', [CalonPelangganController::class, 'store'])->name('store');
+        });
+
+        Route::middleware('role:sk,sr,gas_in,cgp,admin,super_admin,tracer')->group(function () {
             Route::get('/export', [CalonPelangganController::class, 'export'])->name('export');
 
             // Sync Routes
             Route::get('/sync-preview', [CalonPelangganController::class, 'syncPreview'])->name('sync-preview');
             Route::post('/sync-process', [CalonPelangganController::class, 'syncProcess'])->name('sync-process');
-
-            Route::get('/validate-reff/{reffId}', [CalonPelangganController::class, 'validateReff'])
-                ->where('reffId', '[A-Z0-9\-]+')->name('validate-reff');
 
             // BA Gas In Routes
             Route::get('/get-all-ids', [CalonPelangganController::class, 'getAllIds'])
@@ -295,14 +305,15 @@ Route::middleware(['auth', 'user.active'])->group(function () {
                 ->name('documents.bulk-download');
             Route::post('/documents/bulk-download-merged', [CalonPelangganController::class, 'downloadBulkDocumentsMerged'])
                 ->name('documents.bulk-download-merged');
+        });
 
+        // Detail calon pelanggan (didaftarkan terakhir: pola /{reffId} menangkap segmen huruf besar/angka)
+        Route::middleware('role:sk,sr,gas_in,cgp,admin,super_admin,tracer,customer_inputer')->group(function () {
             Route::get('/{reffId}', [CalonPelangganController::class, 'show'])
                 ->where('reffId', '[A-Z0-9\-]+')->name('show');
         });
 
         Route::middleware('role:admin,tracer,super_admin')->group(function () {
-            Route::get('/create', [CalonPelangganController::class, 'create'])->name('create');
-            Route::post('/', [CalonPelangganController::class, 'store'])->name('store');
             Route::get('/{reffId}/edit', [CalonPelangganController::class, 'edit'])->where('reffId', '[A-Z0-9\-]+')->name('edit');
             Route::put('/{reffId}', [CalonPelangganController::class, 'update'])->where('reffId', '[A-Z0-9\-]+')->name('update');
 

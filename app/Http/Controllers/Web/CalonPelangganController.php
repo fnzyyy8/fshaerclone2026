@@ -218,6 +218,8 @@ class CalonPelangganController extends Controller
             'kecamatan' => 'nullable|string|max:100',
             'provinsi' => 'nullable|string|max:100',
             'padukuhan' => 'nullable|string|max:120',
+            'rt' => 'nullable|string|max:10',
+            'rw' => 'nullable|string|max:10',
             'jenis_pelanggan' => 'nullable|in:pengembangan,penetrasi,on_the_spot_penetrasi,on_the_spot_pengembangan',
             'keterangan' => 'nullable|string|max:500',
             'status' => 'sometimes|in:pending,lanjut,in_progress,batal',
@@ -251,6 +253,8 @@ class CalonPelangganController extends Controller
                 'kecamatan',
                 'provinsi',
                 'padukuhan',
+                'rt',
+                'rw',
                 'keterangan',
                 'jenis_pelanggan',
                 'status',
@@ -262,14 +266,22 @@ class CalonPelangganController extends Controller
             ]);
 
             $locationDefaults = \App\Models\AppSetting::getLocationDefaults();
-            $data['kota_kabupaten'] = $data['kota_kabupaten'] ?: $locationDefaults['kota_kabupaten'];
-            $data['kecamatan'] = $data['kecamatan'] ?: $locationDefaults['kecamatan'];
-            $data['provinsi'] = $data['provinsi'] ?: $locationDefaults['provinsi'];
+            $data['kota_kabupaten'] = ($data['kota_kabupaten'] ?? null) ?: $locationDefaults['kota_kabupaten'];
+            $data['kecamatan'] = ($data['kecamatan'] ?? null) ?: $locationDefaults['kecamatan'];
+            $data['provinsi'] = ($data['provinsi'] ?? null) ?: $locationDefaults['provinsi'];
 
             // default kalau tidak dikirim
             $data['jenis_pelanggan'] = $data['jenis_pelanggan'] ?? 'pengembangan';
             $data['status'] = $data['status'] ?? 'pending';
             $data['progress_status'] = $data['progress_status'] ?? 'validasi';
+
+            // Customer inputer hanya boleh mendaftarkan; status awal tidak bisa dilewati
+            // dan tetap harus divalidasi oleh admin/tracer.
+            if (!$request->user()?->hasAnyRole(['admin', 'tracer', 'super_admin'])) {
+                $data['status'] = 'pending';
+                $data['progress_status'] = 'validasi';
+            }
+
             $data['tanggal_registrasi'] = now();
 
             // Set coordinate_updated_at if coordinates are provided

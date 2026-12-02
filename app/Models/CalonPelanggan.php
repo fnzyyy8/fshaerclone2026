@@ -211,6 +211,66 @@ class CalonPelanggan extends Model
         ];
     }
 
+    /**
+     * Location data for generated documents (Berita Acara), from alamat up to provinsi.
+     *
+     * Uses the values selected on the customer. Empty upper levels are filled
+     * from the location hierarchy of the selected lower level first, and only
+     * then from the application defaults (AppSetting::getLocationDefaults()).
+     *
+     * Returns the fields alamat, padukuhan, rt, rw, kelurahan, kecamatan,
+     * kota_kabupaten, provinsi (null when unknown) plus two print-ready lines:
+     *  - alamat_baris: "Jl. X, Padukuhan Y, RT 01/RW 02"
+     *  - wilayah:      "Kel. A, Kec. B, Kota/Kab. C, Prov. D"
+     *
+     * @return array<string, string|null>
+     */
+    public function documentLocation(): array
+    {
+        $clean = static function ($value): ?string {
+            $value = trim((string) ($value ?? ''));
+            return $value === '' ? null : $value;
+        };
+
+        $location = [
+            'alamat' => $clean($this->alamat),
+            'padukuhan' => $clean($this->padukuhan),
+            'rt' => $clean($this->rt),
+            'rw' => $clean($this->rw),
+            'kelurahan' => $clean($this->kelurahan),
+            'kecamatan' => $clean($this->kecamatan),
+            'kota_kabupaten' => $clean($this->kota_kabupaten) ?? $clean($this->getAttribute('kota')),
+            'provinsi' => $clean($this->provinsi),
+        ];
+
+        $location = array_map($clean, LocationOption::fillMissingParents($location));
+
+        $defaults = AppSetting::getLocationDefaults();
+        foreach (['kecamatan', 'kota_kabupaten', 'provinsi'] as $level) {
+            $location[$level] ??= $clean($defaults[$level] ?? null);
+        }
+
+        $rtRw = trim(implode('/', array_filter([
+            $location['rt'] ? 'RT ' . $location['rt'] : null,
+            $location['rw'] ? 'RW ' . $location['rw'] : null,
+        ])));
+
+        $location['alamat_baris'] = implode(', ', array_filter([
+            $location['alamat'],
+            $location['padukuhan'] ? 'Padukuhan ' . $location['padukuhan'] : null,
+            $rtRw ?: null,
+        ]));
+
+        $location['wilayah'] = implode(', ', array_filter([
+            $location['kelurahan'] ? 'Kel. ' . $location['kelurahan'] : null,
+            $location['kecamatan'] ? 'Kec. ' . $location['kecamatan'] : null,
+            $location['kota_kabupaten'] ? 'Kota/Kab. ' . $location['kota_kabupaten'] : null,
+            $location['provinsi'] ? 'Prov. ' . $location['provinsi'] : null,
+        ]));
+
+        return $location;
+    }
+
     protected $fillable = [
         'reff_id_pelanggan',
         'nama_pelanggan',

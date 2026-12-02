@@ -41,6 +41,7 @@ use App\Models\PhotoApproval;
  * @property int|null $qty_double_nipple_1_2
  * @property int|null $qty_seal_tape
  * @property int|null $qty_tee_1_2
+ * @property int|null $jumlah_tungku  optional, printed in BA SK "Jumlah Tungku"
  * @property \Carbon\Carbon|null $created_at
  * @property \Carbon\Carbon|null $updated_at
  * @property \Carbon\Carbon|null $deleted_at
@@ -102,6 +103,7 @@ class SkData extends BaseModuleModel
         'qty_double_nipple_1_2',
         'qty_seal_tape',
         'qty_tee_1_2',
+        'jumlah_tungku',
     ];
 
     protected $appends = ['status_badge', 'material_summary'];
@@ -132,6 +134,7 @@ class SkData extends BaseModuleModel
             'qty_double_nipple_1_2' => 'integer',
             'qty_seal_tape' => 'integer',
             'qty_tee_1_2' => 'integer',
+            'jumlah_tungku' => 'integer',
         ]);
     }
 
@@ -301,6 +304,7 @@ class SkData extends BaseModuleModel
             'qty_double_nipple_1_2' => 'required|integer|min:0|max:100',
             'qty_seal_tape' => 'required|integer|min:0|max:100',
             'qty_tee_1_2' => 'nullable|integer|min:0|max:100',
+            'jumlah_tungku' => 'nullable|integer|min:1|max:10',
         ];
     }
 
@@ -318,6 +322,7 @@ class SkData extends BaseModuleModel
             'qty_double_nipple_1_2' => 'Double Nipple 1/2" (Pcs)',
             'qty_seal_tape' => 'Seal Tape (Pcs)',
             'qty_tee_1_2' => 'Tee 1/2" (Pcs) - Opsional',
+            'jumlah_tungku' => 'Jumlah Tungku Kompor - Opsional',
         ];
     }
 

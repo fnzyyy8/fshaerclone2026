@@ -100,6 +100,7 @@
                     <option value="tracer">Tracer</option>
                     <option value="cgp">CGP</option>
                     <option value="jalur">Jalur</option>
+                    <option value="customer_inputer">Customer Inputer</option>
                 </select>
             </div>
 
@@ -554,7 +555,7 @@ function userManagement() {
         editingUser: null,
         selectedUser: null,
         currentUserRoles: [],
-        availableRoles: ['super_admin', 'admin', 'sk', 'sr', 'gas_in', 'cgp', 'tracer', 'jalur'],
+        availableRoles: ['super_admin', 'admin', 'sk', 'sr', 'gas_in', 'cgp', 'tracer', 'jalur', 'customer_inputer'],
         roleHistory: [],
         fieldErrors: {},
         passwordChecks: {
@@ -1119,7 +1120,9 @@ function userManagement() {
                 'sr': 'hover:border-yellow-400 hover:bg-yellow-50',
                 'gas_in': 'hover:border-orange-400 hover:bg-orange-50',
                 'tracer': 'hover:border-indigo-400 hover:bg-indigo-50',
-                'cgp': 'hover:border-pink-400 hover:bg-pink-50'
+                'cgp': 'hover:border-pink-400 hover:bg-pink-50',
+                'jalur': 'hover:border-teal-400 hover:bg-teal-50',
+                'customer_inputer': 'hover:border-cyan-400 hover:bg-cyan-50'
             };
             return roleClasses[role] || 'hover:border-gray-400 hover:bg-gray-50';
         },
@@ -1133,7 +1136,8 @@ function userManagement() {
                 'gas_in': 'bg-orange-100 text-orange-800',
                 'tracer': 'bg-indigo-100 text-indigo-800',
                 'cgp': 'bg-pink-100 text-pink-800',
-                'jalur': 'bg-teal-100 text-teal-800'
+                'jalur': 'bg-teal-100 text-teal-800',
+                'customer_inputer': 'bg-cyan-100 text-cyan-800'
             };
             return roleClasses[role] || 'bg-gray-100 text-gray-800';
         }

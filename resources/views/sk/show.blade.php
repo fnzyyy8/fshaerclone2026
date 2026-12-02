@@ -483,6 +483,13 @@
         }
       @endphp
 
+      @if($sk->jumlah_tungku)
+        <div class="mb-4 inline-flex items-center gap-2 px-3 py-2 bg-orange-50 border border-orange-200 rounded-lg text-sm text-orange-800">
+          <i class="fas fa-fire"></i>
+          <span>Jumlah Tungku Kompor: <strong>{{ $sk->jumlah_tungku }}</strong></span>
+        </div>
+      @endif
+
       @if(empty($materialData))
         <div class="text-center py-6">
           <i class="fas fa-box-open text-gray-300 text-3xl mb-3"></i>

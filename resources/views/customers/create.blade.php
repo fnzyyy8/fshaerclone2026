@@ -212,6 +212,28 @@
                 </div>
 
                 <div class="md:col-span-1">
+                    <label class="block text-sm font-medium text-gray-700 mb-2">RT</label>
+                    <input type="text"
+                           x-model="form.rt"
+                           :class="errors.rt ? 'border-red-300 focus:ring-red-500 focus:border-red-500' : 'border-gray-300 focus:ring-aergas-orange focus:border-transparent'"
+                           class="w-full px-3 py-2 border rounded-lg focus:ring-2 transition-colors"
+                           placeholder="01"
+                           maxlength="10">
+                    <div x-show="errors.rt" class="mt-1 text-sm text-red-600" x-text="errors.rt"></div>
+                </div>
+
+                <div class="md:col-span-1">
+                    <label class="block text-sm font-medium text-gray-700 mb-2">RW</label>
+                    <input type="text"
+                           x-model="form.rw"
+                           :class="errors.rw ? 'border-red-300 focus:ring-red-500 focus:border-red-500' : 'border-gray-300 focus:ring-aergas-orange focus:border-transparent'"
+                           class="w-full px-3 py-2 border rounded-lg focus:ring-2 transition-colors"
+                           placeholder="02"
+                           maxlength="10">
+                    <div x-show="errors.rw" class="mt-1 text-sm text-red-600" x-text="errors.rw"></div>
+                </div>
+
+                <div class="md:col-span-1">
                     <label class="block text-sm font-medium text-gray-700 mb-2">Jenis Calon Pelanggan</label>
                     <select x-model="form.jenis_pelanggan"
                             class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-aergas-orange focus:border-transparent">
@@ -421,6 +443,8 @@ function customerCreateData() {
             kota_kabupaten: @json($locationDefaults['kota_kabupaten'] ?? ''),
             provinsi: @json($locationDefaults['provinsi'] ?? ''),
             padukuhan: '',
+            rt: '',
+            rw: '',
             jenis_pelanggan: 'pengembangan',
             keterangan: '',
             latitude: '',
@@ -701,6 +725,8 @@ function customerCreateData() {
                     email: '',
                     kelurahan: '',
                     padukuhan: '',
+                    rt: '',
+                    rw: '',
                     jenis_pelanggan: 'pengembangan',
                     keterangan: '',
                     latitude: '',

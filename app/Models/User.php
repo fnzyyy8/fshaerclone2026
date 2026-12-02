@@ -186,7 +186,7 @@ class User extends Authenticatable
 
         $map = [
             // Data Pelanggan boleh untuk SK, SR, Gas In, CGP, Admin, Tracer
-            'customers'    => ['admin', 'tracer', 'sk', 'sr', 'gas_in', 'cgp'],
+            'customers'    => ['admin', 'tracer', 'sk', 'sr', 'gas_in', 'cgp', 'customer_inputer'],
 
             // Modul masing-masing
             'sk'           => ['admin', 'sk', 'tracer'],    

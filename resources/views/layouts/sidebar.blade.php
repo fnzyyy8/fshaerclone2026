@@ -99,7 +99,7 @@
                 @endif
 
                 <!-- Data Calon Pelanggan -->
-                @if(auth()->user()->hasAnyRole(['admin', 'sk', 'sr', 'gas_in', 'cgp', 'tracer', 'super_admin']))
+                @if(auth()->user()->hasAnyRole(['admin', 'sk', 'sr', 'gas_in', 'cgp', 'tracer', 'super_admin', 'customer_inputer']))
                     <a href="{{ route('customers.index') }}"
                         class="flex items-center px-3 py-2.5 text-sm font-medium rounded-lg transition-all duration-200 group {{ request()->routeIs('customers.*') ? 'sidebar-active' : 'text-gray-600 hover:text-gray-900 hover:bg-gray-50' }}">
                         <i
