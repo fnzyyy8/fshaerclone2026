@@ -475,11 +475,18 @@ class CalonPelangganController extends Controller
                 $data['coordinate_updated_at'] = now();
             }
 
+            foreach (['provinsi', 'kota_kabupaten', 'kecamatan', 'kelurahan'] as $locField) {
+                if (array_key_exists($locField, $data)) {
+                    $trimmed = trim((string) ($data[$locField] ?? ''));
+                    $data[$locField] = $trimmed === '' ? null : $trimmed;
+                }
+            }
+
             \App\Models\LocationOption::ensureHierarchy(
-                $data['provinsi'] ?? $customer->provinsi,
-                $data['kota_kabupaten'] ?? $customer->kota_kabupaten,
-                $data['kecamatan'] ?? $customer->kecamatan,
-                $data['kelurahan'] ?? $customer->kelurahan
+                array_key_exists('provinsi', $data) ? $data['provinsi'] : $customer->provinsi,
+                array_key_exists('kota_kabupaten', $data) ? $data['kota_kabupaten'] : $customer->kota_kabupaten,
+                array_key_exists('kecamatan', $data) ? $data['kecamatan'] : $customer->kecamatan,
+                array_key_exists('kelurahan', $data) ? $data['kelurahan'] : $customer->kelurahan
             );
 
             // kalau boleh dan ada reff baru -> uppercase & set

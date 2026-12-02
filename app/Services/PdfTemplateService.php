@@ -69,6 +69,48 @@ class PdfTemplateService
             $pdf->SetFont('Arial', '', 9);
             $pdf->SetTextColor(0, 0, 0);
 
+            $loc = $customer->documentLocation();
+            $area = $loc['kota_kabupaten'] ?? '-';
+
+            // Ganti logo Kian Santang di pojok kanan atas header dengan logo PGN Solution (tetap jaga border sel)
+            $pdf->SetFillColor(255, 255, 255);
+            $pdf->Rect(165.0, 5.2, 36.2, 12.6, 'F');
+            $pgnSolutionLogo = $this->prepareLogoForFpdf(public_path('assets/PGN_Solution_Logo.png'));
+            if ($pgnSolutionLogo) {
+                $logoInfo = @getimagesize($pgnSolutionLogo);
+                $boxX = 164.63;
+                $boxY = 4.87;
+                $boxW = 37.00;
+                $boxH = 13.33;
+                $maxW = 31.0;
+                $maxH = 9.5;
+                if ($logoInfo && $logoInfo[0] > 0 && $logoInfo[1] > 0) {
+                    $ratio = $logoInfo[0] / $logoInfo[1];
+                    $drawW = $maxW;
+                    $drawH = $drawW / $ratio;
+                    if ($drawH > $maxH) {
+                        $drawH = $maxH;
+                        $drawW = $drawH * $ratio;
+                    }
+                    $drawX = $boxX + ($boxW - $drawW) / 2;
+                    $drawY = $boxY + ($boxH - $drawH) / 2;
+                    $pdf->Image($pgnSolutionLogo, $drawX, $drawY, $drawW, $drawH);
+                }
+            }
+
+            // Kosongkan isi kolom SPK No pada header (tetap jaga border sel)
+            $pdf->Rect(48.5, 34.5, 115.5, 5.6, 'F');
+
+            // Ganti Area "Sleman" bawaan template pada header dengan area (kota/kabupaten) pelanggan
+            $pdf->Rect(165.0, 34.5, 36.2, 5.6, 'F');
+            $pdf->SetFont('Arial', 'B', 8.5);
+            $this->fitCell($pdf, 165.0, 35.3, 36.2, 4.5, $area, 8.5, 6, 'C');
+
+            // Ganti "Sleman" pada kalimat "... Rumah Tangga Di Area Sleman" dengan area pelanggan
+            $pdf->SetFont('Arial', '', 9);
+            $pdf->Rect(166.2, 55.2, 36.0, 4.5, 'F');
+            $this->fitCell($pdf, 165.8, 55.45, 35.8, 4.0, $area, 9);
+
             // Hari, tanggal, bulan, tahun = tanggal pemasangan SR (MGRT dipasang saat SR).
             // Tanpa data SR: hanya tahun cetak, sisanya diisi manual.
             $sr = $customer->srData;
@@ -104,7 +146,6 @@ class PdfTemplateService
             $pdf->Cell(100, 5, $customer->nama_pelanggan ?? '');
 
             // Alamat: baris 1 = alamat, padukuhan, RT/RW; baris 2 = kecamatan s.d. provinsi
-            $loc = $customer->documentLocation();
             $this->fitCell($pdf, 67, 90.5, 120, 4, $loc['alamat_baris'], 9);
             $this->fitCell($pdf, 67, 94.5, 120, 4, implode(', ', array_filter([
                 $loc['kecamatan'] ? 'Kec. ' . $loc['kecamatan'] : null,
@@ -115,6 +156,13 @@ class PdfTemplateService
             // Kelurahan (jarak ~7mm dari alamat)
             $pdf->SetXY(67, 104);
             $pdf->Cell(80, 5, $loc['kelurahan'] ?? '');
+
+            // Ganti nama PT di bawah "Dibuat oleh," menjadi PT PGAS Solution
+            $pdf->SetFillColor(255, 255, 255);
+            $pdf->Rect(114.0, 193.6, 60.0, 4.8, 'F');
+            $pdf->SetFont('Arial', '', 9);
+            $pdf->SetXY(114.0, 193.9);
+            $pdf->Cell(59.0, 4.0, 'PT PGAS Solution', 0, 0, 'C');
 
 
             // =========================================
@@ -775,7 +823,7 @@ class PdfTemplateService
      * so it fits in $width instead of wrapping over the next template field.
      * Restores the given base font size afterwards.
      */
-    protected function fitCell($pdf, float $x, float $y, float $width, float $height, ?string $text, float $size, float $minSize = 6): void
+    protected function fitCell($pdf, float $x, float $y, float $width, float $height, ?string $text, float $size, float $minSize = 6, string $align = 'L'): void
     {
         $text = (string) ($text ?? '');
         $fontSize = $size;
@@ -786,8 +834,46 @@ class PdfTemplateService
         }
 
         $pdf->SetXY($x, $y);
-        $pdf->Cell($width, $height, $text);
+        $pdf->Cell($width, $height, $text, 0, 0, $align);
         $pdf->SetFontSize($size);
+    }
+
+    /**
+     * FPDF tidak mendukung PNG dengan alpha channel (RGBA).
+     * Flatten ke background putih menggunakan GD lalu cache di storage/app/generated.
+     */
+    protected function prepareLogoForFpdf(string $sourcePath): ?string
+    {
+        if (!file_exists($sourcePath)) {
+            return null;
+        }
+
+        if (!function_exists('imagecreatefrompng')) {
+            return $sourcePath;
+        }
+
+        $cachePath = $this->outputPath . '/fpdf_' . md5($sourcePath) . '.png';
+        if (file_exists($cachePath) && filemtime($cachePath) >= filemtime($sourcePath)) {
+            return $cachePath;
+        }
+
+        $src = @imagecreatefrompng($sourcePath);
+        if (!$src) {
+            return $sourcePath;
+        }
+
+        $w = imagesx($src);
+        $h = imagesy($src);
+        $dst = imagecreatetruecolor($w, $h);
+        $white = imagecolorallocate($dst, 255, 255, 255);
+        imagefilledrectangle($dst, 0, 0, $w, $h, $white);
+        imagealphablending($dst, true);
+        imagecopy($dst, $src, 0, 0, 0, 0, $w, $h);
+        imagepng($dst, $cachePath, 6);
+        imagedestroy($src);
+        imagedestroy($dst);
+
+        return file_exists($cachePath) ? $cachePath : $sourcePath;
     }
 
     /**

@@ -532,8 +532,46 @@ function customerEditData() {
         },
         tempOptionId: -1,
 
+        init() {
+            const normalize = (v) => (v || '').trim().toLowerCase();
+            if (this.form.provinsi) {
+                const p = (this.locationOptions.provinsi || []).find(o => normalize(o.name) === normalize(this.form.provinsi));
+                if (p) {
+                    this.form.provinsi = p.name;
+                    this.originalForm.provinsi = p.name;
+                    this.prevLocation.provinsi = p.name;
+                }
+            }
+            if (this.form.kota_kabupaten && this.selectedProvinsiObj) {
+                const k = this.filteredKotaOptions.find(o => normalize(o.name) === normalize(this.form.kota_kabupaten));
+                if (k) {
+                    this.form.kota_kabupaten = k.name;
+                    this.originalForm.kota_kabupaten = k.name;
+                    this.prevLocation.kota_kabupaten = k.name;
+                }
+            }
+            if (this.form.kecamatan && this.selectedKotaObj) {
+                const kec = this.filteredKecamatanOptions.find(o => normalize(o.name) === normalize(this.form.kecamatan));
+                if (kec) {
+                    this.form.kecamatan = kec.name;
+                    this.originalForm.kecamatan = kec.name;
+                    this.prevLocation.kecamatan = kec.name;
+                }
+            }
+            if (this.form.kelurahan && this.selectedKecamatanObj) {
+                const kel = this.filteredKelurahanOptions.find(o => normalize(o.name) === normalize(this.form.kelurahan));
+                if (kel) {
+                    this.form.kelurahan = kel.name;
+                    this.originalForm.kelurahan = kel.name;
+                    this.prevLocation.kelurahan = kel.name;
+                }
+            }
+        },
+
         get selectedProvinsiObj() {
-            return (this.locationOptions.provinsi || []).find(p => p.name === this.form.provinsi) || null;
+            const target = (this.form.provinsi || '').trim().toLowerCase();
+            if (!target) return null;
+            return (this.locationOptions.provinsi || []).find(p => p.name.trim().toLowerCase() === target) || null;
         },
 
         get filteredKotaOptions() {
@@ -542,7 +580,9 @@ function customerEditData() {
         },
 
         get selectedKotaObj() {
-            return this.filteredKotaOptions.find(k => k.name === this.form.kota_kabupaten) || null;
+            const target = (this.form.kota_kabupaten || '').trim().toLowerCase();
+            if (!target) return null;
+            return this.filteredKotaOptions.find(k => k.name.trim().toLowerCase() === target) || null;
         },
 
         get filteredKecamatanOptions() {
@@ -551,7 +591,9 @@ function customerEditData() {
         },
 
         get selectedKecamatanObj() {
-            return this.filteredKecamatanOptions.find(k => k.name === this.form.kecamatan) || null;
+            const target = (this.form.kecamatan || '').trim().toLowerCase();
+            if (!target) return null;
+            return this.filteredKecamatanOptions.find(k => k.name.trim().toLowerCase() === target) || null;
         },
 
         get filteredKelurahanOptions() {
@@ -594,25 +636,37 @@ function customerEditData() {
             if (field === 'kecamatan') parent_id = this.selectedKotaObj ? this.selectedKotaObj.id : null;
             if (field === 'kelurahan') parent_id = this.selectedKecamatanObj ? this.selectedKecamatanObj.id : null;
 
-            const exists = (this.locationOptions[field] || []).some(o => o.name.toLowerCase() === val.toLowerCase() && o.parent_id === parent_id);
-            if (!exists) {
-                this.locationOptions[field].push({ id: this.tempOptionId--, parent_id, name: val });
+            const existing = (this.locationOptions[field] || []).find(
+                o => o.name.trim().toLowerCase() === val.toLowerCase() && o.parent_id === parent_id
+            );
+            const chosenName = existing ? existing.name : val;
+            if (!existing) {
+                this.locationOptions[field].push({ id: this.tempOptionId--, parent_id, name: chosenName });
                 this.locationOptions[field].sort((a, b) => a.name.localeCompare(b.name));
             }
-            this.form[field] = val;
-            this.prevLocation[field] = val;
+            this.form[field] = chosenName;
+            this.prevLocation[field] = chosenName;
             this.customLocation[field] = '';
             this.addingLocation[field] = false;
             if (field === 'provinsi') {
                 this.form.kota_kabupaten = '';
                 this.form.kecamatan = '';
                 this.form.kelurahan = '';
+                this.prevLocation.kota_kabupaten = '';
+                this.prevLocation.kecamatan = '';
+                this.prevLocation.kelurahan = '';
             } else if (field === 'kota_kabupaten') {
                 this.form.kecamatan = '';
                 this.form.kelurahan = '';
+                this.prevLocation.kecamatan = '';
+                this.prevLocation.kelurahan = '';
             } else if (field === 'kecamatan') {
                 this.form.kelurahan = '';
+                this.prevLocation.kelurahan = '';
             }
+            this.$nextTick(() => {
+                this.form[field] = chosenName;
+            });
         },
 
         cancelCustomLocation(field) {
@@ -685,6 +739,13 @@ function customerEditData() {
         },
 
         async submitForm() {
+            // Auto-commit jika user mengetik lokasi baru lalu langsung klik Update
+            ['provinsi', 'kota_kabupaten', 'kecamatan', 'kelurahan'].forEach(field => {
+                if (this.addingLocation[field] && (this.customLocation[field] || '').trim()) {
+                    this.commitCustomLocation(field);
+                }
+            });
+
             if (!this.hasChanges) {
                 this.showNotification('Tidak ada perubahan yang perlu disimpan', 'info');
                 return;
@@ -700,10 +761,31 @@ function customerEditData() {
                 formData.append('_token', '{{ csrf_token() }}');
                 formData.append('_method', 'PUT');
                 
+                // Always send nullable fields (termasuk provinsi, kota_kabupaten, kecamatan, kelurahan)
+                // meski kosong agar perubahan/reset lokasi benar-benar tersimpan ke database.
+                const alwaysSendFields = new Set([
+                    'provinsi',
+                    'kota_kabupaten',
+                    'kecamatan',
+                    'kelurahan',
+                    'padukuhan',
+                    'rt',
+                    'rw',
+                    'no_ktp',
+                    'email',
+                    'keterangan'
+                ]);
+
                 // Add form data
                 Object.keys(this.form).forEach(key => {
-                    if (this.form[key] !== null && this.form[key] !== '') {
-                        formData.append(key, this.form[key]);
+                    if (key === 'coordinate_updated_at') {
+                        return;
+                    }
+                    const value = this.form[key];
+                    if (alwaysSendFields.has(key)) {
+                        formData.append(key, value ?? '');
+                    } else if (value !== null && value !== '') {
+                        formData.append(key, value);
                     }
                 });
                 
