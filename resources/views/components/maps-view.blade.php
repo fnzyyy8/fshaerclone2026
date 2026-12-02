@@ -140,6 +140,20 @@
 
             {{-- Filters --}}
             <div class="flex flex-wrap gap-3">
+                @if(!empty($showProjectFilter))
+                    {{-- Project Filter (Super Admin: semua proyek; Multi-proyek: hanya proyek yang di-assign) --}}
+                    <select x-model="activeFilters.project_id" @change="onServerFilterChange('project_id')"
+                        class="px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-aergas-orange focus:border-transparent bg-white shadow-sm font-medium text-gray-800">
+                        <option value="">{{ !empty($isSuperAdmin) ? 'Semua Proyek' : 'Semua Proyek Saya' }}</option>
+                        @foreach(($dashboardProjects ?? collect()) as $proj)
+                            <option value="{{ $proj->id }}">{{ $proj->nama_proyek }} ({{ $proj->kode_proyek }})</option>
+                        @endforeach
+                        @if(!empty($isSuperAdmin))
+                            <option value="unassigned">Belum Ada Proyek</option>
+                        @endif
+                    </select>
+                @endif
+
                 {{-- Status Filter --}}
                 <select x-model="activeFilters.status" @change="applyFilters()"
                     class="px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-aergas-orange focus:border-transparent bg-white shadow-sm">
@@ -161,18 +175,22 @@
                     <option value="done">Done</option>
                 </select>
 
-                {{-- Kelurahan Filter --}}
-                <select x-model="activeFilters.kelurahan" @change="applyFilters()"
+                {{-- Kecamatan Filter --}}
+                <select x-model="activeFilters.kecamatan" @change="onServerFilterChange('kecamatan')"
                     class="px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-aergas-orange focus:border-transparent bg-white shadow-sm">
-                    <option value="">Semua Kelurahan</option>
-                    <!-- Options will be populated from actual database data -->
+                    <option value="">Semua Kecamatan</option>
                 </select>
 
-                {{-- Padukuhan Filter --}}
-                <select x-model="activeFilters.padukuhan" @change="applyFilters()"
+                {{-- Kelurahan Filter --}}
+                <select x-model="activeFilters.kelurahan" @change="onServerFilterChange('kelurahan')"
                     class="px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-aergas-orange focus:border-transparent bg-white shadow-sm">
-                    <option value="">Semua Padukuhan</option>
-                    <!-- Options will be populated from actual database data -->
+                    <option value="">Semua Kelurahan</option>
+                </select>
+
+                {{-- Padukuhan / Desa Filter --}}
+                <select x-model="activeFilters.padukuhan" @change="onServerFilterChange('padukuhan')"
+                    class="px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-aergas-orange focus:border-transparent bg-white shadow-sm">
+                    <option value="">Semua Padukuhan / Desa</option>
                 </select>
 
                 {{-- Reset Filters --}}
@@ -693,8 +711,10 @@
                 completion_rate: 0
             },
             activeFilters: {
+                project_id: '',
                 status: '',
                 progress: '',
+                kecamatan: '',
                 kelurahan: '',
                 padukuhan: ''
             },
@@ -816,7 +836,13 @@
 
             async loadCustomers() {
                 try {
-                    const response = await fetch('/dashboard/data?include_coordinates=true');
+                    const params = new URLSearchParams({ include_coordinates: 'true' });
+                    if (this.activeFilters.project_id) params.set('project_id', this.activeFilters.project_id);
+                    if (this.activeFilters.kecamatan) params.set('kecamatan', this.activeFilters.kecamatan);
+                    if (this.activeFilters.kelurahan) params.set('kelurahan', this.activeFilters.kelurahan);
+                    if (this.activeFilters.padukuhan) params.set('padukuhan', this.activeFilters.padukuhan);
+
+                    const response = await fetch(`/dashboard/data?${params.toString()}`);
                     const data = await response.json();
 
                     console.log('Loaded data:', data); // Debug
@@ -1193,8 +1219,16 @@
                     filtered = filtered.filter(customer => customer.progress === this.activeFilters.progress);
                 }
 
-                // Note: Kelurahan & Padukuhan filters removed since we don't load that data initially
-                // User can still search by reff_id
+                // Apply kecamatan / kelurahan / padukuhan filters
+                if (this.activeFilters.kecamatan) {
+                    filtered = filtered.filter(customer => customer.kecamatan === this.activeFilters.kecamatan);
+                }
+                if (this.activeFilters.kelurahan) {
+                    filtered = filtered.filter(customer => customer.kelurahan === this.activeFilters.kelurahan);
+                }
+                if (this.activeFilters.padukuhan) {
+                    filtered = filtered.filter(customer => customer.padukuhan === this.activeFilters.padukuhan);
+                }
 
                 this.customers = filtered;
                 this.calculateStatusCounts();
@@ -1204,27 +1238,59 @@
                 this.updateLegendCounts();
             },
 
-            resetFilters() {
+            async onServerFilterChange(changedKey) {
+                if (changedKey === 'project_id') {
+                    this.activeFilters.kecamatan = '';
+                    this.activeFilters.kelurahan = '';
+                    this.activeFilters.padukuhan = '';
+                } else if (changedKey === 'kecamatan') {
+                    this.activeFilters.kelurahan = '';
+                    this.activeFilters.padukuhan = '';
+                } else if (changedKey === 'kelurahan') {
+                    this.activeFilters.padukuhan = '';
+                }
+
+                window.dispatchEvent(new CustomEvent('dashboard-filters-changed', {
+                    detail: {
+                        project_id: this.activeFilters.project_id,
+                        kecamatan: this.activeFilters.kecamatan,
+                        kelurahan: this.activeFilters.kelurahan,
+                        padukuhan: this.activeFilters.padukuhan
+                    }
+                }));
+
+                await this.loadCustomers();
+            },
+
+            async resetFilters() {
                 this.activeFilters = {
+                    project_id: '',
                     status: '',
                     progress: '',
+                    kecamatan: '',
                     kelurahan: '',
                     padukuhan: ''
                 };
-                this.customers = [...this.allCustomers];
-                this.calculateStatusCounts();
-                this.addMarkersToMap();
-                // Re-render map features to ensure labels are repositioned correctly
-                this.refreshMapFeatures();
-                this.updateLegendCounts();
+                window.dispatchEvent(new CustomEvent('dashboard-filters-changed', {
+                    detail: { project_id: '', kecamatan: '', kelurahan: '', padukuhan: '' }
+                }));
+                await this.loadCustomers();
             },
 
             hasActiveFilters() {
-                return this.activeFilters.status || this.activeFilters.progress || this.activeFilters.kelurahan || this.activeFilters.padukuhan;
+                return this.activeFilters.project_id || this.activeFilters.status || this.activeFilters.progress || this.activeFilters.kecamatan || this.activeFilters.kelurahan || this.activeFilters.padukuhan;
             },
 
             getActiveFiltersDisplay() {
                 const filters = [];
+                if (this.activeFilters.project_id) {
+                    const projectSelect = document.querySelector('select[x-model="activeFilters.project_id"]');
+                    const selectedText = projectSelect?.selectedOptions?.[0]?.textContent || this.activeFilters.project_id;
+                    filters.push({
+                        key: 'project_id',
+                        label: 'Proyek: ' + selectedText
+                    });
+                }
                 if (this.activeFilters.status) {
                     const statusLabels = {
                         'pending': 'Pending',
@@ -1250,6 +1316,12 @@
                         label: progressLabels[this.activeFilters.progress]
                     });
                 }
+                if (this.activeFilters.kecamatan) {
+                    filters.push({
+                        key: 'kecamatan',
+                        label: 'Kecamatan: ' + this.activeFilters.kecamatan
+                    });
+                }
                 if (this.activeFilters.kelurahan) {
                     filters.push({
                         key: 'kelurahan',
@@ -1259,7 +1331,7 @@
                 if (this.activeFilters.padukuhan) {
                     filters.push({
                         key: 'padukuhan',
-                        label: 'Padukuhan: ' + this.activeFilters.padukuhan
+                        label: 'Padukuhan/Desa: ' + this.activeFilters.padukuhan
                     });
                 }
                 return filters;
@@ -1267,7 +1339,11 @@
 
             removeFilter(filterKey) {
                 this.activeFilters[filterKey] = '';
-                this.applyFilters();
+                if (['project_id', 'kecamatan', 'kelurahan', 'padukuhan'].includes(filterKey)) {
+                    this.onServerFilterChange(filterKey);
+                } else {
+                    this.applyFilters();
+                }
             },
 
             // Stats calculation methods
@@ -1335,6 +1411,22 @@
             },
 
             populateFilterOptions() {
+                // Populate kecamatan select
+                const kecamatanSelect = document.querySelector('select[x-model="activeFilters.kecamatan"]');
+                if (kecamatanSelect && this.filterOptions.kecamatan) {
+                    const currentKec = this.activeFilters.kecamatan;
+                    while (kecamatanSelect.children.length > 1) {
+                        kecamatanSelect.removeChild(kecamatanSelect.lastChild);
+                    }
+                    this.filterOptions.kecamatan.forEach(kec => {
+                        const option = document.createElement('option');
+                        option.value = kec;
+                        option.textContent = kec;
+                        if (kec === currentKec) option.selected = true;
+                        kecamatanSelect.appendChild(option);
+                    });
+                }
+
                 // Populate kelurahan select
                 const kelurahanSelect = document.querySelector('select[x-model="activeFilters.kelurahan"]');
                 if (kelurahanSelect && this.filterOptions.kelurahan) {

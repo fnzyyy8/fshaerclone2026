@@ -4,8 +4,8 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>{{ config('app.name', 'AERGAS System') }}</title>
-    <link rel="icon" href="{{ asset('assets/AERGAS_PNG.png') }}" type="image/png">
+    <title>{{ config('app.name', 'JARS System') }}</title>
+    <link rel="icon" href="{{ asset('assets/JARS_ICON.png') }}" type="image/png">
 
     <!-- Fonts -->
     <link rel="preconnect" href="https://fonts.bunny.net">
@@ -18,9 +18,13 @@
             theme: {
                 extend: {
                     colors: {
-                        'aergas-navy': '#1e3a5f',
-                        'aergas-orange': '#ff6b35',
-                        'aergas-light-blue': '#f0f4f8',
+                        'primary': '#049BD5',
+                        'secondary': '#1BB379',
+                        'aergas-navy': '#049BD5',
+                        'aergas-navy-dark': '#0381B3',
+                        'aergas-orange': '#1BB379',
+                        'aergas-orange-dark': '#159665',
+                        'aergas-light-blue': '#eef8fc',
                     }
                 }
             }
@@ -32,7 +36,7 @@
 
     <style>
         body {
-            background: linear-gradient(135deg, #2d3748 0%, #4a5568 50%, #1a202c 100%);
+            background: linear-gradient(135deg, #072a40 0%, #046894 55%, #0d5c46 100%);
         }
     </style>
 </head>
@@ -41,8 +45,8 @@
         <!-- Header Logo Section -->
         <div class="mb-8">
             <div class="flex items-center justify-center gap-4">
-                <img src="{{ asset('assets/AERGAS_PNG.png') }}"
-                     alt="AERGAS Logo"
+                <img src="{{ asset('assets/JARS_ICON_LOGIN_FORM.png') }}"
+                     alt="JARS Logo"
                      class="w-32 h-auto filter drop-shadow-lg bg-white bg-opacity-90 rounded-xl p-3 backdrop-blur-sm">
             </div>
         </div>
@@ -55,7 +59,7 @@
         <!-- Footer -->
         <div class="mt-8 text-center">
             <p class="text-sm text-gray-300">
-                &copy; {{ date('Y') }} AERGAS System. All rights reserved.
+                &copy; {{ date('Y') }} JARS System. All rights reserved.
             </p>
         </div>
     </div>

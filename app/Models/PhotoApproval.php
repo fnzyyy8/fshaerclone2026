@@ -11,6 +11,55 @@ class PhotoApproval extends Model
     use HasFactory;
 
     protected $table = 'photo_approvals';
+
+    protected static function booted(): void
+    {
+        parent::booted();
+
+        static::addGlobalScope('project', function (\Illuminate\Database\Eloquent\Builder $builder) {
+            if (!\App\Support\ProjectScope::shouldRestrict()) {
+                return;
+            }
+
+            $ids = \App\Support\ProjectScope::allowedProjectIds();
+            if (empty($ids)) {
+                $builder->whereRaw('1 = 0');
+                return;
+            }
+
+            $moduleCol = $builder->qualifyColumn('module_name');
+            $reffCol   = $builder->qualifyColumn('reff_id_pelanggan');
+            $recCol    = $builder->qualifyColumn('module_record_id');
+
+            $builder->where(function ($q) use ($ids, $moduleCol, $reffCol, $recCol) {
+                $q->where(function ($custQ) use ($ids, $moduleCol, $reffCol) {
+                    $custQ->whereNotIn($moduleCol, ['jalur_lowering', 'jalur_joint'])
+                        ->whereIn($reffCol, function ($sub) use ($ids) {
+                            $sub->select('reff_id_pelanggan')
+                                ->from('calon_pelanggan')
+                                ->whereIn('project_id', $ids);
+                        });
+                })->orWhere(function ($lowQ) use ($ids, $moduleCol, $recCol) {
+                    $lowQ->where($moduleCol, 'jalur_lowering')
+                        ->whereIn($recCol, function ($sub) use ($ids) {
+                            $sub->select('jalur_lowering_data.id')
+                                ->from('jalur_lowering_data')
+                                ->join('jalur_line_numbers', 'jalur_line_numbers.id', '=', 'jalur_lowering_data.line_number_id')
+                                ->join('jalur_clusters', 'jalur_clusters.id', '=', 'jalur_line_numbers.cluster_id')
+                                ->whereIn('jalur_clusters.project_id', $ids);
+                        });
+                })->orWhere(function ($jntQ) use ($ids, $moduleCol, $recCol) {
+                    $jntQ->where($moduleCol, 'jalur_joint')
+                        ->whereIn($recCol, function ($sub) use ($ids) {
+                            $sub->select('jalur_joint_data.id')
+                                ->from('jalur_joint_data')
+                                ->join('jalur_clusters', 'jalur_clusters.id', '=', 'jalur_joint_data.cluster_id')
+                                ->whereIn('jalur_clusters.project_id', $ids);
+                        });
+                });
+            });
+        });
+    }
     protected $guarded = [];
 
     protected $casts = [

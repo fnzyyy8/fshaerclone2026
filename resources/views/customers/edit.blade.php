@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Edit Calon Pelanggan - AERGAS')
+@section('title', 'Edit Calon Pelanggan - JARS')
 @section('page-title', 'Edit Calon Pelanggan')
 
 @section('content')
@@ -61,6 +61,18 @@
             </div>
 
             <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div class="md:col-span-2">
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Proyek</label>
+                    <select x-model="form.project_id"
+                            class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-aergas-orange focus:border-transparent"
+                            @if(!auth()->user()->isSuperAdmin() && ($accessibleProjects ?? collect())->count() <= 1) disabled @endif>
+                        <option value="">-- Belum Ada Proyek --</option>
+                        @foreach(($accessibleProjects ?? collect()) as $proj)
+                            <option value="{{ $proj->id }}">{{ $proj->nama_proyek }} ({{ $proj->kode_proyek }})</option>
+                        @endforeach
+                    </select>
+                </div>
+
                 <div class="md:col-span-1">
                     <label class="block text-sm font-medium text-gray-700 mb-2">Reference ID</label>
                     <input type="text"
@@ -156,7 +168,7 @@
                                @keydown.enter.prevent="commitCustomLocation('provinsi')"
                                placeholder="Ketik nama provinsi baru"
                                class="flex-1 px-3 py-1.5 text-sm border border-aergas-orange rounded-lg focus:ring-2 focus:ring-aergas-orange">
-                        <button type="button" @click="commitCustomLocation('provinsi')" class="px-3 py-1.5 text-xs font-medium bg-aergas-orange text-white rounded-lg hover:bg-orange-600">Tambah</button>
+                        <button type="button" @click="commitCustomLocation('provinsi')" class="px-3 py-1.5 text-xs font-medium bg-aergas-orange text-white rounded-lg hover:bg-aergas-orange-dark">Tambah</button>
                         <button type="button" @click="cancelCustomLocation('provinsi')" class="px-2.5 py-1.5 text-xs font-medium bg-gray-100 text-gray-600 rounded-lg hover:bg-gray-200">Batal</button>
                     </div>
                     <div x-show="errors.provinsi" class="mt-1 text-sm text-red-600" x-text="errors.provinsi"></div>
@@ -181,7 +193,7 @@
                                @keydown.enter.prevent="commitCustomLocation('kota_kabupaten')"
                                placeholder="Ketik nama kota/kabupaten baru"
                                class="flex-1 px-3 py-1.5 text-sm border border-aergas-orange rounded-lg focus:ring-2 focus:ring-aergas-orange">
-                        <button type="button" @click="commitCustomLocation('kota_kabupaten')" class="px-3 py-1.5 text-xs font-medium bg-aergas-orange text-white rounded-lg hover:bg-orange-600">Tambah</button>
+                        <button type="button" @click="commitCustomLocation('kota_kabupaten')" class="px-3 py-1.5 text-xs font-medium bg-aergas-orange text-white rounded-lg hover:bg-aergas-orange-dark">Tambah</button>
                         <button type="button" @click="cancelCustomLocation('kota_kabupaten')" class="px-2.5 py-1.5 text-xs font-medium bg-gray-100 text-gray-600 rounded-lg hover:bg-gray-200">Batal</button>
                     </div>
                     <div x-show="errors.kota_kabupaten" class="mt-1 text-sm text-red-600" x-text="errors.kota_kabupaten"></div>
@@ -206,7 +218,7 @@
                                @keydown.enter.prevent="commitCustomLocation('kecamatan')"
                                placeholder="Ketik nama kecamatan baru"
                                class="flex-1 px-3 py-1.5 text-sm border border-aergas-orange rounded-lg focus:ring-2 focus:ring-aergas-orange">
-                        <button type="button" @click="commitCustomLocation('kecamatan')" class="px-3 py-1.5 text-xs font-medium bg-aergas-orange text-white rounded-lg hover:bg-orange-600">Tambah</button>
+                        <button type="button" @click="commitCustomLocation('kecamatan')" class="px-3 py-1.5 text-xs font-medium bg-aergas-orange text-white rounded-lg hover:bg-aergas-orange-dark">Tambah</button>
                         <button type="button" @click="cancelCustomLocation('kecamatan')" class="px-2.5 py-1.5 text-xs font-medium bg-gray-100 text-gray-600 rounded-lg hover:bg-gray-200">Batal</button>
                     </div>
                     <div x-show="errors.kecamatan" class="mt-1 text-sm text-red-600" x-text="errors.kecamatan"></div>
@@ -231,14 +243,14 @@
                                @keydown.enter.prevent="commitCustomLocation('kelurahan')"
                                placeholder="Ketik nama kelurahan baru"
                                class="flex-1 px-3 py-1.5 text-sm border border-aergas-orange rounded-lg focus:ring-2 focus:ring-aergas-orange">
-                        <button type="button" @click="commitCustomLocation('kelurahan')" class="px-3 py-1.5 text-xs font-medium bg-aergas-orange text-white rounded-lg hover:bg-orange-600">Tambah</button>
+                        <button type="button" @click="commitCustomLocation('kelurahan')" class="px-3 py-1.5 text-xs font-medium bg-aergas-orange text-white rounded-lg hover:bg-aergas-orange-dark">Tambah</button>
                         <button type="button" @click="cancelCustomLocation('kelurahan')" class="px-2.5 py-1.5 text-xs font-medium bg-gray-100 text-gray-600 rounded-lg hover:bg-gray-200">Batal</button>
                     </div>
                     <div x-show="errors.kelurahan" class="mt-1 text-sm text-red-600" x-text="errors.kelurahan"></div>
                 </div>
 
-                <div class="md:col-span-1">
-                    <label class="block text-sm font-medium text-gray-700 mb-2">Padukuhan/Dusun</label>
+                <div class="md:col-span-1" x-show="!form.project_id || !!projectsRegionData[form.project_id]?.has_padukuhan_detail" x-cloak>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Padukuhan/Desa</label>
                     <input type="text"
                            x-model="form.padukuhan"
                            :class="errors.padukuhan ? 'border-red-300 focus:ring-red-500 focus:border-red-500' : 'border-gray-300 focus:ring-aergas-orange focus:border-transparent'"
@@ -473,7 +485,10 @@
 <script>
 function customerEditData() {
     return {
+        projectsRegionData: @json($projectsRegionData ?? []),
+
         originalForm: {
+            project_id: @json($customer->project_id ? (string) $customer->project_id : ''),
             reff_id_pelanggan: @json($customer->reff_id_pelanggan),
             nama_pelanggan: @json($customer->nama_pelanggan),
             alamat: @json($customer->alamat),
@@ -498,6 +513,7 @@ function customerEditData() {
         },
 
         form: {
+            project_id: @json($customer->project_id ? (string) $customer->project_id : ''),
             reff_id_pelanggan: @json($customer->reff_id_pelanggan),
             nama_pelanggan: @json($customer->nama_pelanggan),
             alamat: @json($customer->alamat),

@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Detail Gas In - AERGAS')
+@section('title', 'Detail Gas In - JARS')
 
 @section('content')
   @php
@@ -15,36 +15,74 @@
   @endphp
 
   <div class="space-y-6" x-data="gasInShow()" x-init="init()">
-    <div class="flex items-center justify-between">
-      <div>
-        <h1 class="text-3xl font-bold text-gray-800">Detail Gas In</h1>
-        <p class="text-gray-600 mt-1">Reff ID: <b>{{ $gasIn->reff_id_pelanggan }}</b></p>
-      </div>
-      <div class="flex gap-2">
-        @if($gasIn->canEdit() || in_array($gasIn->module_status, ['draft', 'ai_validation', 'tracer_review', 'rejected']) && auth()->user()->hasAnyRole(['admin', 'super_admin', 'gas_in', 'tracer']))
+    @php
+      $canEditGasIn = $gasIn->canEdit() || (in_array($gasIn->module_status, ['draft', 'ai_validation', 'tracer_review', 'rejected']) && auth()->user()->hasAnyRole(['admin', 'super_admin', 'gas_in', 'tracer']));
+      $canGenerateBaGasIn = in_array('gas_in', auth()->user()->allowedDocumentTypes(), true);
+    @endphp
+    <x-page-header
+      title="Detail Gas In"
+      :back-onclick="'goBackWithPagination(\'' . route('gas-in.index') . '\')'"
+      :has-actions="$canEditGasIn || $canGenerateBaGasIn">
+      <x-slot:subtitleSlot>
+        Reff ID: <b class="text-gray-800">{{ $gasIn->reff_id_pelanggan }}</b>
+      </x-slot:subtitleSlot>
+
+      <x-slot:actions>
+        @if($canEditGasIn)
           <a href="{{ route('gas-in.edit', $gasIn->id) }}"
-            class="px-4 py-2 bg-blue-100 text-blue-700 rounded hover:bg-blue-200">
-            @if($gasIn->module_status === 'rejected')
-              <i class="fas fa-edit mr-1"></i>Edit
-            @else
-              Edit
-            @endif
+            class="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-medium bg-blue-100 text-blue-700 rounded-lg hover:bg-blue-200 transition-colors">
+            <i class="fas fa-edit"></i>
+            <span>Edit</span>
           </a>
         @endif
 
-        @if(in_array('gas_in', auth()->user()->allowedDocumentTypes(), true))
-          <a href="{{ route('gas-in.berita-acara', $gasIn->id) }}"
-            class="flex items-center gap-2 px-4 py-2 bg-green-600 text-white rounded hover:bg-green-700 transition-colors"
-            target="_blank">
+        @if($canGenerateBaGasIn)
+          <button type="button"
+            onclick="window.requireBaSignatureAndRun({
+              reffId: @js($gasIn->reff_id_pelanggan),
+              baType: 'ba_gas_in',
+              baLabel: 'Berita Acara Gas In',
+              customerName: @js($gasIn->calonPelanggan->nama_pelanggan ?? ''),
+              actionUrl: @js(route('gas-in.berita-acara', $gasIn->id)),
+              openInNewTab: true
+            })"
+            class="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium bg-aergas-orange text-white rounded-lg hover:bg-aergas-orange-dark transition-colors">
             <i class="fas fa-file-pdf"></i>
-            Generate Berita Acara
+            <span>Generate Berita Acara</span>
+          </button>
+        @endif
+      </x-slot:actions>
+
+      <x-slot:mobileActions>
+        @if($canEditGasIn)
+          <a href="{{ route('gas-in.edit', $gasIn->id) }}"
+            class="w-full flex items-center gap-3 px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-100" role="menuitem">
+            <i class="fas fa-edit w-4 text-blue-600"></i>
+            <span>Edit Gas In</span>
           </a>
         @endif
 
-        <a href="javascript:void(0)" onclick="goBackWithPagination('{{ route('gas-in.index') }}')"
-          class="px-4 py-2 bg-gray-100 rounded hover:bg-gray-200">Kembali</a>
-      </div>
-    </div>
+        @if($canGenerateBaGasIn)
+          <button type="button"
+            onclick="window.requireBaSignatureAndRun({
+              reffId: @js($gasIn->reff_id_pelanggan),
+              baType: 'ba_gas_in',
+              baLabel: 'Berita Acara Gas In',
+              customerName: @js($gasIn->calonPelanggan->nama_pelanggan ?? ''),
+              actionUrl: @js(route('gas-in.berita-acara', $gasIn->id)),
+              openInNewTab: true
+            })"
+            class="w-full flex items-center gap-3 px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-100 text-left" role="menuitem">
+            <i class="fas fa-file-pdf w-4 text-aergas-orange"></i>
+            <span>Generate Berita Acara</span>
+          </button>
+        @endif
+      </x-slot:mobileActions>
+    </x-page-header>
+
+    @if($gasIn->calonPelanggan)
+      <x-ba-signature-card :customer="$gasIn->calonPelanggan" ba-type="ba_gas_in" title="Tanda Tangan Pelanggan — Berita Acara Gas In" :compact="true" />
+    @endif
 
     <!-- Gas In Information -->
     <div class="bg-gradient-to-br from-orange-50 to-amber-50 rounded-xl shadow-lg p-6 border border-orange-200">

@@ -47,6 +47,7 @@ class JalurClusterController extends Controller
                 'uppercase',
                 Rule::unique('jalur_clusters', 'code_cluster')
             ],
+            'project_id' => 'nullable|integer|exists:projects,id',
             'deskripsi' => 'nullable|string|max:1000',
             'rs_sektor' => 'nullable|string|max:255',
             'spk_name' => 'nullable|string|max:255',
@@ -54,6 +55,17 @@ class JalurClusterController extends Controller
             'sheet_cluster_name' => 'nullable|string|max:255',
             'is_active' => 'boolean',
         ]);
+
+        $user = auth()->user();
+        if (empty($validated['project_id']) && !$user->isSuperAdmin()) {
+            $userProjects = $user->getProjectIds();
+            if (count($userProjects) === 1) {
+                $validated['project_id'] = $userProjects[0];
+            }
+        }
+        if (!empty($validated['project_id']) && !$user->canAccessProject((int) $validated['project_id'])) {
+            abort(403, 'Anda tidak memiliki akses ke proyek yang dipilih.');
+        }
 
         $validated['created_by'] = auth()->id();
         $validated['updated_by'] = auth()->id();

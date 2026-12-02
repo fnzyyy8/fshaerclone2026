@@ -240,10 +240,14 @@
             $moduleAvailable = $module === 'sk' || ($module === 'sr' && $sequential['sr_available']) || ($module === 'gas_in' && $sequential['gas_in_available']);
             $moduleCompleted = ($module === 'sk' && $sequential['sk_completed']) || ($module === 'sr' && $sequential['sr_completed']) || ($module === 'gas_in' && $sequential['gas_in_completed']);
 
-            // Check if there are any photos that need approval (not placeholder and not yet tracer approved)
+            // Check if there are any photos or generated BAs that need tracer approval
+            $moduleBaReviews = $baReviews[$module] ?? [];
+            $hasPendingBaReviews = collect($moduleBaReviews)->contains(function($ba) {
+                return !empty($ba['is_generated']) && in_array($ba['review_status'] ?? '', ['tracer_pending', 'tracer_rejected', 'cgp_rejected'], true);
+            });
             $hasPhotosToApprove = collect($modulePhotos)->filter(function($photo) {
                 return !($photo->is_placeholder ?? false) && is_null($photo->tracer_approved_at);
-            })->isNotEmpty();
+            })->isNotEmpty() || $hasPendingBaReviews;
         @endphp
 
         <div class="bg-white rounded-lg shadow mb-6 {{ !$moduleAvailable ? 'opacity-60' : '' }}">
@@ -282,6 +286,8 @@
                     @endif
                 </div>
             </div>
+
+            <x-ba-review-section :module="$module" :items="$moduleBaReviews" reviewer="tracer" />
 
             @if(count($modulePhotos) > 0)
                 <div class="p-6">
@@ -1416,6 +1422,51 @@ function rejectMissingPhoto(module, photoFieldName, photoLabel) {
     confirmButton.textContent = 'Reject Module';
 
     document.getElementById('notesModal').classList.remove('hidden');
+}
+
+// Review generated Berita Acara (Approve / Reject by Tracer)
+async function reviewGeneratedBa(baReviewId, action, baLabel) {
+    let notes = '';
+    if (action === 'reject') {
+        notes = prompt(`Masukkan alasan penolakan untuk ${baLabel}:`);
+        if (notes === null) return;
+        notes = notes.trim();
+        if (!notes) {
+            alert('Alasan penolakan wajib diisi.');
+            return;
+        }
+    } else {
+        const input = prompt(`Catatan approval untuk ${baLabel} (opsional):`, '');
+        if (input === null) return;
+        notes = input.trim();
+    }
+
+    try {
+        const res = await fetch(@js(route('approvals.tracer.approve-ba')), {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Accept': 'application/json',
+                'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content'),
+                'X-Requested-With': 'XMLHttpRequest'
+            },
+            body: JSON.stringify({
+                ba_review_id: baReviewId,
+                action: action,
+                notes: notes || null
+            })
+        });
+        const data = await res.json();
+        if (res.ok && data.success) {
+            alert(data.message || 'Review BA berhasil disimpan.');
+            window.location.reload();
+        } else {
+            alert(data.message || 'Gagal menyimpan review BA.');
+        }
+    } catch (err) {
+        console.error('reviewGeneratedBa error:', err);
+        alert('Terjadi kesalahan saat memproses review BA.');
+    }
 }
 
 // Close modals on escape key

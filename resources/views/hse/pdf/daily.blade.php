@@ -423,7 +423,7 @@
         <div style="font-weight: bold; color: #FF6600;">PT. KIAN SANTANG MULIATAMA TBK</div>
         <div>Health, Safety & Environment Management System</div>
         <div style="margin-top: 5px; font-size: 8pt;">
-            Dokumen ini dihasilkan secara otomatis oleh sistem AERGAS
+            Dokumen ini dihasilkan secara otomatis oleh sistem JARS
         </div>
     </div>
 </body>

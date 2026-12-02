@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\BaSignature;
 use setasign\Fpdi\Fpdi;
 use Illuminate\Support\Facades\Log;
 use Carbon\Carbon;
@@ -31,11 +32,21 @@ class PdfTemplateService
      * @param \App\Models\CalonPelanggan $customer
      * @return array
      */
-    public function generateBaMgrt($customer): array
+    public function generateBaMgrt($customer, bool $requireSignature = true): array
     {
         try {
             if (!$customer) {
                 throw new \Exception('Data pelanggan tidak ditemukan');
+            }
+
+            // Wajib tanda tangan pelanggan khusus BA MGRT (kecuali mode preview sebelum TTD)
+            $sigService = app(BaSignatureService::class);
+            $customerSignature = $requireSignature
+                ? $sigService->requireSignature($customer->reff_id_pelanggan, BaSignature::BA_MGRT)
+                : $sigService->getSignature($customer->reff_id_pelanggan, BaSignature::BA_MGRT);
+
+            if ($requireSignature) {
+                app(BaReviewService::class)->ensureReviewForGeneratedBa($customer->reff_id_pelanggan, BaSignature::BA_MGRT);
             }
 
             $templateFile = $this->templatesPath . '/BERITA ACARA MGRT.pdf';
@@ -98,8 +109,14 @@ class PdfTemplateService
                 }
             }
 
-            // Kosongkan isi kolom SPK No pada header (tetap jaga border sel)
+            // Kosongkan isi kolom SPK No pada header (tetap jaga border sel), lalu isi Nomor SPK proyek jika tersedia
             $pdf->Rect(48.5, 34.5, 115.5, 5.6, 'F');
+            $customer->loadMissing('project');
+            $projectSpkNo = trim((string) ($customer->project?->nomor_spk ?? ''));
+            if ($projectSpkNo !== '') {
+                $pdf->SetFont('Arial', 'B', 8.5);
+                $this->fitCell($pdf, 49.5, 35.3, 113.5, 4.5, 'SPK No : ' . $projectSpkNo, 8.5, 6, 'L');
+            }
 
             // Ganti Area "Sleman" bawaan template pada header dengan area (kota/kabupaten) pelanggan
             $pdf->Rect(165.0, 34.5, 36.2, 5.6, 'F');
@@ -166,13 +183,29 @@ class PdfTemplateService
 
 
             // =========================================
-            // TANDA TANGAN - Nama Customer (Center Aligned)
-            // Cell(width, height, text, border, ln, align)
-            // align: 'L'=left, 'C'=center, 'R'=right
+            // TANDA TANGAN - Gambar & Nama Customer (Center Aligned)
             // =========================================
-            // Sesuaikan koordinat X, Y dan width sesuai area tanda tangan di PDF
+            if ($customerSignature) {
+                $this->drawSignatureInBox($pdf, $customerSignature->getAbsolutePath(), 41.0, 198.0, 50.0, 16.5);
+            }
             $pdf->SetXY(41, 215.5);  // Koordinat area tanda tangan (sesuaikan!)
-            $pdf->Cell(50, 5, '( ' . ($customer->nama_pelanggan ?? '                                              ') . ' )', 0, 0, 'C');
+            $pdf->Cell(50, 5, '( ' . ($customerSignature?->signer_name ?: ($customer->nama_pelanggan ?? '                                              ')) . ' )', 0, 0, 'C');
+
+            // =========================================
+            // TANDA TANGAN KANAN - "Dibuat oleh," (PT PGAS Solution)
+            // =========================================
+            $officerSignature = $sigService->getSignature($customer->reff_id_pelanggan, BaSignature::BA_MGRT, BaSignature::ROLE_PETUGAS);
+            if ($officerSignature) {
+                $this->drawSignatureInBox($pdf, $officerSignature->getAbsolutePath(), 118.5, 198.0, 50.0, 16.5);
+            }
+            $officerName = $officerSignature?->signer_name
+                ?: $customerSignature?->signedBy?->full_name
+                ?: $customerSignature?->signedBy?->name;
+            if ($officerName) {
+                $pdf->SetFillColor(255, 255, 255);
+                $pdf->Rect(114.0, 215.0, 60.0, 5.5, 'F');
+                $this->fitCell($pdf, 114.0, 215.5, 59.0, 5.0, '( ' . $officerName . ' )', 9, 6.5, 'C');
+            }
 
             // If there are more pages in template, import them
             for ($i = 2; $i <= $pageCount; $i++) {
@@ -377,7 +410,7 @@ class PdfTemplateService
      * @param \App\Models\CalonPelanggan $customer
      * @return array
      */
-    public function generateBaSk($customer): array
+    public function generateBaSk($customer, bool $requireSignature = true): array
     {
         try {
             if (!$customer) {
@@ -510,11 +543,30 @@ class PdfTemplateService
             $pdf->SetXY(40.2, 203.9);
             $pdf->Cell(50, 5, $customer->customerSignatureLabel() . ',', 0, 0, 'C');
 
+            // Wajib tanda tangan pelanggan khusus BA SK (kecuali mode preview sebelum TTD)
+            $sigService = app(BaSignatureService::class);
+            $customerSignature = $requireSignature
+                ? $sigService->requireSignature($customer->reff_id_pelanggan, BaSignature::BA_SK)
+                : $sigService->getSignature($customer->reff_id_pelanggan, BaSignature::BA_SK);
+            if ($requireSignature) {
+                app(BaReviewService::class)->ensureReviewForGeneratedBa($customer->reff_id_pelanggan, BaSignature::BA_SK);
+            }
+            if ($customerSignature) {
+                $this->drawSignatureInBox($pdf, $customerSignature->getAbsolutePath(), 40.2, 210.5, 50.0, 18.0);
+            }
+
             // =========================================
-            // TANDA TANGAN KANAN - "Pelaksana Tugas," + nama akun yang men-download
+            // TANDA TANGAN KANAN - "Pelaksana Tugas," + tanda tangan & nama pelaksana tugas
             // (menggantikan "Petugas," dan "(.......)" bawaan template)
             // =========================================
-            $pelaksana = auth()->user()?->full_name ?: auth()->user()?->name;
+            $officerSignature = $sigService->getSignature($customer->reff_id_pelanggan, BaSignature::BA_SK, BaSignature::ROLE_PETUGAS);
+            if ($officerSignature) {
+                $this->drawSignatureInBox($pdf, $officerSignature->getAbsolutePath(), 119.5, 210.5, 50.0, 18.0);
+            }
+
+            $pelaksana = $officerSignature?->signer_name
+                ?: ($customerSignature?->signedBy?->full_name ?: $customerSignature?->signedBy?->name)
+                ?: (auth()->user()?->full_name ?: auth()->user()?->name);
             if ($pelaksana) {
                 $pdf->SetFillColor(255, 255, 255);
                 $pdf->Rect(135.3, 203.6, 19.2, 5.8, 'F');   // "Petugas,"
@@ -874,6 +926,35 @@ class PdfTemplateService
         imagedestroy($dst);
 
         return file_exists($cachePath) ? $cachePath : $sourcePath;
+    }
+
+    /**
+     * Gambar PNG tanda tangan secara proporsional di dalam area kotak (mm) pada FPDF/FPDI.
+     */
+    protected function drawSignatureInBox(Fpdi $pdf, string $sourcePath, float $boxX, float $boxY, float $boxW, float $boxH): void
+    {
+        $prepared = $this->prepareLogoForFpdf($sourcePath);
+        if (!$prepared || !is_file($prepared)) {
+            return;
+        }
+
+        $info = @getimagesize($prepared);
+        if (!$info || $info[0] <= 0 || $info[1] <= 0) {
+            return;
+        }
+
+        $ratio = $info[0] / $info[1];
+        $drawW = $boxW;
+        $drawH = $drawW / $ratio;
+        if ($drawH > $boxH) {
+            $drawH = $boxH;
+            $drawW = $drawH * $ratio;
+        }
+
+        $drawX = $boxX + ($boxW - $drawW) / 2;
+        $drawY = $boxY + ($boxH - $drawH) / 2;
+
+        $pdf->Image($prepared, $drawX, $drawY, $drawW, $drawH);
     }
 
     /**

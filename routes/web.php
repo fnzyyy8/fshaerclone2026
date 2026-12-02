@@ -2,7 +2,7 @@
 
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Auth;
-use App\Http\Controllers\Web\{AuthController, DashboardController, CalonPelangganController, SkDataController, SrDataController, PhotoApprovalController, NotificationController, ImportController, GasInDataController, AdminController, TracerApprovalController, CgpApprovalController, TracerJalurApprovalController, JalurController, JalurClusterController, JalurLineNumberController, JalurLoweringController, JalurLoweringImportController, JalurMc0ImportController, JalurJointController, JalurJointNumberController, JalurFittingTypeController, ReportDashboardController, ComprehensiveReportController, MapFeatureController, HseDailyReportController, JalurKmzImportController, JalurTestPackageController};
+use App\Http\Controllers\Web\{AuthController, BaSignatureController, DashboardController, CalonPelangganController, SkDataController, SrDataController, PhotoApprovalController, NotificationController, ImportController, GasInDataController, AdminController, TracerApprovalController, CgpApprovalController, TracerJalurApprovalController, JalurController, JalurClusterController, JalurLineNumberController, JalurLoweringController, JalurLoweringImportController, JalurMc0ImportController, JalurJointController, JalurJointNumberController, JalurFittingTypeController, ReportDashboardController, ComprehensiveReportController, MapFeatureController, HseDailyReportController, JalurKmzImportController, JalurTestPackageController, UserSignatureController, UserTaskController};
 
 Route::get('/', function () {
     return Auth::check() ? redirect()->route('dashboard') : redirect()->route('login');
@@ -26,6 +26,51 @@ Route::middleware(['auth', 'user.active'])->group(function () {
     Route::get('/me', [AuthController::class, 'me'])->name('auth.me');
     Route::put('/profile', [AuthController::class, 'updateProfile'])->name('profile.update');
     Route::post('/change-password', [AuthController::class, 'changePassword'])->name('password.change');
+
+    // Personal Signature Module (My Profile)
+    Route::prefix('profile/signature')->name('profile.signature.')->group(function () {
+        Route::post('/', [UserSignatureController::class, 'store'])->name('store');
+        Route::delete('/', [UserSignatureController::class, 'destroy'])->name('destroy');
+        Route::get('/image', [UserSignatureController::class, 'image'])->name('image');
+    });
+
+    // Tugas Anda Module (Officer Signing: Dibuat oleh & Pelaksana Tugas)
+    Route::prefix('tugas-anda')->name('tasks.')->group(function () {
+        Route::get('/', [UserTaskController::class, 'index'])->name('index');
+        Route::post('/sign', [UserTaskController::class, 'sign'])->name('sign');
+        Route::get('/preview/{customer}/{baType}', [UserTaskController::class, 'preview'])->name('preview');
+        Route::delete('/{customer}/{baType}', [UserTaskController::class, 'revoke'])
+            ->middleware('role:admin,super_admin')
+            ->name('revoke');
+    });
+
+    // Reusable Berita Acara Signature Module (per pelanggan + per jenis BA)
+    // Proyek Management (Super Admin only for CRUD; authorized users for SPK preview & regions JSON)
+    Route::prefix('projects')->name('projects.')->group(function () {
+        Route::middleware('role:super_admin')->group(function () {
+            Route::get('/', [\App\Http\Controllers\Web\ProjectController::class, 'index'])->name('index');
+            Route::get('/create', [\App\Http\Controllers\Web\ProjectController::class, 'create'])->name('create');
+            Route::post('/', [\App\Http\Controllers\Web\ProjectController::class, 'store'])->name('store');
+            Route::get('/{project}/edit', [\App\Http\Controllers\Web\ProjectController::class, 'edit'])->name('edit');
+            Route::put('/{project}', [\App\Http\Controllers\Web\ProjectController::class, 'update'])->name('update');
+            Route::delete('/{project}', [\App\Http\Controllers\Web\ProjectController::class, 'destroy'])->name('destroy');
+        });
+
+        Route::get('/{project}/spk', [\App\Http\Controllers\Web\ProjectController::class, 'spkFile'])->name('spk');
+        Route::get('/{project}/spk/{spk}', [\App\Http\Controllers\Web\ProjectController::class, 'spkItem'])->name('spk.item');
+        Route::get('/{project}/regions', [\App\Http\Controllers\Web\ProjectController::class, 'regionsJson'])->name('regions');
+    });
+
+    Route::prefix('signatures')->name('signatures.')->group(function () {
+        Route::get('/{customer}', [BaSignatureController::class, 'index'])->name('index');
+        Route::get('/{customer}/{baType}', [BaSignatureController::class, 'show'])->name('show');
+        Route::post('/{customer}/{baType}', [BaSignatureController::class, 'store'])->name('store');
+        Route::delete('/{customer}/{baType}', [BaSignatureController::class, 'destroy'])
+            ->middleware('role:admin,super_admin')
+            ->name('destroy');
+        Route::get('/{customer}/{baType}/image', [BaSignatureController::class, 'image'])->name('image');
+        Route::get('/{customer}/{baType}/preview', [BaSignatureController::class, 'preview'])->name('preview');
+    });
 
     // Proxy Google Drive images (authenticated download with caching)
     Route::get('/drive-image/{fileId}', function ($fileId) {
@@ -334,6 +379,12 @@ Route::middleware(['auth', 'user.active'])->group(function () {
             // Import Data Calon Pelanggan (Bulk Update)
             Route::get('/import-bulk-data', [CalonPelangganController::class, 'importBulkDataForm'])->name('import-bulk-data.form');
             Route::post('/import-bulk-data', [CalonPelangganController::class, 'importBulkData'])->name('import-bulk-data');
+        });
+
+        // Hapus calon pelanggan (khusus Admin & Super Admin)
+        Route::middleware('role:admin,super_admin')->group(function () {
+            Route::delete('/{reffId}', [CalonPelangganController::class, 'destroy'])
+                ->where('reffId', '[A-Za-z0-9\-]+')->name('destroy');
         });
     });
 
@@ -989,6 +1040,7 @@ Route::middleware(['auth', 'user.active'])->group(function () {
             // Photo Actions
             Route::post('/photos/approve', [TracerApprovalController::class, 'approvePhoto'])->name('approve-photo');
             Route::post('/photos/replace', [TracerApprovalController::class, 'replacePhoto'])->name('replace-photo');
+            Route::post('/ba/approve', [TracerApprovalController::class, 'approveBa'])->name('approve-ba');
             Route::post('/modules/approve', [TracerApprovalController::class, 'approveModule'])->name('approve-module');
             Route::post('/modules/reject', [TracerApprovalController::class, 'rejectModule'])->name('reject-module');
             Route::post('/ai-review', [TracerApprovalController::class, 'aiReview'])->name('ai-review');
@@ -1028,7 +1080,9 @@ Route::middleware(['auth', 'user.active'])->group(function () {
                 ->where('reffId', '[A-Za-z0-9\-]+')
                 ->name('customer-photos');
 
-            // Photo Actions (Customers only)
+            // Photo & Generated BA Actions (Customers only)
+            Route::post('/ba/approve', [CgpApprovalController::class, 'approveBa'])->name('approve-ba');
+            Route::post('/ba/revert', [CgpApprovalController::class, 'revertBa'])->name('revert-ba');
             Route::post('/modules/approve', [CgpApprovalController::class, 'approveModule'])->name('approve-module');
 
             // Slot Completion Check

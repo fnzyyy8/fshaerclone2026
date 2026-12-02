@@ -472,10 +472,14 @@
             return $orderIndex[$key] ?? PHP_INT_MAX;
         })->values();
 
-        // Check if there are any photos that need CGP approval (not placeholder and status tracer_approved or cgp_pending)
+        // Check if there are any photos or generated BAs that need CGP approval
+        $moduleBaReviews = $baReviews[$module] ?? [];
+        $hasPendingBaReviews = collect($moduleBaReviews)->contains(function($ba) {
+            return !empty($ba['is_generated']) && ($ba['review_status'] ?? '') === 'cgp_pending';
+        });
         $hasPhotosToApprove = $modulePhotos->filter(function($photo) {
             return !($photo->is_placeholder ?? false) && in_array($photo->photo_status, ['tracer_approved', 'cgp_pending']);
-        })->isNotEmpty();
+        })->isNotEmpty() || $hasPendingBaReviews;
 
         // ---------- MATERIAL (dinamis per modul) ----------
         $showMaterial = false;
@@ -639,6 +643,8 @@
                     </div>
                 </div>
             </div>
+
+            <x-ba-review-section :module="$module" :items="$moduleBaReviews" reviewer="cgp" />
 
             {{-- SECTION 0: SK INFORMATION --}}
             @if($module === 'sk')
@@ -2123,6 +2129,128 @@ function handleRevertPhotoError(imgElement, alternativeUrls, currentIndex) {
                 <p class="text-xs text-gray-500 mt-1">Foto masih bisa diakses melalui link di bawah</p>
             </div>
         `;
+    }
+}
+
+// Review generated Berita Acara (Approve / Reject by CGP)
+async function reviewGeneratedBa(baReviewId, action, baLabel) {
+    const isReject = action === 'reject';
+    let notes = '';
+
+    if (typeof Swal !== 'undefined') {
+        const result = await Swal.fire({
+            title: isReject ? `Reject ${baLabel}?` : `Approve ${baLabel}?`,
+            input: 'textarea',
+            inputLabel: isReject ? 'Alasan Penolakan (wajib)' : 'Catatan CGP (opsional)',
+            inputPlaceholder: isReject ? 'Tuliskan alasan penolakan...' : 'Tambahkan catatan jika perlu...',
+            showCancelButton: true,
+            confirmButtonText: isReject ? 'Ya, Reject BA' : 'Ya, Approve BA',
+            cancelButtonText: 'Batal',
+            confirmButtonColor: isReject ? '#dc2626' : '#16a34a',
+            inputValidator: (value) => {
+                if (isReject && (!value || !value.trim())) {
+                    return 'Alasan penolakan wajib diisi.';
+                }
+            }
+        });
+        if (!result.isConfirmed) return;
+        notes = (result.value || '').trim();
+    } else {
+        const input = prompt(isReject ? `Alasan penolakan untuk ${baLabel}:` : `Catatan CGP untuk ${baLabel} (opsional):`, '');
+        if (input === null) return;
+        notes = input.trim();
+        if (isReject && !notes) {
+            alert('Alasan penolakan wajib diisi.');
+            return;
+        }
+    }
+
+    try {
+        const res = await fetch(@js(route('approvals.cgp.approve-ba')), {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Accept': 'application/json',
+                'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content'),
+                'X-Requested-With': 'XMLHttpRequest'
+            },
+            body: JSON.stringify({
+                ba_review_id: baReviewId,
+                action: action,
+                notes: notes || null
+            })
+        });
+        const data = await res.json();
+        if (res.ok && data.success) {
+            if (typeof Swal !== 'undefined') {
+                await Swal.fire({ icon: 'success', title: 'Berhasil', text: data.message, timer: 1600, showConfirmButton: false });
+            } else {
+                alert(data.message || 'Review BA berhasil disimpan.');
+            }
+            window.location.reload();
+        } else {
+            if (typeof Swal !== 'undefined') {
+                Swal.fire({ icon: 'error', title: 'Gagal', text: data.message || 'Gagal memproses review BA.' });
+            } else {
+                alert(data.message || 'Gagal memproses review BA.');
+            }
+        }
+    } catch (err) {
+        console.error('CGP reviewGeneratedBa error:', err);
+        alert('Terjadi kesalahan saat memproses review BA.');
+    }
+}
+
+// Revert CGP approval for generated Berita Acara
+async function revertGeneratedBa(baReviewId, baLabel) {
+    let reason = '';
+    if (typeof Swal !== 'undefined') {
+        const result = await Swal.fire({
+            title: `Batalkan Approval CGP untuk ${baLabel}?`,
+            input: 'textarea',
+            inputLabel: 'Alasan pembatalan (min. 5 karakter)',
+            inputPlaceholder: 'Tuliskan alasan pembatalan approval...',
+            showCancelButton: true,
+            confirmButtonText: 'Ya, Revert',
+            cancelButtonText: 'Batal',
+            confirmButtonColor: '#d97706',
+            inputValidator: (value) => {
+                if (!value || value.trim().length < 5) {
+                    return 'Alasan pembatalan minimal 5 karakter.';
+                }
+            }
+        });
+        if (!result.isConfirmed) return;
+        reason = result.value.trim();
+    } else {
+        const input = prompt(`Alasan pembatalan approval CGP untuk ${baLabel} (min. 5 karakter):`);
+        if (!input || input.trim().length < 5) return;
+        reason = input.trim();
+    }
+
+    try {
+        const res = await fetch(@js(route('approvals.cgp.revert-ba')), {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Accept': 'application/json',
+                'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content'),
+                'X-Requested-With': 'XMLHttpRequest'
+            },
+            body: JSON.stringify({
+                ba_review_id: baReviewId,
+                reason: reason
+            })
+        });
+        const data = await res.json();
+        if (res.ok && data.success) {
+            window.location.reload();
+        } else {
+            alert(data.message || 'Gagal membatalkan approval BA.');
+        }
+    } catch (err) {
+        console.error('CGP revertGeneratedBa error:', err);
+        alert('Terjadi kesalahan saat membatalkan approval BA.');
     }
 }
 

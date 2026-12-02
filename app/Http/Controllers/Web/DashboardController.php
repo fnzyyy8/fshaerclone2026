@@ -22,20 +22,30 @@ use Exception;
 
 class DashboardController extends Controller implements HasMiddleware
 {
-   public function __construct(private ReportService $reportService) {}
+    private $activeProjectId = null;
+    private ?string $activeKecamatan = null;
 
-   public static function middleware(): array
-   {
-       return [
-           new Middleware('auth'),
-        //    new Middleware('role:super_admin,admin,sk,sr,gas_in,validasi,tracer,pic'),
-       ];
-   }
+    public function __construct(private ReportService $reportService) {}
 
-   public function index(Request $request)
-   {
-       return view('dashboard');
-   }
+    public static function middleware(): array
+    {
+        return [
+            new Middleware('auth'),
+        ];
+    }
+
+    public function index(Request $request)
+    {
+        $user = $request->user();
+        $accessibleProjects = $user ? $user->accessibleProjects() : collect();
+        $showProjectFilter = $user && ($user->isSuperAdmin() || $accessibleProjects->count() > 1);
+
+        return view('dashboard', [
+            'dashboardProjects' => $accessibleProjects,
+            'showProjectFilter' => $showProjectFilter,
+            'isSuperAdmin'      => $user?->isSuperAdmin() ?? false,
+        ]);
+    }
 
 
 
@@ -474,18 +484,42 @@ class DashboardController extends Controller implements HasMiddleware
        }
    }
 
-   private function resolveFilters(Request $request): array
+    private function resolveFilters(Request $request): array
     {
         $from = $request->filled('from') ? Carbon::parse($request->get('from'))->startOfDay() : null;
         $to = $request->filled('to') ? Carbon::parse($request->get('to'))->endOfDay() : null;
         $kelurahan = $request->filled('kelurahan') ? $request->string('kelurahan')->toString() : null;
         $padukuhan = $request->filled('padukuhan') ? $request->string('padukuhan')->toString() : null;
+        $kecamatan = $request->filled('kecamatan') ? $request->string('kecamatan')->toString() : null;
+
+        $projectId = null;
+        if ($request->filled('project_id')) {
+            $rawProject = $request->string('project_id')->toString();
+            $user = $request->user();
+            if ($rawProject === 'unassigned' && $user && $user->isSuperAdmin()) {
+                $projectId = 'unassigned';
+            } elseif (is_numeric($rawProject)) {
+                $pid = (int) $rawProject;
+                if ($user && $user->canAccessProject($pid)) {
+                    $projectId = $pid;
+                }
+            }
+        }
+
+        $this->activeProjectId = $projectId;
+        $this->activeKecamatan = $kecamatan;
 
         return [$from, $to, $kelurahan, $padukuhan];
     }
 
     private function applyFilters($query, ?Carbon $from, ?Carbon $to, ?string $kelurahan, ?string $padukuhan): void
     {
+        if ($this->activeProjectId === 'unassigned') {
+            $query->whereNull('project_id');
+        } elseif (is_int($this->activeProjectId)) {
+            $query->where('project_id', $this->activeProjectId);
+        }
+        if ($this->activeKecamatan) $query->where('kecamatan', $this->activeKecamatan);
         if ($from) $query->where('created_at', '>=', $from);
         if ($to) $query->where('created_at', '<=', $to);
         if ($kelurahan) $query->where('kelurahan', $kelurahan);
@@ -790,7 +824,11 @@ private function generateDateLabels(Carbon $startDate, Carbon $endDate, string $
         // Return ONLY minimal data for initial load - detail loaded on click (lazy loading)
         $customers = $query->select([
                 'reff_id_pelanggan', // This is the primary key
+                'project_id',
                 'nama_pelanggan', // Added for search functionality
+                'kecamatan',
+                'kelurahan',
+                'padukuhan',
                 'latitude',
                 'longitude',
                 'status',
@@ -810,6 +848,10 @@ private function generateDateLabels(Carbon $startDate, Carbon $endDate, string $
                 return [
                     'id' => $customer->reff_id_pelanggan, // Use reff_id as ID
                     'reff_id' => $customer->reff_id_pelanggan,
+                    'project_id' => $customer->project_id,
+                    'kecamatan' => $customer->kecamatan,
+                    'kelurahan' => $customer->kelurahan,
+                    'padukuhan' => $customer->padukuhan,
                     'title' => $customer->nama_pelanggan, // Added for search and display
                     'lat' => (float) $customer->latitude,
                     'lng' => (float) $customer->longitude,
@@ -938,14 +980,32 @@ private function generateDateLabels(Carbon $startDate, Carbon $endDate, string $
      */
     private function getFilterOptions(): array
     {
+        $base = CalonPelanggan::query();
+        if ($this->activeProjectId === 'unassigned') {
+            $base->whereNull('project_id');
+        } elseif (is_int($this->activeProjectId)) {
+            $base->where('project_id', $this->activeProjectId);
+        }
+
+        $kelBase = (clone $base);
+        if ($this->activeKecamatan) {
+            $kelBase->where('kecamatan', $this->activeKecamatan);
+        }
+
         return [
-            'kelurahan' => CalonPelanggan::distinct()
+            'kecamatan' => (clone $base)->distinct()
+                ->whereNotNull('kecamatan')
+                ->where('kecamatan', '!=', '')
+                ->orderBy('kecamatan')
+                ->pluck('kecamatan')
+                ->toArray(),
+            'kelurahan' => (clone $kelBase)->distinct()
                 ->whereNotNull('kelurahan')
                 ->where('kelurahan', '!=', '')
                 ->orderBy('kelurahan')
                 ->pluck('kelurahan')
                 ->toArray(),
-            'padukuhan' => CalonPelanggan::distinct()
+            'padukuhan' => (clone $kelBase)->distinct()
                 ->whereNotNull('padukuhan')
                 ->where('padukuhan', '!=', '')
                 ->orderBy('padukuhan')

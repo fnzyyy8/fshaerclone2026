@@ -1,30 +1,41 @@
 @extends('layouts.app')
 
-@section('title', 'Detail Lowering - AERGAS')
+@section('title', 'Detail Lowering - JARS')
 
 @section('content')
   <div class="space-y-6" x-data="loweringShow()" x-init="init()">
     <!-- Header -->
-    <div class="flex items-center justify-between">
-      <div>
-        <h1 class="text-3xl font-bold text-gray-800">Detail Lowering</h1>
-        <p class="text-gray-600 mt-1">Line:
-          <b>{{ $lowering->lineNumber->line_number }}</b>@if($lowering->lineNumber->nama_jalan) -
-          {{ $lowering->lineNumber->nama_jalan }}@endif</p>
-      </div>
-      <div class="flex gap-2">
-        @if(in_array($lowering->status_laporan, ['draft', 'revisi_tracer', 'revisi_cgp']))
+    @php
+      $canEditLowering = in_array($lowering->status_laporan, ['draft', 'revisi_tracer', 'revisi_cgp']);
+    @endphp
+    <x-page-header
+      title="Detail Lowering"
+      :back-url="route('jalur.lowering.index')"
+      :has-actions="$canEditLowering">
+      <x-slot:subtitleSlot>
+        Line: <b class="text-gray-800">{{ $lowering->lineNumber->line_number }}</b>@if($lowering->lineNumber->nama_jalan) - {{ $lowering->lineNumber->nama_jalan }}@endif
+      </x-slot:subtitleSlot>
+
+      <x-slot:actions>
+        @if($canEditLowering)
           <a href="{{ route('jalur.lowering.edit', $lowering) }}"
-            class="px-4 py-2 bg-blue-100 text-blue-700 rounded hover:bg-blue-200">
-            <i class="fas fa-edit mr-1"></i> Edit
+            class="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-medium bg-blue-100 text-blue-700 rounded-lg hover:bg-blue-200 transition-colors">
+            <i class="fas fa-edit"></i>
+            <span>Edit</span>
           </a>
         @endif
+      </x-slot:actions>
 
-        <a href="{{ route('jalur.lowering.index') }}" class="px-4 py-2 bg-gray-100 rounded hover:bg-gray-200">
-          <i class="fas fa-arrow-left mr-1"></i> Kembali
-        </a>
-      </div>
-    </div>
+      <x-slot:mobileActions>
+        @if($canEditLowering)
+          <a href="{{ route('jalur.lowering.edit', $lowering) }}"
+            class="w-full flex items-center gap-3 px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-100" role="menuitem">
+            <i class="fas fa-edit w-4 text-blue-600"></i>
+            <span>Edit Lowering</span>
+          </a>
+        @endif
+      </x-slot:mobileActions>
+    </x-page-header>
 
     <!-- Status & Metadata Card -->
     <div class="bg-white rounded-xl card-shadow p-6">

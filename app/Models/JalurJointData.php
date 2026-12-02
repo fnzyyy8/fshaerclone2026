@@ -13,6 +13,25 @@ class JalurJointData extends BaseModuleModel
     use HasFactory, SoftDeletes;
 
     protected $table = 'jalur_joint_data';
+
+    protected static function booted(): void
+    {
+        parent::booted();
+
+        static::addGlobalScope('project', function (\Illuminate\Database\Eloquent\Builder $builder) {
+            if (!\App\Support\ProjectScope::shouldRestrict()) {
+                return;
+            }
+            $ids = \App\Support\ProjectScope::allowedProjectIds();
+            if (empty($ids)) {
+                $builder->whereRaw('1 = 0');
+                return;
+            }
+            $builder->whereIn($builder->qualifyColumn('cluster_id'), function ($sub) use ($ids) {
+                $sub->select('id')->from('jalur_clusters')->whereIn('project_id', $ids);
+            });
+        });
+    }
     protected $guarded = [];
 
     protected $casts = [

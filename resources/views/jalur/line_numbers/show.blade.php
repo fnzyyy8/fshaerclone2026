@@ -5,24 +5,27 @@
 @section('content')
 <div class="container mx-auto px-6 py-8">
     <div class="max-w-4xl mx-auto">
-        <div class="flex justify-between items-center mb-8">
-            <div>
-                <h1 class="text-3xl font-bold text-gray-800 mb-2">{{ $lineNumber->line_number }}</h1>
-                <p class="text-gray-600">{{ $lineNumber->nama_jalan }}</p>
-            </div>
-            <div class="flex space-x-4">
-                <a href="{{ route('jalur.line-numbers.edit', $lineNumber) }}" 
-                   class="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-md flex items-center">
-                    <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path>
-                    </svg>
-                    Edit
-                </a>
-                <a href="{{ route('jalur.line-numbers.index') }}" 
-                   class="bg-gray-600 hover:bg-gray-700 text-white px-4 py-2 rounded-md">
-                    Kembali
-                </a>
-            </div>
+        <div class="mb-6">
+            <x-page-header
+                :title="$lineNumber->line_number"
+                :subtitle="$lineNumber->nama_jalan"
+                :back-url="route('jalur.line-numbers.index')">
+                <x-slot:actions>
+                    <a href="{{ route('jalur.line-numbers.edit', $lineNumber) }}"
+                       class="inline-flex items-center gap-2 bg-aergas-navy hover:bg-aergas-navy-dark text-white px-4 py-2 text-sm font-medium rounded-lg transition-colors">
+                        <i class="fas fa-edit"></i>
+                        <span>Edit</span>
+                    </a>
+                </x-slot:actions>
+
+                <x-slot:mobileActions>
+                    <a href="{{ route('jalur.line-numbers.edit', $lineNumber) }}"
+                       class="w-full flex items-center gap-3 px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-100" role="menuitem">
+                        <i class="fas fa-edit w-4 text-aergas-navy"></i>
+                        <span>Edit Line Number</span>
+                    </a>
+                </x-slot:mobileActions>
+            </x-page-header>
         </div>
 
         <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">

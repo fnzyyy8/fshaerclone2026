@@ -532,8 +532,16 @@ class PhotoApprovalService
 
             $photos = $allPhotos;
 
-            if ($photos->count() === 0) {
-                throw new Exception('Tidak ada foto yang ready untuk di-approve');
+            $baReviewService = app(BaReviewService::class);
+            $pendingBaCount = BaReviewService::tableExists()
+                ? \App\Models\BaReview::where('reff_id_pelanggan', $moduleData->reff_id_pelanggan)
+                    ->where('module_name', strtolower($module))
+                    ->where('review_status', \App\Models\BaReview::STATUS_CGP_PENDING)
+                    ->count()
+                : 0;
+
+            if ($photos->count() === 0 && $pendingBaCount === 0) {
+                throw new Exception('Tidak ada foto atau Berita Acara yang ready untuk di-approve');
             }
 
             $approved = [];
@@ -557,6 +565,14 @@ class PhotoApprovalService
 
                 $approved[] = $photo->id;
             }
+
+            // Approve semua BA generated yang berstatus cgp_pending pada modul ini
+            $approvedBaIds = $baReviewService->approveModulePendingByCgp(
+                $moduleData->reff_id_pelanggan,
+                $module,
+                $cgpId,
+                $notes
+            );
 
             // Update module-level CGP approval
             $moduleData->update([
@@ -1044,6 +1060,11 @@ class PhotoApprovalService
         }
     }
 
+    public function checkModuleCompletionPublic(string $reffId, string $moduleSlug): void
+    {
+        $this->checkModuleCompletion($reffId, $moduleSlug);
+    }
+
     private function checkModuleCompletion(string $reffId, string $moduleSlug): void
     {
         try {
@@ -1061,7 +1082,10 @@ class PhotoApprovalService
                 ->where('photo_status', 'cgp_approved')
                 ->count();
 
-            if ($done >= count($required)) {
+            $allGeneratedBasApproved = app(BaReviewService::class)
+                ->areGeneratedBasCgpApproved($reffId, $moduleSlug);
+
+            if ($done >= count($required) && $allGeneratedBasApproved) {
                 $mod->update([
                     'status' => 'completed',
                     'module_status' => 'completed',
@@ -1436,8 +1460,16 @@ class PhotoApprovalService
                 ->whereIn('photo_status', ['draft', 'tracer_pending'])
                 ->get();
 
-            if ($photos->count() === 0) {
-                throw new Exception('Semua foto sudah di-approve');
+            $baReviewService = app(BaReviewService::class);
+            $pendingBaCount = BaReviewService::tableExists()
+                ? \App\Models\BaReview::where('reff_id_pelanggan', $moduleData->reff_id_pelanggan)
+                    ->where('module_name', strtolower($module))
+                    ->where('review_status', \App\Models\BaReview::STATUS_TRACER_PENDING)
+                    ->count()
+                : 0;
+
+            if ($photos->count() === 0 && $pendingBaCount === 0) {
+                throw new Exception('Semua foto dan Berita Acara sudah di-approve');
             }
 
             $approved = [];
@@ -1461,6 +1493,14 @@ class PhotoApprovalService
 
                 $approved[] = $photo->id;
             }
+
+            // Approve semua BA generated yang masih tracer_pending pada modul ini
+            $baReviewService->approveModulePendingByTracer(
+                $moduleData->reff_id_pelanggan,
+                $module,
+                $tracerId,
+                $notes
+            );
 
             // Update module-level Tracer approval
             $moduleData->update([
@@ -1546,8 +1586,13 @@ class PhotoApprovalService
         }
     }
 
+    public function promoteModuleToCgpIfReady($moduleData, string $module): void
+    {
+        $this->promoteToCgpPendingIfReady($moduleData, $module);
+    }
+
     /**
-     * Auto-promote all photos to cgp_pending if ALL required photos are uploaded and tracer-approved
+     * Auto-promote all photos to cgp_pending if ALL required photos AND generated BAs are uploaded and tracer-approved
      */
     private function promoteToCgpPendingIfReady($moduleData, string $module): void
     {
@@ -1575,6 +1620,10 @@ class PhotoApprovalService
             // Check if ALL required photos have tracer approval
             $allRequiredTracerApproved = empty(array_diff($requiredPhotos, $requiredPhotosWithTracerApproval));
 
+            // Pastikan seluruh BA yang di-generate untuk modul ini juga sudah disetujui Tracer
+            $allGeneratedBasTracerApproved = app(BaReviewService::class)
+                ->areGeneratedBasTracerApproved($moduleData->reff_id_pelanggan, $module);
+
             Log::info('promoteToCgpPendingIfReady check', [
                 'module' => $module,
                 'reff_id' => $moduleData->reff_id_pelanggan,
@@ -1583,9 +1632,10 @@ class PhotoApprovalService
                 'tracer_approved_required' => $requiredPhotosWithTracerApproval,
                 'all_uploaded' => $allRequiredUploaded,
                 'all_tracer_approved' => $allRequiredTracerApproved,
+                'all_generated_bas_tracer_approved' => $allGeneratedBasTracerApproved,
             ]);
 
-            if ($allRequiredUploaded && $allRequiredTracerApproved) {
+            if ($allRequiredUploaded && $allRequiredTracerApproved && $allGeneratedBasTracerApproved) {
                 // Promote all tracer_approved photos to cgp_pending (including optional photos if any)
                 $updated = PhotoApproval::where('module_name', strtolower($module))
                     ->where('reff_id_pelanggan', $moduleData->reff_id_pelanggan)
@@ -1630,8 +1680,8 @@ class PhotoApprovalService
                 ->whereIn('module_name', ['sk', 'sr', 'gas_in'])
                 ->count();
 
-            // Total required photos: SK(5) + SR(6) + Gas_In(4) = 15
-            $totalRequiredPhotos = 15;
+            // Total required photos: SK(4) + SR(6) + Gas_In(3) = 13 (BA sudah di-generate, bukan scan)
+            $totalRequiredPhotos = 13;
 
             // Calculate percentage (each photo = 6.67%)
             $progress = ($cgpApprovedCount / $totalRequiredPhotos) * 100;

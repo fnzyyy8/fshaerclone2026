@@ -5,6 +5,7 @@
     'color' => 'blue',
     'link' => null,
     'linkText' => 'View details',
+    'action' => null,
     'trend' => null,
     'trendValue' => null,
     'description' => null,
@@ -98,6 +99,12 @@
                        class="inline-flex items-center {{ $colors['text'] }} {{ $colors['hover'] }} text-sm font-medium transition-colors">
                         {{ $linkText }} <i class="fas fa-arrow-right ml-1 text-xs"></i>
                     </a>
+                @elseif($action)
+                    <button type="button"
+                            @click="{{ $action }}"
+                            class="inline-flex items-center {{ $colors['text'] }} {{ $colors['hover'] }} text-sm font-medium transition-colors cursor-pointer hover:underline">
+                        {{ $linkText }} <i class="fas fa-arrow-right ml-1 text-xs"></i>
+                    </button>
                 @else
                     <span class="{{ $colors['text'] }} text-sm font-medium">{{ $linkText }}</span>
                 @endif

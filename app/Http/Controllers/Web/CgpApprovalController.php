@@ -5,8 +5,8 @@ namespace App\Http\Controllers\Web;
 use App\Http\Controllers\Controller;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
-use App\Models\{CalonPelanggan, PhotoApproval, SkData, SrData, GasInData, JalurLoweringData, JalurJointData};
-use App\Services\{PhotoApprovalService, NotificationService, FolderOrganizationService};
+use App\Models\{BaReview, CalonPelanggan, PhotoApproval, SkData, SrData, GasInData, JalurLoweringData, JalurJointData};
+use App\Services\{BaReviewService, PhotoApprovalService, NotificationService, FolderOrganizationService};
 use Illuminate\Http\{Request, JsonResponse};
 use Illuminate\Support\Facades\{DB, Log, Auth};
 use Exception;
@@ -62,27 +62,46 @@ class CgpApprovalController extends Controller implements HasMiddleware
             $status = $request->get('status');
 
             if ($status === 'sk_ready') {
-                // SK photos that need CGP attention (pending, in-progress, or waiting tracer)
-                $query->whereHas('photoApprovals', function ($q) {
-                    $q->where('module_name', 'sk')
-                        ->whereIn('photo_status', ['cgp_pending', 'cgp_approved', 'cgp_rejected', 'tracer_pending', 'tracer_approved']);
+                // SK photos or generated BAs that need CGP attention
+                $query->where(function ($outer) {
+                    $outer->whereHas('photoApprovals', function ($q) {
+                        $q->where('module_name', 'sk')
+                            ->whereIn('photo_status', ['cgp_pending', 'cgp_approved', 'cgp_rejected', 'tracer_pending', 'tracer_approved']);
+                    })->orWhereHas('baReviews', function ($q) {
+                        $q->where('module_name', 'sk')
+                            ->whereIn('review_status', [BaReview::STATUS_CGP_PENDING, BaReview::STATUS_CGP_APPROVED, BaReview::STATUS_CGP_REJECTED, BaReview::STATUS_TRACER_PENDING]);
+                    });
                 });
             } elseif ($status === 'sr_ready') {
-                // SR photos that need CGP attention (pending, in-progress, or waiting tracer)
-                $query->whereHas('photoApprovals', function ($q) {
-                    $q->where('module_name', 'sr')
-                        ->whereIn('photo_status', ['cgp_pending', 'cgp_approved', 'cgp_rejected', 'tracer_pending', 'tracer_approved']);
+                // SR photos or generated BAs that need CGP attention
+                $query->where(function ($outer) {
+                    $outer->whereHas('photoApprovals', function ($q) {
+                        $q->where('module_name', 'sr')
+                            ->whereIn('photo_status', ['cgp_pending', 'cgp_approved', 'cgp_rejected', 'tracer_pending', 'tracer_approved']);
+                    })->orWhereHas('baReviews', function ($q) {
+                        $q->where('module_name', 'sr')
+                            ->whereIn('review_status', [BaReview::STATUS_CGP_PENDING, BaReview::STATUS_CGP_APPROVED, BaReview::STATUS_CGP_REJECTED, BaReview::STATUS_TRACER_PENDING]);
+                    });
                 });
             } elseif ($status === 'gas_in_ready') {
-                // Gas In photos that need CGP attention (pending, in-progress, or waiting tracer)
-                $query->whereHas('photoApprovals', function ($q) {
-                    $q->where('module_name', 'gas_in')
-                        ->whereIn('photo_status', ['cgp_pending', 'cgp_approved', 'cgp_rejected', 'tracer_pending', 'tracer_approved']);
+                // Gas In photos or generated BAs that need CGP attention
+                $query->where(function ($outer) {
+                    $outer->whereHas('photoApprovals', function ($q) {
+                        $q->where('module_name', 'gas_in')
+                            ->whereIn('photo_status', ['cgp_pending', 'cgp_approved', 'cgp_rejected', 'tracer_pending', 'tracer_approved']);
+                    })->orWhereHas('baReviews', function ($q) {
+                        $q->where('module_name', 'gas_in')
+                            ->whereIn('review_status', [BaReview::STATUS_CGP_PENDING, BaReview::STATUS_CGP_APPROVED, BaReview::STATUS_CGP_REJECTED, BaReview::STATUS_TRACER_PENDING]);
+                    });
                 });
             } else {
-                // Default: show all customers with photos in CGP workflow
-                $query->whereHas('photoApprovals', function ($q) {
-                    $q->whereIn('photo_status', ['cgp_pending', 'cgp_approved', 'cgp_rejected', 'tracer_approved']);
+                // Default: show all customers with photos or generated BAs in CGP workflow
+                $query->where(function ($outer) {
+                    $outer->whereHas('photoApprovals', function ($q) {
+                        $q->whereIn('photo_status', ['cgp_pending', 'cgp_approved', 'cgp_rejected', 'tracer_approved']);
+                    })->orWhereHas('baReviews', function ($q) {
+                        $q->whereIn('review_status', [BaReview::STATUS_CGP_PENDING, BaReview::STATUS_CGP_APPROVED, BaReview::STATUS_CGP_REJECTED]);
+                    });
                 });
             }
 
@@ -227,9 +246,10 @@ class CgpApprovalController extends Controller implements HasMiddleware
                 ->where('reff_id_pelanggan', $reffId)
                 ->firstOrFail();
 
-            // Get photos yang sudah di-approve tracer
+            // Get photos yang sudah di-approve tracer + generated BA reviews
             $photos = $this->getPhotosForCgp($customer);
             $cgpStatus = $this->getCgpStatus($customer);
+            $baReviews = app(BaReviewService::class)->getReviewsByModuleForCustomer($customer);
 
             // Debug logging untuk troubleshooting
             Log::info('CGP Customer Photos Debug', [
@@ -273,7 +293,7 @@ class CgpApprovalController extends Controller implements HasMiddleware
                 ];
             }
 
-            return view('approvals.cgp.photos', compact('customer', 'photos', 'cgpStatus', 'completionStatus'));
+            return view('approvals.cgp.photos', compact('customer', 'photos', 'cgpStatus', 'completionStatus', 'baReviews'));
 
         } catch (Exception $e) {
             Log::error('Customer photos error: ' . $e->getMessage());
@@ -502,6 +522,91 @@ class CgpApprovalController extends Controller implements HasMiddleware
 
 
     /**
+     * Approve/Reject generated Berita Acara oleh CGP
+     */
+    public function approveBa(Request $request)
+    {
+        $request->validate([
+            'ba_review_id' => 'required|integer|exists:ba_reviews,id',
+            'action'       => 'required|in:approve,reject',
+            'notes'        => 'nullable|string|max:1000',
+        ]);
+
+        try {
+            $baReviewService = app(BaReviewService::class);
+            $action = $request->get('action');
+            $notes = $request->get('notes');
+
+            if ($action === 'approve') {
+                $review = $baReviewService->approveByCgp(
+                    (int) $request->get('ba_review_id'),
+                    Auth::id(),
+                    $notes
+                );
+                $message = $review->shortLabel() . ' berhasil di-approve oleh CGP.';
+            } else {
+                if (empty(trim((string) $notes))) {
+                    return response()->json([
+                        'success' => false,
+                        'message' => 'Alasan penolakan wajib diisi.',
+                    ], 422);
+                }
+                $review = $baReviewService->rejectByCgp(
+                    (int) $request->get('ba_review_id'),
+                    Auth::id(),
+                    trim((string) $notes)
+                );
+                $message = $review->shortLabel() . ' berhasil di-reject oleh CGP.';
+            }
+
+            return response()->json([
+                'success' => true,
+                'message' => $message,
+                'data'    => $review,
+            ]);
+        } catch (Exception $e) {
+            Log::error('CGP approveBa error: ' . $e->getMessage());
+
+            return response()->json([
+                'success' => false,
+                'message' => 'Terjadi kesalahan: ' . $e->getMessage(),
+            ], 422);
+        }
+    }
+
+    /**
+     * Revert CGP approval untuk generated Berita Acara
+     */
+    public function revertBa(Request $request)
+    {
+        $request->validate([
+            'ba_review_id' => 'required|integer|exists:ba_reviews,id',
+            'reason'       => 'required|string|min:5|max:1000',
+        ]);
+
+        try {
+            $review = app(BaReviewService::class)->revertCgpApproval(
+                (int) $request->get('ba_review_id'),
+                Auth::id(),
+                trim((string) $request->get('reason'))
+            );
+
+            return response()->json([
+                'success' => true,
+                'message' => 'Approval CGP untuk ' . $review->shortLabel() . ' berhasil dibatalkan.',
+                'data'    => $review,
+            ]);
+        } catch (Exception $e) {
+            Log::error('CGP revertBa error: ' . $e->getMessage());
+
+            return response()->json([
+                'success' => false,
+                'message' => 'Terjadi kesalahan: ' . $e->getMessage(),
+            ], 422);
+        }
+    }
+
+    /**
      * Batch approve untuk module by CGP
      */
     public function approveModule(Request $request)
@@ -654,12 +759,18 @@ class CgpApprovalController extends Controller implements HasMiddleware
 
     private function getCgpStats(): array
     {
+        $baPendingAll = BaReviewService::tableExists() ? BaReview::where('review_status', BaReview::STATUS_CGP_PENDING)->count() : 0;
+        $baPendingSk = BaReviewService::tableExists() ? BaReview::where('module_name', 'sk')->where('review_status', BaReview::STATUS_CGP_PENDING)->count() : 0;
+        $baPendingSr = BaReviewService::tableExists() ? BaReview::where('module_name', 'sr')->where('review_status', BaReview::STATUS_CGP_PENDING)->count() : 0;
+        $baPendingGasIn = BaReviewService::tableExists() ? BaReview::where('module_name', 'gas_in')->where('review_status', BaReview::STATUS_CGP_PENDING)->count() : 0;
+        $baTodayApproved = BaReviewService::tableExists() ? BaReview::whereDate('cgp_approved_at', today())->count() : 0;
+
         return [
-            'total_pending' => PhotoApproval::where('photo_status', 'cgp_pending')->count(),
-            'sk_ready' => PhotoApproval::where('module_name', 'sk')->where('photo_status', 'cgp_pending')->count(),
-            'sr_ready' => PhotoApproval::where('module_name', 'sr')->where('photo_status', 'cgp_pending')->count(),
-            'gas_in_ready' => PhotoApproval::where('module_name', 'gas_in')->where('photo_status', 'cgp_pending')->count(),
-            'today_approved' => PhotoApproval::whereDate('cgp_approved_at', today())->count(),
+            'total_pending' => PhotoApproval::where('photo_status', 'cgp_pending')->count() + $baPendingAll,
+            'sk_ready' => PhotoApproval::where('module_name', 'sk')->where('photo_status', 'cgp_pending')->count() + $baPendingSk,
+            'sr_ready' => PhotoApproval::where('module_name', 'sr')->where('photo_status', 'cgp_pending')->count() + $baPendingSr,
+            'gas_in_ready' => PhotoApproval::where('module_name', 'gas_in')->where('photo_status', 'cgp_pending')->count() + $baPendingGasIn,
+            'today_approved' => PhotoApproval::whereDate('cgp_approved_at', today())->count() + $baTodayApproved,
         ];
     }
 
@@ -692,30 +803,51 @@ class CgpApprovalController extends Controller implements HasMiddleware
         $srLatestPhotos = $getLatestPhotos('sr');
         $gasInLatestPhotos = $getLatestPhotos('gas_in');
 
+        // Get generated BA reviews for each module
+        $allBaReviews = BaReviewService::tableExists()
+            ? BaReview::where('reff_id_pelanggan', $customer->reff_id_pelanggan)->get()
+            : collect();
+        $skBaReviews = $allBaReviews->where('module_name', 'sk');
+        $srBaReviews = $allBaReviews->where('module_name', 'sr');
+        $gasInBaReviews = $allBaReviews->where('module_name', 'gas_in');
+
         // Count cgp_approved photos (only from latest records)
         $skCgpApprovedCount = $skLatestPhotos->where('photo_status', 'cgp_approved')->count();
         $srCgpApprovedCount = $srLatestPhotos->where('photo_status', 'cgp_approved')->count();
         $gasInCgpApprovedCount = $gasInLatestPhotos->where('photo_status', 'cgp_approved')->count();
 
-        // Check for photos ready for CGP review - only from latest records
-        // Include both 'tracer_approved' and 'cgp_pending' as ready for CGP review
-        $skHasReadyPhotos = $skLatestPhotos->whereIn('photo_status', ['tracer_approved', 'cgp_pending'])->isNotEmpty();
-        $srHasReadyPhotos = $srLatestPhotos->whereIn('photo_status', ['tracer_approved', 'cgp_pending'])->isNotEmpty();
-        $gasInHasReadyPhotos = $gasInLatestPhotos->whereIn('photo_status', ['tracer_approved', 'cgp_pending'])->isNotEmpty();
+        // Check if all generated BAs for each module are CGP approved
+        $skBaAllCgpApproved = $skBaReviews->every(fn (BaReview $r) => $r->review_status === BaReview::STATUS_CGP_APPROVED);
+        $srBaAllCgpApproved = $srBaReviews->every(fn (BaReview $r) => $r->review_status === BaReview::STATUS_CGP_APPROVED);
+        $gasInBaAllCgpApproved = $gasInBaReviews->every(fn (BaReview $r) => $r->review_status === BaReview::STATUS_CGP_APPROVED);
 
-        // Check for photos that have been reviewed by CGP (approved or rejected) - only from latest records
-        $skHasReviewedPhotos = $skLatestPhotos->whereIn('photo_status', ['cgp_approved', 'cgp_rejected'])->isNotEmpty();
-        $srHasReviewedPhotos = $srLatestPhotos->whereIn('photo_status', ['cgp_approved', 'cgp_rejected'])->isNotEmpty();
-        $gasInHasReviewedPhotos = $gasInLatestPhotos->whereIn('photo_status', ['cgp_approved', 'cgp_rejected'])->isNotEmpty();
+        // Check for photos or generated BAs ready for CGP review
+        $skHasReadyPhotos = $skLatestPhotos->whereIn('photo_status', ['tracer_approved', 'cgp_pending'])->isNotEmpty()
+            || $skBaReviews->where('review_status', BaReview::STATUS_CGP_PENDING)->isNotEmpty();
+        $srHasReadyPhotos = $srLatestPhotos->whereIn('photo_status', ['tracer_approved', 'cgp_pending'])->isNotEmpty()
+            || $srBaReviews->where('review_status', BaReview::STATUS_CGP_PENDING)->isNotEmpty();
+        $gasInHasReadyPhotos = $gasInLatestPhotos->whereIn('photo_status', ['tracer_approved', 'cgp_pending'])->isNotEmpty()
+            || $gasInBaReviews->where('review_status', BaReview::STATUS_CGP_PENDING)->isNotEmpty();
 
-        // Check for photos waiting for tracer approval - only from latest records
-        $skWaitingTracer = $skLatestPhotos->whereIn('photo_status', ['tracer_pending', 'tracer_rejected'])->isNotEmpty();
-        $srWaitingTracer = $srLatestPhotos->whereIn('photo_status', ['tracer_pending', 'tracer_rejected'])->isNotEmpty();
-        $gasInWaitingTracer = $gasInLatestPhotos->whereIn('photo_status', ['tracer_pending', 'tracer_rejected'])->isNotEmpty();
+        // Check for photos or generated BAs that have been reviewed by CGP
+        $skHasReviewedPhotos = $skLatestPhotos->whereIn('photo_status', ['cgp_approved', 'cgp_rejected'])->isNotEmpty()
+            || $skBaReviews->whereIn('review_status', [BaReview::STATUS_CGP_APPROVED, BaReview::STATUS_CGP_REJECTED])->isNotEmpty();
+        $srHasReviewedPhotos = $srLatestPhotos->whereIn('photo_status', ['cgp_approved', 'cgp_rejected'])->isNotEmpty()
+            || $srBaReviews->whereIn('review_status', [BaReview::STATUS_CGP_APPROVED, BaReview::STATUS_CGP_REJECTED])->isNotEmpty();
+        $gasInHasReviewedPhotos = $gasInLatestPhotos->whereIn('photo_status', ['cgp_approved', 'cgp_rejected'])->isNotEmpty()
+            || $gasInBaReviews->whereIn('review_status', [BaReview::STATUS_CGP_APPROVED, BaReview::STATUS_CGP_REJECTED])->isNotEmpty();
 
-        $skCompleted = $skCgpApprovedCount >= 5; // SK requires 5 photos
-        $srCompleted = $srCgpApprovedCount >= 6; // SR requires 6 photos
-        $gasInCompleted = $gasInCgpApprovedCount >= 4; // Gas In requires 4 photos
+        // Check for photos or generated BAs waiting for tracer approval
+        $skWaitingTracer = $skLatestPhotos->whereIn('photo_status', ['tracer_pending', 'tracer_rejected'])->isNotEmpty()
+            || $skBaReviews->whereIn('review_status', [BaReview::STATUS_TRACER_PENDING, BaReview::STATUS_TRACER_REJECTED])->isNotEmpty();
+        $srWaitingTracer = $srLatestPhotos->whereIn('photo_status', ['tracer_pending', 'tracer_rejected'])->isNotEmpty()
+            || $srBaReviews->whereIn('review_status', [BaReview::STATUS_TRACER_PENDING, BaReview::STATUS_TRACER_REJECTED])->isNotEmpty();
+        $gasInWaitingTracer = $gasInLatestPhotos->whereIn('photo_status', ['tracer_pending', 'tracer_rejected'])->isNotEmpty()
+            || $gasInBaReviews->whereIn('review_status', [BaReview::STATUS_TRACER_PENDING, BaReview::STATUS_TRACER_REJECTED])->isNotEmpty();
+
+        $skCompleted = $skCgpApprovedCount >= 4 && $skBaAllCgpApproved; // SK requires 4 photos + all generated BAs
+        $srCompleted = $srCgpApprovedCount >= 6 && $srBaAllCgpApproved; // SR requires 6 photos + all generated BAs
+        $gasInCompleted = $gasInCgpApprovedCount >= 3 && $gasInBaAllCgpApproved; // Gas In requires 3 photos + all generated BAs
 
         // READY: Has photos ready to approve/reject AND not completed
         $skReady = $skHasReadyPhotos && !$skCompleted;

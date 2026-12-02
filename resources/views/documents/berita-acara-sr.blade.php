@@ -349,14 +349,26 @@
             <tr>
                 <td>
                     <div><strong>{{ $customer->customerSignatureLabel() }}</strong></div>
-                    <div class="signature-line"></div>
-                    <div><strong>{{ $customer->nama_pelanggan ?? '(....................................)' }}</strong></div>
+                    @if(!empty($customer_signature))
+                        <div style="height: 60px; margin: 4px 0; text-align: center;">
+                            <img src="{{ $customer_signature }}" alt="Tanda Tangan Pelanggan" style="max-height: 58px; max-width: 170px; width: auto; height: auto;">
+                        </div>
+                    @else
+                        <div class="signature-line"></div>
+                    @endif
+                    <div><strong>{{ $customer_signer_name ?: ($customer->nama_pelanggan ?? '(....................................)') }}</strong></div>
                 </td>
                 <td>
-                    {{-- Pelaksana tugas = akun yang sedang login dan men-download dokumen --}}
+                    {{-- Pelaksana tugas = petugas yang menandatangani, atau fallback ke akun yang sedang login --}}
                     <div><strong>Pelaksana Tugas</strong></div>
-                    <div class="signature-line"></div>
-                    <div><strong>{{ (auth()->user()?->full_name ?: auth()->user()?->name) ?: '(....................................)' }}</strong></div>
+                    @if(!empty($officer_signature))
+                        <div style="height: 60px; margin: 4px 0; text-align: center;">
+                            <img src="{{ $officer_signature }}" alt="Tanda Tangan Pelaksana Tugas" style="max-height: 58px; max-width: 170px; width: auto; height: auto;">
+                        </div>
+                    @else
+                        <div class="signature-line"></div>
+                    @endif
+                    <div><strong>{{ (!empty($officer_signer_name) ? $officer_signer_name : (auth()->user()?->full_name ?: auth()->user()?->name)) ?: '(....................................)' }}</strong></div>
                 </td>
             </tr>
         </table>

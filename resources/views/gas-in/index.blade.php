@@ -1,46 +1,59 @@
 {{-- resources/views/gas-in/index.blade.php - UPDATED WITH ALPINE PAGINATION --}}
 @extends('layouts.app')
 
-@section('title', 'Data Gas In - AERGAS')
+@section('title', 'Data Gas In - JARS')
 
 @section('content')
   <div class="space-y-6" x-data="gasInIndexData()" x-init="initPaginationState(); window.gasInData = $data">
 
     {{-- Header Section with Responsive Layout --}}
-    <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
-      <div>
-        <h1 class="text-2xl md:text-3xl font-bold text-gray-800">Data Gas In</h1>
-        <p class="text-gray-600 mt-1 text-sm md:text-base">Daftar Gas Installation</p>
-      </div>
-      <div class="grid grid-cols-2 md:flex gap-2">
-        {{-- Export Excel Button --}}
+    <x-page-header title="Data Gas In" subtitle="Daftar Gas Installation">
+      <x-slot:actions>
         <button @click="showExportModal = true"
-          class="px-3 md:px-4 py-2 bg-emerald-600 text-white rounded hover:bg-emerald-700 text-sm md:text-base whitespace-nowrap">
-          <i class="fas fa-file-excel mr-1 md:mr-2"></i>
-          <span class="hidden sm:inline">Export Excel</span>
-          <span class="sm:hidden">Export</span>
+          class="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium bg-emerald-600 text-white rounded-lg hover:bg-emerald-700 transition-colors whitespace-nowrap">
+          <i class="fas fa-file-excel"></i>
+          <span>Export Excel</span>
         </button>
-        {{-- Download Foto MGRT Button --}}
         <button @click="showDownloadModal = true"
-          class="px-3 md:px-4 py-2 bg-green-600 text-white rounded hover:bg-green-700 text-sm md:text-base whitespace-nowrap">
-          <i class="fas fa-download mr-1 md:mr-2"></i>
-          <span class="hidden sm:inline">Download Foto</span>
-          <span class="sm:hidden">Download</span>
+          class="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium bg-aergas-orange text-white rounded-lg hover:bg-aergas-orange-dark transition-colors whitespace-nowrap">
+          <i class="fas fa-download"></i>
+          <span>Download Foto</span>
         </button>
-        {{-- Refresh Button --}}
-        <button @click="fetchData()" class="px-3 py-2 bg-gray-100 rounded hover:bg-gray-200 text-sm md:text-base">
-          <i class="fas fa-sync-alt mr-1"></i>
-          <span class="hidden md:inline">Refresh</span>
+        <button @click="fetchData()"
+          class="inline-flex items-center gap-1.5 px-3 py-2 text-sm font-medium bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 transition-colors">
+          <i class="fas fa-sync-alt"></i>
+          <span>Refresh</span>
         </button>
-        {{-- Create Button --}}
         <a href="{{ route('gas-in.create') }}"
-          class="px-3 md:px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700 text-sm md:text-base whitespace-nowrap text-center">
-          <i class="fas fa-plus mr-1 md:mr-2"></i>
-          <span class="hidden sm:inline">Buat Gas In</span>
-          <span class="sm:hidden">Buat</span>
+          class="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium bg-aergas-navy text-white rounded-lg hover:bg-aergas-navy-dark transition-colors whitespace-nowrap">
+          <i class="fas fa-plus"></i>
+          <span>Buat Gas In</span>
         </a>
-      </div>
-    </div>
+      </x-slot:actions>
+
+      <x-slot:mobileActions>
+        <a href="{{ route('gas-in.create') }}"
+          class="w-full flex items-center gap-3 px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-100" role="menuitem">
+          <i class="fas fa-plus w-4 text-aergas-navy"></i>
+          <span>Buat Gas In</span>
+        </a>
+        <button type="button" @click="showExportModal = true"
+          class="w-full flex items-center gap-3 px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-100 text-left" role="menuitem">
+          <i class="fas fa-file-excel w-4 text-emerald-600"></i>
+          <span>Export Excel</span>
+        </button>
+        <button type="button" @click="showDownloadModal = true"
+          class="w-full flex items-center gap-3 px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-100 text-left" role="menuitem">
+          <i class="fas fa-download w-4 text-aergas-orange"></i>
+          <span>Download Foto MGRT</span>
+        </button>
+        <button type="button" @click="fetchData()"
+          class="w-full flex items-center gap-3 px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-100 text-left" role="menuitem">
+          <i class="fas fa-sync-alt w-4 text-gray-500"></i>
+          <span>Refresh Data</span>
+        </button>
+      </x-slot:mobileActions>
+    </x-page-header>
 
     {{-- Filters --}}
     <div class="bg-white p-4 rounded-xl card-shadow">

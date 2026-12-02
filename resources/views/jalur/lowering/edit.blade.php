@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Edit Lowering - AERGAS')
+@section('title', 'Edit Lowering - JARS')
 
 @section('content')
 <div class="container mx-auto px-6 py-8">

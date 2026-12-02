@@ -1,1 +1,1 @@
-<img src="{{ asset('assets/AERGAS_PNG.png') }}" alt="AERGAS Logo" {{ $attributes->merge(['class' => 'h-9 w-auto']) }}>
+<img src="{{ asset('assets/JARS_ICON_LOGIN_FORM.png') }}" alt="JARS Logo" {{ $attributes->merge(['class' => 'h-9 w-auto']) }}>

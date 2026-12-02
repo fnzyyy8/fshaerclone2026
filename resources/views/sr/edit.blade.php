@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Edit SR - AERGAS')
+@section('title', 'Edit SR - JARS')
 
 @section('content')
   @php

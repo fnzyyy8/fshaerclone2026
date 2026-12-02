@@ -158,6 +158,7 @@ class HseDailyReportController extends Controller
     public function store(Request $request)
     {
         $validated = $request->validate([
+            'project_id' => ['nullable', 'integer', 'exists:projects,id'],
             'tanggal_laporan' => ['required', 'date'],
             'nama_proyek' => ['required', 'string', 'max:255'],
             'pemberi_pekerjaan' => ['required', 'string', 'max:255'],
@@ -202,10 +203,23 @@ class HseDailyReportController extends Controller
         $lastJkaKumulatif = HseDailyReport::orderBy('tanggal_laporan', 'desc')
             ->value('jka_kumulatif') ?? 0;
 
+        $projectId = !empty($validated['project_id']) ? (int) $validated['project_id'] : null;
+        $user = Auth::user();
+        if (!$projectId && !$user->isSuperAdmin()) {
+            $userProjects = $user->getProjectIds();
+            if (count($userProjects) === 1) {
+                $projectId = $userProjects[0];
+            }
+        }
+        if ($projectId && !$user->canAccessProject($projectId)) {
+            abort(403, 'Anda tidak memiliki akses ke proyek yang dipilih.');
+        }
+
         DB::beginTransaction();
         try {
             // Create daily report
             $report = HseDailyReport::create([
+                'project_id' => $projectId,
                 'tanggal_laporan' => $validated['tanggal_laporan'],
                 'nama_proyek' => $validated['nama_proyek'],
                 'pemberi_pekerjaan' => $validated['pemberi_pekerjaan'],
@@ -462,6 +476,7 @@ class HseDailyReportController extends Controller
         }
 
         $validated = $request->validate([
+            'project_id' => ['nullable', 'integer', 'exists:projects,id'],
             'tanggal_laporan' => ['required', 'date'],
             'nama_proyek' => ['required', 'string', 'max:255'],
             'pemberi_pekerjaan' => ['required', 'string', 'max:255'],

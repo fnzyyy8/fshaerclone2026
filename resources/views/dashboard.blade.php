@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Dashboard AERGAS')
+@section('title', 'Dashboard JARS')
 @section('page-title', 'Dashboard')
 
 @section('content')
@@ -8,7 +8,7 @@
 
    <div class="flex flex-col lg:flex-row lg:justify-between lg:items-center space-y-4 lg:space-y-0">
        <div>
-           <h1 class="text-3xl font-bold text-gray-900">Dashboard AERGAS</h1>
+           <h1 class="text-3xl font-bold text-gray-900">Dashboard JARS</h1>
            <p class="text-gray-600 mt-1">
                Selamat datang kembali, <span class="font-semibold text-aergas-navy">{{ auth()->user()->name }}</span>!
                @php
@@ -625,8 +625,31 @@ function dashboardData() {
         moduleStatusChart: null,
         totalModuleChart: null,
         combinedModuleChart: null,
+        dashboardFilters: {
+            project_id: '',
+            kecamatan: '',
+            kelurahan: '',
+            padukuhan: ''
+        },
+
+        buildDashboardDataUrl() {
+            const params = new URLSearchParams();
+            if (this.dashboardFilters.project_id) params.set('project_id', this.dashboardFilters.project_id);
+            if (this.dashboardFilters.kecamatan) params.set('kecamatan', this.dashboardFilters.kecamatan);
+            if (this.dashboardFilters.kelurahan) params.set('kelurahan', this.dashboardFilters.kelurahan);
+            if (this.dashboardFilters.padukuhan) params.set('padukuhan', this.dashboardFilters.padukuhan);
+            const qs = params.toString();
+            return '{{ route('dashboard.data') }}' + (qs ? ('?' + qs) : '');
+        },
 
         init() {
+            window.addEventListener('dashboard-filters-changed', (e) => {
+                if (e.detail) {
+                    this.dashboardFilters = { ...this.dashboardFilters, ...e.detail };
+                    this.refreshData();
+                }
+            });
+
             this.loadData().then(() => {
                 this.$nextTick(() => {
                     setTimeout(() => {
@@ -644,7 +667,7 @@ function dashboardData() {
 
         async loadData() {
             try {
-                const response = await fetch('{{ route('dashboard.data') }}', {
+                const response = await fetch(this.buildDashboardDataUrl(), {
                     headers: {
                         'Accept': 'application/json',
                         'X-CSRF-TOKEN': window.csrfToken
@@ -704,7 +727,7 @@ function dashboardData() {
             this.loading = true;
 
             try {
-                const response = await fetch('{{ route('dashboard.data') }}', {
+                const response = await fetch(this.buildDashboardDataUrl(), {
                     headers: {
                         'Accept': 'application/json',
                         'X-CSRF-TOKEN': window.csrfToken

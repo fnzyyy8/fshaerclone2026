@@ -44,6 +44,29 @@ class CalonPelanggan extends Model
 {
     use HasFactory;
 
+    protected static function booted(): void
+    {
+        parent::booted();
+
+        static::addGlobalScope('project', function (\Illuminate\Database\Eloquent\Builder $builder) {
+            if (\App\Support\ProjectScope::shouldRestrict()) {
+                $ids = \App\Support\ProjectScope::allowedProjectIds();
+                if (empty($ids)) {
+                    $builder->whereRaw('1 = 0');
+                } else {
+                    $builder->whereIn($builder->qualifyColumn('project_id'), $ids);
+                }
+            }
+        });
+
+        static::deleting(function (CalonPelanggan $customer) {
+            if ($customer->reff_id_pelanggan) {
+                app(\App\Services\BaSignatureService::class)
+                    ->deleteAllForCustomer($customer->reff_id_pelanggan);
+            }
+        });
+    }
+
     protected $table = 'calon_pelanggan';
     protected $primaryKey = 'reff_id_pelanggan';
     public $incrementing = false;
@@ -77,6 +100,40 @@ class CalonPelanggan extends Model
     public function gasInData(): HasOne
     {
         return $this->hasOne(GasInData::class, 'reff_id_pelanggan', 'reff_id_pelanggan');
+    }
+
+    public function project(): \Illuminate\Database\Eloquent\Relations\BelongsTo
+    {
+        return $this->belongsTo(Project::class, 'project_id');
+    }
+
+    public function baSignatures(): HasMany
+    {
+        return $this->hasMany(BaSignature::class, 'reff_id_pelanggan', 'reff_id_pelanggan');
+    }
+
+    public function baReviews(): HasMany
+    {
+        return $this->hasMany(BaReview::class, 'reff_id_pelanggan', 'reff_id_pelanggan');
+    }
+
+    public function getBaSignature(string $baType, string $signerRole = BaSignature::ROLE_PELANGGAN): ?BaSignature
+    {
+        if ($this->relationLoaded('baSignatures')) {
+            return $this->baSignatures
+                ->first(fn (BaSignature $s) => $s->ba_type === $baType && $s->signer_role === $signerRole);
+        }
+
+        return $this->baSignatures()
+            ->where('ba_type', $baType)
+            ->where('signer_role', $signerRole)
+            ->first();
+    }
+
+    public function hasBaSignature(string $baType, string $signerRole = BaSignature::ROLE_PELANGGAN): bool
+    {
+        $sig = $this->getBaSignature($baType, $signerRole);
+        return $sig !== null && $sig->fileExists();
     }
 
     public function photoApprovals(): HasMany
@@ -273,6 +330,7 @@ class CalonPelanggan extends Model
 
     protected $fillable = [
         'reff_id_pelanggan',
+        'project_id',
         'nama_pelanggan',
         'alamat',
         'no_telepon',

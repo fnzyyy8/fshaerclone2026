@@ -4,8 +4,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>@yield('title', 'AERGAS System')</title>
-    <link rel="icon" href="{{ asset('favicon.ico') }}" type="image/png">
+    <title>@yield('title', 'JARS System')</title>
+    <link rel="icon" href="{{ asset('assets/JARS_ICON.png') }}" type="image/png">
 
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
@@ -14,9 +14,13 @@
             theme: {
                 extend: {
                     colors: {
-                        'aergas-navy': '#1e3a5f',
-                        'aergas-orange': '#ff6b35',
-                        'aergas-light-blue': '#f0f4f8',
+                        'primary': '#049BD5',
+                        'secondary': '#1BB379',
+                        'aergas-navy': '#049BD5',
+                        'aergas-navy-dark': '#0381B3',
+                        'aergas-orange': '#1BB379',
+                        'aergas-orange-dark': '#159665',
+                        'aergas-light-blue': '#eef8fc',
                     }
                 }
             }
@@ -79,9 +83,9 @@
         }
         select:focus {
             outline: none !important;
-            border-color: #ff6b35 !important;
+            border-color: #049BD5 !important;
             background-color: #ffffff !important;
-            box-shadow: 0 0 0 3px rgba(255, 107, 53, 0.08) !important;
+            box-shadow: 0 0 0 3px rgba(4, 155, 213, 0.12) !important;
         }
         select:disabled {
             opacity: 0.5 !important;
@@ -104,12 +108,12 @@
             border-radius: 0.375rem !important;
         }
         select option:hover {
-            background-color: #fff7ed !important;
-            color: #c2410c !important;
+            background-color: #e6f6fc !important;
+            color: #037ba8 !important;
             border-radius: 0.375rem !important;
         }
         select option:checked {
-            background-color: #ff6b35 !important;
+            background-color: #049BD5 !important;
             color: #ffffff !important;
             font-weight: 500 !important;
             border-radius: 0.375rem !important;
@@ -168,9 +172,9 @@
             background-color: #fafafa;
         }
         .custom-dropdown-button.active {
-            border-color: #ff6b35;
+            border-color: #049BD5;
             background-color: #ffffff;
-            box-shadow: 0 0 0 3px rgba(255, 107, 53, 0.08);
+            box-shadow: 0 0 0 3px rgba(4, 155, 213, 0.12);
         }
         .custom-dropdown-button svg {
             position: absolute;
@@ -225,11 +229,11 @@
             transition: all 0.1s ease;
         }
         .custom-dropdown-option:hover {
-            background-color: #fff7ed;
-            color: #c2410c;
+            background-color: #e6f6fc;
+            color: #037ba8;
         }
         .custom-dropdown-option.selected {
-            background-color: #ff6b35;
+            background-color: #049BD5;
             color: #ffffff;
             font-weight: 500;
         }
@@ -283,6 +287,23 @@
             background: #94a3b8;
         }
 
+        /* Global responsive table wrapper & smooth horizontal scroll */
+        .overflow-x-auto {
+            -webkit-overflow-scrolling: touch;
+            scrollbar-width: thin;
+            scrollbar-color: rgba(148, 163, 184, 0.5) transparent;
+        }
+        .overflow-x-auto > table {
+            width: 100%;
+        }
+        @media (max-width: 767px) {
+            .overflow-x-auto > table th,
+            .overflow-x-auto > table td {
+                padding-left: 0.75rem;
+                padding-right: 0.75rem;
+            }
+        }
+
         /* Loading animation */
         .loading-spinner {
             animation: spin 1s linear infinite;
@@ -328,7 +349,7 @@
             width: 48px;
             height: 48px;
             border: 4px solid #f3f4f6;
-            border-top-color: #ff6b35;
+            border-top-color: #049BD5;
             border-radius: 50%;
             animation: spin 0.8s linear infinite;
             margin: 0 auto 1rem;
@@ -488,16 +509,6 @@
 
                     <!-- Right side -->
                     <div class="flex items-center space-x-4">
-                        <!-- Search -->
-                        <div class="relative hidden md:block">
-                            <i class="fas fa-search absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 text-sm"></i>
-                            <input type="text"
-                                   placeholder="Cari customer, reff ID..."
-                                   class="pl-10 pr-4 py-2 w-64 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-aergas-orange focus:border-transparent transition-all"
-                                   x-data="{ searching: false }"
-                                   @input.debounce.500ms="searching = true; setTimeout(() => searching = false, 1000)">
-                        </div>
-
                         <!-- Notifications -->
                         <div class="relative" x-data="{ open: false }">
                             @php
@@ -572,11 +583,19 @@
                         </div>
 
                         <!-- User Menu -->
+                        @php
+                            $topPendingOfficerTasks = auth()->check()
+                                ? app(\App\Services\BaSignatureService::class)->countPendingOfficerTasks(auth()->id())
+                                : 0;
+                        @endphp
                         <div class="relative" x-data="{ open: false }">
                             <button @click="open = !open"
                                     class="flex items-center space-x-3 text-sm rounded-full focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-aergas-orange transition-all">
-                                <div class="w-8 h-8 bg-gradient-to-br from-aergas-navy to-aergas-orange rounded-full flex items-center justify-center text-white font-medium shadow-md">
+                                <div class="relative w-8 h-8 bg-gradient-to-br from-aergas-navy to-aergas-orange rounded-full flex items-center justify-center text-white font-medium shadow-md">
                                     {{ substr(auth()->user()->name, 0, 1) }}
+                                    <span data-tasks-bullet
+                                          class="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-red-500 ring-2 ring-white notification-pulse {{ $topPendingOfficerTasks > 0 ? '' : 'hidden' }}"
+                                          title="Ada dokumen menunggu tanda tangan Anda"></span>
                                 </div>
                                 <div class="hidden md:block text-left">
                                     <div class="text-sm font-medium text-gray-700">{{ auth()->user()->name }}</div>
@@ -596,6 +615,14 @@
                                  x-transition:leave-start="opacity-100 scale-100"
                                  x-transition:leave-end="opacity-0 scale-95"
                                  class="absolute right-0 mt-2 w-48 bg-white rounded-md shadow-lg py-1 z-50 border border-gray-200">
+
+                                <a href="{{ route('tasks.index') }}"
+                                   class="flex items-center px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 transition-colors">
+                                    <i class="fas fa-file-signature mr-3 text-gray-400"></i>
+                                    <span class="flex-1">Tugas Anda</span>
+                                    <span data-tasks-bullet
+                                          class="w-2.5 h-2.5 rounded-full bg-red-500 notification-pulse {{ $topPendingOfficerTasks > 0 ? '' : 'hidden' }}"></span>
+                                </a>
 
                                 <a href="{{ route('auth.me') }}"
                                    class="flex items-center px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 transition-colors">
@@ -793,8 +820,8 @@
                 content.style.maxWidth = '400px';
                 content.innerHTML = `
                     <div class="text-center mb-6">
-                        <div class="mx-auto w-16 h-16 bg-orange-100 rounded-full flex items-center justify-center mb-4">
-                            <i class="fas fa-question text-aergas-orange text-2xl"></i>
+                        <div class="mx-auto w-16 h-16 bg-primary/10 rounded-full flex items-center justify-center mb-4">
+                            <i class="fas fa-question text-primary text-2xl"></i>
                         </div>
                         <h3 class="text-xl font-semibold text-gray-900 mb-2">${options.title || 'Konfirmasi'}</h3>
                         <p class="text-gray-600">${options.text || 'Apakah Anda yakin?'}</p>
@@ -803,7 +830,7 @@
                         <button id="confirmCancel" class="px-6 py-2.5 bg-gray-300 hover:bg-gray-400 text-gray-800 font-medium rounded-lg transition-colors">
                             ${options.cancelText || 'Batal'}
                         </button>
-                        <button id="confirmOk" class="px-6 py-2.5 bg-aergas-orange hover:bg-orange-600 text-white font-medium rounded-lg transition-colors">
+                        <button id="confirmOk" class="px-6 py-2.5 bg-primary hover:bg-aergas-navy-dark text-white font-medium rounded-lg transition-colors">
                             ${options.confirmText || 'Ya'}
                         </button>
                     </div>
@@ -1080,6 +1107,8 @@
     });
     </script>
     -->
+
+    <x-ba-signature-modal />
 
     @stack('scripts')
 </body>

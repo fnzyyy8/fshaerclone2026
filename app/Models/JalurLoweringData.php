@@ -392,6 +392,25 @@ class JalurLoweringData extends BaseModuleModel
 
     protected static function booted(): void
     {
+        parent::booted();
+
+        static::addGlobalScope('project', function (\Illuminate\Database\Eloquent\Builder $builder) {
+            if (!\App\Support\ProjectScope::shouldRestrict()) {
+                return;
+            }
+            $ids = \App\Support\ProjectScope::allowedProjectIds();
+            if (empty($ids)) {
+                $builder->whereRaw('1 = 0');
+                return;
+            }
+            $builder->whereIn($builder->qualifyColumn('line_number_id'), function ($sub) use ($ids) {
+                $sub->select('jalur_line_numbers.id')
+                    ->from('jalur_line_numbers')
+                    ->join('jalur_clusters', 'jalur_clusters.id', '=', 'jalur_line_numbers.cluster_id')
+                    ->whereIn('jalur_clusters.project_id', $ids);
+            });
+        });
+
         static::created(function (JalurLoweringData $lowering) {
             $lowering->updateLineNumberTotals();
         });

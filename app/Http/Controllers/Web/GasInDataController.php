@@ -944,7 +944,7 @@ class GasInDataController extends Controller
     public function previewBeritaAcara(GasInData $gasIn, BeritaAcaraService $beritaAcaraService)
     {
         try {
-            $result = $beritaAcaraService->generateGasInBeritaAcara($gasIn);
+            $result = $beritaAcaraService->generateGasInBeritaAcara($gasIn, false);
 
             if (!$result['success']) {
                 return response()->json([

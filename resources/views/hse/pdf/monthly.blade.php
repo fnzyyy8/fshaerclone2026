@@ -412,7 +412,7 @@
     <!-- Footer -->
     <div class="footer">
         <p><strong>PT. KIAN SANTANG MULIATAMA TBK - Health, Safety & Environment Management System</strong></p>
-        <p>Laporan digenerate pada {{ now()->format('d F Y, H:i') }} WIB | Dokumen ini dihasilkan secara otomatis oleh sistem AERGAS</p>
+        <p>Laporan digenerate pada {{ now()->format('d F Y, H:i') }} WIB | Dokumen ini dihasilkan secara otomatis oleh sistem JARS</p>
     </div>
 </body>
 </html>

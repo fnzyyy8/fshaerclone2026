@@ -629,9 +629,18 @@
             <tr>
                 <td>
                     <span class="signature-label">{{ $customer->customerSignatureLabel() }}</span>
-                    <div class="signature-name">
-                        ( {{ $customer->nama_pelanggan ?? '.............................' }} )
-                    </div>
+                    @if(!empty($customer_signature))
+                        <div style="height: 52px; margin: 4px 0; text-align: center;">
+                            <img src="{{ $customer_signature }}" alt="Tanda Tangan Pelanggan" style="max-height: 50px; max-width: 160px; width: auto; height: auto;">
+                        </div>
+                        <div class="signature-name" style="margin-top: 4px;">
+                            ( {{ $customer_signer_name ?: ($customer->nama_pelanggan ?? '.............................') }} )
+                        </div>
+                    @else
+                        <div class="signature-name">
+                            ( {{ $customer->nama_pelanggan ?? '.............................' }} )
+                        </div>
+                    @endif
                 </td>
                 <td>
                     <span class="signature-label">Instalatur</span>

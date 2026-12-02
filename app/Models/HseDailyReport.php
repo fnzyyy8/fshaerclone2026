@@ -9,7 +9,29 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class HseDailyReport extends Model
 {
+    protected static function booted(): void
+    {
+        parent::booted();
+
+        static::addGlobalScope('project', function (\Illuminate\Database\Eloquent\Builder $builder) {
+            if (\App\Support\ProjectScope::shouldRestrict()) {
+                $ids = \App\Support\ProjectScope::allowedProjectIds();
+                if (empty($ids)) {
+                    $builder->whereRaw('1 = 0');
+                } else {
+                    $builder->whereIn($builder->qualifyColumn('project_id'), $ids);
+                }
+            }
+        });
+    }
+
+    public function project(): BelongsTo
+    {
+        return $this->belongsTo(Project::class, 'project_id');
+    }
+
     protected $fillable = [
+        'project_id',
         'tanggal_laporan',
         'nama_proyek',
         'pemberi_pekerjaan',

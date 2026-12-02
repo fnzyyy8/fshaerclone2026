@@ -4,35 +4,29 @@
 <div class="container mx-auto px-4 py-6">
     <!-- Header -->
     <div class="mb-6">
-        <div class="flex items-center justify-between">
-            <div class="flex items-center space-x-4">
-                <a href="{{ route('hse.daily-reports.index') }}"
-                   class="text-gray-600 hover:text-gray-900">
-                    <i class="fas fa-arrow-left text-xl"></i>
-                </a>
-                <div>
-                    <h1 class="text-2xl font-bold text-gray-900">Laporan Harian HSE</h1>
-                    <p class="mt-1 text-sm text-gray-600">
-                        {{ \Carbon\Carbon::parse($report->tanggal_laporan)->format('l, d F Y') }}
-                    </p>
-                </div>
-            </div>
-            <div class="flex items-center space-x-2">
-                <span class="px-3 py-1 text-sm font-semibold rounded-full {{ $report->getStatusBadgeClass() }}">
+        <x-page-header
+            title="Laporan Harian HSE"
+            :subtitle="\Carbon\Carbon::parse($report->tanggal_laporan)->format('l, d F Y')"
+            :back-url="route('hse.daily-reports.index')">
+            <x-slot:badges>
+                <span class="px-2.5 py-0.5 text-xs sm:text-sm font-semibold rounded-full {{ $report->getStatusBadgeClass() }}">
                     {{ ucfirst($report->status) }}
                 </span>
+            </x-slot:badges>
 
-                <!-- Export PDF Button -->
+            <x-slot:actions>
                 <a href="{{ route('hse.daily-reports.pdf', $report->id) }}"
                    target="_blank"
-                   class="px-4 py-2 bg-red-500 text-white rounded-lg hover:bg-red-600 transition-colors">
-                    <i class="fas fa-file-pdf mr-2"></i>Export PDF
+                   class="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium bg-red-500 text-white rounded-lg hover:bg-red-600 transition-colors">
+                    <i class="fas fa-file-pdf"></i>
+                    <span>Export PDF</span>
                 </a>
 
                 @if($report->canEdit())
                 <a href="{{ route('hse.daily-reports.edit', $report->id) }}"
-                   class="px-4 py-2 bg-yellow-500 text-white rounded-lg hover:bg-yellow-600 transition-colors">
-                    <i class="fas fa-edit mr-2"></i>Edit
+                   class="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium bg-yellow-500 text-white rounded-lg hover:bg-yellow-600 transition-colors">
+                    <i class="fas fa-edit"></i>
+                    <span>Edit</span>
                 </a>
                 @endif
 
@@ -40,9 +34,10 @@
                 <form action="{{ route('hse.daily-reports.submit', $report->id) }}" method="POST" class="inline">
                     @csrf
                     <button type="submit"
-                            class="px-4 py-2 bg-green-500 text-white rounded-lg hover:bg-green-600 transition-colors"
+                            class="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium bg-green-500 text-white rounded-lg hover:bg-green-600 transition-colors"
                             onclick="return confirm('Submit laporan ini?')">
-                        <i class="fas fa-paper-plane mr-2"></i>Submit
+                        <i class="fas fa-paper-plane"></i>
+                        <span>Submit</span>
                     </button>
                 </form>
                 @endif
@@ -51,9 +46,10 @@
                 <form action="{{ route('hse.daily-reports.approve', $report->id) }}" method="POST" class="inline">
                     @csrf
                     <button type="submit"
-                            class="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors"
+                            class="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors"
                             onclick="return confirm('Approve laporan ini?')">
-                        <i class="fas fa-check-circle mr-2"></i>Approve
+                        <i class="fas fa-check-circle"></i>
+                        <span>Approve</span>
                     </button>
                 </form>
                 @endif
@@ -62,14 +58,68 @@
                 <form action="{{ route('hse.daily-reports.reject', $report->id) }}" method="POST" class="inline">
                     @csrf
                     <button type="submit"
-                            class="px-4 py-2 bg-red-500 text-white rounded-lg hover:bg-red-600 transition-colors"
+                            class="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium bg-red-500 text-white rounded-lg hover:bg-red-600 transition-colors"
                             onclick="return confirm('Reject laporan ini?')">
-                        <i class="fas fa-times-circle mr-2"></i>Reject
+                        <i class="fas fa-times-circle"></i>
+                        <span>Reject</span>
                     </button>
                 </form>
                 @endif
-            </div>
-        </div>
+            </x-slot:actions>
+
+            <x-slot:mobileActions>
+                <a href="{{ route('hse.daily-reports.pdf', $report->id) }}"
+                   target="_blank"
+                   class="w-full flex items-center gap-3 px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-100" role="menuitem">
+                    <i class="fas fa-file-pdf w-4 text-red-500"></i>
+                    <span>Export PDF</span>
+                </a>
+
+                @if($report->canEdit())
+                <a href="{{ route('hse.daily-reports.edit', $report->id) }}"
+                   class="w-full flex items-center gap-3 px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-100" role="menuitem">
+                    <i class="fas fa-edit w-4 text-yellow-600"></i>
+                    <span>Edit Laporan</span>
+                </a>
+                @endif
+
+                @if($report->canSubmit())
+                <form action="{{ route('hse.daily-reports.submit', $report->id) }}" method="POST">
+                    @csrf
+                    <button type="submit"
+                            class="w-full flex items-center gap-3 px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-100 text-left"
+                            onclick="return confirm('Submit laporan ini?')" role="menuitem">
+                        <i class="fas fa-paper-plane w-4 text-green-600"></i>
+                        <span>Submit Laporan</span>
+                    </button>
+                </form>
+                @endif
+
+                @if($report->canApprove() && auth()->user()->hasAnyRole(['admin', 'super_admin']))
+                <form action="{{ route('hse.daily-reports.approve', $report->id) }}" method="POST">
+                    @csrf
+                    <button type="submit"
+                            class="w-full flex items-center gap-3 px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-100 text-left"
+                            onclick="return confirm('Approve laporan ini?')" role="menuitem">
+                        <i class="fas fa-check-circle w-4 text-green-600"></i>
+                        <span>Approve Laporan</span>
+                    </button>
+                </form>
+                @endif
+
+                @if($report->status == 'submitted' && auth()->user()->hasAnyRole(['admin', 'super_admin']))
+                <form action="{{ route('hse.daily-reports.reject', $report->id) }}" method="POST">
+                    @csrf
+                    <button type="submit"
+                            class="w-full flex items-center gap-3 px-4 py-2.5 text-sm text-red-600 hover:bg-red-50 text-left"
+                            onclick="return confirm('Reject laporan ini?')" role="menuitem">
+                        <i class="fas fa-times-circle w-4 text-red-500"></i>
+                        <span>Reject Laporan</span>
+                    </button>
+                </form>
+                @endif
+            </x-slot:mobileActions>
+        </x-page-header>
     </div>
 
     <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
@@ -403,7 +453,7 @@
                             <p class="text-sm text-gray-500">Belum ada foto dokumentasi</p>
                             @if($report->canEdit())
                             <a href="{{ route('hse.daily-reports.edit', $report->id) }}"
-                               class="inline-block mt-3 px-4 py-2 bg-aergas-orange text-white text-sm rounded-lg hover:bg-orange-600 transition-colors">
+                               class="inline-block mt-3 px-4 py-2 bg-aergas-orange text-white text-sm rounded-lg hover:bg-aergas-orange-dark transition-colors">
                                 <i class="fas fa-camera mr-2"></i>Upload Foto
                             </a>
                             @endif

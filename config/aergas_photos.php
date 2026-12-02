@@ -132,28 +132,6 @@ return [
                                 CATATAN: Tanda tangan bisa berupa coretan, paraf, cap, atau nama tulisan tangan.
                                 TIDAK harus 3 TTD sempurna untuk mendapat skor tinggi.',
                 ],
-                'berita_acara' => [
-                    'label' => 'Scan Berita Acara',
-                    'accept' => ['image/*', 'application/pdf'],
-                    'required' => true,
-                    'prompt' => 'Analisis dokumen berita acara dengan penilaian SKOR (0-100):
-
-                                ELEMEN YANG DIPERIKSA:
-                                1. GAMBAR ISOMETRIK (30 poin) - Apakah ada diagram/gambar teknis terlihat?
-                                2. TANDA TANGAN PIC (25 poin) - Apakah ada TTD/paraf di area PIC?
-                                3. TANDA TANGAN PELANGGAN (25 poin) - Apakah ada TTD/paraf di area Pelanggan?
-                                4. TANDA TANGAN WASPANG (20 poin) - Apakah ada TTD/paraf di area Waspang?
-
-                                PANDUAN PENILAIAN:
-                                - 90-100: Gambar jelas + 3 tanda tangan lengkap dan jelas
-                                - 75-89: Gambar ada + 2-3 tanda tangan terlihat (bisa berupa paraf/cap)
-                                - 60-74: Gambar ada + 1-2 tanda tangan teridentifikasi
-                                - 40-59: Dokumen terlihat tapi tanda tangan tidak jelas/tidak ada
-                                - 0-39: Bukan dokumen isometrik atau tidak dapat dibaca
-
-                                CATATAN: Tanda tangan bisa berupa coretan, paraf, cap, atau nama tulisan tangan.
-                                TIDAK harus 3 TTD sempurna untuk mendapat skor tinggi.',
-                ],
 
             ],
 
@@ -167,7 +145,7 @@ return [
 
         // ====================== SR MODULE ======================
         'SR' => [
-            'min_required_slots' => 7,
+            'min_required_slots' => 6,
             'replace_same_slot' => true,
             'allow_submit_with_warnings' => true,
 
@@ -318,35 +296,11 @@ return [
 
         // ====================== GAS_IN MODULE ======================
         'GAS_IN' => [
-            'min_required_slots' => 4,
+            'min_required_slots' => 3,
             'replace_same_slot' => true,
             'allow_submit_with_warnings' => true,
 
             'slots' => [
-
-                'ba_gas_in' => [
-                    'label' => 'Berita Acara Gas In',
-                    'accept' => ['image/*', 'application/pdf'],
-                    'required' => true,
-                    'prompt' => 'Analisis dokumen Berita Acara Gas In dengan penilaian SKOR (0-100):
-
-                                ELEMEN YANG DIPERIKSA:
-                                1. HEADER/JUDUL DOKUMEN (25 poin) - Apakah ada judul "Berita Acara" atau "Gas In"?
-                                2. TANDA TANGAN PETUGAS (25 poin) - Apakah ada TTD/paraf petugas gas in?
-                                3. TANDA TANGAN PELANGGAN (25 poin) - Apakah ada TTD/paraf pelanggan?
-                                4. DATA TEKNIS (15 poin) - Apakah ada data teknis (pressure, flow, dll)?
-                                5. TANGGAL/WAKTU (10 poin) - Apakah ada informasi tanggal Gas In?
-
-                                PANDUAN PENILAIAN:
-                                - 90-100: Semua elemen lengkap, dokumen resmi dengan TTD lengkap
-                                - 75-89: Dokumen ada, sebagian besar TTD dan data teknis terisi
-                                - 60-74: Dokumen teridentifikasi, beberapa TTD atau data ada
-                                - 40-59: Dokumen Gas In terlihat tapi informasi minim
-                                - 0-39: Bukan dokumen Gas In atau tidak dapat dibaca
-
-                                CATATAN: TTD bisa berupa tanda tangan, paraf, cap, atau nama tertulis.
-                                FOKUS: Kelengkapan dokumen untuk validasi Gas In.',
-                ],
 
                 'foto_bubble_test' => [
                     'label' => 'Foto Bubble Test (Uji Kebocoran)',

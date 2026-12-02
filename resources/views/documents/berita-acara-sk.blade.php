@@ -279,19 +279,29 @@
     <div class="signature-section">
         <table class="signature-table">
             @php
-                // Pelaksana tugas = akun yang sedang login dan men-download dokumen
-                $pelaksanaTugas = auth()->user()?->full_name ?: auth()->user()?->name;
+                // Pelaksana tugas = petugas yang menandatangani, atau fallback ke akun yang sedang login
+                $pelaksanaTugas = !empty($officer_signer_name)
+                    ? $officer_signer_name
+                    : (auth()->user()?->full_name ?: auth()->user()?->name);
             @endphp
             <tr>
                 <td>{{ $customer->customerSignatureLabel() }},</td>
                 <td>Pelaksana Tugas,</td>
             </tr>
             <tr>
-                <td class="signature-space"></td>
-                <td class="signature-space"></td>
+                <td class="signature-space" style="vertical-align: middle; text-align: center;">
+                    @if(!empty($customer_signature))
+                        <img src="{{ $customer_signature }}" alt="Tanda Tangan Pelanggan" style="max-height: 58px; max-width: 170px; width: auto; height: auto;">
+                    @endif
+                </td>
+                <td class="signature-space" style="vertical-align: middle; text-align: center;">
+                    @if(!empty($officer_signature))
+                        <img src="{{ $officer_signature }}" alt="Tanda Tangan Pelaksana Tugas" style="max-height: 58px; max-width: 170px; width: auto; height: auto;">
+                    @endif
+                </td>
             </tr>
             <tr>
-                <td><span class="underline">{{ $customer->nama_pelanggan ?? '.................................' }}</span></td>
+                <td><span class="underline">{{ $customer_signer_name ?: ($customer->nama_pelanggan ?? '.................................') }}</span></td>
                 <td><span class="underline">{{ $pelaksanaTugas ?: '.................................' }}</span></td>
             </tr>
         </table>

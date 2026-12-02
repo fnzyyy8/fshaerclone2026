@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Buat Gas In - AERGAS')
+@section('title', 'Buat Gas In - JARS')
 
 @section('content')
 
@@ -20,7 +20,6 @@
     }
     if (empty($photoDefs)) {
       $photoDefs = [
-        ['field' => 'ba_gas_in', 'label' => 'Berita Acara Gas In', 'accept' => ['image/*', 'application/pdf']],
         ['field' => 'foto_bubble_test', 'label' => 'Foto Bubble Test (Uji Kebocoran)', 'accept' => ['image/*']],
         ['field' => 'foto_regulator', 'label' => 'Foto Regulator Service', 'accept' => ['image/*']],
         ['field' => 'foto_kompor_menyala', 'label' => 'Foto Kompor Menyala', 'accept' => ['image/*']],

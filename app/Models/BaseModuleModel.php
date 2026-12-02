@@ -23,6 +23,34 @@ abstract class BaseModuleModel extends Model
 
     protected $guarded = [];
 
+    protected static function booted(): void
+    {
+        parent::booted();
+
+        static::addGlobalScope('project', function (\Illuminate\Database\Eloquent\Builder $builder) {
+            if (!\App\Support\ProjectScope::shouldRestrict()) {
+                return;
+            }
+
+            $module = $builder->getModel()->getModuleName();
+            if (!in_array($module, ['sk', 'sr', 'gas_in', 'validasi'], true)) {
+                return;
+            }
+
+            $ids = \App\Support\ProjectScope::allowedProjectIds();
+            if (empty($ids)) {
+                $builder->whereRaw('1 = 0');
+                return;
+            }
+
+            $builder->whereIn($builder->qualifyColumn('reff_id_pelanggan'), function ($sub) use ($ids) {
+                $sub->select('reff_id_pelanggan')
+                    ->from('calon_pelanggan')
+                    ->whereIn('project_id', $ids);
+            });
+        });
+    }
+
     public const MODULE_STATUSES = [
         'not_started','draft','ai_validation','tracer_review','cgp_review','completed','rejected',
     ];
@@ -71,6 +99,15 @@ abstract class BaseModuleModel extends Model
             ->where('module_name', $this->getModuleName());
     }
 
+    /**
+     * Relasi ke review Berita Acara (generated BA) untuk modul ini.
+     */
+    public function baReviews(): HasMany
+    {
+        return $this->hasMany(BaReview::class, 'reff_id_pelanggan', 'reff_id_pelanggan')
+            ->where('module_name', $this->getModuleName());
+    }
+
     // -------------------- Scopes --------------------
 
     public function scopeByReff($q, string $reff) { return $q->where('reff_id_pelanggan', $reff); }
@@ -113,31 +150,46 @@ abstract class BaseModuleModel extends Model
 
         $statuses = $rows->only(...$required)->values();
 
+        // Gabungkan status review Berita Acara (generated BA) milik modul ini agar wajib direview Tracer & CGP
+        $baStatuses = collect();
+        if (\App\Services\BaReviewService::tableExists() && in_array($this->getModuleName(), ['sk', 'sr', 'gas_in'], true)) {
+            $baStatuses = $this->baReviews()->pluck('review_status');
+        }
+
         // If any required photo is being re-uploaded (ai_pending), return ai_validation
         // This ensures status drops back when user re-uploads a rejected photo
         if ($statuses->contains('ai_pending')) {
             return 'ai_validation';
         }
 
-        // Check for rejections first (highest priority)
-        if ($statuses->contains('ai_rejected') || $statuses->contains('tracer_rejected') || $statuses->contains('cgp_rejected')) {
+        // Check for rejections first (highest priority) - including generated BA rejections
+        if (
+            $statuses->contains('ai_rejected') || $statuses->contains('tracer_rejected') || $statuses->contains('cgp_rejected')
+            || $baStatuses->contains('tracer_rejected') || $baStatuses->contains('cgp_rejected')
+        ) {
             return 'rejected';
         }
 
-        // All photos CGP approved = completed
-        if ($statuses->every(fn($s) => $s === 'cgp_approved')) {
+        // All photos AND all generated BAs CGP approved = completed
+        $allPhotosCgpApproved = $statuses->every(fn($s) => $s === 'cgp_approved');
+        $allBaCgpApproved = $baStatuses->every(fn($s) => $s === 'cgp_approved');
+        if ($allPhotosCgpApproved && $allBaCgpApproved) {
             return 'completed';
         }
 
-        // CGP review: ONLY if ALL required photos are at least cgp_pending (no tracer_pending, ai_approved, ai_pending, or draft)
-        // This means ALL photos have been approved by tracer
-        $allTracerApproved = $statuses->every(fn($s) => in_array($s, ['cgp_pending', 'cgp_approved']));
-        if ($allTracerApproved && $statuses->contains('cgp_pending')) {
+        // CGP review: ONLY if ALL required photos AND ALL generated BAs are at least cgp_pending
+        // (i.e. ALL have been approved by tracer)
+        $allTracerApproved = $statuses->every(fn($s) => in_array($s, ['cgp_pending', 'cgp_approved']))
+            && $baStatuses->every(fn($s) => in_array($s, ['cgp_pending', 'cgp_approved']));
+        if ($allTracerApproved && ($statuses->contains('cgp_pending') || $baStatuses->contains('cgp_pending'))) {
             return 'cgp_review';
         }
 
-        // Tracer review: if any photo is still waiting for tracer approval OR some approved but not all
-        if ($statuses->contains('tracer_pending') || $statuses->contains('ai_approved') || $statuses->contains('tracer_approved')) {
+        // Tracer review: if any photo or generated BA is still waiting for tracer approval
+        if (
+            $statuses->contains('tracer_pending') || $statuses->contains('ai_approved') || $statuses->contains('tracer_approved')
+            || $baStatuses->contains('tracer_pending')
+        ) {
             return 'tracer_review';
         }
 

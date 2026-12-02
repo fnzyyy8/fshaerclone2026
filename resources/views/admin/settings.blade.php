@@ -6,26 +6,35 @@
 @section('content')
 <div class="space-y-6" x-data="systemSettings()">
 
-    <div class="flex flex-col lg:flex-row lg:justify-between lg:items-center space-y-4 lg:space-y-0">
-        <div>
-            <h1 class="text-3xl font-bold text-gray-900">System Settings</h1>
-            <p class="text-gray-600 mt-1">Monitor system performance and manage integrations</p>
-        </div>
-        <div class="flex items-center space-x-3">
+    <x-page-header title="System Settings" subtitle="Monitor system performance and manage integrations">
+        <x-slot:actions>
             <button @click="refreshStats()"
                     :disabled="loading"
-                    class="flex items-center space-x-2 px-4 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 transition-all duration-300 disabled:opacity-50">
+                    class="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 transition-all duration-300 disabled:opacity-50">
                 <i class="fas fa-sync-alt" :class="{ 'animate-spin': loading }"></i>
                 <span>Refresh Stats</span>
             </button>
             <button @click="testIntegrations()"
                     :disabled="testing"
-                    class="flex items-center space-x-2 px-4 py-2 bg-gradient-to-r from-aergas-navy to-aergas-orange text-white rounded-lg hover:shadow-lg transition-all duration-300 disabled:opacity-50">
+                    class="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium bg-gradient-to-r from-aergas-navy to-aergas-orange text-white rounded-lg hover:shadow-lg transition-all duration-300 disabled:opacity-50">
                 <i class="fas fa-check-circle" :class="{ 'animate-spin': testing }"></i>
                 <span x-text="testing ? 'Testing...' : 'Test Integrations'">Test Integrations</span>
             </button>
-        </div>
-    </div>
+        </x-slot:actions>
+
+        <x-slot:mobileActions>
+            <button type="button" @click="testIntegrations()" :disabled="testing"
+                    class="w-full flex items-center gap-3 px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-100 text-left disabled:opacity-50" role="menuitem">
+                <i class="fas fa-check-circle w-4 text-aergas-orange" :class="{ 'animate-spin': testing }"></i>
+                <span x-text="testing ? 'Testing...' : 'Test Integrations'">Test Integrations</span>
+            </button>
+            <button type="button" @click="refreshStats()" :disabled="loading"
+                    class="w-full flex items-center gap-3 px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-100 text-left disabled:opacity-50" role="menuitem">
+                <i class="fas fa-sync-alt w-4 text-gray-500" :class="{ 'animate-spin': loading }"></i>
+                <span>Refresh Stats</span>
+            </button>
+        </x-slot:mobileActions>
+    </x-page-header>
 
     <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <div class="lg:col-span-2 space-y-6">

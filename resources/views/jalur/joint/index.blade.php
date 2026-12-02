@@ -4,30 +4,34 @@
 
 @section('content')
     <div class="container mx-auto px-6 py-8" id="jointIndexPage">
-        <div class="flex justify-between items-center mb-8">
-            <div>
-                <h1 class="text-3xl font-bold text-gray-800 mb-2">Data Joint/Sambungan</h1>
-                <p class="text-gray-600">Kelola data joint/sambungan jalur pipa</p>
-            </div>
-            <div class="flex gap-3">
-                <a href="{{ route('jalur.joint.import.index') }}"
-                    class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-md flex items-center">
-                    <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                            d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12">
-                        </path>
-                    </svg>
-                    Import Excel
-                </a>
-                <a href="{{ route('jalur.joint.create') }}"
-                    class="bg-purple-600 hover:bg-purple-700 text-white px-4 py-2 rounded-md flex items-center">
-                    <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                            d="M12 6v6m0 0v6m0-6h6m-6 0H6"></path>
-                    </svg>
-                    Input Joint Baru
-                </a>
-            </div>
+        <div class="mb-6">
+            <x-page-header title="Data Joint/Sambungan" subtitle="Kelola data joint/sambungan jalur pipa">
+                <x-slot:actions>
+                    <a href="{{ route('jalur.joint.import.index') }}"
+                        class="inline-flex items-center gap-2 bg-aergas-navy hover:bg-aergas-navy-dark text-white px-4 py-2 text-sm font-medium rounded-lg transition-colors">
+                        <i class="fas fa-file-import"></i>
+                        <span>Import Excel</span>
+                    </a>
+                    <a href="{{ route('jalur.joint.create') }}"
+                        class="inline-flex items-center gap-2 bg-purple-600 hover:bg-purple-700 text-white px-4 py-2 text-sm font-medium rounded-lg transition-colors">
+                        <i class="fas fa-plus"></i>
+                        <span>Input Joint Baru</span>
+                    </a>
+                </x-slot:actions>
+
+                <x-slot:mobileActions>
+                    <a href="{{ route('jalur.joint.create') }}"
+                        class="w-full flex items-center gap-3 px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-100" role="menuitem">
+                        <i class="fas fa-plus w-4 text-purple-600"></i>
+                        <span>Input Joint Baru</span>
+                    </a>
+                    <a href="{{ route('jalur.joint.import.index') }}"
+                        class="w-full flex items-center gap-3 px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-100" role="menuitem">
+                        <i class="fas fa-file-import w-4 text-aergas-navy"></i>
+                        <span>Import Excel</span>
+                    </a>
+                </x-slot:mobileActions>
+            </x-page-header>
         </div>
 
         <!-- Filter & Search -->

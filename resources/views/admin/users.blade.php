@@ -6,25 +6,34 @@
 @section('content')
 <div class="space-y-6" x-data="userManagement()">
 
-    <div class="flex flex-col lg:flex-row lg:justify-between lg:items-center space-y-4 lg:space-y-0">
-        <div>
-            <h1 class="text-3xl font-bold text-gray-900">User Management</h1>
-            <p class="text-gray-600 mt-1">Manage system users and their permissions</p>
-        </div>
-        <div class="flex items-center space-x-3">
+    <x-page-header title="User Management" subtitle="Manage system users and their permissions">
+        <x-slot:actions>
             <button @click="refreshUsers()"
                     :disabled="loading"
-                    class="flex items-center space-x-2 px-4 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 transition-all duration-300 disabled:opacity-50">
+                    class="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 transition-all duration-300 disabled:opacity-50">
                 <i class="fas fa-sync-alt" :class="{ 'animate-spin': loading }"></i>
                 <span>Refresh</span>
             </button>
             <button @click="openCreateModal()"
-                    class="flex items-center space-x-2 px-4 py-2 bg-gradient-to-r from-aergas-navy to-aergas-orange text-white rounded-lg hover:shadow-lg transition-all duration-300">
+                    class="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium bg-gradient-to-r from-aergas-navy to-aergas-orange text-white rounded-lg hover:shadow-lg transition-all duration-300">
                 <i class="fas fa-plus"></i>
                 <span>Add User</span>
             </button>
-        </div>
-    </div>
+        </x-slot:actions>
+
+        <x-slot:mobileActions>
+            <button type="button" @click="openCreateModal()"
+                    class="w-full flex items-center gap-3 px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-100 text-left" role="menuitem">
+                <i class="fas fa-plus w-4 text-aergas-navy"></i>
+                <span>Add User</span>
+            </button>
+            <button type="button" @click="refreshUsers()" :disabled="loading"
+                    class="w-full flex items-center gap-3 px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-100 text-left disabled:opacity-50" role="menuitem">
+                <i class="fas fa-sync-alt w-4 text-gray-500" :class="{ 'animate-spin': loading }"></i>
+                <span>Refresh Users</span>
+            </button>
+        </x-slot:mobileActions>
+    </x-page-header>
 
     <div class="grid grid-cols-1 md:grid-cols-4 gap-6">
         <div class="bg-white rounded-xl shadow-lg p-6">
@@ -134,6 +143,7 @@
                     <tr>
                         <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">User</th>
                         <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Role</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Proyek</th>
                         <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
                         <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Last Login</th>
                         <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Created</th>
@@ -165,6 +175,29 @@
                                     </template>
                                     <template x-if="!user.user_roles || user.user_roles.length === 0">
                                         <span class="text-xs text-gray-500 italic">No Role</span>
+                                    </template>
+                                </div>
+                            </td>
+                            <td class="px-6 py-4">
+                                <div class="flex flex-wrap gap-1">
+                                    <template x-if="user.user_roles && user.user_roles.some(r => r.role === 'super_admin')">
+                                        <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-indigo-100 text-indigo-800">
+                                            Semua Proyek
+                                        </span>
+                                    </template>
+                                    <template x-if="!(user.user_roles && user.user_roles.some(r => r.role === 'super_admin'))">
+                                        <div class="flex flex-wrap gap-1">
+                                            <template x-for="proj in (user.projects || [])" :key="proj.id">
+                                                <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-blue-50 text-blue-800 border border-blue-200"
+                                                      :title="proj.nama_proyek"
+                                                      x-text="proj.kode_proyek || proj.nama_proyek"></span>
+                                            </template>
+                                            <template x-if="!user.projects || user.projects.length === 0">
+                                                <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-amber-50 text-amber-700 border border-amber-200">
+                                                    Belum Ada Proyek
+                                                </span>
+                                            </template>
+                                        </div>
                                     </template>
                                 </div>
                             </td>
@@ -344,6 +377,37 @@
                                     class="text-xs text-red-600 mt-1"></p>
                             </div>
 
+                            <!-- Proyek Assignment (Wajib untuk semua akun kecuali Super Admin) -->
+                            <div x-show="!(form.roles || []).includes('super_admin')">
+                                <label class="block text-sm font-medium text-gray-700 mb-1.5">
+                                    Proyek <span class="text-red-500">*</span>
+                                    <span class="text-xs font-normal text-gray-500">(Bisa pilih lebih dari satu)</span>
+                                </label>
+                                <div class="max-h-44 overflow-y-auto p-2 border border-gray-200 rounded-lg space-y-1 bg-slate-50/50">
+                                    <template x-for="proj in availableProjects" :key="proj.id">
+                                        <label class="flex items-center justify-between gap-2 p-2 rounded-md hover:bg-white cursor-pointer border border-transparent hover:border-gray-200">
+                                            <span class="flex items-center gap-2 min-w-0">
+                                                <input type="checkbox"
+                                                       :value="proj.id"
+                                                       x-model.number="form.project_ids"
+                                                       @change="clearFieldError('project_ids')"
+                                                       class="h-4 w-4 text-aergas-orange focus:ring-aergas-orange border-gray-300 rounded flex-shrink-0">
+                                                <span class="text-sm text-gray-800 truncate" x-text="proj.nama_proyek"></span>
+                                            </span>
+                                            <span class="text-[11px] font-mono px-2 py-0.5 rounded bg-blue-50 text-blue-700 flex-shrink-0" x-text="proj.kode_proyek"></span>
+                                        </label>
+                                    </template>
+                                    <template x-if="!availableProjects || availableProjects.length === 0">
+                                        <div class="text-xs text-amber-700 p-2">
+                                            Belum ada proyek yang terdaftar. Tambahkan proyek terlebih dahulu di menu <strong>Management &rarr; Proyek</strong>.
+                                        </div>
+                                    </template>
+                                </div>
+                                <p x-show="getFieldError('project_ids')"
+                                   x-text="getFieldError('project_ids')"
+                                   class="text-xs text-red-600 mt-1"></p>
+                            </div>
+
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                 <div>
                                     <label class="block text-sm font-medium text-gray-700 mb-1">Password</label>
@@ -414,7 +478,7 @@
                     <div class="bg-gray-50 px-4 py-3 sm:px-6 sm:flex sm:flex-row-reverse">
                         <button type="submit"
                                 :disabled="submitting || !canSubmitForm()"
-                                class="w-full inline-flex justify-center rounded-md border border-transparent shadow-sm px-4 py-2 bg-aergas-orange text-base font-medium text-white hover:bg-orange-600 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-aergas-orange sm:ml-3 sm:w-auto sm:text-sm disabled:opacity-50">
+                                class="w-full inline-flex justify-center rounded-md border border-transparent shadow-sm px-4 py-2 bg-aergas-orange text-base font-medium text-white hover:bg-aergas-orange-dark focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-aergas-orange sm:ml-3 sm:w-auto sm:text-sm disabled:opacity-50">
                             <i class="fas fa-spinner animate-spin mr-2" x-show="submitting"></i>
                             <span x-text="submitting ? 'Saving...' : (editingUser ? 'Update' : 'Create')"></span>
                         </button>
@@ -556,6 +620,7 @@ function userManagement() {
         selectedUser: null,
         currentUserRoles: [],
         availableRoles: ['super_admin', 'admin', 'sk', 'sr', 'gas_in', 'cgp', 'tracer', 'jalur', 'customer_inputer'],
+        availableProjects: [],
         roleHistory: [],
         fieldErrors: {},
         passwordChecks: {
@@ -581,6 +646,7 @@ function userManagement() {
             password: '',
             password_confirmation: '',
             roles: [],
+            project_ids: [],
             is_active: true
         },
 
@@ -630,6 +696,7 @@ function userManagement() {
 
                     this.stats = result.stats || {};
                     this.availableRoles = result.available_roles || [];
+                    this.availableProjects = result.available_projects || [];
                 }
             } catch (error) {
                 window.showToast('error', 'Failed to load users');
@@ -679,6 +746,7 @@ function userManagement() {
                 password: '',
                 password_confirmation: '',
                 roles: user.user_roles.map(r => r.role),
+                project_ids: (user.projects || []).map(p => Number(p.id)),
                 is_active: user.is_active
             };
             this.showModal = true;
@@ -793,6 +861,13 @@ function userManagement() {
             if (!this.form.roles || this.form.roles.length === 0) {
                 errors.push('Please select at least one role');
                 this.fieldErrors.roles = 'Please select at least one role';
+            }
+
+            if (!(this.form.roles || []).includes('super_admin')) {
+                if (!this.form.project_ids || this.form.project_ids.length === 0) {
+                    errors.push('Minimal 1 proyek wajib dipilih untuk akun selain Super Admin');
+                    this.fieldErrors.project_ids = 'Minimal 1 proyek wajib dipilih untuk akun selain Super Admin';
+                }
             }
 
             if (!this.editingUser) {
@@ -957,6 +1032,7 @@ function userManagement() {
                 password: '',
                 password_confirmation: '',
                 roles: [],
+                project_ids: [],
                 is_active: true
             };
             this.passwordChecks = {

@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Detail SR - AERGAS')
+@section('title', 'Detail SR - JARS')
 
 @section('content')
   @php
@@ -13,35 +13,73 @@
   @endphp
 
   <div class="space-y-6" x-data="srShow()" x-init="init()">
-    <div class="flex items-center justify-between">
-      <div>
-        <h1 class="text-3xl font-bold text-gray-800">Detail SR</h1>
-        <p class="text-gray-600 mt-1">Reff ID: <b>{{ $sr->reff_id_pelanggan }}</b></p>
-      </div>
-      <div class="flex gap-2">
-        @if($sr->canEdit() || in_array($sr->module_status, ['draft', 'ai_validation', 'tracer_review', 'rejected']) && auth()->user()->hasAnyRole(['admin', 'super_admin', 'sr', 'tracer']))
-          <a href="{{ route('sr.edit', $sr->id) }}" class="px-4 py-2 bg-blue-100 text-blue-700 rounded hover:bg-blue-200">
-            @if($sr->module_status === 'rejected')
-              <i class="fas fa-edit mr-1"></i>Edit
-            @else
-              Edit
-            @endif
+    @php
+      $canEditSr = $sr->canEdit() || (in_array($sr->module_status, ['draft', 'ai_validation', 'tracer_review', 'rejected']) && auth()->user()->hasAnyRole(['admin', 'super_admin', 'sr', 'tracer']));
+      $canGenerateBaMgrt = in_array('mgrt', auth()->user()->allowedDocumentTypes(), true);
+    @endphp
+    <x-page-header
+      title="Detail SR"
+      :back-onclick="'goBackWithPagination(\'' . route('sr.index') . '\')'"
+      :has-actions="$canEditSr || $canGenerateBaMgrt">
+      <x-slot:subtitleSlot>
+        Reff ID: <b class="text-gray-800">{{ $sr->reff_id_pelanggan }}</b>
+      </x-slot:subtitleSlot>
+
+      <x-slot:actions>
+        @if($canEditSr)
+          <a href="{{ route('sr.edit', $sr->id) }}" class="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-medium bg-blue-100 text-blue-700 rounded-lg hover:bg-blue-200 transition-colors">
+            <i class="fas fa-edit"></i>
+            <span>Edit</span>
           </a>
         @endif
 
-        @if(in_array('mgrt', auth()->user()->allowedDocumentTypes(), true))
-          <a href="{{ route('customers.ba-mgrt.preview', $sr->reff_id_pelanggan) }}"
-            class="flex items-center gap-2 px-4 py-2 bg-green-600 text-white rounded hover:bg-green-700 transition-colors"
-            target="_blank">
+        @if($canGenerateBaMgrt)
+          <button type="button"
+            onclick="window.requireBaSignatureAndRun({
+              reffId: @js($sr->reff_id_pelanggan),
+              baType: 'ba_mgrt',
+              baLabel: 'Berita Acara MGRT (Meter Gas Rumah Tangga)',
+              customerName: @js($sr->calonPelanggan->nama_pelanggan ?? ''),
+              actionUrl: @js(route('customers.ba-mgrt.preview', $sr->reff_id_pelanggan)),
+              openInNewTab: true
+            })"
+            class="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium bg-aergas-orange text-white rounded-lg hover:bg-aergas-orange-dark transition-colors">
             <i class="fas fa-file-pdf"></i>
-            Generate BA MGRT
+            <span>Generate BA MGRT</span>
+          </button>
+        @endif
+      </x-slot:actions>
+
+      <x-slot:mobileActions>
+        @if($canEditSr)
+          <a href="{{ route('sr.edit', $sr->id) }}"
+            class="w-full flex items-center gap-3 px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-100" role="menuitem">
+            <i class="fas fa-edit w-4 text-blue-600"></i>
+            <span>Edit SR</span>
           </a>
         @endif
 
-        <a href="javascript:void(0)" onclick="goBackWithPagination('{{ route('sr.index') }}')"
-          class="px-4 py-2 bg-gray-100 rounded hover:bg-gray-200">Kembali</a>
-      </div>
-    </div>
+        @if($canGenerateBaMgrt)
+          <button type="button"
+            onclick="window.requireBaSignatureAndRun({
+              reffId: @js($sr->reff_id_pelanggan),
+              baType: 'ba_mgrt',
+              baLabel: 'Berita Acara MGRT (Meter Gas Rumah Tangga)',
+              customerName: @js($sr->calonPelanggan->nama_pelanggan ?? ''),
+              actionUrl: @js(route('customers.ba-mgrt.preview', $sr->reff_id_pelanggan)),
+              openInNewTab: true
+            })"
+            class="w-full flex items-center gap-3 px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-100 text-left" role="menuitem">
+            <i class="fas fa-file-pdf w-4 text-aergas-orange"></i>
+            <span>Generate BA MGRT</span>
+          </button>
+        @endif
+      </x-slot:mobileActions>
+    </x-page-header>
+
+    @if($sr->calonPelanggan)
+      <x-ba-signature-card :customer="$sr->calonPelanggan" :ba-types="['ba_mgrt', 'ba_sr']" title="Tanda Tangan Pelanggan — Berita Acara MGRT & SR" :compact="true" />
+    @endif
 
     <!-- SR Information -->
     <div class="bg-gradient-to-br from-yellow-50 to-amber-50 rounded-xl shadow-lg p-6 border border-yellow-200">

@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Detail SK - AERGAS')
+@section('title', 'Detail SK - JARS')
 
 @section('content')
   @php
@@ -13,35 +13,73 @@
   @endphp
 
   <div class="space-y-6" x-data="skShow()" x-init="init()">
-    <div class="flex items-center justify-between">
-      <div>
-        <h1 class="text-3xl font-bold text-gray-800">Detail SK</h1>
-        <p class="text-gray-600 mt-1">Reff ID: <b>{{ $sk->reff_id_pelanggan }}</b></p>
-      </div>
-      <div class="flex gap-2">
-        @if($sk->canEdit() || in_array($sk->module_status, ['draft', 'ai_validation', 'tracer_review', 'rejected']) && auth()->user()->hasAnyRole(['admin', 'super_admin', 'sk', 'tracer']))
-          <a href="{{ route('sk.edit', $sk->id) }}" class="px-4 py-2 bg-blue-100 text-blue-700 rounded hover:bg-blue-200">
-            @if($sk->module_status === 'rejected')
-              <i class="fas fa-edit mr-1"></i>Edit
-            @else
-              Edit
-            @endif
+    @php
+      $canEditSk = $sk->canEdit() || (in_array($sk->module_status, ['draft', 'ai_validation', 'tracer_review', 'rejected']) && auth()->user()->hasAnyRole(['admin', 'super_admin', 'sk', 'tracer']));
+      $canGenerateBaSk = in_array('ba_sk', auth()->user()->allowedDocumentTypes(), true);
+    @endphp
+    <x-page-header
+      title="Detail SK"
+      :back-onclick="'goBackWithPagination(\'' . route('sk.index') . '\')'"
+      :has-actions="$canEditSk || $canGenerateBaSk">
+      <x-slot:subtitleSlot>
+        Reff ID: <b class="text-gray-800">{{ $sk->reff_id_pelanggan }}</b>
+      </x-slot:subtitleSlot>
+
+      <x-slot:actions>
+        @if($canEditSk)
+          <a href="{{ route('sk.edit', $sk->id) }}" class="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-medium bg-blue-100 text-blue-700 rounded-lg hover:bg-blue-200 transition-colors">
+            <i class="fas fa-edit"></i>
+            <span>Edit</span>
           </a>
         @endif
 
-        @if(in_array('ba_sk', auth()->user()->allowedDocumentTypes(), true))
-          <a href="{{ route('sk.berita-acara', $sk->id) }}"
-            class="flex items-center gap-2 px-4 py-2 bg-green-600 text-white rounded hover:bg-green-700 transition-colors"
-            target="_blank">
+        @if($canGenerateBaSk)
+          <button type="button"
+            onclick="window.requireBaSignatureAndRun({
+              reffId: @js($sk->reff_id_pelanggan),
+              baType: 'ba_sk',
+              baLabel: 'Berita Acara SK (Sambungan Kompor)',
+              customerName: @js($sk->calonPelanggan->nama_pelanggan ?? ''),
+              actionUrl: @js(route('sk.berita-acara', $sk->id)),
+              openInNewTab: true
+            })"
+            class="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium bg-aergas-orange text-white rounded-lg hover:bg-aergas-orange-dark transition-colors">
             <i class="fas fa-file-pdf"></i>
-            Generate Berita Acara
+            <span>Generate Berita Acara</span>
+          </button>
+        @endif
+      </x-slot:actions>
+
+      <x-slot:mobileActions>
+        @if($canEditSk)
+          <a href="{{ route('sk.edit', $sk->id) }}"
+            class="w-full flex items-center gap-3 px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-100" role="menuitem">
+            <i class="fas fa-edit w-4 text-blue-600"></i>
+            <span>Edit SK</span>
           </a>
         @endif
 
-        <a href="javascript:void(0)" onclick="goBackWithPagination('{{ route('sk.index') }}')"
-          class="px-4 py-2 bg-gray-100 rounded hover:bg-gray-200">Kembali</a>
-      </div>
-    </div>
+        @if($canGenerateBaSk)
+          <button type="button"
+            onclick="window.requireBaSignatureAndRun({
+              reffId: @js($sk->reff_id_pelanggan),
+              baType: 'ba_sk',
+              baLabel: 'Berita Acara SK (Sambungan Kompor)',
+              customerName: @js($sk->calonPelanggan->nama_pelanggan ?? ''),
+              actionUrl: @js(route('sk.berita-acara', $sk->id)),
+              openInNewTab: true
+            })"
+            class="w-full flex items-center gap-3 px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-100 text-left" role="menuitem">
+            <i class="fas fa-file-pdf w-4 text-aergas-orange"></i>
+            <span>Generate Berita Acara</span>
+          </button>
+        @endif
+      </x-slot:mobileActions>
+    </x-page-header>
+
+    @if($sk->calonPelanggan)
+      <x-ba-signature-card :customer="$sk->calonPelanggan" ba-type="ba_sk" title="Tanda Tangan Pelanggan — Berita Acara SK" :compact="true" />
+    @endif
 
     <!-- SK Information -->
     <div class="bg-gradient-to-br from-green-50 to-emerald-50 rounded-xl shadow-lg p-6 border border-green-200">

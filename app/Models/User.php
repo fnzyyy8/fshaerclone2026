@@ -39,10 +39,11 @@ class User extends Authenticatable
     protected $hidden = ['password', 'remember_token'];
 
     protected $casts = [
-        'email_verified_at' => 'datetime',
-        'last_login'        => 'datetime',
-        'is_active'         => 'boolean',
-        'password'          => 'hashed', // Laravel 10+
+        'email_verified_at'    => 'datetime',
+        'last_login'           => 'datetime',
+        'signature_updated_at' => 'datetime',
+        'is_active'            => 'boolean',
+        'password'             => 'hashed', // Laravel 10+
         // 'role'              => 'string', // super_admin, admin, sk, sr, gas_in, cgp, tracer, jalur
     ];
 
@@ -57,9 +58,72 @@ class User extends Authenticatable
         return $this->hasMany(PhotoApproval::class, 'cgp_user_id');
     }
 
+    protected ?array $cachedProjectIds = null;
+
     public function userRoles(): HasMany
     {
         return $this->hasMany(UserRole::class);
+    }
+
+    public function projects(): \Illuminate\Database\Eloquent\Relations\BelongsToMany
+    {
+        return $this->belongsToMany(Project::class, 'project_user', 'user_id', 'project_id')
+            ->withTimestamps();
+    }
+
+    /**
+     * Daftar ID proyek yang di-assign ke akun ini.
+     *
+     * @return array<int, int>
+     */
+    public function getProjectIds(): array
+    {
+        if (!\App\Support\ProjectScope::tablesReady()) {
+            return [];
+        }
+
+        if ($this->relationLoaded('projects')) {
+            return $this->projects->pluck('id')->map(fn ($id) => (int) $id)->values()->all();
+        }
+
+        if ($this->cachedProjectIds === null) {
+            $this->cachedProjectIds = $this->projects()
+                ->pluck('projects.id')
+                ->map(fn ($id) => (int) $id)
+                ->values()
+                ->all();
+        }
+
+        return $this->cachedProjectIds;
+    }
+
+    /**
+     * Daftar proyek yang bisa diakses user ini.
+     */
+    public function accessibleProjects()
+    {
+        if (!\App\Support\ProjectScope::tablesReady()) {
+            return collect();
+        }
+
+        if ($this->isSuperAdmin()) {
+            return Project::with('regions')->orderBy('nama_proyek')->get();
+        }
+
+        return $this->projects()->with('regions')->orderBy('nama_proyek')->get();
+    }
+
+    public function canAccessProject(?int $projectId): bool
+    {
+        if ($this->isSuperAdmin()) {
+            return true;
+        }
+
+        if (!$projectId) {
+            return false;
+        }
+
+        return in_array((int) $projectId, $this->getProjectIds(), true);
     }
 
     public function activeRoles(): HasMany
@@ -187,7 +251,7 @@ class User extends Authenticatable
      */
     public function allowedDocumentTypes(): array
     {
-        $all = $this->hasAnyRole(['admin', 'tracer', 'super_admin']);
+        $all = $this->hasAnyRole(['admin', 'tracer', 'cgp', 'super_admin']);
 
         return array_keys(array_filter([
             'gas_in' => $all || $this->hasAnyRole(['gas_in']),
@@ -227,5 +291,48 @@ class User extends Authenticatable
         // hormati multi-role
         $userRoles = $this->getAllActiveRoles();
         return !empty(array_intersect($userRoles, $allowedRoles));
+    }
+
+    // --------- Personal Signature helpers ---------
+
+    public function getSignatureAbsolutePath(): ?string
+    {
+        if (empty($this->signature_path)) {
+            return null;
+        }
+
+        return storage_path('app/' . ltrim($this->signature_path, '/'));
+    }
+
+    public function hasSignature(): bool
+    {
+        $path = $this->getSignatureAbsolutePath();
+        return $path !== null && is_file($path) && filesize($path) > 0;
+    }
+
+    public function getSignatureDataUri(): ?string
+    {
+        if (!$this->hasSignature()) {
+            return null;
+        }
+
+        $bytes = @file_get_contents($this->getSignatureAbsolutePath());
+        if ($bytes === false || $bytes === '') {
+            return null;
+        }
+
+        return 'data:image/png;base64,' . base64_encode($bytes);
+    }
+
+    public function getSignatureImageUrl(): ?string
+    {
+        if (!$this->hasSignature()) {
+            return null;
+        }
+
+        $version = ($this->signature_updated_at?->timestamp ?? $this->updated_at?->timestamp ?? time())
+            . '_' . substr(md5((string) $this->signature_path), 0, 8);
+
+        return route('profile.signature.image', ['v' => $version]);
     }
 }

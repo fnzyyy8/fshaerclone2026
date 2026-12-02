@@ -61,6 +61,18 @@ class SkData extends BaseModuleModel
 {
     use SoftDeletes;
 
+    protected static function booted(): void
+    {
+        parent::booted();
+
+        static::deleted(function (SkData $sk) {
+            if ($sk->reff_id_pelanggan) {
+                app(\App\Services\BaSignatureService::class)
+                    ->deleteAllForCustomer($sk->reff_id_pelanggan, [BaSignature::BA_SK]);
+            }
+        });
+    }
+
     public const STATUS_DRAFT            = 'draft';
     public const STATUS_READY_FOR_TRACER = 'ready_for_tracer';
     public const STATUS_TRACER_APPROVED  = 'tracer_approved';
@@ -115,7 +127,7 @@ class SkData extends BaseModuleModel
 
     public function getRequiredPhotos(): array
     {
-        return ['pneumatic_start', 'pneumatic_finish', 'valve', 'isometrik_scan', 'berita_acara'];
+        return ['pneumatic_start', 'pneumatic_finish', 'valve', 'isometrik_scan'];
     }
 
     public function getCasts(): array

@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Data PILOT - AERGAS')
+@section('title', 'Data PILOT - JARS')
 
 @section('content')
 <style>

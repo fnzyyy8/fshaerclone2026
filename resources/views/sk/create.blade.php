@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Buat SK - AERGAS')
+@section('title', 'Buat SK - JARS')
 
 @section('content')
 
@@ -24,7 +24,6 @@
         ['field' => 'pneumatic_finish', 'label' => 'Foto Pneumatic FINISH SK', 'accept' => ['image/*']],
         ['field' => 'valve', 'label' => 'Foto Valve SK', 'accept' => ['image/*']],
         ['field' => 'isometrik_scan', 'label' => 'Scan Isometrik SK (TTD lengkap)', 'accept' => ['image/*', 'application/pdf']],
-        ['field' => 'berita_acara', 'label' => 'Berita Acara', 'accept' => ['image/*', 'application/pdf']],
       ];
     }
 

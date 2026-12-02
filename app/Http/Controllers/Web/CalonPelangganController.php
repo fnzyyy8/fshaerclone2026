@@ -188,7 +188,19 @@ class CalonPelangganController extends Controller
             $locationDefaults['kecamatan'] ?? null
         );
         $locationOptions = \App\Models\LocationOption::getHierarchyForForms();
-        return view('customers.create', compact('locationDefaults', 'locationOptions'));
+
+        $accessibleProjects = Auth::user()->accessibleProjects();
+        $projectsRegionData = [];
+        foreach ($accessibleProjects as $proj) {
+            $projectsRegionData[$proj->id] = $proj->getRegionHierarchy();
+        }
+
+        return view('customers.create', compact(
+            'locationDefaults',
+            'locationOptions',
+            'accessibleProjects',
+            'projectsRegionData'
+        ));
     }
 
     /**
@@ -201,7 +213,17 @@ class CalonPelangganController extends Controller
             'reff_id_pelanggan' => ReffIdHelper::normalize($request->input('reff_id_pelanggan')),
         ]);
 
+        // Auto-fill project_id jika user non-super-admin hanya punya 1 proyek
+        $authUser = $request->user();
+        if (!$request->filled('project_id') && $authUser && !$authUser->isSuperAdmin()) {
+            $userProjects = $authUser->getProjectIds();
+            if (count($userProjects) === 1) {
+                $request->merge(['project_id' => $userProjects[0]]);
+            }
+        }
+
         $validator = Validator::make($request->all(), [
+            'project_id' => 'required|integer|exists:projects,id',
             'reff_id_pelanggan' => [
                 'required',
                 'string',
@@ -241,8 +263,36 @@ class CalonPelangganController extends Controller
             return back()->withErrors($validator)->withInput();
         }
 
+        $projectId = (int) $request->input('project_id');
+        if ($authUser && !$authUser->canAccessProject($projectId)) {
+            $msg = 'Anda tidak memiliki akses untuk mendaftarkan pelanggan pada proyek yang dipilih.';
+            return $request->expectsJson()
+                ? response()->json(['success' => false, 'message' => $msg], 403)
+                : back()->with('error', $msg)->withInput();
+        }
+
+        $project = \App\Models\Project::with('regions')->findOrFail($projectId);
+        if (!$project->allowsRegion(
+            $request->input('provinsi'),
+            $request->input('kota_kabupaten'),
+            $request->input('kecamatan'),
+            $request->input('kelurahan'),
+            $request->input('padukuhan')
+        )) {
+            $msg = 'Wilayah (Provinsi/Kota/Kecamatan/Kelurahan' . ($project->has_padukuhan_detail ? '/Padukuhan' : '') . ') tidak termasuk dalam cakupan proyek ' . $project->nama_proyek . '.';
+            if ($request->expectsJson()) {
+                return response()->json([
+                    'success' => false,
+                    'message' => $msg,
+                    'errors'  => ['kelurahan' => [$msg]],
+                ], 422);
+            }
+            return back()->withErrors(['kelurahan' => $msg])->withInput();
+        }
+
         try {
             $data = $request->only([
+                'project_id',
                 'reff_id_pelanggan',
                 'nama_pelanggan',
                 'alamat',
@@ -266,6 +316,9 @@ class CalonPelangganController extends Controller
             ]);
 
             $locationDefaults = \App\Models\AppSetting::getLocationDefaults();
+            if (!$project->has_padukuhan_detail) {
+                $data['padukuhan'] = null;
+            }
             $data['kota_kabupaten'] = ($data['kota_kabupaten'] ?? null) ?: $locationDefaults['kota_kabupaten'];
             $data['kecamatan'] = ($data['kecamatan'] ?? null) ?: $locationDefaults['kecamatan'];
             $data['provinsi'] = ($data['provinsi'] ?? null) ?: $locationDefaults['provinsi'];
@@ -375,7 +428,12 @@ class CalonPelangganController extends Controller
                 );
             }
             $locationOptions = \App\Models\LocationOption::getHierarchyForForms();
-            return view('customers.edit', compact('customer', 'locationOptions'));
+            $accessibleProjects = Auth::user()->accessibleProjects();
+            $projectsRegionData = [];
+            foreach ($accessibleProjects as $proj) {
+                $projectsRegionData[$proj->id] = $proj->getRegionHierarchy();
+            }
+            return view('customers.edit', compact('customer', 'locationOptions', 'accessibleProjects', 'projectsRegionData'));
         } catch (Exception $e) {
             return back()->with('error', 'Pelanggan tidak ditemukan');
         }
@@ -401,6 +459,7 @@ class CalonPelangganController extends Controller
 
             // rules dasar
             $rules = [
+                'project_id' => 'nullable|integer|exists:projects,id',
                 'nama_pelanggan' => 'sometimes|string|max:255',
                 'alamat' => 'sometimes|string|max:1000',
                 'no_telepon' => 'sometimes|string|max:20|regex:/^[0-9+\-\s]+$/',
@@ -446,6 +505,7 @@ class CalonPelangganController extends Controller
 
             // siapkan data update biasa
             $data = $request->only([
+                'project_id',
                 'nama_pelanggan',
                 'alamat',
                 'no_telepon',
@@ -824,6 +884,82 @@ class CalonPelangganController extends Controller
     }
 
     /**
+     * Hapus data calon pelanggan beserta relasinya.
+     * Hanya dapat dilakukan oleh Admin dan Super Admin.
+     */
+    public function destroy(Request $request, string $reffId)
+    {
+        if (!$request->user()?->isAdminLike()) {
+            if ($request->expectsJson()) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Penghapusan calon pelanggan hanya dapat dilakukan oleh Admin atau Super Admin.',
+                ], 403);
+            }
+            abort(403, 'Penghapusan calon pelanggan hanya dapat dilakukan oleh Admin atau Super Admin.');
+        }
+
+        try {
+            $customer = CalonPelanggan::findOrFail($reffId);
+            $customerName = $customer->nama_pelanggan;
+            $customerReffId = $customer->reff_id_pelanggan;
+
+            DB::transaction(function () use ($customer, $customerReffId) {
+                app(\App\Services\BaSignatureService::class)->deleteAllForCustomer($customerReffId);
+                $customer->photoApprovals()->delete();
+                \App\Models\SkData::withTrashed()->where('reff_id_pelanggan', $customerReffId)->forceDelete();
+                \App\Models\SrData::withTrashed()->where('reff_id_pelanggan', $customerReffId)->forceDelete();
+                \App\Models\GasInData::withTrashed()->where('reff_id_pelanggan', $customerReffId)->forceDelete();
+                $customer->delete();
+            });
+
+            Log::info('Calon pelanggan deleted', [
+                'reff_id_pelanggan' => $customerReffId,
+                'nama_pelanggan'    => $customerName,
+                'deleted_by'        => Auth::id(),
+            ]);
+
+            if ($request->expectsJson()) {
+                return response()->json([
+                    'success'  => true,
+                    'message'  => "Calon pelanggan {$customerName} ({$customerReffId}) berhasil dihapus.",
+                    'redirect' => route('customers.index'),
+                ]);
+            }
+
+            return redirect()->route('customers.index')
+                ->with('success', "Calon pelanggan {$customerName} ({$customerReffId}) berhasil dihapus.");
+
+        } catch (\Illuminate\Database\Eloquent\ModelNotFoundException $e) {
+            if ($request->expectsJson()) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Data calon pelanggan tidak ditemukan.',
+                ], 404);
+            }
+
+            return redirect()->route('customers.index')
+                ->with('error', 'Data calon pelanggan tidak ditemukan.');
+        } catch (Exception $e) {
+            Log::error('Error deleting calon pelanggan', [
+                'reff_id' => $reffId,
+                'user_id' => Auth::id(),
+                'error'   => $e->getMessage(),
+            ]);
+
+            if ($request->expectsJson()) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Terjadi kesalahan saat menghapus calon pelanggan: ' . $e->getMessage(),
+                ], 500);
+            }
+
+            return redirect()->back()
+                ->with('error', 'Terjadi kesalahan saat menghapus calon pelanggan.');
+        }
+    }
+
+    /**
      * Show form Import Data Calon Pelanggan
      */
     public function importBulkDataForm()
@@ -1047,7 +1183,7 @@ class CalonPelangganController extends Controller
                 $gasIn->setRelation('calonPelanggan', $customer);
             }
 
-            $result = $beritaAcaraService->generateGasInBeritaAcara($gasIn);
+            $result = $beritaAcaraService->generateGasInBeritaAcara($gasIn, false);
 
             if (!$result['success']) {
                 return response()->json([
@@ -1323,7 +1459,7 @@ class CalonPelangganController extends Controller
         try {
             // Removed SR data check as it's not required for BA MGRT
             $pdfService = app(\App\Services\PdfTemplateService::class);
-            $result = $pdfService->generateBaMgrt($customer);
+            $result = $pdfService->generateBaMgrt($customer, false);
 
             if (!$result['success']) {
                 return response()->json([
@@ -1551,7 +1687,7 @@ class CalonPelangganController extends Controller
     {
         try {
             $pdfService = app(\App\Services\PdfTemplateService::class);
-            $result = $pdfService->generateBaSk($customer);
+            $result = $pdfService->generateBaSk($customer, false);
 
             if (!$result['success']) {
                 return response()->json(['message' => $result['message']], 500);

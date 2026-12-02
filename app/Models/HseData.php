@@ -14,6 +14,27 @@ class HseData extends Model
 
     protected $table = 'hse_data';
 
+    protected static function booted(): void
+    {
+        parent::booted();
+
+        static::addGlobalScope('project', function (\Illuminate\Database\Eloquent\Builder $builder) {
+            if (\App\Support\ProjectScope::shouldRestrict()) {
+                $ids = \App\Support\ProjectScope::allowedProjectIds();
+                if (empty($ids)) {
+                    $builder->whereRaw('1 = 0');
+                } else {
+                    $builder->whereIn($builder->qualifyColumn('project_id'), $ids);
+                }
+            }
+        });
+    }
+
+    public function project(): \Illuminate\Database\Eloquent\Relations\BelongsTo
+    {
+        return $this->belongsTo(Project::class, 'project_id');
+    }
+
     protected $fillable = [
         'reff_id_pelanggan',
         'nomor_laporan_hse',

@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'PILOT Comparison - AERGAS')
+@section('title', 'PILOT Comparison - JARS')
 
 @section('content')
 <div class="space-y-6">

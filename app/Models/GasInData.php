@@ -45,6 +45,18 @@ class GasInData extends BaseModuleModel
 {
    use SoftDeletes;
 
+   protected static function booted(): void
+   {
+       parent::booted();
+
+       static::deleted(function (GasInData $gasIn) {
+           if ($gasIn->reff_id_pelanggan) {
+               app(\App\Services\BaSignatureService::class)
+                   ->deleteAllForCustomer($gasIn->reff_id_pelanggan, [BaSignature::BA_GAS_IN]);
+           }
+       });
+   }
+
    public const STATUS_DRAFT            = 'draft';
    public const STATUS_READY_FOR_TRACER = 'ready_for_tracer';
    public const STATUS_TRACER_APPROVED  = 'tracer_approved';
@@ -85,7 +97,7 @@ class GasInData extends BaseModuleModel
 
    public function getRequiredPhotos(): array
    {
-       return ['ba_gas_in', 'foto_bubble_test', 'foto_regulator', 'foto_kompor_menyala'];
+       return ['foto_bubble_test', 'foto_regulator', 'foto_kompor_menyala'];
    }
 
    public function getCasts(): array

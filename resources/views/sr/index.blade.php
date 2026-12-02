@@ -1,25 +1,36 @@
 {{-- resources/views/sr/index.blade.php - UPDATED WITH ALPINE PAGINATION --}}
 @extends('layouts.app')
 
-@section('title', 'Data SR - AERGAS')
+@section('title', 'Data SR - JARS')
 
 @section('content')
   <div class="space-y-6" x-data="srIndexData()" x-init="init()">
 
-    <div class="flex items-center justify-between">
-      <div>
-        <h1 class="text-3xl font-bold text-gray-800">Data SR</h1>
-        <p class="text-gray-600 mt-1">Daftar Service Request</p>
-      </div>
-      <div class="flex gap-2">
-        <button @click="fetchData()" class="px-3 py-2 bg-gray-100 rounded hover:bg-gray-200">
-          <i class="fas fa-sync-alt mr-1"></i>Refresh
+    <x-page-header title="Data SR" subtitle="Daftar Service Request">
+      <x-slot:actions>
+        <button @click="fetchData()" class="inline-flex items-center gap-1.5 px-3 py-2 text-sm font-medium bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 transition-colors">
+          <i class="fas fa-sync-alt"></i>
+          <span>Refresh</span>
         </button>
-        <a href="{{ route('sr.create') }}" class="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700">
-          <i class="fas fa-plus mr-2"></i>Buat SR
+        <a href="{{ route('sr.create') }}" class="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium bg-aergas-navy text-white rounded-lg hover:bg-aergas-navy-dark transition-colors">
+          <i class="fas fa-plus"></i>
+          <span>Buat SR</span>
         </a>
-      </div>
-    </div>
+      </x-slot:actions>
+
+      <x-slot:mobileActions>
+        <a href="{{ route('sr.create') }}"
+          class="w-full flex items-center gap-3 px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-100" role="menuitem">
+          <i class="fas fa-plus w-4 text-aergas-navy"></i>
+          <span>Buat SR</span>
+        </a>
+        <button type="button" @click="fetchData()"
+          class="w-full flex items-center gap-3 px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-100 text-left" role="menuitem">
+          <i class="fas fa-sync-alt w-4 text-gray-500"></i>
+          <span>Refresh Data</span>
+        </button>
+      </x-slot:mobileActions>
+    </x-page-header>
 
     {{-- Filters --}}
     <div class="bg-white p-4 rounded-xl card-shadow">

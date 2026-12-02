@@ -1,6 +1,6 @@
-﻿@extends('layouts.app')
+@extends('layouts.app')
 
-@section('title', 'Data Calon Pelanggan - AERGAS')
+@section('title', 'Data Calon Pelanggan - JARS')
 @section('page-title', 'Data Calon Pelanggan')
 
 @section('content')
@@ -10,7 +10,7 @@
         <div class="flex flex-col lg:flex-row lg:justify-between lg:items-center space-y-4 lg:space-y-0">
             <div>
                 <h1 class="text-2xl font-bold text-gray-900">Data Calon Pelanggan</h1>
-                <p class="text-gray-600 mt-1">Kelola data calon pelanggan gas AERGAS</p>
+                <p class="text-gray-600 mt-1">Kelola data calon pelanggan gas JARS</p>
             </div>
 
             @php
@@ -224,20 +224,25 @@
 
         <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4">
             <x-stat-card title="Total Calon Pelanggan" :value="$stats['total_customers'] ?? 0" icon="fas fa-users"
-                color="blue" />
+                color="blue" action="resetFilters(); $el.closest('[x-data]').querySelector('#customersFilterBox')?.scrollIntoView({ behavior: 'smooth', block: 'start' })" />
             <x-stat-card title="Perlu Validasi" :value="$stats['pending_validation'] ?? 0" icon="fas fa-user-clock"
-                color="yellow" description="Calon pelanggan menunggu validasi admin/tracer" />
+                color="yellow" description="Calon pelanggan menunggu validasi admin/tracer"
+                action="setQuickFilter('pending_validation'); $el.closest('[x-data]').querySelector('#customersFilterBox')?.scrollIntoView({ behavior: 'smooth', block: 'start' })" />
             <x-stat-card title="Tervalidasi" :value="$stats['validated_customers'] ?? 0" icon="fas fa-user-check"
-                color="green" description="Calon pelanggan sudah divalidasi dan dapat melanjutkan" />
+                color="green" description="Calon pelanggan sudah divalidasi dan dapat melanjutkan"
+                action="setQuickFilter('lanjut'); $el.closest('[x-data]').querySelector('#customersFilterBox')?.scrollIntoView({ behavior: 'smooth', block: 'start' })" />
             <x-stat-card title="Dalam Proses" :value="$stats['in_progress_customers'] ?? 0" icon="fas fa-tasks"
-                color="purple" description="Calon pelanggan sedang dalam tahap SK/SR/Gas In" />
+                color="purple" description="Calon pelanggan sedang dalam tahap SK/SR/Gas In"
+                action="setQuickFilter('in_progress'); $el.closest('[x-data]').querySelector('#customersFilterBox')?.scrollIntoView({ behavior: 'smooth', block: 'start' })" />
             <x-stat-card title="Selesai" :value="$stats['completed_customers'] ?? 0" icon="fas fa-check-circle"
-                color="green" description="Calon pelanggan telah selesai (done)" />
+                color="green" description="Calon pelanggan telah selesai (done)"
+                action="setQuickFilter('completed'); $el.closest('[x-data]').querySelector('#customersFilterBox')?.scrollIntoView({ behavior: 'smooth', block: 'start' })" />
             <x-stat-card title="Batal" :value="$stats['cancelled_customers'] ?? 0" icon="fas fa-times-circle" color="red"
-                description="Calon pelanggan dibatalkan" />
+                description="Calon pelanggan dibatalkan"
+                action="setQuickFilter('cancelled'); $el.closest('[x-data]').querySelector('#customersFilterBox')?.scrollIntoView({ behavior: 'smooth', block: 'start' })" />
         </div>
 
-        <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
+        <div id="customersFilterBox" class="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
             <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
                 <div class="md:col-span-2">
                     <label class="block text-sm font-medium text-gray-700 mb-2">Cari Calon Pelanggan</label>
@@ -552,52 +557,104 @@
                                             </a>
                                         @endif
 
-                                        <div class="relative" x-data="{ open: false }">
-                                            <button @click="open = !open"
-                                                class="text-gray-400 hover:text-gray-600 transition-colors">
+                                        <div class="relative inline-flex"
+                                             x-data="{
+                                                 open: false,
+                                                 top: 0,
+                                                 left: 0,
+                                                 toggle(btn) {
+                                                     if (this.open) { this.open = false; return; }
+                                                     const rect = btn.getBoundingClientRect();
+                                                     const menuW = 192;
+                                                     const menuH = 260;
+                                                     const pad = 8;
+                                                     let left = rect.right - menuW;
+                                                     if (left < pad) left = pad;
+                                                     if (left + menuW > window.innerWidth - pad) left = window.innerWidth - menuW - pad;
+                                                     const spaceBelow = window.innerHeight - rect.bottom;
+                                                     let top = (spaceBelow < menuH && rect.top > menuH)
+                                                         ? (rect.top - menuH - 6)
+                                                         : (rect.bottom + 6);
+                                                     if (top < pad) top = pad;
+                                                     this.top = top;
+                                                     this.left = left;
+                                                     this.open = true;
+                                                 }
+                                             }"
+                                             @keydown.escape.window="open = false"
+                                             @scroll.window="open = false"
+                                             @resize.window="open = false">
+                                            <button type="button"
+                                                @click.stop="toggle($el)"
+                                                class="p-1.5 rounded-md text-gray-500 hover:text-gray-800 hover:bg-gray-100 transition-colors"
+                                                aria-label="Menu Aksi">
                                                 <i class="fas fa-ellipsis-v"></i>
                                             </button>
 
-                                            <div x-show="open" @click.away="open = false" x-cloak
-                                                class="absolute right-0 mt-2 w-48 bg-white rounded-md shadow-lg border border-gray-200 z-10">
-                                                <div class="py-1">
-                                                    {{-- SK Link --}}
-                                                    <a :href="customer.sk_data ? '/sk/' + customer.sk_data.id + '/edit' : '/sk/create?reff_id=' + customer.reff_id_pelanggan"
-                                                        class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">
-                                                        <i class="fas fa-wrench mr-2 w-4"></i>
-                                                        <span x-text="customer.sk_data ? 'Edit SK' : 'Buat SK'"></span>
-                                                    </a>
+                                            <template x-teleport="body">
+                                                <div x-show="open"
+                                                     @click.outside="open = false"
+                                                     x-cloak
+                                                     x-transition:enter="transition ease-out duration-100"
+                                                     x-transition:enter-start="opacity-0 scale-95"
+                                                     x-transition:enter-end="opacity-100 scale-100"
+                                                     x-transition:leave="transition ease-in duration-75"
+                                                     x-transition:leave-start="opacity-100 scale-100"
+                                                     x-transition:leave-end="opacity-0 scale-95"
+                                                     :style="`top: ${top}px; left: ${left}px;`"
+                                                     class="fixed w-48 max-w-[calc(100vw-16px)] bg-white rounded-lg shadow-xl border border-gray-200 z-[9999]">
+                                                    <div class="py-1">
+                                                        {{-- SK Link --}}
+                                                        <a :href="customer.sk_data ? '/sk/' + customer.sk_data.id + '/edit' : '/sk/create?reff_id=' + customer.reff_id_pelanggan"
+                                                            @click="open = false"
+                                                            class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">
+                                                            <i class="fas fa-wrench mr-2 w-4 text-gray-500"></i>
+                                                            <span x-text="customer.sk_data ? 'Edit SK' : 'Buat SK'"></span>
+                                                        </a>
 
-                                                    {{-- SR Link --}}
-                                                    <a :href="customer.sr_data ? '/sr/' + customer.sr_data.id + '/edit' : '/sr/create?reff_id=' + customer.reff_id_pelanggan"
-                                                        class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">
-                                                        <i class="fas fa-home mr-2 w-4"></i>
-                                                        <span x-text="customer.sr_data ? 'Edit SR' : 'Buat SR'"></span>
-                                                    </a>
+                                                        {{-- SR Link --}}
+                                                        <a :href="customer.sr_data ? '/sr/' + customer.sr_data.id + '/edit' : '/sr/create?reff_id=' + customer.reff_id_pelanggan"
+                                                            @click="open = false"
+                                                            class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">
+                                                            <i class="fas fa-home mr-2 w-4 text-gray-500"></i>
+                                                            <span x-text="customer.sr_data ? 'Edit SR' : 'Buat SR'"></span>
+                                                        </a>
 
-                                                    {{-- Gas In Link --}}
-                                                    <a :href="customer.gas_in_data ? '/gas-in/' + customer.gas_in_data.id + '/edit' : '/gas-in/create?reff_id=' + customer.reff_id_pelanggan"
-                                                        class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">
-                                                        <i class="fas fa-fire mr-2 w-4"></i>
-                                                        <span
-                                                            x-text="customer.gas_in_data ? 'Edit Gas In' : 'Buat Gas In'"></span>
-                                                    </a>
+                                                        {{-- Gas In Link --}}
+                                                        <a :href="customer.gas_in_data ? '/gas-in/' + customer.gas_in_data.id + '/edit' : '/gas-in/create?reff_id=' + customer.reff_id_pelanggan"
+                                                            @click="open = false"
+                                                            class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">
+                                                            <i class="fas fa-fire mr-2 w-4 text-gray-500"></i>
+                                                            <span x-text="customer.gas_in_data ? 'Edit Gas In' : 'Buat Gas In'"></span>
+                                                        </a>
 
-                                                    <a :href="'/customers/' + customer.reff_id_pelanggan"
-                                                        @click="savePageState()"
-                                                        class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">
-                                                        <i class="fas fa-info-circle mr-2"></i>
-                                                        Detail
-                                                    </a>
+                                                        <a :href="'/customers/' + customer.reff_id_pelanggan"
+                                                            @click="open = false; savePageState()"
+                                                            class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">
+                                                            <i class="fas fa-info-circle mr-2 w-4 text-gray-500"></i>
+                                                            Detail
+                                                        </a>
 
-                                                    <button @click="validateCustomer(customer.reff_id_pelanggan)"
-                                                        x-show="customer.status === 'pending'"
-                                                        class="block w-full text-left px-4 py-2 text-sm text-green-700 hover:bg-gray-100">
-                                                        <i class="fas fa-check mr-2"></i>
-                                                        Validate
-                                                    </button>
+                                                        <button type="button"
+                                                            @click="open = false; validateCustomer(customer.reff_id_pelanggan)"
+                                                            x-show="customer.status === 'pending'"
+                                                            class="block w-full text-left px-4 py-2 text-sm text-green-700 hover:bg-gray-100">
+                                                            <i class="fas fa-check mr-2 w-4"></i>
+                                                            Validate
+                                                        </button>
+
+                                                        @if(auth()->user()->isAdminLike())
+                                                            <div class="border-t border-gray-100 my-1"></div>
+                                                            <button type="button"
+                                                                @click="open = false; deleteCustomer(customer.reff_id_pelanggan, customer.nama_pelanggan)"
+                                                                class="block w-full text-left px-4 py-2 text-sm text-red-600 hover:bg-red-50">
+                                                                <i class="fas fa-trash-alt mr-2 w-4"></i>
+                                                                Hapus
+                                                            </button>
+                                                        @endif
+                                                    </div>
                                                 </div>
-                                            </div>
+                                            </template>
                                         </div>
                                     </div>
                                 </td>
@@ -621,7 +678,7 @@
             </div>
 
             <div x-show="pagination.total > 0" class="bg-white px-4 py-3 border-t border-gray-200 sm:px-6">
-                <div class="flex items-center justify-between">
+                <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                     <div class="flex items-center">
                         <span class="text-sm text-gray-700">
                             Showing
@@ -634,7 +691,7 @@
                         </span>
                     </div>
 
-                    <div class="flex items-center space-x-2">
+                    <div class="flex flex-wrap items-center gap-1.5">
                         <button @click="previousPage()" :disabled="pagination.current_page <= 1"
                             :class="pagination.current_page <= 1 ? 'opacity-50 cursor-not-allowed' : 'hover:bg-gray-100'"
                             class="px-3 py-1 border border-gray-300 rounded-md text-sm font-medium text-gray-700 transition-colors">
@@ -878,6 +935,44 @@
                             }
                         } catch (error) {
                             window.showToast('error', error.message || 'Gagal memvalidasi pelanggan');
+                        }
+                    },
+
+                    async deleteCustomer(reffId, customerName = '') {
+                        const confirmed = typeof window.showConfirm === 'function'
+                            ? await window.showConfirm({
+                                title: 'Hapus Calon Pelanggan?',
+                                text: `Data calon pelanggan "${customerName || reffId}" (${reffId}) beserta data SK/SR/Gas In, foto, dan tanda tangan terkait akan dihapus permanen. Tindakan ini tidak dapat dibatalkan.`,
+                                confirmText: 'Ya, Hapus',
+                                cancelText: 'Batal'
+                            })
+                            : confirm(`Hapus permanen calon pelanggan "${customerName || reffId}" (${reffId})?`);
+
+                        if (!confirmed) return;
+
+                        try {
+                            window.showLoading?.('Menghapus data calon pelanggan...');
+                            const response = await fetch(`/customers/${encodeURIComponent(reffId)}`, {
+                                method: 'DELETE',
+                                headers: {
+                                    'Accept': 'application/json',
+                                    'X-CSRF-TOKEN': window.csrfToken,
+                                    'X-Requested-With': 'XMLHttpRequest'
+                                }
+                            });
+
+                            const result = await response.json().catch(() => ({}));
+                            window.closeLoading?.();
+
+                            if (response.ok && result.success) {
+                                window.showToast('success', result.message || 'Calon pelanggan berhasil dihapus.');
+                                this.fetchCustomers();
+                            } else {
+                                throw new Error(result.message || 'Gagal menghapus calon pelanggan.');
+                            }
+                        } catch (error) {
+                            window.closeLoading?.();
+                            window.showToast('error', error.message || 'Gagal menghapus calon pelanggan.');
                         }
                     },
 

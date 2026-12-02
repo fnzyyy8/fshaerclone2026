@@ -1,81 +1,137 @@
 @extends('layouts.app')
 
-@section('title', 'Detail Calon Pelanggan - AERGAS')
+@section('title', 'Detail Calon Pelanggan - JARS')
 @section('page-title', 'Detail Calon Pelanggan')
 
 @section('content')
 <div class="space-y-6" x-data="customerDetailData()">
 
-    <div class="flex flex-col lg:flex-row lg:justify-between lg:items-start space-y-4 lg:space-y-0">
-        <div class="flex items-start space-x-4">
-            <div class="w-16 h-16 bg-gradient-to-br from-aergas-navy to-aergas-orange rounded-xl flex items-center justify-center text-white text-2xl font-bold shadow-lg">
-                {{ substr($customer->nama_pelanggan, 0, 1) }}
-            </div>
+@php
+    $canPreviewBaGasIn = in_array('gas_in', auth()->user()->allowedDocumentTypes(), true);
+    $canManageCustomer = auth()->user()->hasAnyRole(['admin', 'tracer', 'super_admin']);
+    $canDeleteCustomer = auth()->user()->isAdminLike();
+@endphp
+    <x-page-header
+        :title="$customer->nama_pelanggan"
+        :back-url="route('customers.index')"
+        :has-actions="$canPreviewBaGasIn || $canManageCustomer || $canDeleteCustomer">
+        <x-slot:subtitleSlot>
+            <span class="font-medium text-gray-800">{{ $customer->display_reff_id }}</span>
+            @if($customer->display_reff_id !== $customer->reff_id_pelanggan)
+                <span class="text-xs text-gray-500 ml-1">(Original: {{ $customer->reff_id_pelanggan }})</span>
+            @endif
+        </x-slot:subtitleSlot>
 
-            <div>
-                <h1 class="text-2xl font-bold text-gray-900">{{ $customer->nama_pelanggan }}</h1>
-                <p class="text-gray-600">
-                    <span class="font-medium">{{ $customer->display_reff_id }}</span>
-                    @if($customer->display_reff_id !== $customer->reff_id_pelanggan)
-                        <span class="text-xs text-gray-500 ml-2">(Original: {{ $customer->reff_id_pelanggan }})</span>
-                    @endif
-                </p>
+        <x-slot:badges>
+            <span class="inline-flex px-2.5 py-0.5 text-xs sm:text-sm font-semibold rounded-full
+                @if($customer->status === 'lanjut') bg-green-100 text-green-800
+                @elseif($customer->status === 'in_progress') bg-blue-100 text-blue-800
+                @elseif($customer->status === 'pending') bg-yellow-100 text-yellow-800
+                @elseif($customer->status === 'batal') bg-red-100 text-red-800
+                @else bg-gray-100 text-gray-800 @endif">
+                {{ ucfirst($customer->status) }}
+            </span>
 
-                <div class="flex items-center space-x-4 mt-2">
-                    <span class="inline-flex px-3 py-1 text-sm font-semibold rounded-full
-                        @if($customer->status === 'lanjut') bg-green-100 text-green-800
-                        @elseif($customer->status === 'in_progress') bg-blue-100 text-blue-800
-                        @elseif($customer->status === 'pending') bg-yellow-100 text-yellow-800
-                        @elseif($customer->status === 'batal') bg-red-100 text-red-800
-                        @else bg-gray-100 text-gray-800 @endif">
-                        {{ ucfirst($customer->status) }}
-                    </span>
+            <span class="inline-flex px-2.5 py-0.5 text-xs sm:text-sm font-medium bg-aergas-orange/10 text-aergas-orange rounded-full">
+                {{ ucfirst($customer->progress_status) }} ({{ $customer->progress_percentage ?? 0 }}%)
+            </span>
+        </x-slot:badges>
 
-                    <span class="inline-flex px-3 py-1 text-sm font-medium bg-aergas-orange/10 text-aergas-orange rounded-full">
-                        {{ ucfirst($customer->progress_status) }} ({{ $customer->progress_percentage ?? 0 }}%)
-                    </span>
-                </div>
-            </div>
-        </div>
-
-        <div class="flex items-center space-x-3">
-            @if(in_array('gas_in', auth()->user()->allowedDocumentTypes(), true))
-                <button onclick="openBaPreview()"
-                        class="flex items-center space-x-2 px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition-colors">
+        <x-slot:actions>
+            @if($canPreviewBaGasIn)
+                <button type="button"
+                        onclick="window.requireBaSignatureAndRun({
+                            reffId: @js($customer->reff_id_pelanggan),
+                            baType: 'ba_gas_in',
+                            baLabel: 'Berita Acara Gas In',
+                            customerName: @js($customer->nama_pelanggan ?? ''),
+                            onReady: () => openBaPreview()
+                        })"
+                        class="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition-colors">
                     <i class="fas fa-eye"></i>
                     <span>Preview BA</span>
                 </button>
             @endif
 
-            @if(auth()->user()->hasAnyRole(['admin', 'tracer', 'super_admin']))
+            @if($canManageCustomer)
                 @if($customer->status === 'pending')
                     <button @click="validateCustomer()"
-                            class="flex items-center space-x-2 px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors">
+                            class="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors">
                         <i class="fas fa-check"></i>
                         <span>Validate</span>
                     </button>
 
                     <button @click="rejectCustomer()"
-                            class="flex items-center space-x-2 px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors">
+                            class="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors">
                         <i class="fas fa-times"></i>
                         <span>Reject</span>
                     </button>
                 @endif
 
                 <a href="{{ route('customers.edit', $customer->reff_id_pelanggan) }}"
-                   class="flex items-center space-x-2 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors">
+                   class="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium bg-aergas-navy text-white rounded-lg hover:bg-aergas-navy-dark transition-colors">
                     <i class="fas fa-edit"></i>
                     <span>Edit</span>
                 </a>
             @endif
 
-            <a href="{{ route('customers.index') }}"
-               class="flex items-center space-x-2 px-4 py-2 bg-gray-500 text-white rounded-lg hover:bg-gray-600 transition-colors">
-                <i class="fas fa-arrow-left"></i>
-                <span>Kembali</span>
-            </a>
-        </div>
-    </div>
+            @if($canDeleteCustomer)
+                <button type="button"
+                        @click="deleteCustomer()"
+                        class="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors">
+                    <i class="fas fa-trash-alt"></i>
+                    <span>Hapus</span>
+                </button>
+            @endif
+        </x-slot:actions>
+
+        <x-slot:mobileActions>
+            @if($canPreviewBaGasIn)
+                <button type="button"
+                        onclick="window.requireBaSignatureAndRun({
+                            reffId: @js($customer->reff_id_pelanggan),
+                            baType: 'ba_gas_in',
+                            baLabel: 'Berita Acara Gas In',
+                            customerName: @js($customer->nama_pelanggan ?? ''),
+                            onReady: () => openBaPreview()
+                        })"
+                        class="w-full flex items-center gap-3 px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-100 text-left" role="menuitem">
+                    <i class="fas fa-eye w-4 text-purple-600"></i>
+                    <span>Preview BA Gas In</span>
+                </button>
+            @endif
+
+            @if($canManageCustomer)
+                @if($customer->status === 'pending')
+                    <button type="button" @click="validateCustomer()"
+                            class="w-full flex items-center gap-3 px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-100 text-left" role="menuitem">
+                        <i class="fas fa-check w-4 text-green-600"></i>
+                        <span>Validate Pelanggan</span>
+                    </button>
+
+                    <button type="button" @click="rejectCustomer()"
+                            class="w-full flex items-center gap-3 px-4 py-2.5 text-sm text-red-600 hover:bg-red-50 text-left" role="menuitem">
+                        <i class="fas fa-times w-4 text-red-600"></i>
+                        <span>Reject Pelanggan</span>
+                    </button>
+                @endif
+
+                <a href="{{ route('customers.edit', $customer->reff_id_pelanggan) }}"
+                   class="w-full flex items-center gap-3 px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-100" role="menuitem">
+                    <i class="fas fa-edit w-4 text-aergas-navy"></i>
+                    <span>Edit Pelanggan</span>
+                </a>
+            @endif
+
+            @if($canDeleteCustomer)
+                <button type="button" @click="deleteCustomer()"
+                        class="w-full flex items-center gap-3 px-4 py-2.5 text-sm text-red-600 hover:bg-red-50 text-left border-t border-gray-100" role="menuitem">
+                    <i class="fas fa-trash-alt w-4 text-red-600"></i>
+                    <span>Hapus Pelanggan</span>
+                </button>
+            @endif
+        </x-slot:mobileActions>
+    </x-page-header>
 
     @if($customer->status === 'batal')
     <div class="bg-red-50 border border-red-200 rounded-xl p-4">
@@ -95,6 +151,8 @@
         </div>
     </div>
     @endif
+
+    <x-ba-signature-card :customer="$customer" title="Tanda Tangan Pelanggan — Semua Berita Acara" />
 
     <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
         <h3 class="text-lg font-semibold text-gray-900 mb-4">Progress Overview</h3>
@@ -668,6 +726,50 @@ function customerDetailData() {
             } catch (error) {
                 console.error('Rejection error:', error);
                 window.showToast('error', error.message || 'Gagal menolak calon pelanggan');
+            }
+        },
+
+        async deleteCustomer() {
+            const customerName = @js($customer->nama_pelanggan ?? '');
+            const reffId = @js($customer->reff_id_pelanggan);
+
+            const confirmed = typeof window.showConfirm === 'function'
+                ? await window.showConfirm({
+                    title: 'Hapus Calon Pelanggan?',
+                    text: `Data calon pelanggan "${customerName}" (${reffId}) beserta data SK/SR/Gas In, foto, dan tanda tangan terkait akan dihapus permanen. Tindakan ini tidak dapat dibatalkan.`,
+                    confirmText: 'Ya, Hapus',
+                    cancelText: 'Batal'
+                })
+                : confirm(`Hapus permanen calon pelanggan "${customerName}" (${reffId})?`);
+
+            if (!confirmed) return;
+
+            try {
+                window.showLoading?.('Menghapus data calon pelanggan...');
+                const response = await fetch(`/customers/${encodeURIComponent(reffId)}`, {
+                    method: 'DELETE',
+                    headers: {
+                        'Accept': 'application/json',
+                        'X-CSRF-TOKEN': window.csrfToken,
+                        'X-Requested-With': 'XMLHttpRequest'
+                    }
+                });
+
+                const result = await response.json();
+                window.closeLoading?.();
+
+                if (response.ok && result.success) {
+                    window.showToast?.('success', result.message || 'Calon pelanggan berhasil dihapus.');
+                    setTimeout(() => {
+                        window.location.href = result.redirect || '{{ route("customers.index") }}';
+                    }, 800);
+                } else {
+                    window.showToast?.('error', result.message || 'Gagal menghapus calon pelanggan.');
+                }
+            } catch (error) {
+                window.closeLoading?.();
+                console.error('Delete customer error:', error);
+                window.showToast?.('error', 'Terjadi kesalahan jaringan saat menghapus calon pelanggan.');
             }
         },
 

@@ -5,8 +5,8 @@ namespace App\Http\Controllers\Web;
 use App\Http\Controllers\Controller;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
-use App\Models\{CalonPelanggan, PhotoApproval, SkData, SrData, GasInData, JalurLoweringData, JalurJointData};
-use App\Services\{PhotoApprovalService, NotificationService};
+use App\Models\{BaReview, CalonPelanggan, PhotoApproval, SkData, SrData, GasInData, JalurLoweringData, JalurJointData};
+use App\Services\{BaReviewService, PhotoApprovalService, NotificationService};
 use Illuminate\Http\{Request, JsonResponse};
 use Illuminate\Support\Facades\{DB, Log, Auth};
 use Exception;
@@ -51,7 +51,7 @@ class TracerApprovalController extends Controller implements HasMiddleware
     {
         try {
             // Simple query first - get all customers with photo approvals
-            $query = CalonPelanggan::with(['skData', 'srData', 'gasInData', 'photoApprovals']);
+            $query = CalonPelanggan::with(['skData', 'srData', 'gasInData', 'photoApprovals', 'baReviews']);
 
             // Filter berdasarkan tanggal lapangan
             $dateFrom = $request->get('date_from');
@@ -101,15 +101,21 @@ class TracerApprovalController extends Controller implements HasMiddleware
                     })->orWhereHas('gasInData');
                 });
             } elseif ($status === 'rejected') {
-                // Customers with any photos rejected by tracer or cgp
-                $query->whereHas('photoApprovals', function ($photoQ) {
-                    $photoQ->whereIn('photo_status', ['tracer_rejected', 'cgp_rejected']);
+                // Customers with any photos or generated BAs rejected by tracer or cgp
+                $query->where(function ($q) {
+                    $q->whereHas('photoApprovals', function ($photoQ) {
+                        $photoQ->whereIn('photo_status', ['tracer_rejected', 'cgp_rejected']);
+                    })->orWhereHas('baReviews', function ($baQ) {
+                        $baQ->whereIn('review_status', [BaReview::STATUS_TRACER_REJECTED, BaReview::STATUS_CGP_REJECTED]);
+                    });
                 });
             } else {
-                // Default: show customers that have photos pending tracer approval OR have any module data
+                // Default: show customers that have photos/BA pending tracer approval OR have any module data
                 $query->where(function ($q) {
                     $q->whereHas('photoApprovals', function ($photoQ) {
                         $photoQ->where('photo_status', 'tracer_pending');
+                    })->orWhereHas('baReviews', function ($baQ) {
+                        $baQ->where('review_status', BaReview::STATUS_TRACER_PENDING);
                     })->orWhereHas('skData')
                         ->orWhereHas('srData')
                         ->orWhereHas('gasInData');
@@ -204,11 +210,12 @@ class TracerApprovalController extends Controller implements HasMiddleware
                 ->where('reff_id_pelanggan', $reffId)
                 ->firstOrFail();
 
-            // Get photos dengan sequential logic
+            // Get photos dengan sequential logic + generated BA reviews
             $photos = $this->getPhotosForTracer($customer);
             $sequential = $this->getSequentialStatus($customer);
+            $baReviews = app(BaReviewService::class)->getReviewsByModuleForCustomer($customer);
 
-            return view('approvals.tracer.photos', compact('customer', 'photos', 'sequential'));
+            return view('approvals.tracer.photos', compact('customer', 'photos', 'sequential', 'baReviews'));
 
         } catch (Exception $e) {
             Log::error('Customer photos error: ' . $e->getMessage());
@@ -339,6 +346,59 @@ class TracerApprovalController extends Controller implements HasMiddleware
                 'success' => false,
                 'message' => 'Terjadi kesalahan: ' . $e->getMessage()
             ], 500);
+        }
+    }
+
+    /**
+     * Approve/Reject generated Berita Acara oleh Tracer
+     */
+    public function approveBa(Request $request)
+    {
+        $request->validate([
+            'ba_review_id' => 'required|integer|exists:ba_reviews,id',
+            'action'       => 'required|in:approve,reject',
+            'notes'        => 'nullable|string|max:1000',
+        ]);
+
+        try {
+            $baReviewService = app(BaReviewService::class);
+            $action = $request->get('action');
+            $notes = $request->get('notes');
+
+            if ($action === 'approve') {
+                $review = $baReviewService->approveByTracer(
+                    (int) $request->get('ba_review_id'),
+                    Auth::id(),
+                    $notes
+                );
+                $message = $review->shortLabel() . ' berhasil di-approve Tracer dan diteruskan ke CGP.';
+            } else {
+                if (empty(trim((string) $notes))) {
+                    return response()->json([
+                        'success' => false,
+                        'message' => 'Alasan penolakan wajib diisi.',
+                    ], 422);
+                }
+                $review = $baReviewService->rejectByTracer(
+                    (int) $request->get('ba_review_id'),
+                    Auth::id(),
+                    trim((string) $notes)
+                );
+                $message = $review->shortLabel() . ' berhasil di-reject oleh Tracer.';
+            }
+
+            return response()->json([
+                'success' => true,
+                'message' => $message,
+                'data'    => $review,
+            ]);
+        } catch (Exception $e) {
+            Log::error('Tracer approveBa error: ' . $e->getMessage());
+
+            return response()->json([
+                'success' => false,
+                'message' => 'Terjadi kesalahan: ' . $e->getMessage(),
+            ], 422);
         }
     }
 
@@ -606,12 +666,18 @@ class TracerApprovalController extends Controller implements HasMiddleware
 
     private function getTracerStats(): array
     {
+        $baPendingAll = BaReviewService::tableExists() ? BaReview::where('review_status', BaReview::STATUS_TRACER_PENDING)->count() : 0;
+        $baPendingSk = BaReviewService::tableExists() ? BaReview::where('module_name', 'sk')->where('review_status', BaReview::STATUS_TRACER_PENDING)->count() : 0;
+        $baPendingSr = BaReviewService::tableExists() ? BaReview::where('module_name', 'sr')->where('review_status', BaReview::STATUS_TRACER_PENDING)->count() : 0;
+        $baPendingGasIn = BaReviewService::tableExists() ? BaReview::where('module_name', 'gas_in')->where('review_status', BaReview::STATUS_TRACER_PENDING)->count() : 0;
+        $baTodayApproved = BaReviewService::tableExists() ? BaReview::whereDate('tracer_approved_at', today())->count() : 0;
+
         return [
-            'total_pending' => PhotoApproval::whereNull('tracer_approved_at')->count(),
-            'sk_pending' => PhotoApproval::where('module_name', 'sk')->whereNull('tracer_approved_at')->count(),
-            'sr_pending' => PhotoApproval::where('module_name', 'sr')->whereNull('tracer_approved_at')->count(),
-            'gas_in_pending' => PhotoApproval::where('module_name', 'gas_in')->whereNull('tracer_approved_at')->count(),
-            'today_approved' => PhotoApproval::whereDate('tracer_approved_at', today())->count(),
+            'total_pending' => PhotoApproval::whereNull('tracer_approved_at')->count() + $baPendingAll,
+            'sk_pending' => PhotoApproval::where('module_name', 'sk')->whereNull('tracer_approved_at')->count() + $baPendingSk,
+            'sr_pending' => PhotoApproval::where('module_name', 'sr')->whereNull('tracer_approved_at')->count() + $baPendingSr,
+            'gas_in_pending' => PhotoApproval::where('module_name', 'gas_in')->whereNull('tracer_approved_at')->count() + $baPendingGasIn,
+            'today_approved' => PhotoApproval::whereDate('tracer_approved_at', today())->count() + $baTodayApproved,
         ];
     }
 
@@ -718,7 +784,10 @@ class TracerApprovalController extends Controller implements HasMiddleware
 
         $hasData = !is_null($moduleData);
         $photos = $customer->photoApprovals->where('module_name', $module);
-        $hasPhotos = $photos->isNotEmpty();
+        $baReviews = $customer->relationLoaded('baReviews')
+            ? $customer->baReviews->where('module_name', $module)
+            : collect();
+        $hasPhotos = $photos->isNotEmpty() || $baReviews->isNotEmpty();
 
         $photoStatus = null;
         $photoCount = 0;
@@ -727,10 +796,13 @@ class TracerApprovalController extends Controller implements HasMiddleware
         $rejectedCount = 0;
 
         if ($hasPhotos) {
-            $photoCount = $photos->count();
-            $rejectedCount = $photos->whereIn('photo_status', ['tracer_rejected', 'cgp_rejected'])->count();
-            $pendingCount = $photos->whereIn('photo_status', ['tracer_pending', 'cgp_pending', 'ai_pending'])->count();
-            $approvedCount = $photos->whereIn('photo_status', ['tracer_approved', 'cgp_approved'])->count();
+            $photoCount = $photos->count() + $baReviews->count();
+            $rejectedCount = $photos->whereIn('photo_status', ['tracer_rejected', 'cgp_rejected'])->count()
+                + $baReviews->whereIn('review_status', [BaReview::STATUS_TRACER_REJECTED, BaReview::STATUS_CGP_REJECTED])->count();
+            $pendingCount = $photos->whereIn('photo_status', ['tracer_pending', 'cgp_pending', 'ai_pending'])->count()
+                + $baReviews->whereIn('review_status', [BaReview::STATUS_TRACER_PENDING, BaReview::STATUS_CGP_PENDING])->count();
+            $approvedCount = $photos->whereIn('photo_status', ['tracer_approved', 'cgp_approved'])->count()
+                + $baReviews->whereIn('review_status', [BaReview::STATUS_CGP_APPROVED])->count();
 
             // Priority: rejected > pending > approved
             if ($rejectedCount > 0) {

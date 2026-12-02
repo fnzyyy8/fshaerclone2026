@@ -173,6 +173,7 @@ class AuthController extends Controller
             }
 
             // Return profile view for web requests
+            $user = $user->fresh();
             return view('auth.profile', compact('user'));
 
         } catch (\Exception $e) {

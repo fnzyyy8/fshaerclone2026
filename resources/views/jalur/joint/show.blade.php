@@ -5,31 +5,39 @@
 @section('content')
     <div class="container mx-auto px-6 py-8">
         <div class="max-w-4xl mx-auto">
-            <div class="flex justify-between items-center mb-8">
-                <div>
-                    <h1 class="text-3xl font-bold text-gray-800 mb-2">{{ $joint->nomor_joint }}</h1>
-                    <p class="text-gray-600">{{ $joint->fittingType?->nama_fitting ?? '-' }} -
-                        {{ $joint->lokasi_joint ?: 'Lokasi belum diisi' }}</p>
-                    <p class="text-sm text-gray-500">Line Numbers: {{ $joint->formatted_joint_line }}</p>
-                    <p class="text-sm text-gray-500">Cluster: {{ $joint->cluster->nama_cluster }}</p>
-                </div>
-                <div class="flex space-x-4">
-                    @if(in_array($joint->status_laporan, ['draft', 'revisi_tracer', 'revisi_cgp']))
-                        <a href="{{ route('jalur.joint.edit', $joint) }}"
-                            class="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-md flex items-center">
-                            <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                    d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z">
-                                </path>
-                            </svg>
-                            Edit
-                        </a>
-                    @endif
-                    <a href="{{ route('jalur.joint.index') }}"
-                        class="bg-gray-600 hover:bg-gray-700 text-white px-4 py-2 rounded-md">
-                        Kembali
-                    </a>
-                </div>
+            @php
+                $canEditJoint = in_array($joint->status_laporan, ['draft', 'revisi_tracer', 'revisi_cgp']);
+            @endphp
+            <div class="mb-6">
+                <x-page-header
+                    :title="$joint->nomor_joint"
+                    :back-url="route('jalur.joint.index')"
+                    :has-actions="$canEditJoint">
+                    <x-slot:subtitleSlot>
+                        <div>{{ $joint->fittingType?->nama_fitting ?? '-' }} - {{ $joint->lokasi_joint ?: 'Lokasi belum diisi' }}</div>
+                        <div class="text-xs text-gray-500 mt-0.5">Line: {{ $joint->formatted_joint_line }} • Cluster: {{ $joint->cluster->nama_cluster }}</div>
+                    </x-slot:subtitleSlot>
+
+                    <x-slot:actions>
+                        @if($canEditJoint)
+                            <a href="{{ route('jalur.joint.edit', $joint) }}"
+                                class="inline-flex items-center gap-2 bg-aergas-navy hover:bg-aergas-navy-dark text-white px-4 py-2 text-sm font-medium rounded-lg transition-colors">
+                                <i class="fas fa-edit"></i>
+                                <span>Edit</span>
+                            </a>
+                        @endif
+                    </x-slot:actions>
+
+                    <x-slot:mobileActions>
+                        @if($canEditJoint)
+                            <a href="{{ route('jalur.joint.edit', $joint) }}"
+                                class="w-full flex items-center gap-3 px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-100" role="menuitem">
+                                <i class="fas fa-edit w-4 text-aergas-navy"></i>
+                                <span>Edit Joint</span>
+                            </a>
+                        @endif
+                    </x-slot:mobileActions>
+                </x-page-header>
             </div>
 
             <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">

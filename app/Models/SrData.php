@@ -66,6 +66,18 @@ class SrData extends BaseModuleModel
 {
     use SoftDeletes;
 
+    protected static function booted(): void
+    {
+        parent::booted();
+
+        static::deleted(function (SrData $sr) {
+            if ($sr->reff_id_pelanggan) {
+                app(\App\Services\BaSignatureService::class)
+                    ->deleteAllForCustomer($sr->reff_id_pelanggan, [BaSignature::BA_SR, BaSignature::BA_MGRT]);
+            }
+        });
+    }
+
     public const STATUS_DRAFT            = 'draft';
     public const STATUS_READY_FOR_TRACER = 'ready_for_tracer';
     public const STATUS_TRACER_APPROVED  = 'tracer_approved';

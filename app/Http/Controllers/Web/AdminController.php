@@ -110,15 +110,23 @@ class AdminController extends Controller
      */
     public function createUser(Request $request): JsonResponse
     {
+        $roles = (array) $request->input('roles', []);
+        $isSuperAdminAccount = in_array('super_admin', $roles, true);
+
         $validator = Validator::make($request->all(), [
-            'username'  => 'required|string|unique:users,username|max:100|regex:/^[a-zA-Z0-9_]+$/',
-            'email'     => 'required|email|unique:users,email|max:255',
-            'password'  => 'required|string|min:6|confirmed',
-            'name'      => 'required|string|max:255',
-            'full_name' => 'required|string|max:255',
-            'roles'     => 'required|array|min:1', // GANTI DENGAN INI
-            'roles.*'   => 'in:' . implode(',', UserRole::AVAILABLE_ROLES), // Validasi setiap item di array
-            'is_active' => 'boolean',
+            'username'      => 'required|string|unique:users,username|max:100|regex:/^[a-zA-Z0-9_]+$/',
+            'email'         => 'required|email|unique:users,email|max:255',
+            'password'      => 'required|string|min:6|confirmed',
+            'name'          => 'required|string|max:255',
+            'full_name'     => 'required|string|max:255',
+            'roles'         => 'required|array|min:1',
+            'roles.*'       => 'in:' . implode(',', UserRole::AVAILABLE_ROLES),
+            'project_ids'   => $isSuperAdminAccount ? 'nullable|array' : 'required|array|min:1',
+            'project_ids.*' => 'integer|exists:projects,id',
+            'is_active'     => 'boolean',
+        ], [
+            'project_ids.required' => 'Minimal 1 proyek wajib dipilih untuk akun selain Super Admin.',
+            'project_ids.min'      => 'Minimal 1 proyek wajib dipilih untuk akun selain Super Admin.',
         ]);
 
         if ($validator->fails()) {
@@ -128,9 +136,20 @@ class AdminController extends Controller
             ]);
             return response()->json([
                 'success' => false,
-                'message' => 'Validation error',
+                'message' => $validator->errors()->first() ?: 'Validation error',
                 'errors' => $validator->errors()
             ], 422);
+        }
+
+        $projectIds = array_values(array_unique(array_map('intval', (array) $request->input('project_ids', []))));
+        if (!$request->user()->isSuperAdmin() && !$isSuperAdminAccount) {
+            $allowed = $request->user()->getProjectIds();
+            if (!empty(array_diff($projectIds, $allowed))) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Anda hanya dapat menugaskan akun pada proyek yang Anda miliki.',
+                ], 403);
+            }
         }
 
         DB::beginTransaction();
@@ -145,6 +164,7 @@ class AdminController extends Controller
             ]);
 
             $user->syncRoles($request->roles, $request->user()->id);
+            $user->projects()->sync($isSuperAdminAccount ? [] : $projectIds);
 
             AuditLog::create([
                 'user_id'           => $request->user()->id,
@@ -409,19 +429,38 @@ class AdminController extends Controller
             return response()->json(['success'=>false,'message'=>'Cannot modify super admin user'], 403);
         }
 
+        $targetRoles = $request->has('roles') ? (array) $request->input('roles', []) : $user->getAllActiveRoles();
+        $isTargetSuperAdmin = in_array('super_admin', $targetRoles, true);
+
         $validator = Validator::make($request->all(), [
-            'username'  => 'sometimes|string|unique:users,username,' . $id . '|max:100|regex:/^[a-zA-Z0-9_]+$/',
-            'email'     => 'sometimes|email|unique:users,email,' . $id . '|max:255',
-            'password'  => 'sometimes|string|min:6|confirmed',
-            'name'      => 'sometimes|string|max:255',
-            'full_name' => 'sometimes|string|max:255',
-            'roles'     => 'sometimes|array|min:1', // GANTI DENGAN INI
-            'roles.*'   => 'in:' . implode(',', UserRole::AVAILABLE_ROLES),
-            'is_active' => 'sometimes|boolean',
+            'username'      => 'sometimes|string|unique:users,username,' . $id . '|max:100|regex:/^[a-zA-Z0-9_]+$/',
+            'email'         => 'sometimes|email|unique:users,email,' . $id . '|max:255',
+            'password'      => 'sometimes|string|min:6|confirmed',
+            'name'          => 'sometimes|string|max:255',
+            'full_name'     => 'sometimes|string|max:255',
+            'roles'         => 'sometimes|array|min:1',
+            'roles.*'       => 'in:' . implode(',', UserRole::AVAILABLE_ROLES),
+            'project_ids'   => $isTargetSuperAdmin ? 'nullable|array' : 'required|array|min:1',
+            'project_ids.*' => 'integer|exists:projects,id',
+            'is_active'     => 'sometimes|boolean',
+        ], [
+            'project_ids.required' => 'Minimal 1 proyek wajib dipilih untuk akun selain Super Admin.',
+            'project_ids.min'      => 'Minimal 1 proyek wajib dipilih untuk akun selain Super Admin.',
         ]);
 
         if ($validator->fails()) {
-            return response()->json(['success'=>false,'message'=>'Validation error','errors'=>$validator->errors()], 422);
+            return response()->json(['success'=>false,'message'=>$validator->errors()->first() ?: 'Validation error','errors'=>$validator->errors()], 422);
+        }
+
+        $projectIds = array_values(array_unique(array_map('intval', (array) $request->input('project_ids', []))));
+        if (!$request->user()->isSuperAdmin() && !$isTargetSuperAdmin) {
+            $allowed = $request->user()->getProjectIds();
+            if (!empty(array_diff($projectIds, $allowed))) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Anda hanya dapat menugaskan akun pada proyek yang Anda miliki.',
+                ], 403);
+            }
         }
 
         DB::beginTransaction();
@@ -436,6 +475,12 @@ class AdminController extends Controller
 
             if ($request->has('roles')) {
                 $user->syncRoles($request->roles, $request->user()->id);
+            }
+
+            if ($isTargetSuperAdmin) {
+                $user->projects()->sync([]);
+            } elseif ($request->has('project_ids')) {
+                $user->projects()->sync($projectIds);
             }
 
             AuditLog::create([
@@ -1093,7 +1138,13 @@ class AdminController extends Controller
     public function getUsersWithRoles(Request $request): JsonResponse
     {
         try {
-            $query = User::with(['userRoles']);
+            $query = User::with(['userRoles', 'projects:id,nama_proyek,kode_proyek']);
+
+            // Non-super-admin hanya melihat akun yang berada pada proyek yang sama
+            if (!$request->user()->isSuperAdmin()) {
+                $allowedIds = $request->user()->getProjectIds();
+                $query->whereHas('projects', fn ($pq) => $pq->whereIn('projects.id', $allowedIds));
+            }
 
             // Filter by role
             if ($request->filled('role')) {
@@ -1129,11 +1180,16 @@ class AdminController extends Controller
             // Get comprehensive user stats
             $stats = $this->getUserStats();
 
+            $availableProjects = $request->user()->isSuperAdmin()
+                ? \App\Models\Project::orderBy('nama_proyek')->get(['id', 'nama_proyek', 'kode_proyek', 'is_active'])
+                : $request->user()->projects()->orderBy('nama_proyek')->get(['projects.id', 'nama_proyek', 'kode_proyek', 'is_active']);
+
             return response()->json([
                 'success' => true,
                 'data' => $users,
                 'stats' => $stats,
                 'available_roles' => UserRole::AVAILABLE_ROLES,
+                'available_projects' => $availableProjects,
             ]);
 
         } catch (Exception $e) {

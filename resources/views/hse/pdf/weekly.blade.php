@@ -363,7 +363,7 @@
     <!-- Footer -->
     <div class="footer">
         <p>Laporan digenerate pada {{ now()->format('d F Y, H:i') }} WIB</p>
-        <p><em>Dokumen ini dihasilkan secara otomatis oleh sistem AERGAS</em></p>
+        <p><em>Dokumen ini dihasilkan secara otomatis oleh sistem JARS</em></p>
     </div>
 </body>
 </html>

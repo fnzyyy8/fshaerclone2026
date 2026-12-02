@@ -4,31 +4,41 @@
 
 @section('content')
 <div class="container mx-auto px-6 py-8" x-data="jalurLoweringPageData()" x-init="restorePageState()">
-    <div class="flex justify-between items-center mb-8">
-        <div>
-            <h1 class="text-3xl font-bold text-gray-800 mb-2">Data Lowering</h1>
-            <p class="text-gray-600">Kelola data lowering jalur pipa harian</p>
-        </div>
-        <div class="flex gap-3">
-            <a href="{{ route('jalur.mc0.import.index') }}" class="bg-purple-600 hover:bg-purple-700 text-white px-4 py-2 rounded-md flex items-center">
-                <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M9 19l3 3m0 0l3-3m-3 3V10"></path>
-                </svg>
-                Import MC-0
-            </a>
-            <a href="{{ route('jalur.lowering.import.index') }}" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-md flex items-center">
-                <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"></path>
-                </svg>
-                Import Lowering
-            </a>
-            <a href="{{ route('jalur.lowering.create') }}" class="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-md flex items-center">
-                <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"></path>
-                </svg>
-                Input Lowering Baru
-            </a>
-        </div>
+    <div class="mb-6">
+        <x-page-header title="Data Lowering" subtitle="Kelola data lowering jalur pipa harian">
+            <x-slot:actions>
+                <a href="{{ route('jalur.mc0.import.index') }}" class="inline-flex items-center gap-2 bg-purple-600 hover:bg-purple-700 text-white px-4 py-2 text-sm font-medium rounded-lg transition-colors">
+                    <i class="fas fa-file-upload"></i>
+                    <span>Import MC-0</span>
+                </a>
+                <a href="{{ route('jalur.lowering.import.index') }}" class="inline-flex items-center gap-2 bg-aergas-navy hover:bg-aergas-navy-dark text-white px-4 py-2 text-sm font-medium rounded-lg transition-colors">
+                    <i class="fas fa-file-import"></i>
+                    <span>Import Lowering</span>
+                </a>
+                <a href="{{ route('jalur.lowering.create') }}" class="inline-flex items-center gap-2 bg-aergas-orange hover:bg-aergas-orange-dark text-white px-4 py-2 text-sm font-medium rounded-lg transition-colors">
+                    <i class="fas fa-plus"></i>
+                    <span>Input Lowering Baru</span>
+                </a>
+            </x-slot:actions>
+
+            <x-slot:mobileActions>
+                <a href="{{ route('jalur.lowering.create') }}"
+                   class="w-full flex items-center gap-3 px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-100" role="menuitem">
+                    <i class="fas fa-plus w-4 text-aergas-orange"></i>
+                    <span>Input Lowering Baru</span>
+                </a>
+                <a href="{{ route('jalur.lowering.import.index') }}"
+                   class="w-full flex items-center gap-3 px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-100" role="menuitem">
+                    <i class="fas fa-file-import w-4 text-aergas-navy"></i>
+                    <span>Import Lowering</span>
+                </a>
+                <a href="{{ route('jalur.mc0.import.index') }}"
+                   class="w-full flex items-center gap-3 px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-100" role="menuitem">
+                    <i class="fas fa-file-upload w-4 text-purple-600"></i>
+                    <span>Import MC-0</span>
+                </a>
+            </x-slot:mobileActions>
+        </x-page-header>
     </div>
 
     <!-- Filter & Search -->

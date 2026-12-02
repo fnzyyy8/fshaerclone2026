@@ -13,7 +13,7 @@
         <!-- Logo -->
         <div class="flex items-center justify-between h-[4.8rem] px-6 bg-white border-b border-gray-200 flex-shrink-0">
             <div class="flex items-center justify-center flex-1">
-                <img src="{{ asset('assets/AERGAS_PNG.png') }}" alt="AERGAS Logo" class="h-12 w-auto">
+                <img src="{{ asset('assets/JARS_ICON_SIDEBAR.png') }}" alt="JARS Logo" class="h-12 w-auto">
             </div>
 
             <!-- Tombol Tutup (untuk mobile) -->
@@ -545,6 +545,21 @@
                     </div>
                 @endif
 
+                @if(auth()->user()->isSuperAdmin())
+                    <!-- Proyek Management (Super Admin Only) -->
+                    <a href="{{ route('projects.index') }}"
+                        class="flex items-center px-3 py-2.5 text-sm font-medium rounded-lg transition-all duration-200 group {{ request()->routeIs('projects.*') ? 'sidebar-active' : 'text-gray-600 hover:text-gray-900 hover:bg-gray-50' }}">
+                        <i
+                            class="fas fa-project-diagram w-5 mr-3 text-lg {{ request()->routeIs('projects.*') ? 'text-aergas-orange' : 'text-gray-400 group-hover:text-gray-600' }}"></i>
+                        Proyek
+                        @if(request()->routeIs('projects.*'))
+                            <div class="ml-auto">
+                                <div class="w-2 h-2 bg-aergas-orange rounded-full"></div>
+                            </div>
+                        @endif
+                    </a>
+                @endif
+
                 @if(auth()->user()->hasAnyRole(['admin', 'super_admin']))
                     <!-- Import Excel -->
                     <div x-data="{ open: {{ request()->routeIs('imports.*') ? 'true' : 'false' }} }" class="relative">
@@ -602,14 +617,6 @@
                 @endif
 
                 @if(auth()->user()->hasAnyRole(['admin', 'super_admin']))
-                    <!-- File Manager -->
-                    <a href="#"
-                        class="flex items-center px-3 py-2.5 text-sm font-medium rounded-lg transition-all duration-200 group text-gray-400 cursor-not-allowed">
-                        <i class="fas fa-folder w-5 mr-3 text-lg text-gray-300"></i>
-                        File Manager
-                        <span class="ml-auto text-xs bg-gray-200 text-gray-500 px-2 py-1 rounded-full">Soon</span>
-                    </a>
-
                     <!-- Audit Logs -->
                     <a href="#"
                         class="flex items-center px-3 py-2.5 text-sm font-medium rounded-lg transition-all duration-200 group text-gray-400 cursor-not-allowed">
@@ -653,24 +660,34 @@
             </div>
         </nav>
 
-        <!-- Bottom Section -->
-        <div class="px-4 py-4 border-t border-gray-200 flex-shrink-0">
+        <!-- Bottom Section (User Menu) -->
+        @php
+            $pendingOfficerTasksCount = auth()->check()
+                ? app(\App\Services\BaSignatureService::class)->countPendingOfficerTasks(auth()->id())
+                : 0;
+        @endphp
+        <div class="px-4 py-4 border-t border-gray-200 flex-shrink-0 space-y-1">
             <!-- Profile -->
             <a href="{{ route('auth.me') }}"
-                class="flex items-center px-3 py-2.5 text-sm font-medium rounded-lg transition-all duration-200 group text-gray-600 hover:text-gray-900 hover:bg-gray-50">
-                <i class="fas fa-user w-5 mr-3 text-lg text-gray-400 group-hover:text-gray-600"></i>
+                class="flex items-center px-3 py-2.5 text-sm font-medium rounded-lg transition-all duration-200 group {{ request()->routeIs('auth.me') ? 'sidebar-active' : 'text-gray-600 hover:text-gray-900 hover:bg-gray-50' }}">
+                <i class="fas fa-user w-5 mr-3 text-lg {{ request()->routeIs('auth.me') ? 'text-aergas-orange' : 'text-gray-400 group-hover:text-gray-600' }}"></i>
                 My Profile
             </a>
 
-            {{-- <!-- Settings -->
-            <a href="#"
-                class="flex items-center px-3 py-2.5 text-sm font-medium rounded-lg transition-all duration-200 group text-gray-600 hover:text-gray-900 hover:bg-gray-50">
-                <i class="fas fa-cog mr-3 text-lg text-gray-400 group-hover:text-gray-600"></i>
-                Settings
-            </a> --}}
+            <!-- Tugas Anda -->
+            <a href="{{ route('tasks.index') }}"
+                class="flex items-center px-3 py-2.5 text-sm font-medium rounded-lg transition-all duration-200 group {{ request()->routeIs('tasks.*') ? 'sidebar-active' : 'text-gray-600 hover:text-gray-900 hover:bg-gray-50' }}">
+                <i class="fas fa-file-signature w-5 mr-3 text-lg {{ request()->routeIs('tasks.*') ? 'text-aergas-orange' : 'text-gray-400 group-hover:text-gray-600' }}"></i>
+                <span class="flex-1">Tugas Anda</span>
+                <span data-tasks-bullet
+                      class="ml-auto inline-flex items-center {{ $pendingOfficerTasksCount > 0 ? '' : 'hidden' }}"
+                      title="{{ $pendingOfficerTasksCount }} dokumen belum ditandatangani">
+                    <span class="w-2.5 h-2.5 rounded-full bg-red-500 notification-pulse"></span>
+                </span>
+            </a>
 
             <!-- Logout -->
-            <form method="POST" action="{{ route('logout') }}" class="mt-2">
+            <form method="POST" action="{{ route('logout') }}" class="pt-1">
                 @csrf
                 <button type="submit"
                     class="flex items-center w-full px-3 py-2.5 text-sm font-medium rounded-lg transition-all duration-200 group text-gray-600 hover:bg-red-50 hover:text-red-600">

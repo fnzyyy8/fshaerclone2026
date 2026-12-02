@@ -14,6 +14,27 @@ class JalurCluster extends Model
     protected $table = 'jalur_clusters';
     protected $guarded = [];
 
+    protected static function booted(): void
+    {
+        parent::booted();
+
+        static::addGlobalScope('project', function (\Illuminate\Database\Eloquent\Builder $builder) {
+            if (\App\Support\ProjectScope::shouldRestrict()) {
+                $ids = \App\Support\ProjectScope::allowedProjectIds();
+                if (empty($ids)) {
+                    $builder->whereRaw('1 = 0');
+                } else {
+                    $builder->whereIn($builder->qualifyColumn('project_id'), $ids);
+                }
+            }
+        });
+    }
+
+    public function project(): BelongsTo
+    {
+        return $this->belongsTo(Project::class, 'project_id');
+    }
+
     protected $casts = [
         'is_active' => 'boolean',
     ];
