@@ -15,35 +15,60 @@
 
             <div class="flex items-center space-x-3">
                 @if(auth()->user()->hasAnyRole(['admin', 'tracer', 'super_admin']))
-                    <button @click="toggleBaSelectionMode()"
-                        :class="baSelectionMode ? 'bg-orange-600 hover:bg-orange-700' : 'bg-purple-600 hover:bg-purple-700'"
-                        class="flex items-center space-x-2 px-4 py-2 text-white rounded-lg transition-colors">
-                        <i class="fas" :class="baSelectionMode ? 'fa-times' : 'fa-file-pdf'"></i>
-                        <span x-text="baSelectionMode ? 'Batal' : 'Download Dokumen'"></span>
+                    <button x-show="baSelectionMode" x-cloak @click="toggleBaSelectionMode()"
+                        class="flex items-center space-x-2 px-4 py-2 bg-orange-600 text-white rounded-lg hover:bg-orange-700 transition-colors">
+                        <i class="fas fa-times"></i>
+                        <span>Batal</span>
                     </button>
-
-                    <a href="#" @click.prevent="openSyncModal()"
-                        class="flex items-center space-x-2 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors">
-                        <i class="fas fa-cog"></i>
-                        <span>Konfigurasi</span>
-                    </a>
                 @endif
 
                 @if(auth()->user()->hasAnyRole(['admin', 'tracer', 'super_admin', 'cgp']))
-                    <button @click="exportData()"
-                        class="flex items-center space-x-2 px-4 py-2 bg-gray-600 text-white rounded-lg hover:bg-gray-700 transition-colors">
-                        <i class="fas fa-download"></i>
-                        <span>Export</span>
-                    </button>
+                    <div class="relative" x-data="{ actionsOpen: false }" @click.outside="actionsOpen = false"
+                        @keydown.escape.window="actionsOpen = false">
+                        <button type="button" @click="actionsOpen = !actionsOpen" :aria-expanded="actionsOpen"
+                            aria-haspopup="true"
+                            class="flex items-center space-x-2 px-4 py-2 bg-white border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors">
+                            <i class="fas fa-ellipsis-v"></i>
+                            <span>Aksi</span>
+                            <i class="fas fa-chevron-down text-xs transition-transform" :class="actionsOpen ? 'rotate-180' : ''"></i>
+                        </button>
+
+                        <div x-show="actionsOpen" x-cloak x-transition.origin.top.right
+                            class="absolute right-0 mt-2 w-56 bg-white rounded-lg shadow-lg ring-1 ring-black/5 py-1 z-50"
+                            role="menu">
+                            @if(auth()->user()->hasAnyRole(['admin', 'tracer', 'super_admin']))
+                                <button type="button" x-show="!baSelectionMode"
+                                    @click="actionsOpen = false; toggleBaSelectionMode()"
+                                    class="w-full flex items-center gap-3 px-4 py-2 text-sm text-gray-700 hover:bg-gray-100" role="menuitem">
+                                    <i class="fas fa-file-pdf w-4 text-purple-600"></i>
+                                    <span>Download Dokumen</span>
+                                </button>
+
+                                <button type="button" @click="actionsOpen = false; openSyncModal()"
+                                    class="w-full flex items-center gap-3 px-4 py-2 text-sm text-gray-700 hover:bg-gray-100" role="menuitem">
+                                    <i class="fas fa-cog w-4 text-blue-600"></i>
+                                    <span>Konfigurasi</span>
+                                </button>
+                            @endif
+
+                            <button type="button" @click="actionsOpen = false; exportData()"
+                                class="w-full flex items-center gap-3 px-4 py-2 text-sm text-gray-700 hover:bg-gray-100" role="menuitem">
+                                <i class="fas fa-download w-4 text-gray-600"></i>
+                                <span>Export</span>
+                            </button>
+
+                            @if(auth()->user()->hasAnyRole(['admin', 'tracer', 'super_admin']))
+                                <a href="{{ route('imports.calon-pelanggan.form') }}"
+                                    class="w-full flex items-center gap-3 px-4 py-2 text-sm text-gray-700 hover:bg-gray-100" role="menuitem">
+                                    <i class="fas fa-file-excel w-4 text-emerald-600"></i>
+                                    <span>Import Excel</span>
+                                </a>
+                            @endif
+                        </div>
+                    </div>
                 @endif
 
                 @if(auth()->user()->hasAnyRole(['admin', 'tracer', 'super_admin']))
-                    <a href="{{ route('imports.calon-pelanggan.form') }}"
-                        class="flex items-center space-x-2 px-4 py-2 bg-emerald-600 text-white rounded-lg hover:bg-emerald-700 transition-colors">
-                        <i class="fas fa-file-excel"></i>
-                        <span>Import Excel</span>
-                    </a>
-
                     <a href="{{ route('customers.create') }}" @click="savePageState()"
                         class="flex items-center space-x-2 px-4 py-2 bg-gradient-to-r from-aergas-navy to-aergas-orange text-white rounded-lg hover:shadow-lg transition-all duration-300">
                         <i class="fas fa-plus"></i>
