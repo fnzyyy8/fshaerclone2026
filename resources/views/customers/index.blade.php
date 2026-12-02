@@ -33,8 +33,8 @@
                             <i class="fas fa-chevron-down text-xs transition-transform" :class="actionsOpen ? 'rotate-180' : ''"></i>
                         </button>
 
-                        <div x-show="actionsOpen" x-cloak x-transition.origin.top.right
-                            class="absolute right-0 mt-2 w-56 bg-white rounded-lg shadow-lg ring-1 ring-black/5 py-1 z-50"
+                        <div x-show="actionsOpen" x-cloak x-transition
+                            class="absolute left-0 lg:left-auto lg:right-0 origin-top-left lg:origin-top-right mt-2 w-56 max-w-[calc(100vw-2rem)] bg-white rounded-lg shadow-lg ring-1 ring-black/5 py-1 z-50"
                             role="menu">
                             @if(auth()->user()->hasAnyRole(['admin', 'tracer', 'super_admin']))
                                 <button type="button" x-show="!baSelectionMode"
