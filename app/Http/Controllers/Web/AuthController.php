@@ -275,7 +275,9 @@ class AuthController extends Controller
             $redirect = $this->computeRedirectUrlFor($user, false);
             return redirect($redirect);
         }
-        return view('auth.login');
+        return response()
+            ->view('auth.login')
+            ->header('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0');
     }
 
     /**

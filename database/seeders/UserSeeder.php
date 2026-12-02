@@ -12,6 +12,15 @@ class UserSeeder extends Seeder
     {
         $users = [
             [
+                'username' => 'superadmin',
+                'email' => 'superadmin@aergas.local',
+                'password' => Hash::make('password'),
+                'name' => 'Super Administrator',
+                'full_name' => 'Super Administrator Aergas',
+                'roles' => ['super_admin'],
+                'is_active' => true,
+            ],
+            [
                 'username' => 'Rendra',
                 'email' => 'rendrabtuharea@gmail.com',
                 'password' => Hash::make('Rennn123!#'),
@@ -182,8 +191,11 @@ class UserSeeder extends Seeder
             $roles = $userData['roles'];
             unset($userData['roles']);
 
-            // Create user without role column
-            $user = User::create($userData);
+            // Create or find user without role column
+            $user = User::firstOrCreate(
+                ['username' => $userData['username']],
+                $userData
+            );
 
             // Assign roles using the multi-role system
             foreach ($roles as $role) {

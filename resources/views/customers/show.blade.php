@@ -230,6 +230,13 @@
                     </div>
                     @endif
 
+                    @if($customer->provinsi)
+                    <div>
+                        <label class="block text-sm font-medium text-gray-500">Provinsi</label>
+                        <div class="mt-1 text-sm text-gray-900">{{ $customer->provinsi }}</div>
+                    </div>
+                    @endif
+
                     <div>
                         <label class="block text-sm font-medium text-gray-500">Padukuhan/Dusun</label>
                         <div class="mt-1 text-sm text-gray-900">{{ $customer->padukuhan ?: 'Belum diisi' }}</div>

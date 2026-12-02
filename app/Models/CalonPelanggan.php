@@ -222,6 +222,7 @@ class CalonPelanggan extends Model
         'kelurahan',
         'kota_kabupaten',   // Added for Google Sheets sync
         'kecamatan',        // Added for Google Sheets sync
+        'provinsi',         // Province field
         'padukuhan',
         'rt',
         'rw',

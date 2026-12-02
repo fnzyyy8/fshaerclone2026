@@ -181,7 +181,14 @@ class CalonPelangganController extends Controller
      */
     public function create()
     {
-        return view('customers.create');
+        $locationDefaults = \App\Models\AppSetting::getLocationDefaults();
+        \App\Models\LocationOption::ensureHierarchy(
+            $locationDefaults['provinsi'] ?? null,
+            $locationDefaults['kota_kabupaten'] ?? null,
+            $locationDefaults['kecamatan'] ?? null
+        );
+        $locationOptions = \App\Models\LocationOption::getHierarchyForForms();
+        return view('customers.create', compact('locationDefaults', 'locationOptions'));
     }
 
     /**
@@ -209,6 +216,7 @@ class CalonPelangganController extends Controller
             'kelurahan' => 'nullable|string|max:120',
             'kota_kabupaten' => 'nullable|string|max:100',
             'kecamatan' => 'nullable|string|max:100',
+            'provinsi' => 'nullable|string|max:100',
             'padukuhan' => 'nullable|string|max:120',
             'jenis_pelanggan' => 'nullable|in:pengembangan,penetrasi,on_the_spot_penetrasi,on_the_spot_pengembangan',
             'keterangan' => 'nullable|string|max:500',
@@ -237,7 +245,11 @@ class CalonPelangganController extends Controller
                 'nama_pelanggan',
                 'alamat',
                 'no_telepon',
+                'no_ktp',
                 'kelurahan',
+                'kota_kabupaten',
+                'kecamatan',
+                'provinsi',
                 'padukuhan',
                 'keterangan',
                 'jenis_pelanggan',
@@ -248,6 +260,11 @@ class CalonPelangganController extends Controller
                 'longitude',
                 'coordinate_source'
             ]);
+
+            $locationDefaults = \App\Models\AppSetting::getLocationDefaults();
+            $data['kota_kabupaten'] = $data['kota_kabupaten'] ?: $locationDefaults['kota_kabupaten'];
+            $data['kecamatan'] = $data['kecamatan'] ?: $locationDefaults['kecamatan'];
+            $data['provinsi'] = $data['provinsi'] ?: $locationDefaults['provinsi'];
 
             // default kalau tidak dikirim
             $data['jenis_pelanggan'] = $data['jenis_pelanggan'] ?? 'pengembangan';
@@ -263,6 +280,13 @@ class CalonPelangganController extends Controller
             DB::beginTransaction();
 
             $customer = CalonPelanggan::create($data);
+
+            \App\Models\LocationOption::ensureHierarchy(
+                $data['provinsi'] ?? null,
+                $data['kota_kabupaten'] ?? null,
+                $data['kecamatan'] ?? null,
+                $data['kelurahan'] ?? null
+            );
 
             // Notifikasi jangan block alur
             try {
@@ -330,7 +354,16 @@ class CalonPelangganController extends Controller
     {
         try {
             $customer = CalonPelanggan::findOrFail($reffId);
-            return view('customers.edit', compact('customer'));
+            if ($customer->provinsi || $customer->kota_kabupaten || $customer->kecamatan || $customer->kelurahan) {
+                \App\Models\LocationOption::ensureHierarchy(
+                    $customer->provinsi,
+                    $customer->kota_kabupaten,
+                    $customer->kecamatan,
+                    $customer->kelurahan
+                );
+            }
+            $locationOptions = \App\Models\LocationOption::getHierarchyForForms();
+            return view('customers.edit', compact('customer', 'locationOptions'));
         } catch (Exception $e) {
             return back()->with('error', 'Pelanggan tidak ditemukan');
         }
@@ -359,10 +392,16 @@ class CalonPelangganController extends Controller
                 'nama_pelanggan' => 'sometimes|string|max:255',
                 'alamat' => 'sometimes|string|max:1000',
                 'no_telepon' => 'sometimes|string|max:20|regex:/^[0-9+\-\s]+$/',
+                'no_ktp' => 'nullable|string|max:20|regex:/^[0-9]+$/',
                 'status' => 'sometimes|in:pending,lanjut,in_progress,batal',
                 'progress_status' => 'sometimes|in:validasi,sk,sr,gas_in,done,batal',
                 'kelurahan' => 'nullable|string|max:120',
+                'kota_kabupaten' => 'nullable|string|max:100',
+                'kecamatan' => 'nullable|string|max:100',
+                'provinsi' => 'nullable|string|max:100',
                 'padukuhan' => 'nullable|string|max:120',
+                'rt' => 'nullable|string|max:10',
+                'rw' => 'nullable|string|max:10',
                 'jenis_pelanggan' => 'nullable|in:pengembangan,penetrasi,on_the_spot_penetrasi,on_the_spot_pengembangan',
                 'keterangan' => 'nullable|string|max:500',
                 'email' => 'nullable|email',
@@ -398,10 +437,16 @@ class CalonPelangganController extends Controller
                 'nama_pelanggan',
                 'alamat',
                 'no_telepon',
+                'no_ktp',
                 'status',
                 'progress_status',
                 'kelurahan',
+                'kota_kabupaten',
+                'kecamatan',
+                'provinsi',
                 'padukuhan',
+                'rt',
+                'rw',
                 'jenis_pelanggan',
                 'keterangan',
                 'email',
@@ -417,6 +462,13 @@ class CalonPelangganController extends Controller
             ) {
                 $data['coordinate_updated_at'] = now();
             }
+
+            \App\Models\LocationOption::ensureHierarchy(
+                $data['provinsi'] ?? $customer->provinsi,
+                $data['kota_kabupaten'] ?? $customer->kota_kabupaten,
+                $data['kecamatan'] ?? $customer->kecamatan,
+                $data['kelurahan'] ?? $customer->kelurahan
+            );
 
             // kalau boleh dan ada reff baru -> uppercase & set
             if ($canEditReff && $request->filled('reff_id_pelanggan')) {
@@ -1955,9 +2007,10 @@ class CalonPelangganController extends Controller
     /**
      * Show preview of Google Sheet Sync
      */
-    public function syncPreview(\App\Services\GoogleSheetsService $sheetsService)
+    public function syncPreview()
     {
         try {
+            $sheetsService = app(\App\Services\GoogleSheetsService::class);
             $sheetData = $sheetsService->getCalonPelangganData();
 
             // Fetch all existing customers Keyed by Reff ID

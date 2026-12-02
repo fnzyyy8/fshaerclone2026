@@ -64,7 +64,23 @@ class User extends Authenticatable
 
     public function activeRoles(): HasMany
     {
-        return $this->hasMany(UserRole::class)->where('is_active', true);
+        return $this->hasMany(UserRole::class);
+    }
+
+    public function getRoleAttribute(): ?string
+    {
+        $roles = $this->relationLoaded('userRoles')
+            ? $this->userRoles->pluck('role')->all()
+            : $this->getAllActiveRoles();
+
+        if (in_array('super_admin', $roles, true)) {
+            return 'super_admin';
+        }
+        if (in_array('admin', $roles, true)) {
+            return 'admin';
+        }
+
+        return $roles[0] ?? null;
     }
 
     // --------- Role helpers ---------

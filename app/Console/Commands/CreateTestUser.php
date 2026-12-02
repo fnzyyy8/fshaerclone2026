@@ -19,10 +19,11 @@ class CreateTestUser extends Command
                 'full_name' => 'Test User Development',
                 'username' => 'testuser',
                 'password' => bcrypt('password'),
-                'role' => 'admin',
                 'is_active' => true
             ]
         );
+
+        $user->assignRole('admin');
 
         $this->info('Test user created/found: ' . $user->email);
         $this->info('Password: password');

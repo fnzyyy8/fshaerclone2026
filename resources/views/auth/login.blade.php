@@ -1164,7 +1164,28 @@
     </div>
 
     <script>
-        const csrfToken = document.querySelector('meta[name="csrf-token"]').getAttribute('content');
+        let csrfToken = document.querySelector('meta[name="csrf-token"]').getAttribute('content');
+
+        async function refreshCsrfToken() {
+            const res = await fetch('{{ route("csrf.token", [], false) }}', {
+                method: 'GET',
+                credentials: 'same-origin',
+                cache: 'no-store',
+                headers: { 'Accept': 'application/json' }
+            });
+            if (!res.ok) {
+                throw new Error('Failed to refresh CSRF token');
+            }
+            const data = await res.json();
+            if (data && data.token) {
+                csrfToken = data.token;
+                const meta = document.querySelector('meta[name="csrf-token"]');
+                if (meta) meta.setAttribute('content', csrfToken);
+                const tokenInput = document.querySelector('#loginForm input[name="_token"]');
+                if (tokenInput) tokenInput.value = csrfToken;
+            }
+            return csrfToken;
+        }
 
         const togglePassword = document.getElementById('togglePassword');
         const passwordField = document.getElementById('password');
@@ -1200,16 +1221,31 @@
                 remember: formData.get('remember') ? true : false
             };
 
+            const sendLoginRequest = () => fetch('{{ route("login.post", [], false) }}', {
+                method: 'POST',
+                credentials: 'same-origin',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRF-TOKEN': csrfToken,
+                    'X-Requested-With': 'XMLHttpRequest',
+                    'Accept': 'application/json'
+                },
+                body: JSON.stringify(loginData)
+            });
+
             try {
-                const response = await fetch('{{ route("login.post") }}', {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        'X-CSRF-TOKEN': csrfToken,
-                        'Accept': 'application/json'
-                    },
-                    body: JSON.stringify(loginData)
-                });
+                let response = await sendLoginRequest();
+
+                if (response.status === 419) {
+                    await refreshCsrfToken();
+                    response = await sendLoginRequest();
+                }
+
+                if (response.status === 419) {
+                    showError('Sesi halaman kedaluwarsa. Memuat ulang halaman...');
+                    setTimeout(() => window.location.reload(), 1000);
+                    return;
+                }
 
                 const result = await response.json();
 
@@ -1271,8 +1307,15 @@
             }
         });
 
+        window.addEventListener('pageshow', function(event) {
+            if (event.persisted) {
+                refreshCsrfToken().catch(() => {});
+            }
+        });
+
         window.addEventListener('load', function() {
-            fetch('{{ route("auth.check") }}', {
+            fetch('{{ route("auth.check", [], false) }}', {
+                credentials: 'same-origin',
                 headers: {
                     'Accept': 'application/json',
                     'X-CSRF-TOKEN': csrfToken

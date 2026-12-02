@@ -19,7 +19,7 @@ class CheckCustomerValidated
     public function handle(Request $request, Closure $next, string $module = null): Response
     {
         // Skip validation for super admins and admins
-        if (in_array(Auth::user()->role ?? '', ['super_admin', 'admin'])) {
+        if (Auth::user()?->hasAnyRole(['super_admin', 'admin'])) {
             return $next($request);
         }
 

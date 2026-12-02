@@ -679,6 +679,28 @@
         // CSRF Token setup for AJAX requests
         window.csrfToken = document.querySelector('meta[name="csrf-token"]').getAttribute('content');
 
+        window.refreshCsrfToken = async function() {
+            const res = await fetch('{{ route("csrf.token", [], false) }}', {
+                method: 'GET',
+                credentials: 'same-origin',
+                cache: 'no-store',
+                headers: { 'Accept': 'application/json' }
+            });
+            if (!res.ok) {
+                throw new Error('Gagal memperbarui CSRF token');
+            }
+            const data = await res.json();
+            if (data && data.token) {
+                window.csrfToken = data.token;
+                const meta = document.querySelector('meta[name="csrf-token"]');
+                if (meta) meta.setAttribute('content', data.token);
+                document.querySelectorAll('input[name="_token"]').forEach(input => {
+                    input.value = data.token;
+                });
+            }
+            return window.csrfToken;
+        };
+
         // Custom Toast System
         let toastIdCounter = 0;
 
@@ -808,16 +830,35 @@
         // Helper for safe JSON fetch
         window.safeFetchJSON = async function(url, options = {}) {
             try {
-                // Merge Accept header with existing headers
-                const mergedOptions = {
-                    ...options,
-                    headers: {
-                        ...options.headers,
+                const buildOptions = (token) => {
+                    const headers = {
+                        ...(options.headers || {}),
                         'Accept': 'application/json'
+                    };
+                    if (token) {
+                        if ('X-CSRF-TOKEN' in headers) {
+                            headers['X-CSRF-TOKEN'] = token;
+                        } else if ('x-csrf-token' in headers) {
+                            headers['x-csrf-token'] = token;
+                        }
                     }
+                    if (token && options.body instanceof FormData && options.body.has('_token')) {
+                        options.body.set('_token', token);
+                    }
+                    return {
+                        credentials: 'same-origin',
+                        ...options,
+                        headers
+                    };
                 };
 
-                const response = await fetch(url, mergedOptions);
+                let response = await fetch(url, buildOptions(null));
+
+                if (response.status === 419 && typeof window.refreshCsrfToken === 'function') {
+                    const freshToken = await window.refreshCsrfToken();
+                    response = await fetch(url, buildOptions(freshToken));
+                }
+
                 const contentType = response.headers.get('content-type');
 
                 if (!contentType || !contentType.includes('application/json')) {
@@ -857,12 +898,12 @@
         function appLogout() {
             const form = document.createElement('form');
             form.method = 'POST';
-            form.action = '{{ route("logout") }}';
+            form.action = '{{ route("logout", [], false) }}';
 
             const csrfToken = document.createElement('input');
             csrfToken.type = 'hidden';
             csrfToken.name = '_token';
-            csrfToken.value = '{{ csrf_token() }}';
+            csrfToken.value = window.csrfToken || document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '{{ csrf_token() }}';
 
             form.appendChild(csrfToken);
             document.body.appendChild(form);

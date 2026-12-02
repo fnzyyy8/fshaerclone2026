@@ -55,15 +55,17 @@ class DocumentTemplateService
 
             $templateProcessor = new TemplateProcessor($templateFile);
 
+            $locationDefaults = \App\Models\AppSetting::getLocationDefaults();
+
             // Data pelanggan
             $templateProcessor->setValue('nama_pelanggan', $customer->nama_pelanggan ?? '-');
             $templateProcessor->setValue('alamat', $customer->alamat ?? '-');
             $templateProcessor->setValue('rt', $customer->rt ?? '-');
             $templateProcessor->setValue('rw', $customer->rw ?? '-');
             $templateProcessor->setValue('kelurahan', $customer->kelurahan ?? '-');
-            $templateProcessor->setValue('kecamatan', $customer->kecamatan ?? '-');
-            $templateProcessor->setValue('kota', $customer->kota ?? '-');
-            $templateProcessor->setValue('provinsi', $customer->provinsi ?? '-');
+            $templateProcessor->setValue('kecamatan', $customer->kecamatan ?: $locationDefaults['kecamatan']);
+            $templateProcessor->setValue('kota', $customer->kota_kabupaten ?: ($customer->kota ?: $locationDefaults['kota_kabupaten']));
+            $templateProcessor->setValue('provinsi', $customer->provinsi ?: $locationDefaults['provinsi']);
             $templateProcessor->setValue('kode_pos', $customer->kode_pos ?? '-');
             $templateProcessor->setValue('latitude', $customer->latitude ?? '-');
             $templateProcessor->setValue('longitude', $customer->longitude ?? '-');
@@ -143,14 +145,17 @@ class DocumentTemplateService
                 ? Carbon::parse($sr->tanggal_pemasangan)
                 : Carbon::now();
 
+            $locationDefaults = \App\Models\AppSetting::getLocationDefaults();
+
             $templateProcessor->setValue('reff_id_pelanggan', $this->formatReffId($sr->reff_id_pelanggan));
             $templateProcessor->setValue('nama_pelanggan', $customer->nama_pelanggan ?? '-');
             $templateProcessor->setValue('alamat', $customer->alamat ?? '-');
             $templateProcessor->setValue('rt', $customer->rt ?? '-');
             $templateProcessor->setValue('rw', $customer->rw ?? '-');
             $templateProcessor->setValue('kelurahan', $customer->kelurahan ?? '-');
-            $templateProcessor->setValue('kecamatan', $customer->kecamatan ?? '-');
-            $templateProcessor->setValue('kota', $customer->kota ?? '-');
+            $templateProcessor->setValue('kecamatan', $customer->kecamatan ?: $locationDefaults['kecamatan']);
+            $templateProcessor->setValue('kota', $customer->kota_kabupaten ?: ($customer->kota ?: $locationDefaults['kota_kabupaten']));
+            $templateProcessor->setValue('provinsi', $customer->provinsi ?: $locationDefaults['provinsi']);
             $templateProcessor->setValue('no_seri_mgrt', $sr->no_seri_mgrt ?? '-');
             $templateProcessor->setValue('tanggal', $this->formatTanggalIndonesia($tanggalPemasangan));
             $templateProcessor->setValue('hari', $this->getNamaHari($tanggalPemasangan));

@@ -163,10 +163,13 @@
         <div class="info-row">
             Alamat (sesuai KTP) <span class="underline">{{ $customer->alamat ?? '-' }}</span>
         </div>
+        @php
+            $locationDefaults = \App\Models\AppSetting::getLocationDefaults();
+        @endphp
         <div class="info-row" style="margin-left: 100px;">
             Kel. <span class="underline">{{ $customer->kelurahan ?? '-' }}</span>,
-            Kec. <span class="underline">{{ $customer->kecamatan ?? '-' }}</span>,
-            Kota <span class="underline">{{ $customer->kota ?? '-' }}</span>
+            Kec. <span class="underline">{{ $customer->kecamatan ?: $locationDefaults['kecamatan'] }}</span>,
+            Kota <span class="underline">{{ $customer->kota_kabupaten ?: ($customer->kota ?: $locationDefaults['kota_kabupaten']) }}</span>
         </div>
         <div class="info-row">
             No. HPWA <span class="underline">{{ $customer->no_telepon ?? '-' }}</span>

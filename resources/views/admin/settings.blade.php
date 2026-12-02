@@ -29,6 +29,302 @@
 
     <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <div class="lg:col-span-2 space-y-6">
+            <div class="bg-white rounded-xl shadow-lg p-6 border border-orange-100">
+                <div class="flex items-center justify-between mb-4">
+                    <div class="flex items-center space-x-3">
+                        <div class="w-10 h-10 bg-gradient-to-br from-aergas-navy to-aergas-orange rounded-lg flex items-center justify-center">
+                            <i class="fas fa-map-marked-alt text-white"></i>
+                        </div>
+                        <div>
+                            <h2 class="text-xl font-semibold text-gray-900">Pengaturan Wilayah Default</h2>
+                            <p class="text-sm text-gray-600">Digunakan sebagai default pada form Calon Pelanggan dan fallback dokumen Berita Acara</p>
+                        </div>
+                    </div>
+                </div>
+
+                <form @submit.prevent="saveLocationSettings()" class="space-y-4">
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Provinsi Default <span class="text-red-500">*</span></label>
+                            <select x-model="location.provinsi"
+                                    @change="onDefaultProvinsiChange()"
+                                    required
+                                    class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-aergas-orange focus:border-transparent">
+                                <option value="">-- Pilih Provinsi --</option>
+                                <template x-for="opt in locationOptions.provinsi || []" :key="opt.id">
+                                    <option :value="opt.name" :selected="location.provinsi === opt.name" x-text="opt.name"></option>
+                                </template>
+                            </select>
+                        </div>
+
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Kota / Kabupaten Default <span class="text-red-500">*</span></label>
+                            <select x-model="location.kota_kabupaten"
+                                    @change="onDefaultKotaChange()"
+                                    :disabled="!location.provinsi"
+                                    required
+                                    class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-aergas-orange focus:border-transparent disabled:bg-gray-100">
+                                <option value="" x-text="location.provinsi ? '-- Pilih Kota/Kabupaten --' : '-- Pilih Provinsi dulu --'"></option>
+                                <template x-for="opt in defaultKotaOptions" :key="opt.id">
+                                    <option :value="opt.name" :selected="location.kota_kabupaten === opt.name" x-text="opt.name"></option>
+                                </template>
+                            </select>
+                        </div>
+
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Kecamatan Default <span class="text-red-500">*</span></label>
+                            <select x-model="location.kecamatan"
+                                    :disabled="!location.kota_kabupaten"
+                                    required
+                                    class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-aergas-orange focus:border-transparent disabled:bg-gray-100">
+                                <option value="" x-text="location.kota_kabupaten ? '-- Pilih Kecamatan --' : '-- Pilih Kota dulu --'"></option>
+                                <template x-for="opt in defaultKecamatanOptions" :key="opt.id">
+                                    <option :value="opt.name" :selected="location.kecamatan === opt.name" x-text="opt.name"></option>
+                                </template>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="flex items-center justify-end pt-2">
+                        <button type="submit"
+                                :disabled="savingLocation"
+                                class="flex items-center space-x-2 px-5 py-2.5 bg-gradient-to-r from-aergas-navy to-aergas-orange text-white rounded-lg hover:shadow-lg transition-all duration-300 disabled:opacity-50">
+                            <i class="fas fa-save" :class="{ 'animate-spin fa-spinner': savingLocation }"></i>
+                            <span x-text="savingLocation ? 'Menyimpan...' : 'Simpan Pengaturan Wilayah'">Simpan Pengaturan Wilayah</span>
+                        </button>
+                    </div>
+                </form>
+
+                <hr class="my-6 border-gray-200">
+
+                <div>
+                    <h3 class="text-base font-semibold text-gray-900 mb-1">Daftar Opsi Wilayah Berkelompok (Provinsi → Kota → Kecamatan → Kelurahan)</h3>
+                    <p class="text-sm text-gray-600 mb-4">Klik salah satu item untuk mengelola sub-wilayah di bawahnya. Opsi yang sudah digunakan pada data/dokumen pelanggan, menjadi default, atau masih memiliki sub-wilayah tidak dapat dihapus.</p>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <!-- 1. Provinsi -->
+                        <div class="border border-gray-200 rounded-lg p-4 bg-gray-50/50">
+                            <div class="flex items-center justify-between mb-3">
+                                <span class="text-sm font-semibold text-gray-800">1. Provinsi</span>
+                                <span class="text-xs text-gray-500" x-text="`${(locationOptions.provinsi || []).length} opsi`"></span>
+                            </div>
+
+                            <form @submit.prevent="addLocationOption('provinsi')" class="flex space-x-2 mb-3">
+                                <input type="text"
+                                       x-model="newOption.provinsi"
+                                       placeholder="Tambah provinsi (mis. DKI Jakarta)..."
+                                       maxlength="120"
+                                       class="flex-1 px-3 py-1.5 text-sm border border-gray-300 rounded-lg bg-white focus:ring-2 focus:ring-aergas-orange focus:border-transparent">
+                                <button type="submit"
+                                        :disabled="addingOption.provinsi || !(newOption.provinsi || '').trim()"
+                                        class="px-3 py-1.5 text-sm font-medium bg-aergas-navy text-white rounded-lg hover:bg-aergas-orange transition-colors disabled:opacity-50">
+                                    <i class="fas fa-plus"></i>
+                                </button>
+                            </form>
+
+                            <div class="flex flex-wrap gap-1.5 max-h-40 overflow-y-auto">
+                                <template x-for="opt in locationOptions.provinsi || []" :key="opt.id">
+                                    <span @click="selectProvinsi(opt.id)"
+                                          class="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium rounded-full border cursor-pointer transition-colors"
+                                          :class="selectedProvinsiId === opt.id ? 'bg-aergas-navy text-white border-aergas-navy' : (opt.can_delete ? 'bg-white border-gray-200 text-gray-800 hover:border-aergas-orange' : 'bg-orange-50 border-orange-200 text-orange-900 hover:border-aergas-orange')">
+                                        <span x-text="opt.name"></span>
+                                        <template x-if="opt.usage_count > 0">
+                                            <span class="text-[10px] px-1.5 py-0.5 rounded-full"
+                                                  :class="selectedProvinsiId === opt.id ? 'bg-white/20 text-white' : 'bg-orange-100 text-orange-700'"
+                                                  x-text="opt.usage_count"
+                                                  :title="`Digunakan pada ${opt.usage_count} data/dokumen pelanggan`"></span>
+                                        </template>
+                                        <template x-if="opt.can_delete">
+                                            <button type="button"
+                                                    @click.stop="deleteLocationOption(opt.id, opt.name)"
+                                                    :class="selectedProvinsiId === opt.id ? 'text-white/70 hover:text-white' : 'text-gray-400 hover:text-red-600'"
+                                                    class="focus:outline-none"
+                                                    title="Hapus opsi">
+                                                <i class="fas fa-times"></i>
+                                            </button>
+                                        </template>
+                                        <template x-if="!opt.can_delete">
+                                            <span :class="selectedProvinsiId === opt.id ? 'text-white/80' : 'text-orange-500'"
+                                                  :title="getLockReason(opt)">
+                                                <i class="fas fa-lock text-[10px]"></i>
+                                            </span>
+                                        </template>
+                                    </span>
+                                </template>
+                                <span x-show="!(locationOptions.provinsi || []).length" class="text-xs text-gray-400 italic">Belum ada provinsi</span>
+                            </div>
+                        </div>
+
+                        <!-- 2. Kota / Kabupaten -->
+                        <div class="border border-gray-200 rounded-lg p-4 bg-gray-50/50">
+                            <div class="flex items-center justify-between mb-3">
+                                <span class="text-sm font-semibold text-gray-800">
+                                    2. Kota / Kabupaten
+                                    <span x-show="selectedProvinsiName" class="text-xs font-normal text-aergas-orange" x-text="`(${selectedProvinsiName})`"></span>
+                                </span>
+                                <span class="text-xs text-gray-500" x-text="`${filteredKotaOptions.length} opsi`"></span>
+                            </div>
+
+                            <form @submit.prevent="addLocationOption('kota_kabupaten')" class="flex space-x-2 mb-3">
+                                <input type="text"
+                                       x-model="newOption.kota_kabupaten"
+                                       :disabled="!selectedProvinsiId"
+                                       :placeholder="selectedProvinsiId ? `Tambah kota di ${selectedProvinsiName}...` : 'Pilih provinsi dulu...'"
+                                       maxlength="120"
+                                       class="flex-1 px-3 py-1.5 text-sm border border-gray-300 rounded-lg bg-white focus:ring-2 focus:ring-aergas-orange focus:border-transparent disabled:bg-gray-100">
+                                <button type="submit"
+                                        :disabled="!selectedProvinsiId || addingOption.kota_kabupaten || !(newOption.kota_kabupaten || '').trim()"
+                                        class="px-3 py-1.5 text-sm font-medium bg-aergas-navy text-white rounded-lg hover:bg-aergas-orange transition-colors disabled:opacity-50">
+                                    <i class="fas fa-plus"></i>
+                                </button>
+                            </form>
+
+                            <div class="flex flex-wrap gap-1.5 max-h-40 overflow-y-auto">
+                                <template x-for="opt in filteredKotaOptions" :key="opt.id">
+                                    <span @click="selectKota(opt.id)"
+                                          class="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium rounded-full border cursor-pointer transition-colors"
+                                          :class="selectedKotaId === opt.id ? 'bg-aergas-navy text-white border-aergas-navy' : (opt.can_delete ? 'bg-white border-gray-200 text-gray-800 hover:border-aergas-orange' : 'bg-orange-50 border-orange-200 text-orange-900 hover:border-aergas-orange')">
+                                        <span x-text="opt.name"></span>
+                                        <template x-if="opt.usage_count > 0">
+                                            <span class="text-[10px] px-1.5 py-0.5 rounded-full"
+                                                  :class="selectedKotaId === opt.id ? 'bg-white/20 text-white' : 'bg-orange-100 text-orange-700'"
+                                                  x-text="opt.usage_count"></span>
+                                        </template>
+                                        <template x-if="opt.can_delete">
+                                            <button type="button"
+                                                    @click.stop="deleteLocationOption(opt.id, opt.name)"
+                                                    :class="selectedKotaId === opt.id ? 'text-white/70 hover:text-white' : 'text-gray-400 hover:text-red-600'"
+                                                    class="focus:outline-none"
+                                                    title="Hapus opsi">
+                                                <i class="fas fa-times"></i>
+                                            </button>
+                                        </template>
+                                        <template x-if="!opt.can_delete">
+                                            <span :class="selectedKotaId === opt.id ? 'text-white/80' : 'text-orange-500'"
+                                                  :title="getLockReason(opt)">
+                                                <i class="fas fa-lock text-[10px]"></i>
+                                            </span>
+                                        </template>
+                                    </span>
+                                </template>
+                                <span x-show="!selectedProvinsiId" class="text-xs text-gray-400 italic">Pilih provinsi terlebih dahulu</span>
+                                <span x-show="selectedProvinsiId && !filteredKotaOptions.length" class="text-xs text-gray-400 italic">Belum ada kota/kabupaten di provinsi ini</span>
+                            </div>
+                        </div>
+
+                        <!-- 3. Kecamatan -->
+                        <div class="border border-gray-200 rounded-lg p-4 bg-gray-50/50">
+                            <div class="flex items-center justify-between mb-3">
+                                <span class="text-sm font-semibold text-gray-800">
+                                    3. Kecamatan
+                                    <span x-show="selectedKotaName" class="text-xs font-normal text-aergas-orange" x-text="`(${selectedKotaName})`"></span>
+                                </span>
+                                <span class="text-xs text-gray-500" x-text="`${filteredKecamatanOptions.length} opsi`"></span>
+                            </div>
+
+                            <form @submit.prevent="addLocationOption('kecamatan')" class="flex space-x-2 mb-3">
+                                <input type="text"
+                                       x-model="newOption.kecamatan"
+                                       :disabled="!selectedKotaId"
+                                       :placeholder="selectedKotaId ? `Tambah kecamatan di ${selectedKotaName}...` : 'Pilih kota/kabupaten dulu...'"
+                                       maxlength="120"
+                                       class="flex-1 px-3 py-1.5 text-sm border border-gray-300 rounded-lg bg-white focus:ring-2 focus:ring-aergas-orange focus:border-transparent disabled:bg-gray-100">
+                                <button type="submit"
+                                        :disabled="!selectedKotaId || addingOption.kecamatan || !(newOption.kecamatan || '').trim()"
+                                        class="px-3 py-1.5 text-sm font-medium bg-aergas-navy text-white rounded-lg hover:bg-aergas-orange transition-colors disabled:opacity-50">
+                                    <i class="fas fa-plus"></i>
+                                </button>
+                            </form>
+
+                            <div class="flex flex-wrap gap-1.5 max-h-40 overflow-y-auto">
+                                <template x-for="opt in filteredKecamatanOptions" :key="opt.id">
+                                    <span @click="selectKecamatan(opt.id)"
+                                          class="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium rounded-full border cursor-pointer transition-colors"
+                                          :class="selectedKecamatanId === opt.id ? 'bg-aergas-navy text-white border-aergas-navy' : (opt.can_delete ? 'bg-white border-gray-200 text-gray-800 hover:border-aergas-orange' : 'bg-orange-50 border-orange-200 text-orange-900 hover:border-aergas-orange')">
+                                        <span x-text="opt.name"></span>
+                                        <template x-if="opt.usage_count > 0">
+                                            <span class="text-[10px] px-1.5 py-0.5 rounded-full"
+                                                  :class="selectedKecamatanId === opt.id ? 'bg-white/20 text-white' : 'bg-orange-100 text-orange-700'"
+                                                  x-text="opt.usage_count"></span>
+                                        </template>
+                                        <template x-if="opt.can_delete">
+                                            <button type="button"
+                                                    @click.stop="deleteLocationOption(opt.id, opt.name)"
+                                                    :class="selectedKecamatanId === opt.id ? 'text-white/70 hover:text-white' : 'text-gray-400 hover:text-red-600'"
+                                                    class="focus:outline-none"
+                                                    title="Hapus opsi">
+                                                <i class="fas fa-times"></i>
+                                            </button>
+                                        </template>
+                                        <template x-if="!opt.can_delete">
+                                            <span :class="selectedKecamatanId === opt.id ? 'text-white/80' : 'text-orange-500'"
+                                                  :title="getLockReason(opt)">
+                                                <i class="fas fa-lock text-[10px]"></i>
+                                            </span>
+                                        </template>
+                                    </span>
+                                </template>
+                                <span x-show="!selectedKotaId" class="text-xs text-gray-400 italic">Pilih kota/kabupaten terlebih dahulu</span>
+                                <span x-show="selectedKotaId && !filteredKecamatanOptions.length" class="text-xs text-gray-400 italic">Belum ada kecamatan di kota ini</span>
+                            </div>
+                        </div>
+
+                        <!-- 4. Kelurahan -->
+                        <div class="border border-gray-200 rounded-lg p-4 bg-gray-50/50">
+                            <div class="flex items-center justify-between mb-3">
+                                <span class="text-sm font-semibold text-gray-800">
+                                    4. Kelurahan
+                                    <span x-show="selectedKecamatanName" class="text-xs font-normal text-aergas-orange" x-text="`(${selectedKecamatanName})`"></span>
+                                </span>
+                                <span class="text-xs text-gray-500" x-text="`${filteredKelurahanOptions.length} opsi`"></span>
+                            </div>
+
+                            <form @submit.prevent="addLocationOption('kelurahan')" class="flex space-x-2 mb-3">
+                                <input type="text"
+                                       x-model="newOption.kelurahan"
+                                       :disabled="!selectedKecamatanId"
+                                       :placeholder="selectedKecamatanId ? `Tambah kelurahan di ${selectedKecamatanName}...` : 'Pilih kecamatan dulu...'"
+                                       maxlength="120"
+                                       class="flex-1 px-3 py-1.5 text-sm border border-gray-300 rounded-lg bg-white focus:ring-2 focus:ring-aergas-orange focus:border-transparent disabled:bg-gray-100">
+                                <button type="submit"
+                                        :disabled="!selectedKecamatanId || addingOption.kelurahan || !(newOption.kelurahan || '').trim()"
+                                        class="px-3 py-1.5 text-sm font-medium bg-aergas-navy text-white rounded-lg hover:bg-aergas-orange transition-colors disabled:opacity-50">
+                                    <i class="fas fa-plus"></i>
+                                </button>
+                            </form>
+
+                            <div class="flex flex-wrap gap-1.5 max-h-40 overflow-y-auto">
+                                <template x-for="opt in filteredKelurahanOptions" :key="opt.id">
+                                    <span class="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium rounded-full border"
+                                          :class="opt.can_delete ? 'bg-white border-gray-200 text-gray-800' : 'bg-orange-50 border-orange-200 text-orange-900'">
+                                        <span x-text="opt.name"></span>
+                                        <template x-if="opt.usage_count > 0">
+                                            <span class="text-[10px] px-1.5 py-0.5 rounded-full bg-orange-100 text-orange-700"
+                                                  x-text="opt.usage_count"></span>
+                                        </template>
+                                        <template x-if="opt.can_delete">
+                                            <button type="button"
+                                                    @click="deleteLocationOption(opt.id, opt.name)"
+                                                    class="text-gray-400 hover:text-red-600 focus:outline-none"
+                                                    title="Hapus opsi">
+                                                <i class="fas fa-times"></i>
+                                            </button>
+                                        </template>
+                                        <template x-if="!opt.can_delete">
+                                            <span class="text-orange-500" :title="getLockReason(opt)">
+                                                <i class="fas fa-lock text-[10px]"></i>
+                                            </span>
+                                        </template>
+                                    </span>
+                                </template>
+                                <span x-show="!selectedKecamatanId" class="text-xs text-gray-400 italic">Pilih kecamatan terlebih dahulu</span>
+                                <span x-show="selectedKecamatanId && !filteredKelurahanOptions.length" class="text-xs text-gray-400 italic">Belum ada kelurahan di kecamatan ini</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
             <div class="bg-white rounded-xl shadow-lg p-6">
                 <h2 class="text-xl font-semibold text-gray-900 mb-6">System Overview</h2>
 
@@ -247,16 +543,218 @@
 </div>
 
 @push('scripts')
+@php
+    $locationDefaultsData = $locationDefaults ?? ['kecamatan' => 'DEPOK', 'kota_kabupaten' => 'SLEMAN', 'provinsi' => 'D.I. YOGYAKARTA'];
+    $locationOptionsData = $locationOptions ?? ['provinsi' => [], 'kota_kabupaten' => [], 'kecamatan' => [], 'kelurahan' => []];
+@endphp
 <script>
 function systemSettings() {
     return {
         stats: {},
         integrations: {},
+        location: @json($locationDefaultsData),
+        locationOptions: @json($locationOptionsData),
+        selectedProvinsiId: null,
+        selectedKotaId: null,
+        selectedKecamatanId: null,
+        newOption: {
+            provinsi: '',
+            kota_kabupaten: '',
+            kecamatan: '',
+            kelurahan: '',
+        },
+        addingOption: {
+            provinsi: false,
+            kota_kabupaten: false,
+            kecamatan: false,
+            kelurahan: false,
+        },
         loading: false,
         testing: false,
+        savingLocation: false,
 
         init() {
             this.loadStats();
+            const defaultProv = (this.locationOptions.provinsi || []).find(p => p.name === this.location.provinsi)
+                || (this.locationOptions.provinsi || [])[0];
+            if (defaultProv) {
+                this.selectProvinsi(defaultProv.id);
+                const defaultKota = this.filteredKotaOptions.find(k => k.name === this.location.kota_kabupaten)
+                    || this.filteredKotaOptions[0];
+                if (defaultKota) {
+                    this.selectKota(defaultKota.id);
+                    const defaultKec = this.filteredKecamatanOptions.find(k => k.name === this.location.kecamatan)
+                        || this.filteredKecamatanOptions[0];
+                    if (defaultKec) {
+                        this.selectKecamatan(defaultKec.id);
+                    }
+                }
+            }
+        },
+
+        get selectedProvinsiName() {
+            const p = (this.locationOptions.provinsi || []).find(i => i.id === this.selectedProvinsiId);
+            return p ? p.name : '';
+        },
+
+        get selectedKotaName() {
+            const k = (this.locationOptions.kota_kabupaten || []).find(i => i.id === this.selectedKotaId);
+            return k ? k.name : '';
+        },
+
+        get selectedKecamatanName() {
+            const k = (this.locationOptions.kecamatan || []).find(i => i.id === this.selectedKecamatanId);
+            return k ? k.name : '';
+        },
+
+        get filteredKotaOptions() {
+            if (!this.selectedProvinsiId) return [];
+            return (this.locationOptions.kota_kabupaten || []).filter(i => i.parent_id === this.selectedProvinsiId);
+        },
+
+        get filteredKecamatanOptions() {
+            if (!this.selectedKotaId) return [];
+            return (this.locationOptions.kecamatan || []).filter(i => i.parent_id === this.selectedKotaId);
+        },
+
+        get filteredKelurahanOptions() {
+            if (!this.selectedKecamatanId) return [];
+            return (this.locationOptions.kelurahan || []).filter(i => i.parent_id === this.selectedKecamatanId);
+        },
+
+        get defaultKotaOptions() {
+            const prov = (this.locationOptions.provinsi || []).find(p => p.name === this.location.provinsi);
+            if (!prov) return [];
+            return (this.locationOptions.kota_kabupaten || []).filter(k => k.parent_id === prov.id);
+        },
+
+        get defaultKecamatanOptions() {
+            const prov = (this.locationOptions.provinsi || []).find(p => p.name === this.location.provinsi);
+            const kota = (this.locationOptions.kota_kabupaten || []).find(k => k.name === this.location.kota_kabupaten && (!prov || k.parent_id === prov.id));
+            if (!kota) return [];
+            return (this.locationOptions.kecamatan || []).filter(k => k.parent_id === kota.id);
+        },
+
+        onDefaultProvinsiChange() {
+            this.location.kota_kabupaten = '';
+            this.location.kecamatan = '';
+        },
+
+        onDefaultKotaChange() {
+            this.location.kecamatan = '';
+        },
+
+        selectProvinsi(id) {
+            this.selectedProvinsiId = id;
+            this.selectedKotaId = null;
+            this.selectedKecamatanId = null;
+        },
+
+        selectKota(id) {
+            this.selectedKotaId = id;
+            this.selectedKecamatanId = null;
+        },
+
+        selectKecamatan(id) {
+            this.selectedKecamatanId = id;
+        },
+
+        getLockReason(opt) {
+            if (opt.usage_count > 0) {
+                return `Tidak bisa dihapus: sudah digunakan pada ${opt.usage_count} data/dokumen pelanggan`;
+            }
+            if (opt.children_count > 0) {
+                return `Tidak bisa dihapus: masih memiliki ${opt.children_count} sub-wilayah di bawahnya`;
+            }
+            return 'Tidak bisa dihapus: sedang digunakan sebagai wilayah default';
+        },
+
+        async saveLocationSettings() {
+            this.savingLocation = true;
+            try {
+                const result = await window.safeFetchJSON('{{ route('admin.api.location-settings.update', [], false) }}', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRF-TOKEN': window.csrfToken
+                    },
+                    body: JSON.stringify(this.location)
+                });
+                if (result.success) {
+                    if (result.data) this.location = result.data;
+                    if (result.options) this.locationOptions = result.options;
+                    window.showToast('success', result.message || 'Pengaturan wilayah berhasil disimpan');
+                }
+            } catch (error) {
+                console.error('Error saving location settings:', error);
+                window.showToast('error', error.message || 'Gagal menyimpan pengaturan wilayah');
+            } finally {
+                this.savingLocation = false;
+            }
+        },
+
+        async addLocationOption(type) {
+            const name = (this.newOption[type] || '').trim();
+            if (!name) return;
+
+            let parent_id = null;
+            if (type === 'kota_kabupaten') parent_id = this.selectedProvinsiId;
+            if (type === 'kecamatan') parent_id = this.selectedKotaId;
+            if (type === 'kelurahan') parent_id = this.selectedKecamatanId;
+
+            if (type !== 'provinsi' && !parent_id) {
+                window.showToast('warning', 'Pilih wilayah induknya terlebih dahulu');
+                return;
+            }
+
+            this.addingOption[type] = true;
+            try {
+                const result = await window.safeFetchJSON('{{ route('admin.api.location-options.store', [], false) }}', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRF-TOKEN': window.csrfToken
+                    },
+                    body: JSON.stringify({ type, name, parent_id })
+                });
+                if (result.success) {
+                    if (result.data) this.locationOptions = result.data;
+                    this.newOption[type] = '';
+                    if (result.option && result.option.id) {
+                        if (type === 'provinsi') this.selectProvinsi(result.option.id);
+                        if (type === 'kota_kabupaten') this.selectKota(result.option.id);
+                        if (type === 'kecamatan') this.selectKecamatan(result.option.id);
+                    }
+                    window.showToast('success', result.message || 'Opsi wilayah ditambahkan');
+                }
+            } catch (error) {
+                console.error('Error adding location option:', error);
+                window.showToast('error', error.message || 'Gagal menambahkan opsi');
+            } finally {
+                this.addingOption[type] = false;
+            }
+        },
+
+        async deleteLocationOption(id, name) {
+            if (!confirm(`Hapus opsi "${name}"?`)) return;
+            try {
+                const result = await window.safeFetchJSON(`/admin/api/location-options/${id}`, {
+                    method: 'DELETE',
+                    headers: {
+                        'X-CSRF-TOKEN': window.csrfToken
+                    }
+                });
+                if (result.success) {
+                    if (result.data) this.locationOptions = result.data;
+                    if (this.selectedProvinsiId === id) { this.selectedProvinsiId = null; this.selectedKotaId = null; this.selectedKecamatanId = null; }
+                    if (this.selectedKotaId === id) { this.selectedKotaId = null; this.selectedKecamatanId = null; }
+                    if (this.selectedKecamatanId === id) { this.selectedKecamatanId = null; }
+                    window.showToast('success', result.message || 'Opsi wilayah dihapus');
+                }
+            } catch (error) {
+                console.error('Error deleting location option:', error);
+                window.showToast('error', error.message || 'Gagal menghapus opsi');
+            }
         },
 
         async loadStats() {

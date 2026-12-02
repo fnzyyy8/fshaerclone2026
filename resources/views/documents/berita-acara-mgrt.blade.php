@@ -288,17 +288,24 @@
                     <td class="info-label">RT / RW</td>
                     <td class="info-value">{{ $customer->rt ?? '-' }} / {{ $customer->rw ?? '-' }}</td>
                 </tr>
+                @php
+                    $locationDefaults = \App\Models\AppSetting::getLocationDefaults();
+                @endphp
                 <tr>
                     <td class="info-label">Kelurahan</td>
                     <td class="info-value">{{ $customer->kelurahan ?? '-' }}</td>
                 </tr>
                 <tr>
                     <td class="info-label">Kecamatan</td>
-                    <td class="info-value">{{ $customer->kecamatan ?? '-' }}</td>
+                    <td class="info-value">{{ $customer->kecamatan ?: $locationDefaults['kecamatan'] }}</td>
                 </tr>
                 <tr>
                     <td class="info-label">Kota / Kabupaten</td>
-                    <td class="info-value">{{ $customer->kota ?? '-' }}</td>
+                    <td class="info-value">{{ $customer->kota_kabupaten ?: ($customer->kota ?: $locationDefaults['kota_kabupaten']) }}</td>
+                </tr>
+                <tr>
+                    <td class="info-label">Provinsi</td>
+                    <td class="info-value">{{ $customer->provinsi ?: $locationDefaults['provinsi'] }}</td>
                 </tr>
             </table>
         </div>

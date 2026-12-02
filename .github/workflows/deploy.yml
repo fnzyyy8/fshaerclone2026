@@ -1,34 +1,48 @@
-name: Deploy to Production
-
-# Auto-deploy ketiga site (aergas, spk2, spk3) setiap ada push ke main.
-# PARALEL: tiap site jadi job terpisah lewat matrix -> ketiganya deploy bersamaan.
-# Langkah build/migrate dijalankan DI SERVER lewat /home/deploy/deploy-site.sh <folder>.
+name: Deploy AERGAS to Production
 
 on:
   push:
     branches: [main]
-  workflow_dispatch: {}   # tombol "Run workflow" manual di tab Actions
+  workflow_dispatch: {}
 
-# Cegah dua gelombang deploy jalan bersamaan (mis. 2 push beruntun).
-# Antri, jangan batalkan yang sedang jalan agar deploy tidak terpotong di tengah.
 concurrency:
-  group: production-deploy
+  group: aergas-production-deploy
   cancel-in-progress: false
 
+permissions:
+  contents: read
+  packages: write
+
 jobs:
-  deploy:
-    name: Deploy ${{ matrix.site }}
+  build-and-deploy:
+    name: Build Image & Deploy to VPS (aer.jargas-pgas.my.id)
     runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false        # kalau 1 site gagal, 2 lainnya tetap lanjut
-      max-parallel: 3         # ketiganya jalan bersamaan
-      matrix:
-        site: [aergas, aergas_spk2, aergas_spk3]
     env:
-      SSH_HOST: ${{ secrets.SSH_HOST }}
-      SSH_USER: ${{ secrets.SSH_USER }}
-      SSH_PORT: ${{ secrets.SSH_PORT }}
+      IMAGE_NAME: ghcr.io/fnzyyy8/fshaerclone2026:latest
     steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build and push production image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: ./Dockerfile.prod
+          push: true
+          tags: ${{ env.IMAGE_NAME }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
       - name: Setup SSH key
         run: |
           set -e
@@ -36,15 +50,51 @@ jobs:
           chmod 700 ~/.ssh
           printf '%s\n' "${{ secrets.SSH_PRIVATE_KEY }}" > ~/.ssh/deploy_key
           chmod 600 ~/.ssh/deploy_key
-          echo "PORT=${SSH_PORT:-22}" >> "$GITHUB_ENV"
 
-      - name: Deploy ${{ matrix.site }}
+      - name: Deploy container to VPS
+        env:
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+          SSH_USER: ${{ secrets.SSH_USER }}
+          SSH_PORT: ${{ secrets.SSH_PORT }}
+          GHCR_USER: ${{ github.actor }}
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -e
+          PORT="${SSH_PORT:-22}"
           ssh -i ~/.ssh/deploy_key \
               -p "${PORT}" \
               -o BatchMode=yes \
               -o StrictHostKeyChecking=accept-new \
               -o ConnectTimeout=20 \
               "${SSH_USER}@${SSH_HOST}" \
-              "bash /home/deploy/deploy-site.sh ${{ matrix.site }}"
+              "GHCR_USER='${GHCR_USER}' GHCR_TOKEN='${GHCR_TOKEN}' bash -s" << 'EOF'
+            set -e
+            cd /var/www/aergas
+
+            echo "--> Syncing compose file from origin/main..."
+            git config core.fileMode false
+            git fetch origin main
+            git reset --hard origin/main
+
+            echo "--> Logging in to GHCR & pulling latest image..."
+            echo "$GHCR_TOKEN" | docker login ghcr.io -u "$GHCR_USER" --password-stdin
+            docker compose -f docker-compose.prod.yml pull app
+
+            echo "--> Updating aergas-prod-app container..."
+            docker compose -f docker-compose.prod.yml up -d --no-build app
+
+            echo "--> Running migrations & optimizing caches..."
+            docker compose -f docker-compose.prod.yml exec -T -u www-data app php artisan optimize:clear
+            docker compose -f docker-compose.prod.yml exec -T -u www-data app php artisan migrate --force
+            docker compose -f docker-compose.prod.yml exec -T -u www-data app php artisan optimize
+
+            docker image prune -f >/dev/null 2>&1 || true
+            echo "DEPLOY_AERGAS_SUCCESS"
+          EOF
+
+      - name: Verify live URL
+        run: |
+          sleep 3
+          STATUS=$(curl -s -o /dev/null -w "%{http_code}" https://aer.jargas-pgas.my.id/login)
+          echo "HTTP status: $STATUS"
+          test "$STATUS" -eq 200

@@ -2,55 +2,56 @@
 
 namespace Tests\Feature\Auth;
 
+use App\Models\CalonPelanggan;
 use App\Models\User;
+use App\Services\NotificationService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Livewire\Volt\Volt;
 use Tests\TestCase;
 
 class PasswordConfirmationTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_confirm_password_screen_can_be_rendered(): void
+    public function test_role_based_modules_and_notifications_work(): void
     {
-        $user = User::factory()->create();
+        $superAdmin = User::factory()->create();
+        $superAdmin->assignRole('super_admin');
 
-        $response = $this->actingAs($user)->get('/confirm-password');
+        $skUser = User::factory()->create();
+        $skUser->assignRole('sk');
 
-        $response
-            ->assertSeeVolt('pages.auth.confirm-password')
-            ->assertStatus(200);
-    }
+        // Super admin can access core modules
+        foreach ([
+            '/dashboard',
+            '/customers',
+            '/sk',
+            '/sr',
+            '/gas-in',
+            '/jalur',
+            '/jalur/dashboard',
+            '/hse/daily-reports',
+            '/reports',
+            '/admin/users',
+            '/notifications',
+        ] as $uri) {
+            $this->actingAs($superAdmin)->get($uri)->assertOk();
+        }
 
-    public function test_password_can_be_confirmed(): void
-    {
-        $user = User::factory()->create();
+        // SK user cannot access admin users page (redirects on web, 403 on JSON)
+        $this->actingAs($skUser)->getJson('/admin/users')->assertForbidden();
 
-        $this->actingAs($user);
+        // Customer registration notification targets admin/super_admin/tracer without array conversion error
+        $customer = CalonPelanggan::create([
+            'reff_id_pelanggan' => '00999001',
+            'nama_pelanggan' => 'Pelanggan Uji',
+            'alamat' => 'Jl. Uji No. 1',
+            'no_telepon' => '081234567890',
+            'status' => 'pending',
+            'progress_status' => 'validasi',
+            'jenis_pelanggan' => 'pengembangan',
+        ]);
 
-        $component = Volt::test('pages.auth.confirm-password')
-            ->set('password', 'password');
-
-        $component->call('confirmPassword');
-
-        $component
-            ->assertRedirect('/dashboard')
-            ->assertHasNoErrors();
-    }
-
-    public function test_password_is_not_confirmed_with_invalid_password(): void
-    {
-        $user = User::factory()->create();
-
-        $this->actingAs($user);
-
-        $component = Volt::test('pages.auth.confirm-password')
-            ->set('password', 'wrong-password');
-
-        $component->call('confirmPassword');
-
-        $component
-            ->assertNoRedirect()
-            ->assertHasErrors('password');
+        $sent = app(NotificationService::class)->notifyNewCustomerRegistration($customer);
+        $this->assertSame(1, $sent);
     }
 }

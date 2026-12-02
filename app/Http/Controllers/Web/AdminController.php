@@ -79,7 +79,7 @@ class AdminController extends Controller
                 });
             }
 
-            $allowedSort = ['created_at','updated_at','name','username','email','role','last_login'];
+            $allowedSort = ['created_at','updated_at','name','username','email','last_login'];
             $sortBy = in_array($request->get('sort_by'), $allowedSort, true) ? $request->get('sort_by') : 'created_at';
             $sortDir = $request->get('sort_direction', 'desc');
 
@@ -171,7 +171,181 @@ class AdminController extends Controller
 
     public function settings()
     {
-        return view('admin.settings');
+        $locationDefaults = \App\Models\AppSetting::getLocationDefaults();
+        $locationOptions = \App\Models\LocationOption::getGroupedOptions();
+        return view('admin.settings', compact('locationDefaults', 'locationOptions'));
+    }
+
+    public function getLocationSettings(): JsonResponse
+    {
+        return response()->json([
+            'success' => true,
+            'data' => \App\Models\AppSetting::getLocationDefaults(),
+        ]);
+    }
+
+    public function updateLocationSettings(Request $request): JsonResponse
+    {
+        $validator = Validator::make($request->all(), [
+            'kecamatan' => 'required|string|max:100',
+            'kota_kabupaten' => 'required|string|max:100',
+            'provinsi' => 'required|string|max:100',
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Data wilayah tidak valid',
+                'errors' => $validator->errors(),
+            ], 422);
+        }
+
+        try {
+            \App\Models\AppSetting::setValue('default_kecamatan', $request->input('kecamatan'));
+            \App\Models\AppSetting::setValue('default_kota_kabupaten', $request->input('kota_kabupaten'));
+            \App\Models\AppSetting::setValue('default_provinsi', $request->input('provinsi'));
+
+            \App\Models\LocationOption::ensureHierarchy(
+                $request->input('provinsi'),
+                $request->input('kota_kabupaten'),
+                $request->input('kecamatan')
+            );
+
+            return response()->json([
+                'success' => true,
+                'message' => 'Pengaturan wilayah default berhasil disimpan',
+                'data' => \App\Models\AppSetting::getLocationDefaults(),
+                'options' => \App\Models\LocationOption::getGroupedOptions(),
+            ]);
+        } catch (Exception $e) {
+            Log::error('Error updating location settings', ['error' => $e->getMessage()]);
+            return response()->json([
+                'success' => false,
+                'message' => 'Gagal menyimpan pengaturan wilayah',
+            ], 500);
+        }
+    }
+
+    public function getLocationOptions(): JsonResponse
+    {
+        return response()->json([
+            'success' => true,
+            'data' => \App\Models\LocationOption::getGroupedOptions(),
+        ]);
+    }
+
+    public function storeLocationOption(Request $request): JsonResponse
+    {
+        $validator = Validator::make($request->all(), [
+            'type' => 'required|in:provinsi,kota_kabupaten,kecamatan,kelurahan',
+            'name' => 'required|string|max:120',
+            'parent_id' => 'nullable|integer|exists:location_options,id',
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Data opsi wilayah tidak valid',
+                'errors' => $validator->errors(),
+            ], 422);
+        }
+
+        $type = $request->input('type');
+        $name = trim($request->input('name'));
+        $parentId = $request->filled('parent_id') ? (int) $request->input('parent_id') : null;
+
+        if ($name === '') {
+            return response()->json([
+                'success' => false,
+                'message' => 'Nama opsi tidak boleh kosong',
+            ], 422);
+        }
+
+        $expectedParentType = \App\Models\LocationOption::PARENT_TYPE_MAP[$type] ?? null;
+        if ($expectedParentType !== null) {
+            if (!$parentId) {
+                $parentLabels = [
+                    'provinsi' => 'Provinsi',
+                    'kota_kabupaten' => 'Kota / Kabupaten',
+                    'kecamatan' => 'Kecamatan',
+                ];
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Pilih ' . ($parentLabels[$expectedParentType] ?? $expectedParentType) . ' induk terlebih dahulu.',
+                ], 422);
+            }
+
+            $parent = \App\Models\LocationOption::find($parentId);
+            if (!$parent || $parent->type !== $expectedParentType) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Induk wilayah tidak sesuai dengan hierarki.',
+                ], 422);
+            }
+        } else {
+            $parentId = null;
+        }
+
+        try {
+            $option = \App\Models\LocationOption::ensureOption($type, $name, $parentId);
+
+            return response()->json([
+                'success' => true,
+                'message' => 'Opsi wilayah berhasil ditambahkan',
+                'option' => $option,
+                'data' => \App\Models\LocationOption::getGroupedOptions(),
+            ], 201);
+        } catch (Exception $e) {
+            Log::error('Error creating location option', ['error' => $e->getMessage()]);
+            return response()->json([
+                'success' => false,
+                'message' => 'Gagal menambahkan opsi wilayah',
+            ], 500);
+        }
+    }
+
+    public function deleteLocationOption(int $id): JsonResponse
+    {
+        try {
+            $option = \App\Models\LocationOption::findOrFail($id);
+
+            $usageCount = \App\Models\LocationOption::getUsageCount($option->type, $option->name);
+            if ($usageCount > 0) {
+                return response()->json([
+                    'success' => false,
+                    'message' => "Tidak dapat menghapus \"{$option->name}\" karena sudah digunakan pada {$usageCount} data/dokumen pelanggan.",
+                ], 422);
+            }
+
+            $childCount = $option->children()->count();
+            if ($childCount > 0) {
+                return response()->json([
+                    'success' => false,
+                    'message' => "Tidak dapat menghapus \"{$option->name}\" karena masih memiliki {$childCount} sub-wilayah di bawahnya.",
+                ], 422);
+            }
+
+            if (\App\Models\LocationOption::isDefaultValue($option->type, $option->name)) {
+                return response()->json([
+                    'success' => false,
+                    'message' => "Tidak dapat menghapus \"{$option->name}\" karena sedang digunakan sebagai wilayah default sistem.",
+                ], 422);
+            }
+
+            $option->delete();
+            \App\Models\LocationOption::clearCache();
+
+            return response()->json([
+                'success' => true,
+                'message' => 'Opsi wilayah berhasil dihapus',
+                'data' => \App\Models\LocationOption::getGroupedOptions(),
+            ]);
+        } catch (Exception $e) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Gagal menghapus opsi wilayah',
+            ], 500);
+        }
     }
 
     public function usersIndex()
@@ -193,7 +367,7 @@ class AdminController extends Controller
     {
         $user = User::findOrFail($id);
 
-        if ($user->role === 'super_admin') {
+        if ($user->isSuperAdmin()) {
             return response()->json(['success' => false, 'message' => 'Cannot delete super admin'], 403);
         }
 
@@ -945,6 +1119,12 @@ class AdminController extends Controller
 
             $users = $query->orderBy('full_name')
                           ->paginate((int) $request->get('per_page', 15));
+
+            $users->getCollection()->transform(function ($user) {
+                $user->last_login_human = $user->last_login ? $user->last_login->diffForHumans() : 'Never';
+                $user->created_at_human = $user->created_at ? $user->created_at->diffForHumans() : '-';
+                return $user;
+            });
 
             // Get comprehensive user stats
             $stats = $this->getUserStats();

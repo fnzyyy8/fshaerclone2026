@@ -103,12 +103,101 @@
                 </div>
 
                 <div class="md:col-span-1">
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Provinsi</label>
+                    <select x-model="form.provinsi"
+                            @change="handleLocationSelect('provinsi', $event.target.value)"
+                            :class="errors.provinsi ? 'border-red-300 focus:ring-red-500 focus:border-red-500' : 'border-gray-300 focus:ring-aergas-orange focus:border-transparent'"
+                            class="w-full px-3 py-2 border rounded-lg focus:ring-2 transition-colors">
+                        <option value="">-- Pilih Provinsi --</option>
+                        <template x-for="opt in locationOptions.provinsi" :key="opt.id">
+                            <option :value="opt.name" :selected="form.provinsi === opt.name" x-text="opt.name"></option>
+                        </template>
+                        <option value="__add_new__">+ Tambah provinsi baru...</option>
+                    </select>
+                    <div x-show="addingLocation.provinsi" class="mt-2 flex space-x-2">
+                        <input type="text"
+                               x-model="customLocation.provinsi"
+                               @keydown.enter.prevent="commitCustomLocation('provinsi')"
+                               placeholder="Ketik nama provinsi baru"
+                               class="flex-1 px-3 py-1.5 text-sm border border-aergas-orange rounded-lg focus:ring-2 focus:ring-aergas-orange">
+                        <button type="button" @click="commitCustomLocation('provinsi')" class="px-3 py-1.5 text-xs font-medium bg-aergas-orange text-white rounded-lg hover:bg-orange-600">Tambah</button>
+                        <button type="button" @click="cancelCustomLocation('provinsi')" class="px-2.5 py-1.5 text-xs font-medium bg-gray-100 text-gray-600 rounded-lg hover:bg-gray-200">Batal</button>
+                    </div>
+                    <div x-show="errors.provinsi" class="mt-1 text-sm text-red-600" x-text="errors.provinsi"></div>
+                </div>
+
+                <div class="md:col-span-1">
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Kota/Kabupaten</label>
+                    <select x-model="form.kota_kabupaten"
+                            @change="handleLocationSelect('kota_kabupaten', $event.target.value)"
+                            :disabled="!form.provinsi"
+                            :class="errors.kota_kabupaten ? 'border-red-300 focus:ring-red-500 focus:border-red-500' : 'border-gray-300 focus:ring-aergas-orange focus:border-transparent'"
+                            class="w-full px-3 py-2 border rounded-lg focus:ring-2 transition-colors disabled:bg-gray-100">
+                        <option value="" x-text="form.provinsi ? '-- Pilih Kota/Kabupaten --' : '-- Pilih Provinsi dulu --'"></option>
+                        <template x-for="opt in filteredKotaOptions" :key="opt.id">
+                            <option :value="opt.name" :selected="form.kota_kabupaten === opt.name" x-text="opt.name"></option>
+                        </template>
+                        <option value="__add_new__" x-show="form.provinsi">+ Tambah kota/kabupaten baru...</option>
+                    </select>
+                    <div x-show="addingLocation.kota_kabupaten" class="mt-2 flex space-x-2">
+                        <input type="text"
+                               x-model="customLocation.kota_kabupaten"
+                               @keydown.enter.prevent="commitCustomLocation('kota_kabupaten')"
+                               placeholder="Ketik nama kota/kabupaten baru"
+                               class="flex-1 px-3 py-1.5 text-sm border border-aergas-orange rounded-lg focus:ring-2 focus:ring-aergas-orange">
+                        <button type="button" @click="commitCustomLocation('kota_kabupaten')" class="px-3 py-1.5 text-xs font-medium bg-aergas-orange text-white rounded-lg hover:bg-orange-600">Tambah</button>
+                        <button type="button" @click="cancelCustomLocation('kota_kabupaten')" class="px-2.5 py-1.5 text-xs font-medium bg-gray-100 text-gray-600 rounded-lg hover:bg-gray-200">Batal</button>
+                    </div>
+                    <div x-show="errors.kota_kabupaten" class="mt-1 text-sm text-red-600" x-text="errors.kota_kabupaten"></div>
+                </div>
+
+                <div class="md:col-span-1">
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Kecamatan</label>
+                    <select x-model="form.kecamatan"
+                            @change="handleLocationSelect('kecamatan', $event.target.value)"
+                            :disabled="!form.kota_kabupaten"
+                            :class="errors.kecamatan ? 'border-red-300 focus:ring-red-500 focus:border-red-500' : 'border-gray-300 focus:ring-aergas-orange focus:border-transparent'"
+                            class="w-full px-3 py-2 border rounded-lg focus:ring-2 transition-colors disabled:bg-gray-100">
+                        <option value="" x-text="form.kota_kabupaten ? '-- Pilih Kecamatan --' : '-- Pilih Kota/Kabupaten dulu --'"></option>
+                        <template x-for="opt in filteredKecamatanOptions" :key="opt.id">
+                            <option :value="opt.name" :selected="form.kecamatan === opt.name" x-text="opt.name"></option>
+                        </template>
+                        <option value="__add_new__" x-show="form.kota_kabupaten">+ Tambah kecamatan baru...</option>
+                    </select>
+                    <div x-show="addingLocation.kecamatan" class="mt-2 flex space-x-2">
+                        <input type="text"
+                               x-model="customLocation.kecamatan"
+                               @keydown.enter.prevent="commitCustomLocation('kecamatan')"
+                               placeholder="Ketik nama kecamatan baru"
+                               class="flex-1 px-3 py-1.5 text-sm border border-aergas-orange rounded-lg focus:ring-2 focus:ring-aergas-orange">
+                        <button type="button" @click="commitCustomLocation('kecamatan')" class="px-3 py-1.5 text-xs font-medium bg-aergas-orange text-white rounded-lg hover:bg-orange-600">Tambah</button>
+                        <button type="button" @click="cancelCustomLocation('kecamatan')" class="px-2.5 py-1.5 text-xs font-medium bg-gray-100 text-gray-600 rounded-lg hover:bg-gray-200">Batal</button>
+                    </div>
+                    <div x-show="errors.kecamatan" class="mt-1 text-sm text-red-600" x-text="errors.kecamatan"></div>
+                </div>
+
+                <div class="md:col-span-1">
                     <label class="block text-sm font-medium text-gray-700 mb-2">Kelurahan</label>
-                    <input type="text"
-                           x-model="form.kelurahan"
-                           :class="errors.kelurahan ? 'border-red-300 focus:ring-red-500 focus:border-red-500' : 'border-gray-300 focus:ring-aergas-orange focus:border-transparent'"
-                           class="w-full px-3 py-2 border rounded-lg focus:ring-2 transition-colors"
-                           placeholder="Nama kelurahan">
+                    <select x-model="form.kelurahan"
+                            @change="handleLocationSelect('kelurahan', $event.target.value)"
+                            :disabled="!form.kecamatan"
+                            :class="errors.kelurahan ? 'border-red-300 focus:ring-red-500 focus:border-red-500' : 'border-gray-300 focus:ring-aergas-orange focus:border-transparent'"
+                            class="w-full px-3 py-2 border rounded-lg focus:ring-2 transition-colors disabled:bg-gray-100">
+                        <option value="" x-text="form.kecamatan ? '-- Pilih Kelurahan --' : '-- Pilih Kecamatan dulu --'"></option>
+                        <template x-for="opt in filteredKelurahanOptions" :key="opt.id">
+                            <option :value="opt.name" :selected="form.kelurahan === opt.name" x-text="opt.name"></option>
+                        </template>
+                        <option value="__add_new__" x-show="form.kecamatan">+ Tambah kelurahan baru...</option>
+                    </select>
+                    <div x-show="addingLocation.kelurahan" class="mt-2 flex space-x-2">
+                        <input type="text"
+                               x-model="customLocation.kelurahan"
+                               @keydown.enter.prevent="commitCustomLocation('kelurahan')"
+                               placeholder="Ketik nama kelurahan baru"
+                               class="flex-1 px-3 py-1.5 text-sm border border-aergas-orange rounded-lg focus:ring-2 focus:ring-aergas-orange">
+                        <button type="button" @click="commitCustomLocation('kelurahan')" class="px-3 py-1.5 text-xs font-medium bg-aergas-orange text-white rounded-lg hover:bg-orange-600">Tambah</button>
+                        <button type="button" @click="cancelCustomLocation('kelurahan')" class="px-2.5 py-1.5 text-xs font-medium bg-gray-100 text-gray-600 rounded-lg hover:bg-gray-200">Batal</button>
+                    </div>
                     <div x-show="errors.kelurahan" class="mt-1 text-sm text-red-600" x-text="errors.kelurahan"></div>
                 </div>
 
@@ -315,6 +404,9 @@
 </div>
 
 @push('scripts')
+@php
+    $locationOptionsData = $locationOptions ?? ['provinsi' => [], 'kota_kabupaten' => [], 'kecamatan' => [], 'kelurahan' => []];
+@endphp
 <script>
 function customerCreateData() {
     return {
@@ -325,12 +417,114 @@ function customerCreateData() {
             no_telepon: '',
             email: '',
             kelurahan: '',
+            kecamatan: @json($locationDefaults['kecamatan'] ?? ''),
+            kota_kabupaten: @json($locationDefaults['kota_kabupaten'] ?? ''),
+            provinsi: @json($locationDefaults['provinsi'] ?? ''),
             padukuhan: '',
             jenis_pelanggan: 'pengembangan',
             keterangan: '',
             latitude: '',
             longitude: '',
             coordinate_source: 'manual'
+        },
+
+        locationOptions: @json($locationOptionsData),
+        addingLocation: { kelurahan: false, kecamatan: false, kota_kabupaten: false, provinsi: false },
+        customLocation: { kelurahan: '', kecamatan: '', kota_kabupaten: '', provinsi: '' },
+        prevLocation: {
+            kelurahan: '',
+            kecamatan: @json($locationDefaults['kecamatan'] ?? ''),
+            kota_kabupaten: @json($locationDefaults['kota_kabupaten'] ?? ''),
+            provinsi: @json($locationDefaults['provinsi'] ?? '')
+        },
+        tempOptionId: -1,
+
+        get selectedProvinsiObj() {
+            return (this.locationOptions.provinsi || []).find(p => p.name === this.form.provinsi) || null;
+        },
+
+        get filteredKotaOptions() {
+            if (!this.selectedProvinsiObj) return [];
+            return (this.locationOptions.kota_kabupaten || []).filter(k => k.parent_id === this.selectedProvinsiObj.id);
+        },
+
+        get selectedKotaObj() {
+            return this.filteredKotaOptions.find(k => k.name === this.form.kota_kabupaten) || null;
+        },
+
+        get filteredKecamatanOptions() {
+            if (!this.selectedKotaObj) return [];
+            return (this.locationOptions.kecamatan || []).filter(k => k.parent_id === this.selectedKotaObj.id);
+        },
+
+        get selectedKecamatanObj() {
+            return this.filteredKecamatanOptions.find(k => k.name === this.form.kecamatan) || null;
+        },
+
+        get filteredKelurahanOptions() {
+            if (!this.selectedKecamatanObj) return [];
+            return (this.locationOptions.kelurahan || []).filter(k => k.parent_id === this.selectedKecamatanObj.id);
+        },
+
+        handleLocationSelect(field, value) {
+            if (value === '__add_new__') {
+                this.addingLocation[field] = true;
+                this.customLocation[field] = '';
+                this.form[field] = this.prevLocation[field] || '';
+                return;
+            }
+            this.prevLocation[field] = value;
+            this.addingLocation[field] = false;
+            if (field === 'provinsi') {
+                this.form.kota_kabupaten = '';
+                this.form.kecamatan = '';
+                this.form.kelurahan = '';
+                this.prevLocation.kota_kabupaten = '';
+                this.prevLocation.kecamatan = '';
+                this.prevLocation.kelurahan = '';
+            } else if (field === 'kota_kabupaten') {
+                this.form.kecamatan = '';
+                this.form.kelurahan = '';
+                this.prevLocation.kecamatan = '';
+                this.prevLocation.kelurahan = '';
+            } else if (field === 'kecamatan') {
+                this.form.kelurahan = '';
+                this.prevLocation.kelurahan = '';
+            }
+        },
+
+        commitCustomLocation(field) {
+            const val = (this.customLocation[field] || '').trim();
+            if (!val) return;
+            let parent_id = null;
+            if (field === 'kota_kabupaten') parent_id = this.selectedProvinsiObj ? this.selectedProvinsiObj.id : null;
+            if (field === 'kecamatan') parent_id = this.selectedKotaObj ? this.selectedKotaObj.id : null;
+            if (field === 'kelurahan') parent_id = this.selectedKecamatanObj ? this.selectedKecamatanObj.id : null;
+
+            const exists = (this.locationOptions[field] || []).some(o => o.name.toLowerCase() === val.toLowerCase() && o.parent_id === parent_id);
+            if (!exists) {
+                this.locationOptions[field].push({ id: this.tempOptionId--, parent_id, name: val });
+                this.locationOptions[field].sort((a, b) => a.name.localeCompare(b.name));
+            }
+            this.form[field] = val;
+            this.prevLocation[field] = val;
+            this.customLocation[field] = '';
+            this.addingLocation[field] = false;
+            if (field === 'provinsi') {
+                this.form.kota_kabupaten = '';
+                this.form.kecamatan = '';
+                this.form.kelurahan = '';
+            } else if (field === 'kota_kabupaten') {
+                this.form.kecamatan = '';
+                this.form.kelurahan = '';
+            } else if (field === 'kecamatan') {
+                this.form.kelurahan = '';
+            }
+        },
+
+        cancelCustomLocation(field) {
+            this.customLocation[field] = '';
+            this.addingLocation[field] = false;
         },
 
         errors: {},

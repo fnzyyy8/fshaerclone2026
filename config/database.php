@@ -45,8 +45,12 @@ return [
         'mysql' => [
             'driver' => 'mysql',
             'url' => env('DB_URL'),
-            'host' => env('DB_HOST', '127.0.0.1'),
-            'port' => env('DB_PORT', '3306'),
+            'host' => (env('DB_HOST', '127.0.0.1') === 'aergas-db' && !file_exists('/.dockerenv'))
+                ? '127.0.0.1'
+                : env('DB_HOST', '127.0.0.1'),
+            'port' => (env('DB_HOST', '127.0.0.1') === 'aergas-db' && !file_exists('/.dockerenv'))
+                ? env('DB_EXTERNAL_PORT', '3307')
+                : env('DB_PORT', '3306'),
             'database' => env('DB_DATABASE', 'laravel'),
             'username' => env('DB_USERNAME', 'root'),
             'password' => env('DB_PASSWORD', ''),
@@ -58,15 +62,19 @@ return [
             'strict' => true,
             'engine' => null,
             'options' => extension_loaded('pdo_mysql') ? array_filter([
-                PDO::MYSQL_ATTR_SSL_CA => env('MYSQL_ATTR_SSL_CA'),
+                (defined('Pdo\\Mysql::ATTR_SSL_CA') ? \Pdo\Mysql::ATTR_SSL_CA : PDO::MYSQL_ATTR_SSL_CA) => env('MYSQL_ATTR_SSL_CA'),
             ]) : [],
         ],
 
         'mariadb' => [
             'driver' => 'mariadb',
             'url' => env('DB_URL'),
-            'host' => env('DB_HOST', '127.0.0.1'),
-            'port' => env('DB_PORT', '3306'),
+            'host' => (env('DB_HOST', '127.0.0.1') === 'aergas-db' && !file_exists('/.dockerenv'))
+                ? '127.0.0.1'
+                : env('DB_HOST', '127.0.0.1'),
+            'port' => (env('DB_HOST', '127.0.0.1') === 'aergas-db' && !file_exists('/.dockerenv'))
+                ? env('DB_EXTERNAL_PORT', '3307')
+                : env('DB_PORT', '3306'),
             'database' => env('DB_DATABASE', 'laravel'),
             'username' => env('DB_USERNAME', 'root'),
             'password' => env('DB_PASSWORD', ''),
@@ -78,7 +86,7 @@ return [
             'strict' => true,
             'engine' => null,
             'options' => extension_loaded('pdo_mysql') ? array_filter([
-                PDO::MYSQL_ATTR_SSL_CA => env('MYSQL_ATTR_SSL_CA'),
+                (defined('Pdo\\Mysql::ATTR_SSL_CA') ? \Pdo\Mysql::ATTR_SSL_CA : PDO::MYSQL_ATTR_SSL_CA) => env('MYSQL_ATTR_SSL_CA'),
             ]) : [],
         ],
 

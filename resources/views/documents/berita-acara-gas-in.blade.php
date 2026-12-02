@@ -457,17 +457,20 @@
                     <td class="info-label" style="width: 30px; padding-left: 15px;">RW</td>
                     <td class="info-value" style="width: 100px;">{{ $customer->rw ?? '-' }}</td>
                 </tr>
+                @php
+                    $locationDefaults = \App\Models\AppSetting::getLocationDefaults();
+                @endphp
                 <tr>
                     <td class="info-label">Kelurahan</td>
                     <td class="info-value">{{ $customer->kelurahan ?? '-' }}</td>
                     <td class="info-label">Kecamatan</td>
-                    <td class="info-value" colspan="3">DEPOK</td>
+                    <td class="info-value" colspan="3">{{ $customer->kecamatan ?: $locationDefaults['kecamatan'] }}</td>
                 </tr>
                 <tr>
                     <td class="info-label">Kota / Kabupaten</td>
-                    <td class="info-value">SLEMAN</td>
+                    <td class="info-value">{{ $customer->kota_kabupaten ?: $locationDefaults['kota_kabupaten'] }}</td>
                     <td class="info-label">Provinsi</td>
-                    <td class="info-value" colspan="3">D.I. YOGYAKARTA</td>
+                    <td class="info-value" colspan="3">{{ $customer->provinsi ?: $locationDefaults['provinsi'] }}</td>
                 </tr>
                 <tr>
                     <td class="info-label">Latitude/Latitude</td>

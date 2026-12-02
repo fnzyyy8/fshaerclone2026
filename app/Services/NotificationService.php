@@ -127,7 +127,7 @@ class NotificationService
                 'title'     => $title,
                 'message'   => $message,
                 'priority'  => $priority,
-                'data'      => [
+                'data'      => json_encode([
                     'reff_id_pelanggan' => $customer->reff_id_pelanggan,
                     'nama_pelanggan'    => $customer->nama_pelanggan,
                     'wilayah_area'      => $customer->wilayah_area ?? null,
@@ -135,7 +135,7 @@ class NotificationService
                     'status'            => $customer->status ?? null,
                     'link' => $this->customerLink($customer->reff_id_pelanggan),
                     'extra'             => $options['extra'] ?? [],
-                ],
+                ]),
                 'is_read'   => false,
                 'read_at'   => null,
                 'created_at'=> $now,
@@ -324,19 +324,12 @@ class NotificationService
 
     protected function getUsersByRoles(array $roles): \Illuminate\Support\Collection
     {
-        // Jika pakai Spatie (akan berhasil bila trait HasRoles dipasang di User)
-        if (method_exists(User::class, 'role')) {
-            return User::role($roles)->get(['id']);
-        }
-
-        // Fallback: kolom 'role' di tabel users
-        $q = User::query();
-
-        if (Schema::hasColumn('users', 'role')) { // <— GANTI KE FACADE
-            $q->whereIn('role', $roles);
-        }
-
-        return $q->get(['id']);
+        return User::query()
+            ->where('is_active', true)
+            ->whereHas('userRoles', function ($q) use ($roles) {
+                $q->whereIn('role', $roles);
+            })
+            ->get(['id']);
     }
 
     /**

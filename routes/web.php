@@ -11,6 +11,10 @@ Route::get('/', function () {
 
 Route::pattern('id', '[0-9]+');
 Route::get('/auth/check', [AuthController::class, 'check'])->name('auth.check');
+Route::get('/csrf-token', function () {
+    return response()->json(['token' => csrf_token()])
+        ->header('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0');
+})->name('csrf.token');
 
 Route::middleware('guest')->group(function () {
     Route::get('/login', [AuthController::class, 'showLoginForm'])->name('login');
@@ -206,6 +210,13 @@ Route::middleware(['auth', 'user.active'])->group(function () {
                     Route::get('/system-stats', [AdminController::class, 'getSystemStats'])->name('system-stats');
                     Route::get('/test-integrations', [AdminController::class, 'testIntegrations'])->name('test-integrations');
                     Route::get('/google-drive-stats', [AdminController::class, 'getGoogleDriveStats'])->name('google-drive-stats');
+                    Route::get('/location-settings', [AdminController::class, 'getLocationSettings'])->name('location-settings.get');
+                    Route::post('/location-settings', [AdminController::class, 'updateLocationSettings'])->name('location-settings.update');
+                    Route::get('/location-options', [AdminController::class, 'getLocationOptions'])->name('location-options.index');
+                    Route::post('/location-options', [AdminController::class, 'storeLocationOption'])->name('location-options.store');
+                    Route::delete('/location-options/{id}', [AdminController::class, 'deleteLocationOption'])
+                        ->whereNumber('id')
+                        ->name('location-options.destroy');
                 });
 
             // System Information Routes (Super Admin only)
