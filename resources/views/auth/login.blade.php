@@ -56,7 +56,6 @@
         .watermark-logo {
             position: absolute;
             inset: 0;
-            background: url('{{ asset('assets/CGP.png') }}') no-repeat center;
             background-size: 65% auto;
             opacity: 0.12;
             filter: grayscale(100%) brightness(1.3);
@@ -904,7 +903,6 @@
                 content: '';
                 position: absolute;
                 inset: 0;
-                background: url('{{ asset('assets/CGP.png') }}') no-repeat center bottom 20%;
                 background-size: 80% auto;
                 opacity: 0.06;
                 filter: grayscale(100%) brightness(0%) contrast(100%);
@@ -978,7 +976,6 @@
             }
 
             .login-container::before {
-                background: url('{{ asset('assets/CGP.png') }}') no-repeat center bottom 20%;
                 background-size: 70% auto;
                 opacity: 0.04;
                 filter: grayscale(100%) brightness(0%) contrast(100%);
@@ -1109,7 +1106,6 @@
             <div class="login-container">
                 <div class="login-header">
                     <div class="header-logos">
-                        <img src="{{ asset('assets/CGP5.png') }}" alt="CGP5 Logo" class="header-logo header-cgp-logo">
                         <img src="{{ asset('assets/AERGAS_PNG.png') }}" alt="AERGAS Logo" class="header-logo header-aergas-logo">
                     </div>
                     <p class="mobile-subtitle">AI-Enabled Reporting for Gas Infrastructure</p>

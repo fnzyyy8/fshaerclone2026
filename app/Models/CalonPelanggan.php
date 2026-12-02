@@ -356,6 +356,17 @@ class CalonPelanggan extends Model
 
 
     /**
+     * Label for the customer's signature on documents:
+     * "Pelanggan" once validated, otherwise (pending or rejected) "Calon Pelanggan".
+     */
+    public function customerSignatureLabel(): string
+    {
+        return in_array($this->status, ['pending', 'batal'], true) || !$this->status
+            ? 'Calon Pelanggan'
+            : 'Pelanggan';
+    }
+
+    /**
      * Check if customer is validated
      */
     public function isValidated(): bool

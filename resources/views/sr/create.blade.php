@@ -702,7 +702,11 @@
             const json = await res.json().catch(() => ({}));
 
             const ok = (json && (json.success === true || json.valid === true || json.exists === true));
-            if (res.ok && ok && json.data) {
+            if (res.ok && ok && json.data && json.data.status === 'pending') {
+              // Belum divalidasi: SK/SR/Gas In tidak boleh dibuat dulu
+              this.customer = null;
+              this.reffMsg = 'Pelanggan belum divalidasi. Minta Admin/Super Admin memvalidasi pelanggan ini terlebih dahulu.';
+            } else if (res.ok && ok && json.data) {
               this.customer = json.data;
               this.reff = v;
               this.reffMsg = 'Pelanggan ditemukan.';

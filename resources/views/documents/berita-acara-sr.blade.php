@@ -128,15 +128,20 @@
             margin-top: 40px;
         }
 
+        /* DomPDF tidak mendukung flex/grid: pakai tabel agar tanda tangan bersebelahan */
         .signature-grid {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 50px;
+            width: 100%;
             margin-top: 30px;
+            border-collapse: collapse;
+            page-break-inside: avoid;
         }
 
-        .signature-box {
+        .signature-grid td {
+            width: 50%;
             text-align: center;
+            vertical-align: top;
+            border: none;
+            padding: 0 25px;
         }
 
         .signature-line {
@@ -340,18 +345,21 @@
     </div>
 
     <div class="signature-section">
-        <div class="signature-grid">
-            <div class="signature-box">
-                <div><strong>Pelanggan</strong></div>
-                <div class="signature-line"></div>
-                <div><strong>{{ $customer->nama_pelanggan ?? '(....................................)' }}</strong></div>
-            </div>
-            <div class="signature-box">
-                <div><strong>Petugas SR - PGN</strong></div>
-                <div class="signature-line"></div>
-                <div><strong>{{ $sr->createdBy->name ?? '(....................................)' }}</strong></div>
-            </div>
-        </div>
+        <table class="signature-grid">
+            <tr>
+                <td>
+                    <div><strong>{{ $customer->customerSignatureLabel() }}</strong></div>
+                    <div class="signature-line"></div>
+                    <div><strong>{{ $customer->nama_pelanggan ?? '(....................................)' }}</strong></div>
+                </td>
+                <td>
+                    {{-- Pelaksana tugas = akun yang sedang login dan men-download dokumen --}}
+                    <div><strong>Pelaksana Tugas</strong></div>
+                    <div class="signature-line"></div>
+                    <div><strong>{{ (auth()->user()?->full_name ?: auth()->user()?->name) ?: '(....................................)' }}</strong></div>
+                </td>
+            </tr>
+        </table>
     </div>
 
     @if($sr->tracer_approved_at || $sr->cgp_approved_at)

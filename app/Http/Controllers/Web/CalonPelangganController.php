@@ -1646,7 +1646,13 @@ class CalonPelangganController extends Controller
     {
         try {
             $ids = $request->input('ids', []);
-            $docTypes = $request->input('doc_types', ['gas_in']);
+            $docTypes = $this->allowedRequestedDocTypes($request);
+            if (empty($docTypes)) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Anda tidak memiliki akses untuk jenis dokumen yang dipilih.'
+                ], 403);
+            }
 
             if (empty($ids) || !is_array($ids)) {
                 return response()->json([
@@ -1819,11 +1825,30 @@ class CalonPelangganController extends Controller
      * - Single doc type: Returns 1 merged PDF with all customers
      * - Multiple doc types: Returns ZIP with separate merged PDFs per doc type
      */
+    /**
+     * Requested doc_types limited to what the current user may generate
+     * (User::allowedDocumentTypes). Defaults to BA Gas In like before.
+     *
+     * @return array<int, string>
+     */
+    private function allowedRequestedDocTypes(Request $request): array
+    {
+        $requested = (array) $request->input('doc_types', ['gas_in']);
+
+        return array_values(array_intersect($requested, $request->user()->allowedDocumentTypes()));
+    }
+
     public function downloadBulkDocumentsMerged(Request $request, BeritaAcaraService $beritaAcaraService)
     {
         try {
             $ids = $request->input('ids', []);
-            $docTypes = $request->input('doc_types', ['gas_in']);
+            $docTypes = $this->allowedRequestedDocTypes($request);
+            if (empty($docTypes)) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Anda tidak memiliki akses untuk jenis dokumen yang dipilih.'
+                ], 403);
+            }
 
             if (empty($ids) || !is_array($ids)) {
                 return response()->json([

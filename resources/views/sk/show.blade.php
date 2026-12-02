@@ -29,7 +29,7 @@
           </a>
         @endif
 
-        @if(auth()->user()->hasAnyRole(['admin', 'super_admin', 'tracer']))
+        @if(in_array('ba_sk', auth()->user()->allowedDocumentTypes(), true))
           <a href="{{ route('sk.berita-acara', $sk->id) }}"
             class="flex items-center gap-2 px-4 py-2 bg-green-600 text-white rounded hover:bg-green-700 transition-colors"
             target="_blank">

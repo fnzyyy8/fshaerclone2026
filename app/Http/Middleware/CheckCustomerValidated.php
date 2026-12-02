@@ -16,12 +16,10 @@ class CheckCustomerValidated
      *
      * @param  \Closure(\Illuminate\Http\Request): (\Symfony\Component\HttpFoundation\Response)  $next
      */
-    public function handle(Request $request, Closure $next, string $module = null): Response
+    public function handle(Request $request, Closure $next, ?string $module = null): Response
     {
-        // Skip validation for super admins and admins
-        if (Auth::user()?->hasAnyRole(['super_admin', 'admin'])) {
-            return $next($request);
-        }
+        // Berlaku untuk semua role (termasuk admin/super_admin): SK, SR dan Gas In
+        // baru boleh dibuat setelah calon pelanggan divalidasi.
 
         // Extract reff_id from route parameters
         $reffId = null;
@@ -56,7 +54,12 @@ class CheckCustomerValidated
         }
 
         // Find customer
-        $customer = CalonPelanggan::where('reff_id_pelanggan', $reffId)->first();
+        // Same resolution as the SK/SR/Gas In store methods (handles missing leading zeros etc.)
+        $resolvedReffId = \App\Helpers\ReffIdHelper::findOriginalId($reffId)
+            ?? \App\Helpers\ReffIdHelper::normalize($reffId)
+            ?? $reffId;
+        $customer = CalonPelanggan::where('reff_id_pelanggan', $resolvedReffId)->first()
+            ?? CalonPelanggan::where('reff_id_pelanggan', $reffId)->first();
 
         if (!$customer) {
             Log::warning('Customer not found for validation check', [
@@ -88,13 +91,13 @@ class CheckCustomerValidated
             if ($request->expectsJson()) {
                 return response()->json([
                     'success' => false,
-                    'message' => 'Pelanggan belum divalidasi. Silakan hubungi admin atau tracer untuk validasi.',
+                    'message' => 'Pelanggan belum divalidasi. Silakan minta Admin/Super Admin untuk memvalidasi pelanggan ini terlebih dahulu.',
                     'redirect' => route('customers.show', $customer->reff_id_pelanggan)
                 ], 422);
             }
 
             return redirect()->route('customers.show', $customer->reff_id_pelanggan)
-                           ->with('warning', 'Pelanggan belum divalidasi. Silakan hubungi admin atau tracer untuk validasi.');
+                           ->with('warning', 'Pelanggan belum divalidasi. Silakan minta Admin/Super Admin untuk memvalidasi pelanggan ini terlebih dahulu.');
         }
 
         // If module is specified, check if customer can proceed to that module

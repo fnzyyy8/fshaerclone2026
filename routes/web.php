@@ -264,41 +264,50 @@ Route::middleware(['auth', 'user.active'])->group(function () {
             Route::get('/sync-preview', [CalonPelangganController::class, 'syncPreview'])->name('sync-preview');
             Route::post('/sync-process', [CalonPelangganController::class, 'syncProcess'])->name('sync-process');
 
-            // BA Gas In Routes
+            // Daftar ID untuk mode Download Dokumen
             Route::get('/get-all-ids', [CalonPelangganController::class, 'getAllIds'])
                 ->name('get-all-ids');
-            Route::get('/download-bulk-ba', [CalonPelangganController::class, 'downloadBulkBeritaAcara'])
-                ->name('download-bulk-ba');
-            Route::get('/{customer}/berita-acara/preview', [CalonPelangganController::class, 'previewBeritaAcara'])
-                ->name('berita-acara.preview');
-            Route::get('/{customer}/berita-acara', [CalonPelangganController::class, 'downloadBeritaAcara'])
-                ->name('berita-acara');
 
-            // BA MGRT Routes (from SR data)
-            Route::get('/{customer}/ba-mgrt/preview', [CalonPelangganController::class, 'previewBaMgrt'])
-                ->name('ba-mgrt.preview');
-            Route::get('/{customer}/ba-mgrt', [CalonPelangganController::class, 'downloadBaMgrt'])
-                ->name('ba-mgrt');
-            Route::get('/download-bulk-ba-mgrt', [CalonPelangganController::class, 'downloadBulkBaMgrt'])
-                ->name('download-bulk-ba-mgrt');
+            // Dokumen per modul: role SK/SR/Gas In hanya dokumen modulnya sendiri
+            Route::middleware('role:gas_in,cgp,admin,super_admin,tracer')->group(function () {
+                // BA Gas In Routes
+                Route::get('/download-bulk-ba', [CalonPelangganController::class, 'downloadBulkBeritaAcara'])
+                    ->name('download-bulk-ba');
+                Route::get('/{customer}/berita-acara/preview', [CalonPelangganController::class, 'previewBeritaAcara'])
+                    ->name('berita-acara.preview');
+                Route::get('/{customer}/berita-acara', [CalonPelangganController::class, 'downloadBeritaAcara'])
+                    ->name('berita-acara');
+            });
 
-            // Isometrik SR Routes
-            Route::get('/{customer}/isometrik-sr/preview', [CalonPelangganController::class, 'previewIsometrikSr'])
-                ->name('isometrik-sr.preview');
-            Route::get('/{customer}/isometrik-sr', [CalonPelangganController::class, 'downloadIsometrikSr'])
-                ->name('isometrik-sr');
+            Route::middleware('role:sr,cgp,admin,super_admin,tracer')->group(function () {
+                // BA MGRT Routes (from SR data)
+                Route::get('/{customer}/ba-mgrt/preview', [CalonPelangganController::class, 'previewBaMgrt'])
+                    ->name('ba-mgrt.preview');
+                Route::get('/{customer}/ba-mgrt', [CalonPelangganController::class, 'downloadBaMgrt'])
+                    ->name('ba-mgrt');
+                Route::get('/download-bulk-ba-mgrt', [CalonPelangganController::class, 'downloadBulkBaMgrt'])
+                    ->name('download-bulk-ba-mgrt');
 
-            // BA SK Routes
-            Route::get('/{customer}/ba-sk/preview', [CalonPelangganController::class, 'previewBaSk'])
-                ->name('ba-sk.preview');
-            Route::get('/{customer}/ba-sk', [CalonPelangganController::class, 'downloadBaSk'])
-                ->name('ba-sk');
+                // Isometrik SR Routes
+                Route::get('/{customer}/isometrik-sr/preview', [CalonPelangganController::class, 'previewIsometrikSr'])
+                    ->name('isometrik-sr.preview');
+                Route::get('/{customer}/isometrik-sr', [CalonPelangganController::class, 'downloadIsometrikSr'])
+                    ->name('isometrik-sr');
+            });
 
-            // Isometrik SK Routes
-            Route::get('/{customer}/isometrik-sk/preview', [CalonPelangganController::class, 'previewIsometrikSk'])
-                ->name('isometrik-sk.preview');
-            Route::get('/{customer}/isometrik-sk', [CalonPelangganController::class, 'downloadIsometrikSk'])
-                ->name('isometrik-sk');
+            Route::middleware('role:sk,cgp,admin,super_admin,tracer')->group(function () {
+                // BA SK Routes
+                Route::get('/{customer}/ba-sk/preview', [CalonPelangganController::class, 'previewBaSk'])
+                    ->name('ba-sk.preview');
+                Route::get('/{customer}/ba-sk', [CalonPelangganController::class, 'downloadBaSk'])
+                    ->name('ba-sk');
+
+                // Isometrik SK Routes
+                Route::get('/{customer}/isometrik-sk/preview', [CalonPelangganController::class, 'previewIsometrikSk'])
+                    ->name('isometrik-sk.preview');
+                Route::get('/{customer}/isometrik-sk', [CalonPelangganController::class, 'downloadIsometrikSk'])
+                    ->name('isometrik-sk');
+            });
 
             // Multi-Document Bulk Download
             Route::post('/documents/bulk-download', [CalonPelangganController::class, 'downloadBulkDocuments'])
@@ -412,8 +421,12 @@ Route::middleware(['auth', 'user.active'])->group(function () {
         ->middleware('role:sr,tracer,admin,super_admin')
         ->group(function () {
             Route::get('/', [SrDataController::class, 'index'])->name('index');
-            Route::get('/create', [SrDataController::class, 'create'])->name('create');
-            Route::post('/', [SrDataController::class, 'store'])->name('store');
+            Route::get('/create', [SrDataController::class, 'create'])
+                ->middleware('customer.validated:sr')
+                ->name('create');
+            Route::post('/', [SrDataController::class, 'store'])
+                ->middleware('customer.validated:sr')
+                ->name('store');
             Route::get('/{sr}', [SrDataController::class, 'show'])
                 ->whereNumber('sr')
                 ->name('show');
@@ -478,8 +491,12 @@ Route::middleware(['auth', 'user.active'])->group(function () {
         ->middleware('role:gas_in,tracer,admin,super_admin')
         ->group(function () {
             Route::get('/', [GasInDataController::class, 'index'])->name('index');
-            Route::get('/create', [GasInDataController::class, 'create'])->name('create');
-            Route::post('/', [GasInDataController::class, 'store'])->name('store');
+            Route::get('/create', [GasInDataController::class, 'create'])
+                ->middleware('customer.validated:gas_in')
+                ->name('create');
+            Route::post('/', [GasInDataController::class, 'store'])
+                ->middleware('customer.validated:gas_in')
+                ->name('store');
             Route::get('/{gasIn}', [GasInDataController::class, 'show'])
                 ->whereNumber('gasIn')
                 ->name('show');

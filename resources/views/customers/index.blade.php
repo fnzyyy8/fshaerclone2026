@@ -13,8 +13,15 @@
                 <p class="text-gray-600 mt-1">Kelola data calon pelanggan gas AERGAS</p>
             </div>
 
+            @php
+                // Dokumen yang boleh di-generate: admin/tracer/super_admin semua jenis,
+                // role SK/SR/Gas In hanya dokumen modulnya sendiri.
+                $docTypes = auth()->user()->allowedDocumentTypes();
+                $canGenerateDocs = !empty($docTypes);
+            @endphp
+
             <div class="flex items-center space-x-3">
-                @if(auth()->user()->hasAnyRole(['admin', 'tracer', 'super_admin']))
+                @if($canGenerateDocs)
                     <button x-show="baSelectionMode" x-cloak @click="toggleBaSelectionMode()"
                         class="flex items-center space-x-2 px-4 py-2 bg-orange-600 text-white rounded-lg hover:bg-orange-700 transition-colors">
                         <i class="fas fa-times"></i>
@@ -22,7 +29,7 @@
                     </button>
                 @endif
 
-                @if(auth()->user()->hasAnyRole(['admin', 'tracer', 'super_admin', 'cgp']))
+                @if($canGenerateDocs || auth()->user()->hasAnyRole(['admin', 'tracer', 'super_admin', 'cgp']))
                     <div class="relative" x-data="{ actionsOpen: false }" @click.outside="actionsOpen = false"
                         @keydown.escape.window="actionsOpen = false">
                         <button type="button" @click="actionsOpen = !actionsOpen" :aria-expanded="actionsOpen"
@@ -36,14 +43,16 @@
                         <div x-show="actionsOpen" x-cloak x-transition
                             class="absolute left-0 lg:left-auto lg:right-0 origin-top-left lg:origin-top-right mt-2 w-56 max-w-[calc(100vw-2rem)] bg-white rounded-lg shadow-lg ring-1 ring-black/5 py-1 z-50"
                             role="menu">
-                            @if(auth()->user()->hasAnyRole(['admin', 'tracer', 'super_admin']))
+                            @if($canGenerateDocs)
                                 <button type="button" x-show="!baSelectionMode"
                                     @click="actionsOpen = false; toggleBaSelectionMode()"
                                     class="w-full flex items-center gap-3 px-4 py-2 text-sm text-gray-700 hover:bg-gray-100" role="menuitem">
                                     <i class="fas fa-file-pdf w-4 text-purple-600"></i>
                                     <span>Download Dokumen</span>
                                 </button>
+                            @endif
 
+                            @if(auth()->user()->hasAnyRole(['admin', 'tracer', 'super_admin']))
                                 <button type="button" @click="actionsOpen = false; openSyncModal()"
                                     class="w-full flex items-center gap-3 px-4 py-2 text-sm text-gray-700 hover:bg-gray-100" role="menuitem">
                                     <i class="fas fa-cog w-4 text-blue-600"></i>
@@ -51,11 +60,13 @@
                                 </button>
                             @endif
 
-                            <button type="button" @click="actionsOpen = false; exportData()"
-                                class="w-full flex items-center gap-3 px-4 py-2 text-sm text-gray-700 hover:bg-gray-100" role="menuitem">
-                                <i class="fas fa-download w-4 text-gray-600"></i>
-                                <span>Export</span>
-                            </button>
+                            @if(auth()->user()->hasAnyRole(['admin', 'tracer', 'super_admin', 'cgp']))
+                                <button type="button" @click="actionsOpen = false; exportData()"
+                                    class="w-full flex items-center gap-3 px-4 py-2 text-sm text-gray-700 hover:bg-gray-100" role="menuitem">
+                                    <i class="fas fa-download w-4 text-gray-600"></i>
+                                    <span>Export</span>
+                                </button>
+                            @endif
 
                             @if(auth()->user()->hasAnyRole(['admin', 'tracer', 'super_admin']))
                                 <a href="{{ route('imports.calon-pelanggan.form') }}"
@@ -127,12 +138,18 @@
                                         class="px-3 py-1.5 text-xs font-semibold text-gray-500 uppercase tracking-wider mb-1">
                                         Jenis Dokumen</div>
 
+                                    @if(in_array('gas_in', $docTypes))
+
                                     <label
                                         class="flex items-center px-4 py-2 hover:bg-gray-50 cursor-pointer transition-colors">
                                         <input type="checkbox" x-model="selectedDocTypes" value="gas_in"
                                             class="w-4 h-4 text-purple-600 rounded border-gray-300 focus:ring-purple-500 mr-3">
                                         <span class="text-sm text-gray-700">BA Gas In</span>
                                     </label>
+
+                                    @endif
+
+                                    @if(in_array('mgrt', $docTypes))
 
                                     <label
                                         class="flex items-center px-4 py-2 hover:bg-gray-50 cursor-pointer transition-colors">
@@ -141,12 +158,20 @@
                                         <span class="text-sm text-gray-700">BA MGRT</span>
                                     </label>
 
+                                    @endif
+
+                                    @if(in_array('ba_sk', $docTypes))
+
                                     <label
                                         class="flex items-center px-4 py-2 hover:bg-gray-50 cursor-pointer transition-colors">
                                         <input type="checkbox" x-model="selectedDocTypes" value="ba_sk"
                                             class="w-4 h-4 text-emerald-600 rounded border-gray-300 focus:ring-emerald-500 mr-3">
                                         <span class="text-sm text-gray-700">BA SK</span>
                                     </label>
+
+                                    @endif
+
+                                    @if(in_array('isometrik_sk', $docTypes))
 
                                     <label
                                         class="flex items-center px-4 py-2 hover:bg-gray-50 cursor-pointer transition-colors">
@@ -155,12 +180,18 @@
                                         <span class="text-sm text-gray-700">Isometrik SK</span>
                                     </label>
 
+                                    @endif
+
+                                    @if(in_array('isometrik_sr', $docTypes))
+
                                     <label
                                         class="flex items-center px-4 py-2 hover:bg-gray-50 cursor-pointer transition-colors">
                                         <input type="checkbox" x-model="selectedDocTypes" value="isometrik_sr"
                                             class="w-4 h-4 text-blue-600 rounded border-gray-300 focus:ring-blue-500 mr-3">
                                         <span class="text-sm text-gray-700">Isometrik SR</span>
                                     </label>
+
+                                    @endif
 
                                 </div>
                             </div>
@@ -869,7 +900,7 @@
                     allPagesSelected: false, // Flag to indicate all pages are selected
 
                     // Document Selection States
-                    selectedDocTypes: ['gas_in'], // Default to BA Gas In
+                    selectedDocTypes: @json(array_slice($docTypes, 0, 1)), // Default: dokumen pertama yang boleh untuk role ini
                     documentPreviewModalOpen: false,
                     activePreviewTab: 'gas_in',
                     previewLoading: false,

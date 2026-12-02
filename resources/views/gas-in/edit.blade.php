@@ -127,8 +127,7 @@
             <label class="block text-sm font-medium text-gray-700 mb-2">{{ $ph['label'] }}</label>
 
             <template x-if="!preview">
-              <div class="h-32 flex items-center justify-center bg-gray-50 rounded border-dashed border text-gray-400">Tidak
-                ada file</div>
+              @include('components.existing-photo', ['photo' => $gasIn->photoApprovals->firstWhere('photo_field_name', $ph['field']), 'label' => $ph['label']])
             </template>
             <template x-if="preview">
               <div class="relative">

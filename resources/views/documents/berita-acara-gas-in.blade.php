@@ -628,7 +628,7 @@
         <table class="signature-table">
             <tr>
                 <td>
-                    <span class="signature-label">Pelanggan</span>
+                    <span class="signature-label">{{ $customer->customerSignatureLabel() }}</span>
                     <div class="signature-name">
                         ( {{ $customer->nama_pelanggan ?? '.............................' }} )
                     </div>

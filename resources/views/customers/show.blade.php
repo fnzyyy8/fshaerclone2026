@@ -39,11 +39,13 @@
         </div>
 
         <div class="flex items-center space-x-3">
-            <button onclick="openBaPreview()"
-                    class="flex items-center space-x-2 px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition-colors">
-                <i class="fas fa-eye"></i>
-                <span>Preview BA</span>
-            </button>
+            @if(in_array('gas_in', auth()->user()->allowedDocumentTypes(), true))
+                <button onclick="openBaPreview()"
+                        class="flex items-center space-x-2 px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition-colors">
+                    <i class="fas fa-eye"></i>
+                    <span>Preview BA</span>
+                </button>
+            @endif
 
             @if(auth()->user()->hasAnyRole(['admin', 'tracer', 'super_admin']))
                 @if($customer->status === 'pending')

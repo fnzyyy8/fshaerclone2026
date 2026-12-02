@@ -179,6 +179,25 @@ class User extends Authenticatable
         }
     }
 
+    /**
+     * Document types (BA / isometrik) this user may generate for calon pelanggan.
+     * admin, tracer, super_admin: all types; module roles: only their own module's documents.
+     *
+     * @return array<int, string>  subset of gas_in, mgrt, ba_sk, isometrik_sk, isometrik_sr
+     */
+    public function allowedDocumentTypes(): array
+    {
+        $all = $this->hasAnyRole(['admin', 'tracer', 'super_admin']);
+
+        return array_keys(array_filter([
+            'gas_in' => $all || $this->hasAnyRole(['gas_in']),
+            'mgrt' => $all || $this->hasAnyRole(['sr']),
+            'ba_sk' => $all || $this->hasAnyRole(['sk']),
+            'isometrik_sk' => $all || $this->hasAnyRole(['sk']),
+            'isometrik_sr' => $all || $this->hasAnyRole(['sr']),
+        ]));
+    }
+
     // Akses modul (dipakai di Blade: canAccessModule('sk'), dll)
     public function canAccessModule(string $module): bool
     {

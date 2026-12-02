@@ -90,16 +90,25 @@
             margin-top: 30px;
         }
 
-        .signature-row {
-            display: flex;
-            justify-content: space-between;
-            margin-top: 80px;
+        /* DomPDF tidak mendukung flex/grid: pakai tabel agar tanda tangan bersebelahan */
+        .signature-table {
+            width: 100%;
+            margin-top: 40px;
+            border-collapse: collapse;
+            border: none !important;
+            page-break-inside: avoid;
         }
 
-        .signature-left,
-        .signature-right {
-            width: 45%;
+        .signature-table td {
+            width: 50%;
             text-align: center;
+            vertical-align: top;
+            border: none !important;
+            padding: 0 10px;
+        }
+
+        .signature-space {
+            height: 70px;
         }
 
         .underline {
@@ -268,18 +277,24 @@
     </div>
 
     <div class="signature-section">
-        <div class="signature-row">
-            <div class="signature-left">
-                <div>Calon Pelanggan/Pelanggan,</div>
-                <br><br><br><br>
-                <div class="underline">{{ $customer->nama_pelanggan ?? '.................................' }}</div>
-            </div>
-            <div class="signature-right">
-                <div>Pet. {{ $sk->createdBy->name ?? 'PGN' }},</div>
-                <br><br><br><br>
-                <div class="underline">{{ $sk->createdBy->name ?? '.................................' }}</div>
-            </div>
-        </div>
+        <table class="signature-table">
+            @php
+                // Pelaksana tugas = akun yang sedang login dan men-download dokumen
+                $pelaksanaTugas = auth()->user()?->full_name ?: auth()->user()?->name;
+            @endphp
+            <tr>
+                <td>{{ $customer->customerSignatureLabel() }},</td>
+                <td>Pelaksana Tugas,</td>
+            </tr>
+            <tr>
+                <td class="signature-space"></td>
+                <td class="signature-space"></td>
+            </tr>
+            <tr>
+                <td><span class="underline">{{ $customer->nama_pelanggan ?? '.................................' }}</span></td>
+                <td><span class="underline">{{ $pelaksanaTugas ?: '.................................' }}</span></td>
+            </tr>
+        </table>
     </div>
 
     <div class="footer-notes">

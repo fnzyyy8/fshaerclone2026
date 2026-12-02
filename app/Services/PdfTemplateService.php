@@ -451,6 +451,41 @@ class PdfTemplateService
 
             $pdf->Cell(50, 5, $signatureText, 0, 0, 'C');
 
+            // =========================================
+            // TANDA TANGAN KIRI - label sesuai status validasi
+            // ("Pelanggan," jika sudah divalidasi, "Calon Pelanggan," jika belum)
+            // menggantikan "Calon Pelanggan/Pelanggan," bawaan template
+            // =========================================
+            $pdf->SetFillColor(255, 255, 255);
+            $pdf->Rect(35.5, 203.3, 59.5, 6.2, 'F');
+            $pdf->SetFont('Arial', '', 12);
+            $pdf->SetXY(40.2, 203.9);
+            $pdf->Cell(50, 5, $customer->customerSignatureLabel() . ',', 0, 0, 'C');
+
+            // =========================================
+            // TANDA TANGAN KANAN - "Pelaksana Tugas," + nama akun yang men-download
+            // (menggantikan "Petugas," dan "(.......)" bawaan template)
+            // =========================================
+            $pelaksana = auth()->user()?->full_name ?: auth()->user()?->name;
+            if ($pelaksana) {
+                $pdf->SetFillColor(255, 255, 255);
+                $pdf->Rect(135.3, 203.6, 19.2, 5.8, 'F');   // "Petugas,"
+                $pdf->Rect(116.8, 230.4, 56.0, 5.4, 'F');   // "(..........)"
+
+                $pdf->SetFont('Arial', '', 12);
+                $pdf->SetXY(117.5, 203.9);
+                $pdf->Cell(54, 5, 'Pelaksana Tugas,', 0, 0, 'C');
+
+                $pelaksanaText = '( ' . $pelaksana . ' )';
+                $pelaksanaSize = 12;
+                while ($pdf->GetStringWidth($pelaksanaText) > 54 && $pelaksanaSize > 8) {
+                    $pelaksanaSize -= 0.5;
+                    $pdf->SetFont('Arial', '', $pelaksanaSize);
+                }
+                $pdf->SetXY(117.5, 230.7);
+                $pdf->Cell(54, 5, $pelaksanaText, 0, 0, 'C');
+            }
+
             // If there are more pages in template, import them
             for ($i = 2; $i <= $pageCount; $i++) {
                 $templateId = $pdf->importPage($i);

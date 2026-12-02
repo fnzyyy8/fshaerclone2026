@@ -11,17 +11,9 @@
         :class="{ '-translate-x-full': !sidebarOpen, 'translate-x-0': sidebarOpen }" x-cloak>
 
         <!-- Logo -->
-        <div x-data="{ logos: [
-                '{{ asset('assets/CGP5.png') }}',
-                '{{ asset('assets/AERGAS_PNG.png') }}',
-            ], current: 0 }" x-init="setInterval(() => { current = (current + 1) % logos.length }, 3000)"
-            class="flex items-center justify-between h-[4.8rem] px-6 bg-white border-b border-gray-200 flex-shrink-0">
-            <!-- Carousel Logo -->
+        <div class="flex items-center justify-between h-[4.8rem] px-6 bg-white border-b border-gray-200 flex-shrink-0">
             <div class="flex items-center justify-center flex-1">
-                <template x-for="(logo, index) in logos" :key="index">
-                    <img :src="logo" alt="Logo Carousel" class="h-12 w-auto transition-opacity duration-700"
-                        :class="{ 'opacity-100': index === current, 'opacity-0 absolute': index !== current }">
-                </template>
+                <img src="{{ asset('assets/AERGAS_PNG.png') }}" alt="AERGAS Logo" class="h-12 w-auto">
             </div>
 
             <!-- Tombol Tutup (untuk mobile) -->
