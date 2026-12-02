@@ -51,7 +51,8 @@
     $tappingOptions = ['63x20', '90x20', '63x32', '180x90', '180x63', '125x63', '90x63', '180x32', '125x32', '90x32'];
   @endphp
 
-  <div class="space-y-6" x-data="srCreate()" x-init="init()">
+  <div class="space-y-6" x-data="srCreate()" x-init="init()"
+       @isometric-bom-updated.window="applyIsometricMaterials($event.detail)">
 
     <div class="flex items-center justify-between">
       <div>
@@ -201,11 +202,15 @@
       </div>
 
       <div class="space-y-4">
+        <x-isometric-editor module="sr" :reff-id="request('reff_id', old('reff_id_pelanggan', ''))" />
+      </div>
+
+      <div class="space-y-4">
         <div class="flex items-center gap-3">
           <i class="fas fa-clipboard-list text-orange-600"></i>
           <h2 class="font-semibold text-gray-800">Daftar Material SR</h2>
           <div class="px-3 py-1 bg-orange-100 text-orange-700 rounded-full text-xs font-medium">
-            Sesuai BOM
+            Otomatis dari Isometrik (Dapat Diedit)
           </div>
         </div>
 
@@ -459,6 +464,15 @@
           if (this.reff) this.findCustomer();
         },
 
+        applyIsometricMaterials(detail) {
+          if (!detail || detail.module !== 'sr' || !detail.materials) return;
+          Object.entries(detail.materials).forEach(([key, val]) => {
+            if (Object.prototype.hasOwnProperty.call(this.material, key)) {
+              this.material[key] = val;
+            }
+          });
+        },
+
         acceptString(list) {
           return Array.isArray(list) ? list.join(',') : (list || 'image/*');
         },
@@ -708,11 +722,17 @@
               this.reffMsg = 'Pelanggan belum divalidasi. Minta Admin/Super Admin memvalidasi pelanggan ini terlebih dahulu.';
             } else if (res.ok && ok && json.data) {
               this.customer = json.data;
-              this.reff = v;
+              this.reff = json.data.reff_id_pelanggan || v;
               this.reffMsg = 'Pelanggan ditemukan.';
+              window.dispatchEvent(new CustomEvent('isometric-set-reff', {
+                detail: { module: 'sr', reffId: this.reff }
+              }));
             } else {
               this.customer = null;
               this.reffMsg = 'Pelanggan tidak ditemukan.';
+              window.dispatchEvent(new CustomEvent('isometric-set-reff', {
+                detail: { module: 'sr', reffId: '' }
+              }));
             }
           } catch (e) {
             this.customer = null;

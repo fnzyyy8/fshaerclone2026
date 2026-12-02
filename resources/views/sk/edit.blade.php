@@ -18,7 +18,8 @@
     }
   @endphp
 
-  <div class="space-y-6" x-data="skEdit()" x-init="init()">
+  <div class="space-y-6" x-data="skEdit()" x-init="init()"
+       @isometric-bom-updated.window="applyIsometricMaterials($event.detail)">
     <div class="flex items-center justify-between">
       <div>
         <h1 class="text-3xl font-bold text-gray-800">Edit SK</h1>
@@ -32,44 +33,86 @@
       </div>
     </div>
 
-    <div class="bg-white rounded-xl card-shadow p-6">
-      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <div>
-          <div class="text-xs text-gray-500">Created By</div>
-          <select x-model="createdBy"
-            class="mt-1 w-full px-3 py-2 border rounded focus:ring-2 focus:ring-blue-500 text-sm">
+    <div class="bg-white rounded-xl card-shadow border border-gray-100 p-4 sm:p-5">
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div class="flex flex-col">
+          <label class="text-xs font-semibold uppercase tracking-wide text-gray-500 mb-1.5 flex items-center gap-1.5">
+            <i class="fas fa-user-edit text-aergas-orange text-[11px]"></i>
+            <span>Created By</span>
+          </label>
+          <select x-model="createdBy" @if(!empty($materialEditLock['locked'])) disabled @endif
+            class="h-10 w-full px-3 rounded-lg border border-gray-300 bg-white text-sm font-medium text-gray-800 focus:ring-2 focus:ring-aergas-orange focus:border-aergas-orange disabled:bg-gray-100 disabled:text-gray-500 transition-colors">
             <option value="">Pilih User</option>
             @foreach(\App\Models\User::orderBy('name')->get() as $user)
               <option value="{{ $user->id }}">{{ $user->name }}</option>
             @endforeach
           </select>
         </div>
-        <div>
-          <div class="text-xs text-gray-500">Tanggal Instalasi</div>
-          <div class="font-medium">{{ $sk->tanggal_instalasi ? $sk->tanggal_instalasi->format('d/m/Y') : '-' }}</div>
+
+        <div class="flex flex-col">
+          <label class="text-xs font-semibold uppercase tracking-wide text-gray-500 mb-1.5 flex items-center gap-1.5">
+            <i class="fas fa-calendar-alt text-blue-500 text-[11px]"></i>
+            <span>Tanggal Instalasi</span>
+          </label>
+          <div class="h-10 px-3 rounded-lg bg-slate-50 border border-slate-200 flex items-center text-sm font-semibold text-gray-800">
+            {{ $sk->tanggal_instalasi ? $sk->tanggal_instalasi->format('d/m/Y') : '-' }}
+          </div>
         </div>
-        <div>
-          <div class="text-xs text-gray-500">Status</div>
-          <span class="px-2 py-0.5 rounded text-xs
-                @class([
-                  'bg-gray-100 text-gray-700' => $sk->status === 'draft',
-                  'bg-blue-100 text-blue-800' => $sk->status === 'ready_for_tracer',
-                  'bg-yellow-100 text-yellow-800' => $sk->status === 'scheduled',
-                  'bg-purple-100 text-purple-800' => $sk->status === 'tracer_approved',
-                  'bg-amber-100 text-amber-800' => $sk->status === 'cgp_approved',
-                  'bg-red-100 text-red-800' => str_contains($sk->status, 'rejected'),
-                  'bg-green-100 text-green-800' => $sk->status === 'completed',
-                ])
-              ">{{ strtoupper($sk->status) }}</span>
+
+        <div class="flex flex-col sm:col-span-2 lg:col-span-1">
+          <label class="text-xs font-semibold uppercase tracking-wide text-gray-500 mb-1.5 flex items-center gap-1.5">
+            <i class="fas fa-flag text-emerald-500 text-[11px]"></i>
+            <span>Status</span>
+          </label>
+          <div class="h-10 px-3 rounded-lg bg-slate-50 border border-slate-200 flex items-center">
+            @php $st = (string) ($sk->module_status ?? $sk->status ?? 'draft'); @endphp
+            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold border
+                  @class([
+                    'bg-slate-100 text-slate-700 border-slate-300' => $st === 'draft',
+                    'bg-blue-50 text-blue-700 border-blue-200' => in_array($st, ['ready_for_tracer', 'tracer_review', 'ai_validation'], true),
+                    'bg-yellow-50 text-yellow-700 border-yellow-200' => $st === 'scheduled',
+                    'bg-purple-50 text-purple-700 border-purple-200' => in_array($st, ['tracer_approved', 'cgp_review'], true),
+                    'bg-amber-50 text-amber-700 border-amber-200' => $st === 'cgp_approved',
+                    'bg-red-50 text-red-700 border-red-200' => str_contains($st, 'rejected'),
+                    'bg-emerald-50 text-emerald-700 border-emerald-200' => $st === 'completed',
+                  ])
+                ">{{ strtoupper(str_replace('_', ' ', $st)) }}</span>
+          </div>
         </div>
       </div>
     </div>
 
+    <x-isometric-editor
+      module="sk"
+      :reff-id="$sk->reff_id_pelanggan"
+      :initial-drawing="$isometricDrawing ?? null"
+      :locked="$isoEditLock['locked'] ?? false"
+      :lock-reason="$isoEditLock['message'] ?? ''" />
+
     <form @submit.prevent="updateMaterial" class="bg-white rounded-xl card-shadow p-6 space-y-4">
-      <div class="flex items-center gap-3">
+      <div class="flex flex-wrap items-center gap-3">
         <i class="fas fa-clipboard-list text-orange-600"></i>
         <h2 class="font-semibold text-gray-800">Edit Material SK</h2>
+        @if(!empty($materialEditLock['locked']))
+          <div class="px-3 py-1 bg-red-100 text-red-700 rounded-full text-xs font-semibold">
+            <i class="fas fa-lock mr-1"></i>Terkunci (Sudah TTD)
+          </div>
+        @else
+          <div class="px-3 py-1 bg-orange-100 text-orange-700 rounded-full text-xs font-medium">
+            Otomatis dari Isometrik (Dapat Diedit)
+          </div>
+        @endif
       </div>
+
+      @if(!empty($materialEditLock['locked']))
+        <div class="p-3 rounded-lg bg-red-50 border border-red-200 text-red-800 text-xs flex items-start gap-2.5">
+          <i class="fas fa-lock text-red-600 mt-0.5"></i>
+          <div>
+            <div class="font-semibold">Update Material SK Terkunci</div>
+            <p class="mt-0.5">{{ $materialEditLock['message'] }}</p>
+          </div>
+        </div>
+      @endif
 
       @php
         $materialLabels = [
@@ -87,7 +130,7 @@
         ];
       @endphp
 
-      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+      <fieldset @if(!empty($materialEditLock['locked'])) disabled @endif class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 disabled:opacity-65">
         <div class="lg:col-span-3 mb-4">
           <label class="block text-sm font-medium text-gray-700 mb-1">
             Tanggal Instalasi <span class="text-red-500">*</span>
@@ -130,12 +173,12 @@
             class="w-full px-3 py-2 border rounded focus:ring-2 focus:ring-blue-500" placeholder="contoh: 2">
           <p class="text-xs text-gray-500 mt-1">Dicetak di tabel Kebutuhan Konversi Peralatan Gas pada BA SK.</p>
         </div>
-      </div>
+      </fieldset>
 
       <div class="flex justify-end gap-3 pt-4">
-        <button type="submit" :disabled="updating || !isMaterialComplete()"
+        <button type="submit" :disabled="updating || materialLocked || !isMaterialComplete()"
           class="px-4 py-2 bg-green-600 text-white rounded hover:bg-green-700 disabled:opacity-50 disabled:cursor-not-allowed">
-          <span x-show="!updating"><i class="fas fa-save mr-2"></i>Update Material</span>
+          <span x-show="!updating"><i class="fas" :class="materialLocked ? 'fa-lock mr-2' : 'fa-save mr-2'"></i><span x-text="materialLocked ? 'Terkunci (Sudah TTD)' : 'Update Material'"></span></span>
           <span x-show="updating"><i class="fas fa-spinner fa-spin mr-2"></i>Updating...</span>
         </button>
       </div>
@@ -309,8 +352,19 @@
           jumlah_tungku: @json($sk->jumlah_tungku ?? '')
         },
         updating: false,
+        materialLocked: @json(!empty($materialEditLock['locked'])),
 
         init() { },
+
+        applyIsometricMaterials(detail) {
+          if (this.materialLocked) return;
+          if (!detail || detail.module !== 'sk' || !detail.materials) return;
+          Object.entries(detail.materials).forEach(([key, val]) => {
+            if (Object.prototype.hasOwnProperty.call(this.material, key)) {
+              this.material[key] = val;
+            }
+          });
+        },
 
         calculateTotalFitting() {
           const values = Object.values(this.material);

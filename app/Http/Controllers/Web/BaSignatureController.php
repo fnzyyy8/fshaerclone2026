@@ -316,6 +316,11 @@ class BaSignatureController extends Controller
             return $result['pdf']->stream($result['filename']);
         }
 
+        if (in_array($baType, [BaSignature::ISO_SK, BaSignature::ISO_SR], true)) {
+            $isoModule = $baType === BaSignature::ISO_SK ? 'sk' : 'sr';
+            return app(IsometricDrawingController::class)->pdf($request, $customer->reff_id_pelanggan, $isoModule);
+        }
+
         abort(404, 'Preview untuk jenis Berita Acara ini belum tersedia.');
     }
 

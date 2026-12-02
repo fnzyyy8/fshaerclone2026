@@ -33,6 +33,44 @@ class BaSignatureService
     }
 
     /**
+     * Cek apakah pengeditan gambar isometrik / material terkunci karena sudah ada tanda tangan aktif.
+     *
+     * @param  array<int, string>  $baTypes
+     * @return array{locked: bool, signed_types: array<int, string>, message: ?string}
+     */
+    public function getEditLockStatus(string $reffId, array $baTypes): array
+    {
+        if (empty($reffId) || empty($baTypes)) {
+            return ['locked' => false, 'signed_types' => [], 'message' => null];
+        }
+
+        $signatures = BaSignature::where('reff_id_pelanggan', $reffId)
+            ->whereIn('ba_type', $baTypes)
+            ->get();
+
+        $signedLabels = [];
+        foreach ($signatures as $sig) {
+            if ($sig->fileExists()) {
+                $label = BaSignature::shortLabelFor($sig->ba_type);
+                if (!in_array($label, $signedLabels, true)) {
+                    $signedLabels[] = $label;
+                }
+            }
+        }
+
+        if (empty($signedLabels)) {
+            return ['locked' => false, 'signed_types' => [], 'message' => null];
+        }
+
+        $list = implode(', ', $signedLabels);
+        return [
+            'locked'       => true,
+            'signed_types' => $signedLabels,
+            'message'      => "Terkunci karena dokumen ({$list}) sudah ditandatangani. Hapus/batalkan tanda tangan terlebih dahulu melalui Admin/Super Admin sebelum mengedit.",
+        ];
+    }
+
+    /**
      * Cek apakah pelanggan sudah menandatangani BA spesifik ini.
      */
     public function hasSignature(
@@ -82,7 +120,7 @@ class BaSignatureService
             return ['ready' => false, 'reason' => 'Data pelanggan tidak ditemukan.'];
         }
 
-        if ($baType === BaSignature::BA_SK) {
+        if (in_array($baType, [BaSignature::BA_SK, BaSignature::ISO_SK], true)) {
             $sk = $customer->skData;
             if (!$sk) {
                 return ['ready' => false, 'reason' => 'Belum masuk tahap SK. Buat data SK terlebih dahulu.'];
@@ -113,10 +151,19 @@ class BaSignatureService
                 return ['ready' => false, 'reason' => 'Detail material SK belum diisi. Lengkapi material SK terlebih dahulu.'];
             }
 
+            if ($baType === BaSignature::ISO_SK) {
+                $hasIso = \App\Models\IsometricDrawing::where('reff_id_pelanggan', $customer->reff_id_pelanggan)
+                    ->where('module_name', 'sk')
+                    ->exists();
+                if (!$hasIso) {
+                    return ['ready' => false, 'reason' => 'Gambar Isometrik SK belum dibuat/disimpan. Buat dan simpan gambar isometrik terlebih dahulu di halaman Edit SK.'];
+                }
+            }
+
             return ['ready' => true, 'reason' => null];
         }
 
-        if (in_array($baType, [BaSignature::BA_SR, BaSignature::BA_MGRT], true)) {
+        if (in_array($baType, [BaSignature::BA_SR, BaSignature::BA_MGRT, BaSignature::ISO_SR], true)) {
             $sr = $customer->srData;
             if (!$sr) {
                 return ['ready' => false, 'reason' => 'Belum masuk tahap SR. Buat data SR terlebih dahulu.'];
@@ -152,6 +199,15 @@ class BaSignatureService
 
             if (!$hasMaterial) {
                 return ['ready' => false, 'reason' => 'Detail material SR belum diisi. Lengkapi material SR terlebih dahulu.'];
+            }
+
+            if ($baType === BaSignature::ISO_SR) {
+                $hasIso = \App\Models\IsometricDrawing::where('reff_id_pelanggan', $customer->reff_id_pelanggan)
+                    ->where('module_name', 'sr')
+                    ->exists();
+                if (!$hasIso) {
+                    return ['ready' => false, 'reason' => 'Gambar Isometrik SR belum dibuat/disimpan. Buat dan simpan gambar isometrik terlebih dahulu di halaman Edit SR.'];
+                }
             }
 
             return ['ready' => true, 'reason' => null];

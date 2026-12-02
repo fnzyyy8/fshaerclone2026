@@ -39,35 +39,51 @@
       </div>
     </div>
 
-    <div class="bg-white rounded-xl card-shadow p-6">
-      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <div>
-          <div class="text-xs text-gray-500">Created By</div>
+    <div class="bg-white rounded-xl card-shadow border border-gray-100 p-4 sm:p-5">
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div class="flex flex-col">
+          <label class="text-xs font-semibold uppercase tracking-wide text-gray-500 mb-1.5 flex items-center gap-1.5">
+            <i class="fas fa-user-edit text-aergas-orange text-[11px]"></i>
+            <span>Created By</span>
+          </label>
           <select x-model="createdBy"
-            class="mt-1 w-full px-3 py-2 border rounded focus:ring-2 focus:ring-blue-500 text-sm">
+            class="h-10 w-full px-3 rounded-lg border border-gray-300 bg-white text-sm font-medium text-gray-800 focus:ring-2 focus:ring-aergas-orange focus:border-aergas-orange transition-colors">
             <option value="">Pilih User</option>
             @foreach(\App\Models\User::orderBy('name')->get() as $user)
               <option value="{{ $user->id }}">{{ $user->name }}</option>
             @endforeach
           </select>
         </div>
-        <div>
-          <div class="text-xs text-gray-500">Tanggal Gas In</div>
-          <div class="font-medium">{{ $gasIn->tanggal_gas_in ? $gasIn->tanggal_gas_in->format('d/m/Y') : '-' }}</div>
+
+        <div class="flex flex-col">
+          <label class="text-xs font-semibold uppercase tracking-wide text-gray-500 mb-1.5 flex items-center gap-1.5">
+            <i class="fas fa-calendar-alt text-blue-500 text-[11px]"></i>
+            <span>Tanggal Gas In</span>
+          </label>
+          <div class="h-10 px-3 rounded-lg bg-slate-50 border border-slate-200 flex items-center text-sm font-semibold text-gray-800">
+            {{ $gasIn->tanggal_gas_in ? $gasIn->tanggal_gas_in->format('d/m/Y') : '-' }}
+          </div>
         </div>
-        <div>
-          <div class="text-xs text-gray-500">Status</div>
-          <span class="px-2 py-0.5 rounded text-xs
-                @class([
-                  'bg-gray-100 text-gray-700' => $gasIn->status === 'draft',
-                  'bg-blue-100 text-blue-800' => $gasIn->status === 'ready_for_tracer',
-                  'bg-yellow-100 text-yellow-800' => $gasIn->status === 'scheduled',
-                  'bg-purple-100 text-purple-800' => $gasIn->status === 'tracer_approved',
-                  'bg-amber-100 text-amber-800' => $gasIn->status === 'cgp_approved',
-                  'bg-red-100 text-red-800' => str_contains($gasIn->status, 'rejected'),
-                  'bg-green-100 text-green-800' => $gasIn->status === 'completed',
-                ])
-              ">{{ strtoupper($gasIn->status) }}</span>
+
+        <div class="flex flex-col sm:col-span-2 lg:col-span-1">
+          <label class="text-xs font-semibold uppercase tracking-wide text-gray-500 mb-1.5 flex items-center gap-1.5">
+            <i class="fas fa-flag text-emerald-500 text-[11px]"></i>
+            <span>Status</span>
+          </label>
+          <div class="h-10 px-3 rounded-lg bg-slate-50 border border-slate-200 flex items-center">
+            @php $st = (string) ($gasIn->module_status ?? $gasIn->status ?? 'draft'); @endphp
+            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold border
+                  @class([
+                    'bg-slate-100 text-slate-700 border-slate-300' => $st === 'draft',
+                    'bg-blue-50 text-blue-700 border-blue-200' => in_array($st, ['ready_for_tracer', 'tracer_review', 'ai_validation'], true),
+                    'bg-yellow-50 text-yellow-700 border-yellow-200' => $st === 'scheduled',
+                    'bg-purple-50 text-purple-700 border-purple-200' => in_array($st, ['tracer_approved', 'cgp_review'], true),
+                    'bg-amber-50 text-amber-700 border-amber-200' => $st === 'cgp_approved',
+                    'bg-red-50 text-red-700 border-red-200' => str_contains($st, 'rejected'),
+                    'bg-emerald-50 text-emerald-700 border-emerald-200' => $st === 'completed',
+                  ])
+                ">{{ strtoupper(str_replace('_', ' ', $st)) }}</span>
+          </div>
         </div>
       </div>
     </div>

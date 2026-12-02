@@ -334,6 +334,118 @@
                 </div>
             </div>
 
+            <!-- Spesifikasi Material Isometrik (ASME B31.3) -->
+            <div class="bg-white rounded-xl shadow-lg p-6 border border-slate-200">
+                <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
+                    <div class="flex items-center space-x-3">
+                        <div class="w-10 h-10 bg-gradient-to-br from-slate-800 to-aergas-navy rounded-lg flex items-center justify-center flex-shrink-0">
+                            <i class="fas fa-drafting-compass text-aergas-orange"></i>
+                        </div>
+                        <div>
+                            <h2 class="text-xl font-semibold text-gray-900">Spesifikasi Isometrik (ASME B31.3)</h2>
+                            <p class="text-sm text-gray-600">Atur standar desain, catatan umum, dan spesifikasi material Bill of Materials (BOM) untuk PDF Isometrik SK & SR</p>
+                        </div>
+                    </div>
+                </div>
+
+                <form @submit.prevent="saveAsmeSpecs()" class="space-y-5">
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        <div>
+                            <label class="block text-xs font-semibold text-gray-700 mb-1">Design Code <span class="text-red-500">*</span></label>
+                            <input type="text" x-model="asmeSpecs.design_code" required maxlength="120"
+                                   class="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-aergas-orange focus:border-transparent"
+                                   placeholder="ASME B31.3">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-gray-700 mb-1">Test Standard <span class="text-red-500">*</span></label>
+                            <input type="text" x-model="asmeSpecs.test_standard" required maxlength="200"
+                                   class="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-aergas-orange focus:border-transparent"
+                                   placeholder="Pneumatic Test per ASME B31.3 Para. 345.5">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-gray-700 mb-1">Pressure Rating <span class="text-red-500">*</span></label>
+                            <input type="text" x-model="asmeSpecs.pressure_rating" required maxlength="150"
+                                   class="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-aergas-orange focus:border-transparent"
+                                   placeholder="Low Pressure Natural Gas Distribution">
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-700 mb-1">General Notes (Dicetak di Lembar Isometrik)</label>
+                        <textarea x-model="asmeSpecs.general_notes" rows="3" maxlength="3000"
+                                  class="w-full px-3 py-2 text-xs font-mono border border-gray-300 rounded-lg focus:ring-2 focus:ring-aergas-orange focus:border-transparent"
+                                  placeholder="1. ALL DIMENSIONS IN METERS UNLESS OTHERWISE NOTED..."></textarea>
+                    </div>
+
+                    <div>
+                        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                            <span class="text-sm font-semibold text-gray-800">Spesifikasi Material BOM</span>
+                            <div class="inline-flex rounded-lg border border-gray-200 bg-gray-50 p-0.5 text-xs">
+                                <button type="button" @click="asmeTab = 'sk'"
+                                        :class="asmeTab === 'sk' ? 'bg-aergas-navy text-white shadow-sm' : 'text-gray-600 hover:text-gray-900'"
+                                        class="px-3 py-1 rounded-md font-semibold transition-colors">
+                                    Material SK
+                                </button>
+                                <button type="button" @click="asmeTab = 'sr'"
+                                        :class="asmeTab === 'sr' ? 'bg-aergas-navy text-white shadow-sm' : 'text-gray-600 hover:text-gray-900'"
+                                        class="px-3 py-1 rounded-md font-semibold transition-colors">
+                                    Material SR
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="overflow-x-auto border border-gray-200 rounded-lg">
+                            <table class="min-w-full divide-y divide-gray-200 text-xs">
+                                <thead class="bg-gray-50">
+                                    <tr>
+                                        <th class="px-3 py-2 text-left font-semibold text-gray-600">Nama Material</th>
+                                        <th class="px-3 py-2 text-left font-semibold text-gray-600 w-28">Size / NPS</th>
+                                        <th class="px-3 py-2 text-left font-semibold text-gray-600">Material Spec (ASTM/ASME)</th>
+                                        <th class="px-3 py-2 text-left font-semibold text-gray-600 w-28">Sch / Rating</th>
+                                        <th class="px-3 py-2 text-left font-semibold text-gray-600 w-20">Unit</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y divide-gray-100 bg-white">
+                                    <template x-for="item in asmeMaterialList" :key="item.field">
+                                        <tr class="hover:bg-gray-50">
+                                            <td class="px-3 py-1.5">
+                                                <input type="text" x-model="asmeSpecs.materials[item.field].label"
+                                                       class="w-full px-2 py-1 border border-gray-200 rounded focus:ring-1 focus:ring-aergas-orange text-xs">
+                                            </td>
+                                            <td class="px-3 py-1.5">
+                                                <input type="text" x-model="asmeSpecs.materials[item.field].size"
+                                                       class="w-full px-2 py-1 border border-gray-200 rounded focus:ring-1 focus:ring-aergas-orange text-xs">
+                                            </td>
+                                            <td class="px-3 py-1.5">
+                                                <input type="text" x-model="asmeSpecs.materials[item.field].spec"
+                                                       class="w-full px-2 py-1 border border-gray-200 rounded focus:ring-1 focus:ring-aergas-orange text-xs">
+                                            </td>
+                                            <td class="px-3 py-1.5">
+                                                <input type="text" x-model="asmeSpecs.materials[item.field].schedule"
+                                                       class="w-full px-2 py-1 border border-gray-200 rounded focus:ring-1 focus:ring-aergas-orange text-xs">
+                                            </td>
+                                            <td class="px-3 py-1.5">
+                                                <input type="text" x-model="asmeSpecs.materials[item.field].unit"
+                                                       class="w-full px-2 py-1 border border-gray-200 rounded focus:ring-1 focus:ring-aergas-orange text-xs">
+                                            </td>
+                                        </tr>
+                                    </template>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <div class="flex items-center justify-end pt-1">
+                        <button type="submit"
+                                :disabled="savingAsme"
+                                class="inline-flex items-center gap-2 px-5 py-2.5 bg-gradient-to-r from-slate-800 to-aergas-orange text-white text-sm font-medium rounded-lg hover:shadow-lg transition-all duration-300 disabled:opacity-50">
+                            <i class="fas" :class="savingAsme ? 'fa-spinner fa-spin' : 'fa-save'"></i>
+                            <span x-text="savingAsme ? 'Menyimpan...' : 'Simpan Spesifikasi ASME B31.3'">Simpan Spesifikasi ASME B31.3</span>
+                        </button>
+                    </div>
+                </form>
+            </div>
+
             <div class="bg-white rounded-xl shadow-lg p-6">
                 <h2 class="text-xl font-semibold text-gray-900 mb-6">System Overview</h2>
 
@@ -555,6 +667,7 @@
 @php
     $locationDefaultsData = $locationDefaults ?? ['kecamatan' => 'DEPOK', 'kota_kabupaten' => 'SLEMAN', 'provinsi' => 'D.I. YOGYAKARTA'];
     $locationOptionsData = $locationOptions ?? ['provinsi' => [], 'kota_kabupaten' => [], 'kecamatan' => [], 'kelurahan' => []];
+    $asmeSpecsData = $asmeSpecs ?? \App\Models\AppSetting::getIsometricAsmeSpecs();
 @endphp
 <script>
 function systemSettings() {
@@ -563,6 +676,23 @@ function systemSettings() {
         integrations: {},
         location: @json($locationDefaultsData),
         locationOptions: @json($locationOptionsData),
+        asmeSpecs: @json($asmeSpecsData),
+        asmeTab: 'sk',
+        savingAsme: false,
+        skMaterialFields: [
+            'panjang_pipa_gl_medium_m', 'qty_elbow_1_2_galvanis', 'qty_sockdraft_galvanis_1_2',
+            'qty_ball_valve_1_2', 'qty_nipel_selang_1_2', 'qty_elbow_reduce_3_4_1_2',
+            'qty_long_elbow_3_4_male_female', 'qty_klem_pipa_1_2', 'qty_double_nipple_1_2',
+            'qty_seal_tape', 'qty_tee_1_2'
+        ],
+        srMaterialFields: [
+            'qty_tapping_saddle', 'qty_coupler_20mm', 'panjang_pipa_pe_20mm_m',
+            'qty_elbow_90x20', 'qty_transition_fitting', 'panjang_pondasi_tiang_sr_m',
+            'panjang_pipa_galvanize_3_4_m', 'qty_klem_pipa', 'qty_ball_valve_3_4',
+            'qty_double_nipple_3_4', 'qty_long_elbow_3_4', 'qty_regulator_service',
+            'qty_coupling_mgrt', 'qty_meter_gas_rumah_tangga', 'panjang_casing_1_inch_m',
+            'qty_sealtape'
+        ],
         selectedProvinsiId: null,
         selectedKotaId: null,
         selectedKecamatanId: null,
@@ -642,6 +772,47 @@ function systemSettings() {
             const kota = (this.locationOptions.kota_kabupaten || []).find(k => k.name === this.location.kota_kabupaten && (!prov || k.parent_id === prov.id));
             if (!kota) return [];
             return (this.locationOptions.kecamatan || []).filter(k => k.parent_id === kota.id);
+        },
+
+        get asmeMaterialList() {
+            const fields = this.asmeTab === 'sk' ? this.skMaterialFields : this.srMaterialFields;
+            const mats = this.asmeSpecs?.materials || {};
+            return fields
+                .filter(f => mats[f])
+                .map(f => ({ field: f, ...mats[f] }));
+        },
+
+        async saveAsmeSpecs() {
+            if (this.savingAsme) return;
+            this.savingAsme = true;
+            try {
+                const res = await fetch('{{ route('isometrics.asme-specs.update') }}', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Accept': 'application/json',
+                        'X-CSRF-TOKEN': window.csrfToken,
+                    },
+                    body: JSON.stringify({
+                        design_code: this.asmeSpecs.design_code,
+                        test_standard: this.asmeSpecs.test_standard,
+                        pressure_rating: this.asmeSpecs.pressure_rating,
+                        general_notes: this.asmeSpecs.general_notes,
+                        materials: this.asmeSpecs.materials,
+                    }),
+                });
+                const json = await res.json().catch(() => ({}));
+                if (!res.ok || !json.success) {
+                    throw new Error(json.message || 'Gagal menyimpan spesifikasi ASME B31.3');
+                }
+                if (json.data) this.asmeSpecs = json.data;
+                window.showToast('success', json.message || 'Spesifikasi ASME B31.3 berhasil disimpan');
+            } catch (error) {
+                console.error('Error saving ASME specs:', error);
+                window.showToast('error', error.message || 'Gagal menyimpan spesifikasi ASME B31.3');
+            } finally {
+                this.savingAsme = false;
+            }
         },
 
         onDefaultProvinsiChange() {

@@ -11,13 +11,15 @@ class BaSignature extends Model
     public const BA_SR = 'ba_sr';
     public const BA_MGRT = 'ba_mgrt';
     public const BA_GAS_IN = 'ba_gas_in';
+    public const ISO_SK = 'iso_sk';
+    public const ISO_SR = 'iso_sr';
 
     public const ROLE_PELANGGAN = 'pelanggan';
     public const ROLE_PETUGAS = 'petugas';
     public const ROLE_INSTALATUR = 'instalatur';
 
     /**
-     * Jenis BA yang memerlukan tanda tangan petugas (fungsi "Dibuat oleh" & "Pelaksana Tugas").
+     * Jenis BA / dokumen yang memerlukan tanda tangan petugas (fungsi "Dibuat oleh" & "Pelaksana Tugas").
      *
      * @var array<string, string>
      */
@@ -25,6 +27,8 @@ class BaSignature extends Model
         self::BA_SK   => 'Pelaksana Tugas',
         self::BA_SR   => 'Pelaksana Tugas',
         self::BA_MGRT => 'Dibuat oleh',
+        self::ISO_SK  => 'Dibuat (PGAS)',
+        self::ISO_SR  => 'Dibuat (PGAS)',
     ];
 
     protected $table = 'ba_signatures';
@@ -100,6 +104,18 @@ class BaSignature extends Model
                 'short_label' => 'BA Gas In',
                 'module' => 'gas_in',
                 'doc_type' => 'gas_in',
+            ],
+            self::ISO_SK => [
+                'label' => 'Isometrik SK (Sambungan Kompor)',
+                'short_label' => 'Isometrik SK',
+                'module' => 'sk',
+                'doc_type' => 'ba_sk',
+            ],
+            self::ISO_SR => [
+                'label' => 'Isometrik SR (Sambungan Rumah)',
+                'short_label' => 'Isometrik SR',
+                'module' => 'sr',
+                'doc_type' => 'mgrt',
             ],
         ];
     }

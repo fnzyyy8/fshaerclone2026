@@ -107,18 +107,28 @@ class SrDataController extends Controller
     {
         $sr->load(['calonPelanggan', 'photoApprovals', 'files']);
         $photoDefs = $this->buildPhotoDefs('SR');
-        return view('sr.edit', compact('sr', 'photoDefs'));
+        $isometricDrawing = \App\Models\IsometricDrawing::where('reff_id_pelanggan', $sr->reff_id_pelanggan)
+            ->where('module_name', 'sr')
+            ->first();
+        $sigService = app(\App\Services\BaSignatureService::class);
+        $isoEditLock = $sigService->getEditLockStatus($sr->reff_id_pelanggan, [\App\Models\BaSignature::ISO_SR]);
+        $materialEditLock = $sigService->getEditLockStatus($sr->reff_id_pelanggan, [\App\Models\BaSignature::ISO_SR, \App\Models\BaSignature::BA_SR, \App\Models\BaSignature::BA_MGRT]);
+
+        return view('sr.edit', compact('sr', 'photoDefs', 'isometricDrawing', 'isoEditLock', 'materialEditLock'));
     }
 
     public function show(Request $r, SrData $sr)
     {
         $sr->load(['calonPelanggan', 'photoApprovals.tracerUser', 'photoApprovals.cgpUser', 'files', 'tracerApprovedBy', 'cgpApprovedBy']);
+        $isometricDrawing = \App\Models\IsometricDrawing::where('reff_id_pelanggan', $sr->reff_id_pelanggan)
+            ->where('module_name', 'sr')
+            ->first();
 
         if ($r->wantsJson() || $r->ajax()) {
             return response()->json($sr);
         }
 
-        return view('sr.show', compact('sr'));
+        return view('sr.show', compact('sr', 'isometricDrawing'));
     }
 
     public function store(Request $r)
@@ -194,6 +204,17 @@ class SrDataController extends Controller
             return response()->json([
                 'success' => false,
                 'message' => 'Tidak diizinkan untuk mengedit data ini. Status: ' . ($sr->module_status ?? $sr->status)
+            ], 422);
+        }
+
+        $sigLock = app(\App\Services\BaSignatureService::class)->getEditLockStatus(
+            $sr->reff_id_pelanggan,
+            [\App\Models\BaSignature::ISO_SR, \App\Models\BaSignature::BA_SR, \App\Models\BaSignature::BA_MGRT]
+        );
+        if ($sigLock['locked']) {
+            return response()->json([
+                'success' => false,
+                'message' => $sigLock['message'],
             ], 422);
         }
 

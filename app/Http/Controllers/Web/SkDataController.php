@@ -122,18 +122,28 @@ class SkDataController extends Controller
     {
         $sk->load(['calonPelanggan', 'photoApprovals', 'files']);
         $photoDefs = $this->buildPhotoDefs('SK');
-        return view('sk.edit', compact('sk', 'photoDefs'));
+        $isometricDrawing = \App\Models\IsometricDrawing::where('reff_id_pelanggan', $sk->reff_id_pelanggan)
+            ->where('module_name', 'sk')
+            ->first();
+        $sigService = app(\App\Services\BaSignatureService::class);
+        $isoEditLock = $sigService->getEditLockStatus($sk->reff_id_pelanggan, [\App\Models\BaSignature::ISO_SK]);
+        $materialEditLock = $sigService->getEditLockStatus($sk->reff_id_pelanggan, [\App\Models\BaSignature::ISO_SK, \App\Models\BaSignature::BA_SK]);
+
+        return view('sk.edit', compact('sk', 'photoDefs', 'isometricDrawing', 'isoEditLock', 'materialEditLock'));
     }
 
     public function show(Request $r, SkData $sk)
     {
         $sk->load(['calonPelanggan', 'photoApprovals.tracerUser', 'photoApprovals.cgpUser', 'files', 'tracerApprovedBy', 'cgpApprovedBy']);
+        $isometricDrawing = \App\Models\IsometricDrawing::where('reff_id_pelanggan', $sk->reff_id_pelanggan)
+            ->where('module_name', 'sk')
+            ->first();
 
         if ($r->wantsJson() || $r->ajax()) {
             return response()->json($sk);
         }
 
-        return view('sk.show', compact('sk'));
+        return view('sk.show', compact('sk', 'isometricDrawing'));
     }
 
     public function store(Request $r)
@@ -209,6 +219,17 @@ class SkDataController extends Controller
             return response()->json([
                 'success' => false,
                 'message' => 'Tidak diizinkan untuk mengedit data ini. Status: ' . ($sk->module_status ?? $sk->status)
+            ], 422);
+        }
+
+        $sigLock = app(\App\Services\BaSignatureService::class)->getEditLockStatus(
+            $sk->reff_id_pelanggan,
+            [\App\Models\BaSignature::ISO_SK, \App\Models\BaSignature::BA_SK]
+        );
+        if ($sigLock['locked']) {
+            return response()->json([
+                'success' => false,
+                'message' => $sigLock['message'],
             ], 422);
         }
 

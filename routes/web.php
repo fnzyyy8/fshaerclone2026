@@ -61,6 +61,22 @@ Route::middleware(['auth', 'user.active'])->group(function () {
         Route::get('/{project}/regions', [\App\Http\Controllers\Web\ProjectController::class, 'regionsJson'])->name('regions');
     });
 
+    // Isometric Drawing Editor & ASME B31.3 PDF Generator
+    Route::prefix('isometrics')->name('isometrics.')->group(function () {
+        Route::get('/{reffId}/{module}', [\App\Http\Controllers\Web\IsometricDrawingController::class, 'show'])
+            ->where(['reffId' => '[A-Za-z0-9\-]+', 'module' => 'sk|sr'])
+            ->name('show');
+        Route::post('/{reffId}/{module}', [\App\Http\Controllers\Web\IsometricDrawingController::class, 'store'])
+            ->where(['reffId' => '[A-Za-z0-9\-]+', 'module' => 'sk|sr'])
+            ->name('store');
+        Route::get('/{reffId}/{module}/pdf', [\App\Http\Controllers\Web\IsometricDrawingController::class, 'pdf'])
+            ->where(['reffId' => '[A-Za-z0-9\-]+', 'module' => 'sk|sr'])
+            ->name('pdf');
+        Route::post('/settings/asme-specs', [\App\Http\Controllers\Web\IsometricDrawingController::class, 'updateAsmeSpecs'])
+            ->middleware('role:admin,super_admin')
+            ->name('asme-specs.update');
+    });
+
     Route::prefix('signatures')->name('signatures.')->group(function () {
         Route::get('/{customer}', [BaSignatureController::class, 'index'])->name('index');
         Route::get('/{customer}/{baType}', [BaSignatureController::class, 'show'])->name('show');

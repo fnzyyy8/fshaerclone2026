@@ -20,7 +20,7 @@
     <x-page-header
       title="Detail SK"
       :back-onclick="'goBackWithPagination(\'' . route('sk.index') . '\')'"
-      :has-actions="$canEditSk || $canGenerateBaSk">
+      :has-actions="true">
       <x-slot:subtitleSlot>
         Reff ID: <b class="text-gray-800">{{ $sk->reff_id_pelanggan }}</b>
       </x-slot:subtitleSlot>
@@ -32,6 +32,20 @@
             <span>Edit</span>
           </a>
         @endif
+
+        <button type="button"
+          onclick="window.requireBaSignatureAndRun({
+            reffId: @js($sk->reff_id_pelanggan),
+            baType: 'iso_sk',
+            baLabel: 'Isometrik SK (Sambungan Kompor)',
+            customerName: @js($sk->calonPelanggan->nama_pelanggan ?? ''),
+            actionUrl: @js(route('isometrics.pdf', ['reffId' => $sk->reff_id_pelanggan, 'module' => 'sk'])),
+            openInNewTab: true
+          })"
+          class="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-medium bg-slate-800 text-white rounded-lg hover:bg-slate-900 transition-colors">
+          <i class="fas fa-drafting-compass text-aergas-orange"></i>
+          <span>PDF Isometrik</span>
+        </button>
 
         @if($canGenerateBaSk)
           <button type="button"
@@ -59,6 +73,20 @@
           </a>
         @endif
 
+        <button type="button"
+          onclick="window.requireBaSignatureAndRun({
+            reffId: @js($sk->reff_id_pelanggan),
+            baType: 'iso_sk',
+            baLabel: 'Isometrik SK (Sambungan Kompor)',
+            customerName: @js($sk->calonPelanggan->nama_pelanggan ?? ''),
+            actionUrl: @js(route('isometrics.pdf', ['reffId' => $sk->reff_id_pelanggan, 'module' => 'sk'])),
+            openInNewTab: true
+          })"
+          class="w-full flex items-center gap-3 px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-100 text-left" role="menuitem">
+          <i class="fas fa-drafting-compass w-4 text-slate-700"></i>
+          <span>PDF Isometrik SK</span>
+        </button>
+
         @if($canGenerateBaSk)
           <button type="button"
             onclick="window.requireBaSignatureAndRun({
@@ -78,7 +106,7 @@
     </x-page-header>
 
     @if($sk->calonPelanggan)
-      <x-ba-signature-card :customer="$sk->calonPelanggan" ba-type="ba_sk" title="Tanda Tangan Pelanggan — Berita Acara SK" :compact="true" />
+      <x-ba-signature-card :customer="$sk->calonPelanggan" :ba-types="['ba_sk', 'iso_sk']" title="Tanda Tangan Pelanggan — Berita Acara & Isometrik SK" :compact="true" />
     @endif
 
     <!-- SK Information -->

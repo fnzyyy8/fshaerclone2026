@@ -193,7 +193,8 @@ class AdminController extends Controller
     {
         $locationDefaults = \App\Models\AppSetting::getLocationDefaults();
         $locationOptions = \App\Models\LocationOption::getGroupedOptions();
-        return view('admin.settings', compact('locationDefaults', 'locationOptions'));
+        $asmeSpecs = \App\Models\AppSetting::getIsometricAsmeSpecs();
+        return view('admin.settings', compact('locationDefaults', 'locationOptions', 'asmeSpecs'));
     }
 
     public function getLocationSettings(): JsonResponse
