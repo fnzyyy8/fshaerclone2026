@@ -188,6 +188,7 @@ tests/                      # Feature & unit test
 
 ## Dokumentasi Tambahan
 
+- [CONTRIBUTING.md](CONTRIBUTING.md): alur kerja tim, dari branch, Pull Request, sampai deploy
 - [README-Docker.txt](README-Docker.txt): setup Docker lokal dengan MySQL
 - [USER_MANAGEMENT_GUIDE.md](USER_MANAGEMENT_GUIDE.md): manajemen pengguna multi-role
 - [REIMPORT_GUIDE.md](REIMPORT_GUIDE.md): panduan re-import data
