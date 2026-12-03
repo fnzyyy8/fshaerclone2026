@@ -8,7 +8,7 @@ class DatabaseSeeder extends Seeder
 {
     public function run()
     {
-        $this->command->info('🚀 Starting AERGAS Database Seeding...');
+        $this->command->info('🚀 Starting JARS Database Seeding...');
 
         $this->call([
             UserSeeder::class,
@@ -23,16 +23,8 @@ class DatabaseSeeder extends Seeder
             // AuditLogSeeder::class,
         ]);
 
-        $this->command->info('✅ AERGAS Database Seeding completed successfully!');
+        $this->command->info('✅ JARS Database Seeding completed successfully!');
 
-        // Display login information
-        $this->command->info('');
-        $this->command->info('📋 Default Login Credentials:');
-        $this->command->info('Super Admin: superadmin@aergas.com / password');
-        $this->command->info('Admin CGP: admin@aergas.com / password');
-        $this->command->info('Tracer: tracer@aergas.com / password');
-        $this->command->info('SK User: sk001@aergas.com / password');
-        $this->command->info('SR User: sr001@aergas.com / password');
-        $this->command->info('');
+        $this->command->info('Demo users use the password from SEED_USER_PASSWORD in .env.');
     }
 }
