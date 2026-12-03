@@ -23,6 +23,7 @@ class ScheduleTest extends TestCase
             'google-drive:keep-alive'          => '0 */6 * * *',
             'google-drive:refresh-token'       => '0 1 * * *',
             'sheets:auto-sync'                 => '* * * * *',
+            'broadcasts:prune'                 => '0 * * * *',
             // Monitoring (spatie/laravel-health, spatie/laravel-schedule-monitor)
             'health:check'                     => '* * * * *',
             'health:schedule-check-heartbeat'  => '* * * * *',

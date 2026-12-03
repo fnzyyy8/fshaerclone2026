@@ -2,7 +2,7 @@
 
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Auth;
-use App\Http\Controllers\Web\{AuthController, BaSignatureController, DashboardController, CalonPelangganController, SkDataController, SrDataController, PhotoApprovalController, NotificationController, ImportController, GasInDataController, AdminController, TracerApprovalController, CgpApprovalController, TracerJalurApprovalController, JalurController, JalurClusterController, JalurLineNumberController, JalurLoweringController, JalurLoweringImportController, JalurMc0ImportController, JalurJointController, JalurJointNumberController, JalurFittingTypeController, ModuleSelectorController, ReportDashboardController, ComprehensiveReportController, MapFeatureController, HseDailyReportController, JalurKmzImportController, JalurTestPackageController, UserSignatureController, UserTaskController};
+use App\Http\Controllers\Web\{AuthController, BroadcastController, BaSignatureController, DashboardController, CalonPelangganController, SkDataController, SrDataController, PhotoApprovalController, NotificationController, ImportController, GasInDataController, AdminController, TracerApprovalController, CgpApprovalController, TracerJalurApprovalController, JalurController, JalurClusterController, JalurLineNumberController, JalurLoweringController, JalurLoweringImportController, JalurMc0ImportController, JalurJointController, JalurJointNumberController, JalurFittingTypeController, ModuleSelectorController, ReportDashboardController, ComprehensiveReportController, MapFeatureController, HseDailyReportController, JalurKmzImportController, JalurTestPackageController, UserSignatureController, UserTaskController};
 
 Route::get('/', function () {
     return Auth::check()
@@ -43,6 +43,12 @@ Route::middleware(['auth', 'user.active'])->group(function () {
         Route::post('/', [UserSignatureController::class, 'store'])->name('store');
         Route::delete('/', [UserSignatureController::class, 'destroy'])->name('destroy');
         Route::get('/image', [UserSignatureController::class, 'image'])->name('image');
+    });
+
+    // Broadcast popups: every signed-in user can close one and load its image
+    Route::prefix('broadcasts')->name('broadcasts.')->group(function () {
+        Route::post('/{broadcast}/seen', [BroadcastController::class, 'seen'])->name('seen');
+        Route::get('/{broadcast}/image', [BroadcastController::class, 'image'])->name('image');
     });
 
     // Tugas Anda Module (Officer Signing: Dibuat oleh & Pelaksana Tugas)
@@ -289,6 +295,16 @@ Route::middleware(['auth', 'user.active'])->group(function () {
                     Route::delete('/location-options/{id}', [AdminController::class, 'deleteLocationOption'])
                         ->whereNumber('id')
                         ->name('location-options.destroy');
+                });
+
+            // Broadcasting (Super Admin only)
+            Route::middleware('role:super_admin')
+                ->prefix('broadcasts')
+                ->name('broadcasts.')
+                ->group(function () {
+                    Route::get('/', [BroadcastController::class, 'index'])->name('index');
+                    Route::post('/', [BroadcastController::class, 'store'])->name('store');
+                    Route::delete('/{broadcast}', [BroadcastController::class, 'destroy'])->name('destroy');
                 });
 
             // System Information Routes (Super Admin only)

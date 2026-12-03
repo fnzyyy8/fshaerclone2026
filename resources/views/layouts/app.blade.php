@@ -667,6 +667,9 @@
 
         {{-- Smart FAB - Role & Context Aware Quick Actions --}}
         <x-smart-fab />
+
+        {{-- Broadcast popup from super admin (System > Broadcasting) --}}
+        <x-broadcast-popup />
     </div>
 
     <!-- Custom Loading Overlay -->

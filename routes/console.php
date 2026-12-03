@@ -50,6 +50,9 @@ Schedule::command('google-drive:refresh-token')
     ->at('01:00')
     ->withoutOverlapping();
 
+// Delete finished broadcasts (expired or seen by everyone) and their image files
+Schedule::command('broadcasts:prune')->hourly()->withoutOverlapping();
+
 // Google Sheets auto sync
 Schedule::command('sheets:auto-sync')->everyMinute()->withoutOverlapping();
 
