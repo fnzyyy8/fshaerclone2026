@@ -18,16 +18,16 @@ class ScheduleTest extends TestCase
 
         $expected = [
             'sanctum:prune-expired --hours=24' => '0 0 * * *',
-            'cleanup-audit-logs'               => '0 3 * * *',
-            'cleanup-notifications'            => '30 3 * * *',
-            'google-drive:keep-alive'          => '0 */6 * * *',
-            'google-drive:refresh-token'       => '0 1 * * *',
-            'sheets:auto-sync'                 => '* * * * *',
-            'broadcasts:prune'                 => '0 * * * *',
+            'cleanup-audit-logs' => '0 3 * * *',
+            'cleanup-notifications' => '30 3 * * *',
+            'google-drive:keep-alive' => '0 */6 * * *',
+            'google-drive:refresh-token' => '0 1 * * *',
+            'sheets:auto-sync' => '* * * * *',
+            'broadcasts:prune' => '0 * * * *',
             // Monitoring (spatie/laravel-health, spatie/laravel-schedule-monitor)
-            'health:check'                     => '* * * * *',
-            'health:schedule-check-heartbeat'  => '* * * * *',
-            'model:prune'                      => '30 2 * * *',
+            'health:check' => '* * * * *',
+            'health:schedule-check-heartbeat' => '* * * * *',
+            'model:prune' => '30 2 * * *',
         ];
 
         foreach ($expected as $task => $expression) {

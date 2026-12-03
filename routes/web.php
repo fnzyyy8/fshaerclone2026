@@ -1,8 +1,53 @@
 <?php
 
-use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\PilotComparisonController;
+use App\Http\Controllers\Web\AdminController;
+use App\Http\Controllers\Web\AuthController;
+use App\Http\Controllers\Web\BaSignatureController;
+use App\Http\Controllers\Web\BroadcastController;
+use App\Http\Controllers\Web\CalonPelangganController;
+use App\Http\Controllers\Web\CgpApprovalController;
+use App\Http\Controllers\Web\CgpJalurApprovalController;
+use App\Http\Controllers\Web\ComprehensiveReportController;
+use App\Http\Controllers\Web\DashboardController;
+use App\Http\Controllers\Web\GasInDataController;
+use App\Http\Controllers\Web\HseDailyReportController;
+use App\Http\Controllers\Web\ImportController;
+use App\Http\Controllers\Web\IsometricDrawingController;
+use App\Http\Controllers\Web\JalurClusterController;
+use App\Http\Controllers\Web\JalurController;
+use App\Http\Controllers\Web\JalurFittingTypeController;
+use App\Http\Controllers\Web\JalurJointController;
+use App\Http\Controllers\Web\JalurJointImportController;
+use App\Http\Controllers\Web\JalurJointNumberController;
+use App\Http\Controllers\Web\JalurKmzImportController;
+use App\Http\Controllers\Web\JalurLineNumberController;
+use App\Http\Controllers\Web\JalurLoweringController;
+use App\Http\Controllers\Web\JalurLoweringImportController;
+use App\Http\Controllers\Web\JalurMc0ImportController;
+use App\Http\Controllers\Web\JalurTestPackageController;
+use App\Http\Controllers\Web\MapFeatureController;
+use App\Http\Controllers\Web\ModuleSelectorController;
+use App\Http\Controllers\Web\NotificationController;
+use App\Http\Controllers\Web\PhotoApprovalController;
+use App\Http\Controllers\Web\ProjectController;
+use App\Http\Controllers\Web\ReportDashboardController;
+use App\Http\Controllers\Web\SkDataController;
+use App\Http\Controllers\Web\SrDataController;
+use App\Http\Controllers\Web\SystemToSheetSyncController;
+use App\Http\Controllers\Web\TracerApprovalController;
+use App\Http\Controllers\Web\TracerJalurApprovalController;
+use App\Http\Controllers\Web\UserSignatureController;
+use App\Http\Controllers\Web\UserTaskController;
+use App\Models\User;
+use App\Services\GoogleDriveService;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use App\Http\Controllers\Web\{AuthController, BroadcastController, BaSignatureController, DashboardController, CalonPelangganController, SkDataController, SrDataController, PhotoApprovalController, NotificationController, ImportController, GasInDataController, AdminController, TracerApprovalController, CgpApprovalController, TracerJalurApprovalController, JalurController, JalurClusterController, JalurLineNumberController, JalurLoweringController, JalurLoweringImportController, JalurMc0ImportController, JalurJointController, JalurJointNumberController, JalurFittingTypeController, ModuleSelectorController, ReportDashboardController, ComprehensiveReportController, MapFeatureController, HseDailyReportController, JalurKmzImportController, JalurTestPackageController, UserSignatureController, UserTaskController};
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Route;
+use Spatie\Health\Http\Controllers\HealthCheckResultsController;
 
 Route::get('/', function () {
     return Auth::check()
@@ -10,10 +55,9 @@ Route::get('/', function () {
         : redirect()->route('login');
 });
 
-
 // Monitoring: health check results (spatie/laravel-health), super admins only.
 // /pulse and /log-viewer are registered by their packages (gates in AppServiceProvider).
-Route::get('/health', \Spatie\Health\Http\Controllers\HealthCheckResultsController::class)
+Route::get('/health', HealthCheckResultsController::class)
     ->middleware(['auth', 'can:viewMonitoring'])
     ->name('health');
 
@@ -65,31 +109,31 @@ Route::middleware(['auth', 'user.active'])->group(function () {
     // Proyek Management (Super Admin only for CRUD; authorized users for SPK preview & regions JSON)
     Route::prefix('projects')->name('projects.')->group(function () {
         Route::middleware('role:super_admin')->group(function () {
-            Route::get('/', [\App\Http\Controllers\Web\ProjectController::class, 'index'])->name('index');
-            Route::get('/create', [\App\Http\Controllers\Web\ProjectController::class, 'create'])->name('create');
-            Route::post('/', [\App\Http\Controllers\Web\ProjectController::class, 'store'])->name('store');
-            Route::get('/{project}/edit', [\App\Http\Controllers\Web\ProjectController::class, 'edit'])->name('edit');
-            Route::put('/{project}', [\App\Http\Controllers\Web\ProjectController::class, 'update'])->name('update');
-            Route::delete('/{project}', [\App\Http\Controllers\Web\ProjectController::class, 'destroy'])->name('destroy');
+            Route::get('/', [ProjectController::class, 'index'])->name('index');
+            Route::get('/create', [ProjectController::class, 'create'])->name('create');
+            Route::post('/', [ProjectController::class, 'store'])->name('store');
+            Route::get('/{project}/edit', [ProjectController::class, 'edit'])->name('edit');
+            Route::put('/{project}', [ProjectController::class, 'update'])->name('update');
+            Route::delete('/{project}', [ProjectController::class, 'destroy'])->name('destroy');
         });
 
-        Route::get('/{project}/spk', [\App\Http\Controllers\Web\ProjectController::class, 'spkFile'])->name('spk');
-        Route::get('/{project}/spk/{spk}', [\App\Http\Controllers\Web\ProjectController::class, 'spkItem'])->name('spk.item');
-        Route::get('/{project}/regions', [\App\Http\Controllers\Web\ProjectController::class, 'regionsJson'])->name('regions');
+        Route::get('/{project}/spk', [ProjectController::class, 'spkFile'])->name('spk');
+        Route::get('/{project}/spk/{spk}', [ProjectController::class, 'spkItem'])->name('spk.item');
+        Route::get('/{project}/regions', [ProjectController::class, 'regionsJson'])->name('regions');
     });
 
     // Isometric Drawing Editor & ASME B31.3 PDF Generator
     Route::prefix('isometrics')->name('isometrics.')->group(function () {
-        Route::get('/{reffId}/{module}', [\App\Http\Controllers\Web\IsometricDrawingController::class, 'show'])
+        Route::get('/{reffId}/{module}', [IsometricDrawingController::class, 'show'])
             ->where(['reffId' => '[A-Za-z0-9\-]+', 'module' => 'sk|sr'])
             ->name('show');
-        Route::post('/{reffId}/{module}', [\App\Http\Controllers\Web\IsometricDrawingController::class, 'store'])
+        Route::post('/{reffId}/{module}', [IsometricDrawingController::class, 'store'])
             ->where(['reffId' => '[A-Za-z0-9\-]+', 'module' => 'sk|sr'])
             ->name('store');
-        Route::get('/{reffId}/{module}/pdf', [\App\Http\Controllers\Web\IsometricDrawingController::class, 'pdf'])
+        Route::get('/{reffId}/{module}/pdf', [IsometricDrawingController::class, 'pdf'])
             ->where(['reffId' => '[A-Za-z0-9\-]+', 'module' => 'sk|sr'])
             ->name('pdf');
-        Route::post('/settings/asme-specs', [\App\Http\Controllers\Web\IsometricDrawingController::class, 'updateAsmeSpecs'])
+        Route::post('/settings/asme-specs', [IsometricDrawingController::class, 'updateAsmeSpecs'])
             ->middleware('role:admin,super_admin')
             ->name('asme-specs.update');
     });
@@ -112,7 +156,7 @@ Route::middleware(['auth', 'user.active'])->group(function () {
             $cacheDuration = 3600; // 1 hour
 
             // Try to get from cache first
-            $cached = \Illuminate\Support\Facades\Cache::get($cacheKey);
+            $cached = Cache::get($cacheKey);
 
             if ($cached) {
                 return response($cached['data'])
@@ -123,17 +167,17 @@ Route::middleware(['auth', 'user.active'])->group(function () {
             }
 
             // Not in cache, download from Google Drive
-            $driveService = app(\App\Services\GoogleDriveService::class);
+            $driveService = app(GoogleDriveService::class);
             $imageData = $driveService->downloadFileContent($fileId);
 
             // Detect mime type
-            $finfo = new \finfo(FILEINFO_MIME_TYPE);
+            $finfo = new finfo(FILEINFO_MIME_TYPE);
             $mimeType = $finfo->buffer($imageData) ?: 'image/jpeg';
 
             // Store in cache
-            \Illuminate\Support\Facades\Cache::put($cacheKey, [
+            Cache::put($cacheKey, [
                 'data' => $imageData,
-                'mime_type' => $mimeType
+                'mime_type' => $mimeType,
             ], $cacheDuration);
 
             // Return image response with proper headers
@@ -143,14 +187,14 @@ Route::middleware(['auth', 'user.active'])->group(function () {
                 ->header('X-Cache', 'MISS') // Debug: show cache miss
                 ->header('Content-Length', strlen($imageData));
 
-        } catch (\Exception $e) {
-            \Illuminate\Support\Facades\Log::error('Drive image proxy error', [
+        } catch (Exception $e) {
+            Log::error('Drive image proxy error', [
                 'file_id' => $fileId,
-                'error' => $e->getMessage()
+                'error' => $e->getMessage(),
             ]);
 
             // Return SVG placeholder on error
-            $svg = '<svg xmlns="http://www.w3.org/2000/svg" width="400" height="300" viewBox="0 0 400 300"><rect width="400" height="300" fill="#f3f4f6"/><text x="200" y="140" text-anchor="middle" font-family="Arial" font-size="16" fill="#9ca3af">Image Load Failed</text><text x="200" y="165" text-anchor="middle" font-family="Arial" font-size="12" fill="#6b7280">File ID: ' . htmlspecialchars($fileId) . '</text></svg>';
+            $svg = '<svg xmlns="http://www.w3.org/2000/svg" width="400" height="300" viewBox="0 0 400 300"><rect width="400" height="300" fill="#f3f4f6"/><text x="200" y="140" text-anchor="middle" font-family="Arial" font-size="16" fill="#9ca3af">Image Load Failed</text><text x="200" y="165" text-anchor="middle" font-family="Arial" font-size="12" fill="#6b7280">File ID: '.htmlspecialchars($fileId).'</text></svg>';
 
             return response($svg)
                 ->header('Content-Type', 'image/svg+xml')
@@ -181,8 +225,8 @@ Route::middleware(['auth', 'user.active'])->group(function () {
     // Report Dashboard Routes
     Route::get('/reports/test', function () {
         // Auto login test user for testing
-        $testUser = \App\Models\User::where('email', 'test@test.com')->first();
-        if (!$testUser) {
+        $testUser = User::where('email', 'test@test.com')->first();
+        if (! $testUser) {
             return response()->json(['error' => 'Test user not found'], 404);
         }
 
@@ -190,12 +234,12 @@ Route::middleware(['auth', 'user.active'])->group(function () {
 
         // Test the actual controller method to catch errors
         try {
-            $controller = new ReportDashboardController();
-            $request = new \Illuminate\Http\Request(['ajax' => true]);
+            $controller = new ReportDashboardController;
+            $request = new Request(['ajax' => true]);
             $response = $controller->index($request);
 
             $data = null;
-            if ($response instanceof \Illuminate\Http\JsonResponse) {
+            if ($response instanceof JsonResponse) {
                 $responseData = $response->getData(true);
                 $data = $responseData['data'] ?? null;
             }
@@ -204,20 +248,20 @@ Route::middleware(['auth', 'user.active'])->group(function () {
                 'test' => 'Reports controller working',
                 'user' => Auth::user()?->name,
                 'response_type' => get_class($response),
-                'has_data' => $response instanceof \Illuminate\Http\JsonResponse,
+                'has_data' => $response instanceof JsonResponse,
                 'evidence_counts' => [
                     'sk' => $data['module_stats']['sk']['evidence_uploaded']['total'] ?? 'not found',
                     'sr' => $data['module_stats']['sr']['evidence_uploaded']['total'] ?? 'not found',
                     'gas_in' => $data['module_stats']['gas_in']['evidence_uploaded']['total'] ?? 'not found',
-                ]
+                ],
             ]);
-        } catch (\Exception $e) {
+        } catch (Exception $e) {
             return response()->json([
                 'test' => 'Reports controller ERROR',
                 'error' => $e->getMessage(),
                 'line' => $e->getLine(),
                 'file' => basename($e->getFile()),
-                'trace' => $e->getTraceAsString()
+                'trace' => $e->getTraceAsString(),
             ], 500);
         }
     });
@@ -232,17 +276,17 @@ Route::middleware(['auth', 'user.active'])->group(function () {
 
     // PILOT Comparison Routes
     Route::middleware('role:admin,super_admin,cgp')->prefix('pilot-comparison')->name('pilot-comparison.')->group(function () {
-        Route::get('/', [\App\Http\Controllers\PilotComparisonController::class, 'index'])->name('index');
-        Route::get('/create', [\App\Http\Controllers\PilotComparisonController::class, 'create'])->name('create');
-        Route::post('/preview', [\App\Http\Controllers\PilotComparisonController::class, 'preview'])->name('preview');
-        Route::post('/import-sheets', [\App\Http\Controllers\PilotComparisonController::class, 'importFromGoogleSheets'])->name('import-sheets');
-        Route::get('/preview/view', [\App\Http\Controllers\PilotComparisonController::class, 'previewView'])->name('preview-view');
-        Route::get('/debug', [\App\Http\Controllers\PilotComparisonController::class, 'debugView'])->name('debug-view');
-        Route::post('/', [\App\Http\Controllers\PilotComparisonController::class, 'store'])->name('store');
-        Route::get('/{batch}', [\App\Http\Controllers\PilotComparisonController::class, 'show'])->name('show');
-        Route::post('/{batch}/compare', [\App\Http\Controllers\PilotComparisonController::class, 'compare'])->name('compare');
-        Route::delete('/{batch}', [\App\Http\Controllers\PilotComparisonController::class, 'destroy'])->name('destroy');
-        Route::get('/{batch}/export', [\App\Http\Controllers\PilotComparisonController::class, 'export'])->name('export');
+        Route::get('/', [PilotComparisonController::class, 'index'])->name('index');
+        Route::get('/create', [PilotComparisonController::class, 'create'])->name('create');
+        Route::post('/preview', [PilotComparisonController::class, 'preview'])->name('preview');
+        Route::post('/import-sheets', [PilotComparisonController::class, 'importFromGoogleSheets'])->name('import-sheets');
+        Route::get('/preview/view', [PilotComparisonController::class, 'previewView'])->name('preview-view');
+        Route::get('/debug', [PilotComparisonController::class, 'debugView'])->name('debug-view');
+        Route::post('/', [PilotComparisonController::class, 'store'])->name('store');
+        Route::get('/{batch}', [PilotComparisonController::class, 'show'])->name('show');
+        Route::post('/{batch}/compare', [PilotComparisonController::class, 'compare'])->name('compare');
+        Route::delete('/{batch}', [PilotComparisonController::class, 'destroy'])->name('destroy');
+        Route::get('/{batch}/export', [PilotComparisonController::class, 'export'])->name('export');
     });
 
     // Admin Routes
@@ -312,19 +356,19 @@ Route::middleware(['auth', 'user.active'])->group(function () {
                 ->prefix('system')
                 ->name('system.')
                 ->group(function () {
-                Route::get('/phpinfo', function () {
-                    return view('info.phpinfo');
+                    Route::get('/phpinfo', function () {
+                        return view('info.phpinfo');
+                    });
                 });
-            });
 
             // Google Sheets Sync Routes
             Route::prefix('sync-sheets')
                 ->name('sync-sheets.')
                 ->group(function () {
-                Route::get('/', [\App\Http\Controllers\Web\SystemToSheetSyncController::class, 'index'])->name('index');
-                Route::post('/update-settings', [\App\Http\Controllers\Web\SystemToSheetSyncController::class, 'updateSettings'])->name('settings.update');
-                Route::post('/sync', [\App\Http\Controllers\Web\SystemToSheetSyncController::class, 'sync'])->name('sync');
-            });
+                    Route::get('/', [SystemToSheetSyncController::class, 'index'])->name('index');
+                    Route::post('/update-settings', [SystemToSheetSyncController::class, 'updateSettings'])->name('settings.update');
+                    Route::post('/sync', [SystemToSheetSyncController::class, 'sync'])->name('sync');
+                });
         });
 
     // Customer Routes
@@ -566,8 +610,6 @@ Route::middleware(['auth', 'user.active'])->group(function () {
                 ->whereNumber('sr')
                 ->name('complete');
 
-
-
             // Rejection Details
             Route::get('/{sr}/rejection-details', [SrDataController::class, 'getRejectionDetails'])
                 ->whereNumber('sr')
@@ -747,297 +789,297 @@ Route::middleware(['auth', 'user.active'])->group(function () {
             Route::prefix('clusters')
                 ->name('clusters.')
                 ->group(function () {
-                Route::get('/', [JalurClusterController::class, 'index'])->name('index');
-                Route::get('/create', [JalurClusterController::class, 'create'])->name('create');
-                Route::post('/', [JalurClusterController::class, 'store'])->name('store');
-                Route::get('/{cluster}', [JalurClusterController::class, 'show'])
-                    ->name('show');
-                Route::get('/{cluster}/edit', [JalurClusterController::class, 'edit'])
-                    ->name('edit');
-                Route::put('/{cluster}', [JalurClusterController::class, 'update'])
-                    ->name('update');
-                Route::delete('/{cluster}', [JalurClusterController::class, 'destroy'])
-                    ->name('destroy');
-                Route::patch('/{cluster}/toggle', [JalurClusterController::class, 'toggleStatus'])
-                    ->name('toggle');
+                    Route::get('/', [JalurClusterController::class, 'index'])->name('index');
+                    Route::get('/create', [JalurClusterController::class, 'create'])->name('create');
+                    Route::post('/', [JalurClusterController::class, 'store'])->name('store');
+                    Route::get('/{cluster}', [JalurClusterController::class, 'show'])
+                        ->name('show');
+                    Route::get('/{cluster}/edit', [JalurClusterController::class, 'edit'])
+                        ->name('edit');
+                    Route::put('/{cluster}', [JalurClusterController::class, 'update'])
+                        ->name('update');
+                    Route::delete('/{cluster}', [JalurClusterController::class, 'destroy'])
+                        ->name('destroy');
+                    Route::patch('/{cluster}/toggle', [JalurClusterController::class, 'toggleStatus'])
+                        ->name('toggle');
 
-                // API endpoints
-                Route::prefix('api')
-                    ->name('api.')
-                    ->group(function () {
-                    Route::get('/', [JalurClusterController::class, 'apiIndex'])->name('index');
-                    Route::get('/{cluster}/line-numbers', [JalurClusterController::class, 'getLineNumbers'])
-                        ->name('line-numbers');
+                    // API endpoints
+                    Route::prefix('api')
+                        ->name('api.')
+                        ->group(function () {
+                            Route::get('/', [JalurClusterController::class, 'apiIndex'])->name('index');
+                            Route::get('/{cluster}/line-numbers', [JalurClusterController::class, 'getLineNumbers'])
+                                ->name('line-numbers');
+                        });
                 });
-            });
 
             // Line Number Management
             Route::prefix('line-numbers')
                 ->name('line-numbers.')
                 ->group(function () {
-                Route::get('/', [JalurLineNumberController::class, 'index'])->name('index');
-                Route::get('/create', [JalurLineNumberController::class, 'create'])->name('create');
-                Route::post('/', [JalurLineNumberController::class, 'store'])->name('store');
-                Route::get('/{lineNumber}', [JalurLineNumberController::class, 'show'])
-                    ->name('show');
-                Route::get('/{lineNumber}/edit', [JalurLineNumberController::class, 'edit'])
-                    ->name('edit');
-                Route::put('/{lineNumber}', [JalurLineNumberController::class, 'update'])
-                    ->name('update');
-                Route::delete('/{lineNumber}', [JalurLineNumberController::class, 'destroy'])
-                    ->name('destroy');
-                Route::patch('/{lineNumber}/toggle', [JalurLineNumberController::class, 'toggleStatus'])
-                    ->name('toggle');
-                Route::put('/{lineNumber}/mc100', [JalurLineNumberController::class, 'updateMC100'])
-                    ->name('update-mc100');
+                    Route::get('/', [JalurLineNumberController::class, 'index'])->name('index');
+                    Route::get('/create', [JalurLineNumberController::class, 'create'])->name('create');
+                    Route::post('/', [JalurLineNumberController::class, 'store'])->name('store');
+                    Route::get('/{lineNumber}', [JalurLineNumberController::class, 'show'])
+                        ->name('show');
+                    Route::get('/{lineNumber}/edit', [JalurLineNumberController::class, 'edit'])
+                        ->name('edit');
+                    Route::put('/{lineNumber}', [JalurLineNumberController::class, 'update'])
+                        ->name('update');
+                    Route::delete('/{lineNumber}', [JalurLineNumberController::class, 'destroy'])
+                        ->name('destroy');
+                    Route::patch('/{lineNumber}/toggle', [JalurLineNumberController::class, 'toggleStatus'])
+                        ->name('toggle');
+                    Route::put('/{lineNumber}/mc100', [JalurLineNumberController::class, 'updateMC100'])
+                        ->name('update-mc100');
 
-                // API endpoints
-                Route::prefix('api')
-                    ->name('api.')
-                    ->group(function () {
-                    Route::get('/', [JalurLineNumberController::class, 'apiIndex'])->name('index');
-                    Route::get('/{lineNumber}/stats', [JalurLineNumberController::class, 'getStats'])
-                        ->name('stats');
+                    // API endpoints
+                    Route::prefix('api')
+                        ->name('api.')
+                        ->group(function () {
+                            Route::get('/', [JalurLineNumberController::class, 'apiIndex'])->name('index');
+                            Route::get('/{lineNumber}/stats', [JalurLineNumberController::class, 'getStats'])
+                                ->name('stats');
+                        });
                 });
-            });
 
             // MC-0 Import (Estimasi Panjang)
             Route::prefix('mc0/import')
                 ->name('mc0.import.')
                 ->group(function () {
-                Route::get('/', [\App\Http\Controllers\Web\JalurMc0ImportController::class, 'index'])
-                    ->name('index');
-                Route::get('/template', [\App\Http\Controllers\Web\JalurMc0ImportController::class, 'downloadTemplate'])
-                    ->name('template');
-                Route::post('/preview', [\App\Http\Controllers\Web\JalurMc0ImportController::class, 'preview'])
-                    ->name('preview');
-                Route::post('/', [\App\Http\Controllers\Web\JalurMc0ImportController::class, 'import'])
-                    ->name('execute');
-            });
+                    Route::get('/', [JalurMc0ImportController::class, 'index'])
+                        ->name('index');
+                    Route::get('/template', [JalurMc0ImportController::class, 'downloadTemplate'])
+                        ->name('template');
+                    Route::post('/preview', [JalurMc0ImportController::class, 'preview'])
+                        ->name('preview');
+                    Route::post('/', [JalurMc0ImportController::class, 'import'])
+                        ->name('execute');
+                });
 
             // Lowering Data Management
             Route::prefix('lowering')
                 ->name('lowering.')
                 ->group(function () {
-                Route::get('/', [JalurLoweringController::class, 'index'])->name('index');
-                Route::get('/create', [JalurLoweringController::class, 'create'])->name('create');
-                Route::post('/', [JalurLoweringController::class, 'store'])->name('store');
+                    Route::get('/', [JalurLoweringController::class, 'index'])->name('index');
+                    Route::get('/create', [JalurLoweringController::class, 'create'])->name('create');
+                    Route::post('/', [JalurLoweringController::class, 'store'])->name('store');
 
-                // Import/Export Routes - MUST BE BEFORE {lowering} parameter routes
-                Route::prefix('import')
-                    ->name('import.')
-                    ->group(function () {
-                    Route::get('/', [JalurLoweringImportController::class, 'index'])
-                        ->name('index');
-                    Route::get('/template', [JalurLoweringImportController::class, 'downloadTemplate'])
-                        ->name('template');
-                    Route::post('/preview', [JalurLoweringImportController::class, 'preview'])
-                        ->name('preview');
-                    Route::post('/', [JalurLoweringImportController::class, 'import'])
-                        ->name('execute');
-                    Route::post('/sheet-sync-preview', [JalurLoweringImportController::class, 'sheetSyncPreview'])
-                        ->name('sheet-sync-preview');
-                    Route::get('/sheet-sync-preview', function () {
-                        return redirect()->route('jalur.lowering.import.index')
-                            ->with('info', 'Silakan fetch ulang dari Google Sheet.');
-                    });
-                    Route::post('/sheet-sync-commit', [JalurLoweringImportController::class, 'sheetSyncCommit'])
-                        ->name('sheet-sync-commit');
-                    Route::get('/sheet-sync-commit', function () {
-                        return redirect()->route('jalur.lowering.import.index')
-                            ->with('info', 'Silakan fetch ulang dari Google Sheet.');
-                    });
-                    Route::post('/sheet-create-lines', [JalurLoweringImportController::class, 'sheetCreateLines'])
-                        ->name('sheet-create-lines');
+                    // Import/Export Routes - MUST BE BEFORE {lowering} parameter routes
+                    Route::prefix('import')
+                        ->name('import.')
+                        ->group(function () {
+                            Route::get('/', [JalurLoweringImportController::class, 'index'])
+                                ->name('index');
+                            Route::get('/template', [JalurLoweringImportController::class, 'downloadTemplate'])
+                                ->name('template');
+                            Route::post('/preview', [JalurLoweringImportController::class, 'preview'])
+                                ->name('preview');
+                            Route::post('/', [JalurLoweringImportController::class, 'import'])
+                                ->name('execute');
+                            Route::post('/sheet-sync-preview', [JalurLoweringImportController::class, 'sheetSyncPreview'])
+                                ->name('sheet-sync-preview');
+                            Route::get('/sheet-sync-preview', function () {
+                                return redirect()->route('jalur.lowering.import.index')
+                                    ->with('info', 'Silakan fetch ulang dari Google Sheet.');
+                            });
+                            Route::post('/sheet-sync-commit', [JalurLoweringImportController::class, 'sheetSyncCommit'])
+                                ->name('sheet-sync-commit');
+                            Route::get('/sheet-sync-commit', function () {
+                                return redirect()->route('jalur.lowering.import.index')
+                                    ->with('info', 'Silakan fetch ulang dari Google Sheet.');
+                            });
+                            Route::post('/sheet-create-lines', [JalurLoweringImportController::class, 'sheetCreateLines'])
+                                ->name('sheet-create-lines');
+                        });
+
+                    // Duplicate resolution
+                    Route::get('/duplicates', [JalurLoweringImportController::class, 'duplicates'])
+                        ->name('duplicates');
+                    Route::post('/duplicates/resolve', [JalurLoweringImportController::class, 'resolveDuplicates'])
+                        ->name('duplicates.resolve');
+
+                    // API endpoints - Also before {lowering} parameter routes
+                    Route::get('/api/line-numbers', [JalurLoweringController::class, 'getLineNumbers'])
+                        ->name('api.line-numbers');
+                    Route::get('/api/check-line-availability', [JalurLoweringController::class, 'checkLineNumberAvailability'])
+                        ->name('api.check-line-availability');
+
+                    // Resource routes with {lowering} parameter - MUST BE LAST
+                    Route::get('/{lowering}', [JalurLoweringController::class, 'show'])
+                        ->name('show');
+                    Route::get('/{lowering}/edit', [JalurLoweringController::class, 'edit'])
+                        ->name('edit');
+                    Route::put('/{lowering}', [JalurLoweringController::class, 'update'])
+                        ->name('update');
+                    Route::delete('/{lowering}', [JalurLoweringController::class, 'destroy'])
+                        ->name('destroy');
+
+                    // Photo upload
+                    Route::post('/{lowering}/photos', [JalurLoweringController::class, 'uploadPhoto'])
+                        ->name('photos.upload');
+
+                    // Approval Actions
+                    Route::post('/{lowering}/approve-tracer', [JalurLoweringController::class, 'approveByTracer'])
+                        ->name('approve-tracer');
+                    Route::post('/{lowering}/reject-tracer', [JalurLoweringController::class, 'rejectByTracer'])
+                        ->name('reject-tracer');
+                    Route::post('/{lowering}/approve-cgp', [JalurLoweringController::class, 'approveByCgp'])
+                        ->name('approve-cgp');
+                    Route::post('/{lowering}/reject-cgp', [JalurLoweringController::class, 'rejectByCgp'])
+                        ->name('reject-cgp');
                 });
-
-                // Duplicate resolution
-                Route::get('/duplicates', [JalurLoweringImportController::class, 'duplicates'])
-                    ->name('duplicates');
-                Route::post('/duplicates/resolve', [JalurLoweringImportController::class, 'resolveDuplicates'])
-                    ->name('duplicates.resolve');
-
-                // API endpoints - Also before {lowering} parameter routes
-                Route::get('/api/line-numbers', [JalurLoweringController::class, 'getLineNumbers'])
-                    ->name('api.line-numbers');
-                Route::get('/api/check-line-availability', [JalurLoweringController::class, 'checkLineNumberAvailability'])
-                    ->name('api.check-line-availability');
-
-                // Resource routes with {lowering} parameter - MUST BE LAST
-                Route::get('/{lowering}', [JalurLoweringController::class, 'show'])
-                    ->name('show');
-                Route::get('/{lowering}/edit', [JalurLoweringController::class, 'edit'])
-                    ->name('edit');
-                Route::put('/{lowering}', [JalurLoweringController::class, 'update'])
-                    ->name('update');
-                Route::delete('/{lowering}', [JalurLoweringController::class, 'destroy'])
-                    ->name('destroy');
-
-                // Photo upload
-                Route::post('/{lowering}/photos', [JalurLoweringController::class, 'uploadPhoto'])
-                    ->name('photos.upload');
-
-                // Approval Actions
-                Route::post('/{lowering}/approve-tracer', [JalurLoweringController::class, 'approveByTracer'])
-                    ->name('approve-tracer');
-                Route::post('/{lowering}/reject-tracer', [JalurLoweringController::class, 'rejectByTracer'])
-                    ->name('reject-tracer');
-                Route::post('/{lowering}/approve-cgp', [JalurLoweringController::class, 'approveByCgp'])
-                    ->name('approve-cgp');
-                Route::post('/{lowering}/reject-cgp', [JalurLoweringController::class, 'rejectByCgp'])
-                    ->name('reject-cgp');
-            });
 
             // Joint Data Management
             Route::prefix('joint')
                 ->name('joint.')
                 ->group(function () {
-                Route::get('/', [JalurJointController::class, 'index'])->name('index');
-                Route::get('/create', [JalurJointController::class, 'create'])->name('create');
-                Route::post('/', [JalurJointController::class, 'store'])->name('store');
+                    Route::get('/', [JalurJointController::class, 'index'])->name('index');
+                    Route::get('/create', [JalurJointController::class, 'create'])->name('create');
+                    Route::post('/', [JalurJointController::class, 'store'])->name('store');
 
-                // Import/Export Routes - MUST BE BEFORE {joint} parameter routes
-                Route::prefix('import')
-                    ->name('import.')
-                    ->group(function () {
-                    Route::get('/', [\App\Http\Controllers\Web\JalurJointImportController::class, 'index'])
-                        ->name('index');
-                    Route::get('/template', [\App\Http\Controllers\Web\JalurJointImportController::class, 'downloadTemplate'])
-                        ->name('template');
-                    Route::post('/preview', [\App\Http\Controllers\Web\JalurJointImportController::class, 'preview'])
-                        ->name('preview');
-                    Route::get('/preview', function () {
-                        return redirect()->route('jalur.joint.import.index')
-                            ->with('info', 'Silakan upload file untuk melakukan preview.');
-                    });
-                    Route::post('/', [\App\Http\Controllers\Web\JalurJointImportController::class, 'import'])
-                        ->name('execute');
-                    Route::get('/execute', function () {
-                        return redirect()->route('jalur.joint.import.index')
-                            ->with('info', 'Silakan upload file untuk melakukan import.');
-                    });
-                    Route::post('/sheet-sync-preview', [\App\Http\Controllers\Web\JalurJointImportController::class, 'sheetSyncPreview'])
-                        ->name('sheet-sync-preview');
-                    Route::get('/sheet-sync-preview', function () {
-                        return redirect()->route('jalur.joint.import.index')
-                            ->with('info', 'Silakan fetch ulang dari Google Sheet.');
-                    });
-                    Route::post('/sheet-sync-commit', [\App\Http\Controllers\Web\JalurJointImportController::class, 'sheetSyncCommit'])
-                        ->name('sheet-sync-commit');
-                    Route::get('/sheet-sync-commit', function () {
-                        return redirect()->route('jalur.joint.import.index')
-                            ->with('info', 'Silakan fetch ulang dari Google Sheet.');
-                    });
-                    Route::get('/duplicates', [\App\Http\Controllers\Web\JalurJointImportController::class, 'duplicates'])
-                        ->name('duplicates');
-                    Route::post('/duplicates/resolve', [\App\Http\Controllers\Web\JalurJointImportController::class, 'resolveDuplicates'])
-                        ->name('duplicates.resolve');
+                    // Import/Export Routes - MUST BE BEFORE {joint} parameter routes
+                    Route::prefix('import')
+                        ->name('import.')
+                        ->group(function () {
+                            Route::get('/', [JalurJointImportController::class, 'index'])
+                                ->name('index');
+                            Route::get('/template', [JalurJointImportController::class, 'downloadTemplate'])
+                                ->name('template');
+                            Route::post('/preview', [JalurJointImportController::class, 'preview'])
+                                ->name('preview');
+                            Route::get('/preview', function () {
+                                return redirect()->route('jalur.joint.import.index')
+                                    ->with('info', 'Silakan upload file untuk melakukan preview.');
+                            });
+                            Route::post('/', [JalurJointImportController::class, 'import'])
+                                ->name('execute');
+                            Route::get('/execute', function () {
+                                return redirect()->route('jalur.joint.import.index')
+                                    ->with('info', 'Silakan upload file untuk melakukan import.');
+                            });
+                            Route::post('/sheet-sync-preview', [JalurJointImportController::class, 'sheetSyncPreview'])
+                                ->name('sheet-sync-preview');
+                            Route::get('/sheet-sync-preview', function () {
+                                return redirect()->route('jalur.joint.import.index')
+                                    ->with('info', 'Silakan fetch ulang dari Google Sheet.');
+                            });
+                            Route::post('/sheet-sync-commit', [JalurJointImportController::class, 'sheetSyncCommit'])
+                                ->name('sheet-sync-commit');
+                            Route::get('/sheet-sync-commit', function () {
+                                return redirect()->route('jalur.joint.import.index')
+                                    ->with('info', 'Silakan fetch ulang dari Google Sheet.');
+                            });
+                            Route::get('/duplicates', [JalurJointImportController::class, 'duplicates'])
+                                ->name('duplicates');
+                            Route::post('/duplicates/resolve', [JalurJointImportController::class, 'resolveDuplicates'])
+                                ->name('duplicates.resolve');
+                        });
+
+                    // Resource routes with {joint} parameter - MUST BE AFTER import routes
+                    Route::get('/{joint}', [JalurJointController::class, 'show'])
+                        ->name('show');
+                    Route::get('/{joint}/edit', [JalurJointController::class, 'edit'])
+                        ->name('edit');
+                    Route::put('/{joint}', [JalurJointController::class, 'update'])
+                        ->name('update');
+                    Route::delete('/{joint}', [JalurJointController::class, 'destroy'])
+                        ->name('destroy');
+
+                    // Photo upload
+                    Route::post('/{joint}/photos', [JalurJointController::class, 'uploadPhoto'])
+                        ->name('photos.upload');
+
+                    // Approval Actions
+                    Route::post('/{joint}/approve-tracer', [JalurJointController::class, 'approveByTracer'])
+                        ->name('approve-tracer');
+                    Route::post('/{joint}/reject-tracer', [JalurJointController::class, 'rejectByTracer'])
+                        ->name('reject-tracer');
+                    Route::post('/{joint}/approve-cgp', [JalurJointController::class, 'approveByCgp'])
+                        ->name('approve-cgp');
+                    Route::post('/{joint}/reject-cgp', [JalurJointController::class, 'rejectByCgp'])
+                        ->name('reject-cgp');
+
+                    // API endpoints
+                    Route::prefix('api')
+                        ->name('api.')
+                        ->group(function () {
+                            Route::get('/fitting-types', [JalurJointController::class, 'getFittingTypes'])
+                                ->name('fitting-types');
+                            Route::get('/available-diameters', [JalurJointController::class, 'getAvailableDiameters'])
+                                ->name('available-diameters');
+                            Route::get('/line-numbers', [JalurJointController::class, 'getLineNumbers'])
+                                ->name('line-numbers');
+                            Route::get('/available-joint-numbers', [JalurJointController::class, 'getAvailableJointNumbers'])
+                                ->name('available-joint-numbers');
+                            Route::get('/check-joint-status', [JalurJointController::class, 'checkJointNumberStatus'])
+                                ->name('check-joint-status');
+                            Route::get('/check-joint-availability', [JalurJointController::class, 'checkJointAvailability'])
+                                ->name('check-joint-availability');
+                        });
                 });
-
-                // Resource routes with {joint} parameter - MUST BE AFTER import routes
-                Route::get('/{joint}', [JalurJointController::class, 'show'])
-                    ->name('show');
-                Route::get('/{joint}/edit', [JalurJointController::class, 'edit'])
-                    ->name('edit');
-                Route::put('/{joint}', [JalurJointController::class, 'update'])
-                    ->name('update');
-                Route::delete('/{joint}', [JalurJointController::class, 'destroy'])
-                    ->name('destroy');
-
-                // Photo upload
-                Route::post('/{joint}/photos', [JalurJointController::class, 'uploadPhoto'])
-                    ->name('photos.upload');
-
-                // Approval Actions
-                Route::post('/{joint}/approve-tracer', [JalurJointController::class, 'approveByTracer'])
-                    ->name('approve-tracer');
-                Route::post('/{joint}/reject-tracer', [JalurJointController::class, 'rejectByTracer'])
-                    ->name('reject-tracer');
-                Route::post('/{joint}/approve-cgp', [JalurJointController::class, 'approveByCgp'])
-                    ->name('approve-cgp');
-                Route::post('/{joint}/reject-cgp', [JalurJointController::class, 'rejectByCgp'])
-                    ->name('reject-cgp');
-
-                // API endpoints
-                Route::prefix('api')
-                    ->name('api.')
-                    ->group(function () {
-                    Route::get('/fitting-types', [JalurJointController::class, 'getFittingTypes'])
-                        ->name('fitting-types');
-                    Route::get('/available-diameters', [JalurJointController::class, 'getAvailableDiameters'])
-                        ->name('available-diameters');
-                    Route::get('/line-numbers', [JalurJointController::class, 'getLineNumbers'])
-                        ->name('line-numbers');
-                    Route::get('/available-joint-numbers', [JalurJointController::class, 'getAvailableJointNumbers'])
-                        ->name('available-joint-numbers');
-                    Route::get('/check-joint-status', [JalurJointController::class, 'checkJointNumberStatus'])
-                        ->name('check-joint-status');
-                    Route::get('/check-joint-availability', [JalurJointController::class, 'checkJointAvailability'])
-                        ->name('check-joint-availability');
-                });
-            });
 
             // Fitting Types Management (Admin only)
             Route::prefix('fitting-types')
                 ->name('fitting-types.')
                 ->middleware('role:admin,super_admin')
                 ->group(function () {
-                Route::get('/', [JalurFittingTypeController::class, 'index'])->name('index');
-                Route::get('/create', [JalurFittingTypeController::class, 'create'])->name('create');
-                Route::post('/', [JalurFittingTypeController::class, 'store'])->name('store');
-                Route::get('/{fittingType}', [JalurFittingTypeController::class, 'show'])
-                    ->name('show');
-                Route::get('/{fittingType}/edit', [JalurFittingTypeController::class, 'edit'])
-                    ->name('edit');
-                Route::put('/{fittingType}', [JalurFittingTypeController::class, 'update'])
-                    ->name('update');
-                Route::delete('/{fittingType}', [JalurFittingTypeController::class, 'destroy'])
-                    ->name('destroy');
-                Route::patch('/{fittingType}/toggle', [JalurFittingTypeController::class, 'toggleStatus'])
-                    ->name('toggle-status');
-            });
+                    Route::get('/', [JalurFittingTypeController::class, 'index'])->name('index');
+                    Route::get('/create', [JalurFittingTypeController::class, 'create'])->name('create');
+                    Route::post('/', [JalurFittingTypeController::class, 'store'])->name('store');
+                    Route::get('/{fittingType}', [JalurFittingTypeController::class, 'show'])
+                        ->name('show');
+                    Route::get('/{fittingType}/edit', [JalurFittingTypeController::class, 'edit'])
+                        ->name('edit');
+                    Route::put('/{fittingType}', [JalurFittingTypeController::class, 'update'])
+                        ->name('update');
+                    Route::delete('/{fittingType}', [JalurFittingTypeController::class, 'destroy'])
+                        ->name('destroy');
+                    Route::patch('/{fittingType}/toggle', [JalurFittingTypeController::class, 'toggleStatus'])
+                        ->name('toggle-status');
+                });
 
             // Test Package Management
             Route::prefix('test-packages')
                 ->name('test-package.')
                 ->group(function () {
-                Route::get('/', [JalurTestPackageController::class, 'index'])->name('index');
-                Route::get('/create', [JalurTestPackageController::class, 'create'])->name('create');
-                Route::post('/', [JalurTestPackageController::class, 'store'])->name('store');
-                Route::get('/available-lines/{clusterId}', [JalurTestPackageController::class, 'getAvailableLines'])->name('available-lines');
-                Route::get('/{testPackage}', [JalurTestPackageController::class, 'show'])->name('show');
-                Route::put('/{testPackage}/update-step', [JalurTestPackageController::class, 'updateStep'])->name('update-step');
-            });
+                    Route::get('/', [JalurTestPackageController::class, 'index'])->name('index');
+                    Route::get('/create', [JalurTestPackageController::class, 'create'])->name('create');
+                    Route::post('/', [JalurTestPackageController::class, 'store'])->name('store');
+                    Route::get('/available-lines/{clusterId}', [JalurTestPackageController::class, 'getAvailableLines'])->name('available-lines');
+                    Route::get('/{testPackage}', [JalurTestPackageController::class, 'show'])->name('show');
+                    Route::put('/{testPackage}/update-step', [JalurTestPackageController::class, 'updateStep'])->name('update-step');
+                });
 
             // Joint Numbers Management (Admin only)
             Route::prefix('joint-numbers')
                 ->name('joint-numbers.')
                 ->middleware('role:jalur,admin,super_admin')
                 ->group(function () {
-                Route::get('/', [JalurJointNumberController::class, 'index'])->name('index');
-                Route::get('/create', [JalurJointNumberController::class, 'create'])->name('create');
-                Route::post('/', [JalurJointNumberController::class, 'store'])->name('store');
-                Route::get('/{jointNumber}', [JalurJointNumberController::class, 'show'])
-                    ->name('show');
-                Route::get('/{jointNumber}/edit', [JalurJointNumberController::class, 'edit'])
-                    ->name('edit');
-                Route::put('/{jointNumber}', [JalurJointNumberController::class, 'update'])
-                    ->name('update');
-                Route::delete('/{jointNumber}', [JalurJointNumberController::class, 'destroy'])
-                    ->name('destroy');
-                Route::patch('/{jointNumber}/toggle', [JalurJointNumberController::class, 'toggleStatus'])
-                    ->name('toggle-status');
-                Route::post('/batch-create', [JalurJointNumberController::class, 'batchCreate'])
-                    ->name('batch-create');
+                    Route::get('/', [JalurJointNumberController::class, 'index'])->name('index');
+                    Route::get('/create', [JalurJointNumberController::class, 'create'])->name('create');
+                    Route::post('/', [JalurJointNumberController::class, 'store'])->name('store');
+                    Route::get('/{jointNumber}', [JalurJointNumberController::class, 'show'])
+                        ->name('show');
+                    Route::get('/{jointNumber}/edit', [JalurJointNumberController::class, 'edit'])
+                        ->name('edit');
+                    Route::put('/{jointNumber}', [JalurJointNumberController::class, 'update'])
+                        ->name('update');
+                    Route::delete('/{jointNumber}', [JalurJointNumberController::class, 'destroy'])
+                        ->name('destroy');
+                    Route::patch('/{jointNumber}/toggle', [JalurJointNumberController::class, 'toggleStatus'])
+                        ->name('toggle-status');
+                    Route::post('/batch-create', [JalurJointNumberController::class, 'batchCreate'])
+                        ->name('batch-create');
 
-                // API routes
-                Route::prefix('api')
-                    ->name('api.')
-                    ->group(function () {
-                    Route::get('/available-joint-numbers', [JalurJointNumberController::class, 'getAvailableJointNumbers'])
-                        ->name('available-joint-numbers');
+                    // API routes
+                    Route::prefix('api')
+                        ->name('api.')
+                        ->group(function () {
+                            Route::get('/available-joint-numbers', [JalurJointNumberController::class, 'getAvailableJointNumbers'])
+                                ->name('available-joint-numbers');
+                        });
                 });
-            });
         });
 
     // Photo Approval Management Routes
@@ -1144,28 +1186,28 @@ Route::middleware(['auth', 'user.active'])->group(function () {
             // CGP Jalur Approval Routes (3-Level: Cluster -> Line -> Evidence)
             Route::prefix('jalur')->name('jalur.')->group(function () {
                 // Level 1: Cluster Selection
-                Route::get('/clusters', [App\Http\Controllers\Web\CgpJalurApprovalController::class, 'clusters'])->name('clusters');
+                Route::get('/clusters', [CgpJalurApprovalController::class, 'clusters'])->name('clusters');
 
                 // Level 2: Line Selection (per Cluster)
-                Route::get('/clusters/{clusterId}/lines', [App\Http\Controllers\Web\CgpJalurApprovalController::class, 'lines'])->name('lines');
+                Route::get('/clusters/{clusterId}/lines', [CgpJalurApprovalController::class, 'lines'])->name('lines');
 
                 // Level 3: Evidence Review (per Line)
-                Route::get('/lines/{lineId}/evidence', [App\Http\Controllers\Web\CgpJalurApprovalController::class, 'evidence'])->name('evidence');
+                Route::get('/lines/{lineId}/evidence', [CgpJalurApprovalController::class, 'evidence'])->name('evidence');
 
                 // Level 3: Joint Evidence Review (per Joint)
-                Route::get('/joints/{jointId}/evidence', [App\Http\Controllers\Web\CgpJalurApprovalController::class, 'jointEvidence'])->name('joint-evidence');
+                Route::get('/joints/{jointId}/evidence', [CgpJalurApprovalController::class, 'jointEvidence'])->name('joint-evidence');
 
                 // Approval Actions
-                Route::post('/approve-photo', [App\Http\Controllers\Web\CgpJalurApprovalController::class, 'approvePhoto'])->name('approve-photo');
-                Route::post('/reject-photo', [App\Http\Controllers\Web\CgpJalurApprovalController::class, 'rejectPhoto'])->name('reject-photo');
-                Route::post('/revert-photo', [App\Http\Controllers\Web\CgpJalurApprovalController::class, 'revertPhoto'])->name('revert-photo');
-                Route::post('/approve-date', [App\Http\Controllers\Web\CgpJalurApprovalController::class, 'approveDatePhotos'])->name('approve-date');
-                Route::post('/approve-line', [App\Http\Controllers\Web\CgpJalurApprovalController::class, 'approveLine'])->name('approve-line');
-                Route::post('/replace-photo', [App\Http\Controllers\Web\CgpJalurApprovalController::class, 'replacePhoto'])->name('replace-photo');
+                Route::post('/approve-photo', [CgpJalurApprovalController::class, 'approvePhoto'])->name('approve-photo');
+                Route::post('/reject-photo', [CgpJalurApprovalController::class, 'rejectPhoto'])->name('reject-photo');
+                Route::post('/revert-photo', [CgpJalurApprovalController::class, 'revertPhoto'])->name('revert-photo');
+                Route::post('/approve-date', [CgpJalurApprovalController::class, 'approveDatePhotos'])->name('approve-date');
+                Route::post('/approve-line', [CgpJalurApprovalController::class, 'approveLine'])->name('approve-line');
+                Route::post('/replace-photo', [CgpJalurApprovalController::class, 'replacePhoto'])->name('replace-photo');
 
                 // Batch Joint Approval Actions
-                Route::post('/approve-joint-by-date', [App\Http\Controllers\Web\CgpJalurApprovalController::class, 'approveJointByDate'])->name('approve-joint-by-date');
-                Route::post('/approve-joint-by-line', [App\Http\Controllers\Web\CgpJalurApprovalController::class, 'approveJointByLine'])->name('approve-joint-by-line');
+                Route::post('/approve-joint-by-date', [CgpJalurApprovalController::class, 'approveJointByDate'])->name('approve-joint-by-date');
+                Route::post('/approve-joint-by-line', [CgpJalurApprovalController::class, 'approveJointByLine'])->name('approve-joint-by-line');
             });
         });
 
@@ -1222,7 +1264,6 @@ Route::middleware(['auth', 'user.active'])->group(function () {
         });
 });
 
-
 // Development Routes
 if (app()->environment(['local', 'development'])) {
     Route::get('/test-auth', function () {
@@ -1235,7 +1276,8 @@ if (app()->environment(['local', 'development'])) {
 
     Route::get('/test-gdrive', function () {
         try {
-            $service = new \App\Services\GoogleDriveService();
+            $service = new GoogleDriveService;
+
             return response()->json($service->testConnection());
         } catch (Exception $e) {
             return response()->json(['error' => $e->getMessage()]);
