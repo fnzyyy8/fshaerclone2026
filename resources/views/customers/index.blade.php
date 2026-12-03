@@ -545,9 +545,20 @@
                                 <td class="px-6 py-4 whitespace-nowrap text-sm font-medium">
                                     <div class="flex items-center space-x-2">
                                         <a :href="'/customers/' + customer.reff_id_pelanggan" @click="savePageState()"
-                                            class="text-aergas-orange hover:text-aergas-navy transition-colors">
+                                            class="text-aergas-orange hover:text-aergas-navy transition-colors"
+                                            title="Detail Pelanggan">
                                             <i class="fas fa-eye"></i>
                                         </a>
+
+                                        @if(auth()->user()->hasRole('customer_inputer'))
+                                            <button type="button"
+                                                @click.stop="window.copyCustomerWhatsappMessage(customer)"
+                                                class="text-green-600 hover:text-green-800 transition-colors"
+                                                title="Salin Pesan WhatsApp"
+                                                aria-label="Salin Pesan WhatsApp">
+                                                <i class="fab fa-whatsapp text-base"></i>
+                                            </button>
+                                        @endif
 
                                         @if(auth()->user()->hasAnyRole(['admin', 'tracer', 'super_admin']))
                                             <a :href="'/customers/' + customer.reff_id_pelanggan + '/edit'"
@@ -604,6 +615,16 @@
                                                      :style="`top: ${top}px; left: ${left}px;`"
                                                      class="fixed w-48 max-w-[calc(100vw-16px)] bg-white rounded-lg shadow-xl border border-gray-200 z-[9999]">
                                                     <div class="py-1">
+                                                        @if(auth()->user()->hasRole('customer_inputer'))
+                                                            <button type="button"
+                                                                @click="open = false; window.copyCustomerWhatsappMessage(customer)"
+                                                                class="block w-full text-left px-4 py-2 text-sm text-green-700 hover:bg-green-50 font-medium">
+                                                                <i class="fab fa-whatsapp mr-2 w-4 text-green-600"></i>
+                                                                Salin Pesan WA
+                                                            </button>
+                                                            <div class="border-t border-gray-100 my-1"></div>
+                                                        @endif
+
                                                         {{-- SK Link --}}
                                                         <a :href="customer.sk_data ? '/sk/' + customer.sk_data.id + '/edit' : '/sk/create?reff_id=' + customer.reff_id_pelanggan"
                                                             @click="open = false"
@@ -2148,3 +2169,7 @@
         </div>
     </div>
 @endsection
+
+@push('scripts')
+    @include('customers.partials.whatsapp-copy-script')
+@endpush

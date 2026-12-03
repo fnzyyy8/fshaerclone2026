@@ -655,25 +655,7 @@
             .then(response => response.json())
             .then(result => {
                 if (result.success && result.authenticated && result.user) {
-                    const roles = result.user.roles || [];
-                    let redirectUrl = '/dashboard';
-
-                    if (roles.includes('super_admin') || roles.includes('admin')) {
-                        redirectUrl = '/dashboard';
-                    } else if (roles.includes('jalur')) {
-                        redirectUrl = '/jalur';
-                    } else if (roles.includes('sk')) {
-                        redirectUrl = '/sk/create';
-                    } else if (roles.includes('sr')) {
-                        redirectUrl = '/sr/create';
-                    } else if (roles.includes('gas_in')) {
-                        redirectUrl = '/gas-in/create';
-                    } else if (roles.includes('cgp')) {
-                        redirectUrl = '/approvals/cgp';
-                    } else if (roles.includes('tracer')) {
-                        redirectUrl = '/dashboard';
-                    }
-                    window.location.href = redirectUrl;
+                    window.location.href = result.redirect || '/dashboard';
                 }
             })
             .catch(() => {

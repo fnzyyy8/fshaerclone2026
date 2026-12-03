@@ -10,11 +10,44 @@
     $canPreviewBaGasIn = in_array('gas_in', auth()->user()->allowedDocumentTypes(), true);
     $canManageCustomer = auth()->user()->hasAnyRole(['admin', 'tracer', 'super_admin']);
     $canDeleteCustomer = auth()->user()->isAdminLike();
+    $canCopyWhatsappMessage = auth()->user()->hasRole('customer_inputer');
+    $waCustomerPayload = $canCopyWhatsappMessage ? [
+        'nama_pelanggan'     => $customer->nama_pelanggan,
+        'reff_id_pelanggan'  => $customer->reff_id_pelanggan,
+        'alamat'             => $customer->alamat,
+        'latitude'           => $customer->latitude,
+        'longitude'          => $customer->longitude,
+        'rt'                 => $customer->rt,
+        'rw'                 => $customer->rw,
+        'no_telepon'         => $customer->no_telepon,
+        'padukuhan'          => $customer->padukuhan,
+        'kelurahan'          => $customer->kelurahan,
+        'kecamatan'          => $customer->kecamatan,
+        'kota_kabupaten'     => $customer->kota_kabupaten,
+        'status'             => $customer->status,
+        'validated_at'       => $customer->validated_at?->toISOString(),
+        'tanggal_registrasi' => $customer->tanggal_registrasi?->toISOString(),
+        'created_at'         => $customer->created_at?->toISOString(),
+        'keterangan'         => $customer->keterangan,
+        'validation_notes'   => $customer->validation_notes,
+        'sk_data'            => $customer->skData ? [
+            'module_status'     => $customer->skData->module_status,
+            'tanggal_instalasi' => $customer->skData->tanggal_instalasi?->toISOString(),
+        ] : null,
+        'sr_data'            => $customer->srData ? [
+            'module_status'      => $customer->srData->module_status,
+            'tanggal_pemasangan' => $customer->srData->tanggal_pemasangan?->toISOString(),
+        ] : null,
+        'gas_in_data'        => $customer->gasInData ? [
+            'module_status'  => $customer->gasInData->module_status,
+            'tanggal_gas_in' => $customer->gasInData->tanggal_gas_in?->toISOString(),
+        ] : null,
+    ] : null;
 @endphp
     <x-page-header
         :title="$customer->nama_pelanggan"
         :back-url="route('customers.index')"
-        :has-actions="$canPreviewBaGasIn || $canManageCustomer || $canDeleteCustomer">
+        :has-actions="$canCopyWhatsappMessage || $canPreviewBaGasIn || $canManageCustomer || $canDeleteCustomer">
         <x-slot:subtitleSlot>
             <span class="font-medium text-gray-800">{{ $customer->display_reff_id }}</span>
             @if($customer->display_reff_id !== $customer->reff_id_pelanggan)
@@ -38,6 +71,15 @@
         </x-slot:badges>
 
         <x-slot:actions>
+            @if($canCopyWhatsappMessage)
+                <button type="button"
+                        onclick="window.copyCustomerWhatsappMessage(window.__waCustomerPayload)"
+                        class="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors">
+                    <i class="fab fa-whatsapp text-base"></i>
+                    <span>Salin Pesan WA</span>
+                </button>
+            @endif
+
             @if($canPreviewBaGasIn)
                 <button type="button"
                         onclick="window.requireBaSignatureAndRun({
@@ -86,6 +128,15 @@
         </x-slot:actions>
 
         <x-slot:mobileActions>
+            @if($canCopyWhatsappMessage)
+                <button type="button"
+                        onclick="window.copyCustomerWhatsappMessage(window.__waCustomerPayload)"
+                        class="w-full flex items-center gap-3 px-4 py-2.5 text-sm text-green-700 hover:bg-green-50 text-left font-medium" role="menuitem">
+                    <i class="fab fa-whatsapp w-4 text-green-600"></i>
+                    <span>Salin Pesan WA</span>
+                </button>
+            @endif
+
             @if($canPreviewBaGasIn)
                 <button type="button"
                         onclick="window.requireBaSignatureAndRun({
@@ -865,5 +916,11 @@ document.addEventListener('keydown', function(e) {
 });
 
 </script>
+@if($canCopyWhatsappMessage)
+<script>
+window.__waCustomerPayload = @json($waCustomerPayload);
+</script>
+@endif
+@include('customers.partials.whatsapp-copy-script')
 @endpush
 @endsection

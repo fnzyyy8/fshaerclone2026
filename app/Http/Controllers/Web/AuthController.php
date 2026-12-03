@@ -14,6 +14,20 @@ use Illuminate\Validation\ValidationException;
 
 class AuthController extends Controller
 {
+    public const MODULE_SELECTOR_ROLES = [
+        'customer_inputer',
+        'sk',
+        'sr',
+        'gas_in',
+        'jalur',
+    ];
+
+    public const SIGNATURE_PROMPT_ROLES = [
+        'customer_inputer',
+        'sk',
+        'sr',
+        'gas_in',
+    ];
     /**
      * Handle a login request to the application.
      *
@@ -254,6 +268,7 @@ class AuthController extends Controller
         return response()->json([
             'success' => true,
             'authenticated' => (bool) $user,
+            'redirect' => $user ? self::resolveHomeUrlFor($user) : null,
             'user' => $user ? [
                 'id'           => $user->id,
                 'name'         => $user->name,
@@ -439,26 +454,56 @@ class AuthController extends Controller
         }
     }
 
-    private function computeRedirectUrlFor(User $user, bool $isFirstLogin = false): string
+    public static function shouldPromptSignatureSetup(User $user): bool
     {
         $roles = $user->getAllActiveRoles();
         if (empty($roles) && $user->role) {
             $roles = [$user->role];
         }
 
-        $priority = ['cgp','sk','sr','gas_in', 'jalur', 'customer_inputer', 'admin','tracer','super_admin'];
+        if (!empty(array_intersect($roles, ['super_admin', 'admin', 'tracer', 'cgp']))) {
+            return false;
+        }
 
-        usort($roles, fn($a, $b) => array_search($a, $priority, true) <=> array_search($b, $priority, true));
-        $top = $roles[0] ?? $user->role ?? 'admin';
+        if (empty(array_intersect($roles, self::SIGNATURE_PROMPT_ROLES))) {
+            return false;
+        }
 
-        return match ($top) {
-            'cgp'       => '/approvals/cgp',
-            'sk'        => $isFirstLogin ? '/sk/create'     : '/sk',
-            'sr'        => $isFirstLogin ? '/sr/create'     : '/sr',
-            'gas_in'    => $isFirstLogin ? '/gas-in/create' : '/gas-in',
-            'jalur'     => '/jalur',
-            'customer_inputer' => '/customers',
-            default     => '/dashboard',
-        };
+        if (session('signature_setup_skipped', false)) {
+            return false;
+        }
+
+        return !$user->hasSignature();
+    }
+
+    public static function resolveHomeUrlFor(User $user): string
+    {
+        $roles = $user->getAllActiveRoles();
+        if (empty($roles) && $user->role) {
+            $roles = [$user->role];
+        }
+
+        if (!empty(array_intersect($roles, ['super_admin', 'admin', 'tracer']))) {
+            return '/dashboard';
+        }
+
+        if (in_array('cgp', $roles, true)) {
+            return '/approvals/cgp';
+        }
+
+        if (self::shouldPromptSignatureSetup($user)) {
+            return route('signature.setup', [], false);
+        }
+
+        if (!empty(array_intersect($roles, self::MODULE_SELECTOR_ROLES))) {
+            return route('module.selector', [], false);
+        }
+
+        return '/dashboard';
+    }
+
+    private function computeRedirectUrlFor(User $user, bool $isFirstLogin = false): string
+    {
+        return self::resolveHomeUrlFor($user);
     }
 }

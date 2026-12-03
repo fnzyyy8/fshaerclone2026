@@ -5,14 +5,43 @@ namespace App\Http\Controllers\Web;
 use App\Http\Controllers\Controller;
 use App\Services\UserSignatureService;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
+use Illuminate\View\View;
 
 class UserSignatureController extends Controller
 {
     public function __construct(
         protected UserSignatureService $userSignatureService
     ) {}
+
+    /**
+     * Halaman setup tanda tangan sebelum masuk ke halaman modul (khusus capel - gas in).
+     */
+    public function setup(Request $request): View|RedirectResponse
+    {
+        $user = $request->user();
+
+        if ($user->hasSignature() || !$user->hasAnyRole(AuthController::SIGNATURE_PROMPT_ROLES)) {
+            return redirect(AuthController::resolveHomeUrlFor($user));
+        }
+
+        return view('auth.signature-setup', [
+            'user'    => $user,
+            'nextUrl' => route('module.selector'),
+        ]);
+    }
+
+    /**
+     * Lewati setup tanda tangan untuk sementara di sesi ini.
+     */
+    public function skipSetup(Request $request): RedirectResponse
+    {
+        $request->session()->put('signature_setup_skipped', true);
+
+        return redirect(AuthController::resolveHomeUrlFor($request->user()));
+    }
 
     /**
      * Simpan tanda tangan pribadi user (baik dari canvas gambar maupun upload file).
@@ -44,6 +73,8 @@ class UserSignatureController extends Controller
 
                 $user = $this->userSignatureService->saveFromBase64($user, $validated['signature']);
             }
+
+            $request->session()->forget('signature_setup_skipped');
 
             return response()->json([
                 'success' => true,

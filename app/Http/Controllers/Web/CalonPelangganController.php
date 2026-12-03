@@ -46,7 +46,12 @@ class CalonPelangganController extends Controller
     public function index(Request $request)
     {
         try {
-            $query = CalonPelanggan::with(['validatedBy:id,name', 'skData:id,reff_id_pelanggan,module_status', 'srData:id,reff_id_pelanggan,module_status', 'gasInData:id,reff_id_pelanggan,module_status']);
+            $query = CalonPelanggan::with([
+                'validatedBy:id,name',
+                'skData:id,reff_id_pelanggan,module_status,tanggal_instalasi',
+                'srData:id,reff_id_pelanggan,module_status,tanggal_pemasangan',
+                'gasInData:id,reff_id_pelanggan,module_status,tanggal_gas_in',
+            ]);
 
             // Filters
             if ($s = trim((string) $request->input('search', ''))) {

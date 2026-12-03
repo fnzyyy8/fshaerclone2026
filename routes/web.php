@@ -2,10 +2,12 @@
 
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Auth;
-use App\Http\Controllers\Web\{AuthController, BaSignatureController, DashboardController, CalonPelangganController, SkDataController, SrDataController, PhotoApprovalController, NotificationController, ImportController, GasInDataController, AdminController, TracerApprovalController, CgpApprovalController, TracerJalurApprovalController, JalurController, JalurClusterController, JalurLineNumberController, JalurLoweringController, JalurLoweringImportController, JalurMc0ImportController, JalurJointController, JalurJointNumberController, JalurFittingTypeController, ReportDashboardController, ComprehensiveReportController, MapFeatureController, HseDailyReportController, JalurKmzImportController, JalurTestPackageController, UserSignatureController, UserTaskController};
+use App\Http\Controllers\Web\{AuthController, BaSignatureController, DashboardController, CalonPelangganController, SkDataController, SrDataController, PhotoApprovalController, NotificationController, ImportController, GasInDataController, AdminController, TracerApprovalController, CgpApprovalController, TracerJalurApprovalController, JalurController, JalurClusterController, JalurLineNumberController, JalurLoweringController, JalurLoweringImportController, JalurMc0ImportController, JalurJointController, JalurJointNumberController, JalurFittingTypeController, ModuleSelectorController, ReportDashboardController, ComprehensiveReportController, MapFeatureController, HseDailyReportController, JalurKmzImportController, JalurTestPackageController, UserSignatureController, UserTaskController};
 
 Route::get('/', function () {
-    return Auth::check() ? redirect()->route('dashboard') : redirect()->route('login');
+    return Auth::check()
+        ? redirect(AuthController::resolveHomeUrlFor(Auth::user()))
+        : redirect()->route('login');
 });
 
 
@@ -22,6 +24,9 @@ Route::middleware('guest')->group(function () {
 });
 
 Route::middleware(['auth', 'user.active'])->group(function () {
+    Route::get('/setup-tanda-tangan', [UserSignatureController::class, 'setup'])->name('signature.setup');
+    Route::post('/setup-tanda-tangan/skip', [UserSignatureController::class, 'skipSetup'])->name('signature.setup.skip');
+    Route::get('/pilih-modul', [ModuleSelectorController::class, 'index'])->name('module.selector');
     Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
     Route::get('/me', [AuthController::class, 'me'])->name('auth.me');
     Route::put('/profile', [AuthController::class, 'updateProfile'])->name('profile.update');

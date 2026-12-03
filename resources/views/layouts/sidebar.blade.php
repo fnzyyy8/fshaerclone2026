@@ -49,6 +49,21 @@
         <!-- Navigation -->
         <nav class="flex-1 px-4 py-6 overflow-y-auto sidebar-scroll">
             <div class="space-y-1">
+                <!-- Pilih Modul (untuk akun Calon Pelanggan / SK / SR / Gas In / Jalur) -->
+                @if(auth()->user()->hasAnyRole(['customer_inputer', 'sk', 'sr', 'gas_in', 'jalur']) && !auth()->user()->hasAnyRole(['admin', 'super_admin', 'tracer', 'cgp']))
+                    <a href="{{ route('module.selector') }}"
+                        class="flex items-center px-3 py-2.5 text-sm font-medium rounded-lg transition-all duration-200 group {{ request()->routeIs('module.selector') ? 'sidebar-active' : 'text-gray-600 hover:text-gray-900 hover:bg-gray-50' }}">
+                        <i
+                            class="fas fa-th-large w-5 mr-3 text-lg {{ request()->routeIs('module.selector') ? 'text-aergas-orange' : 'text-gray-400 group-hover:text-gray-600' }}"></i>
+                        Pilih Modul
+                        @if(request()->routeIs('module.selector'))
+                            <div class="ml-auto">
+                                <div class="w-2 h-2 bg-aergas-orange rounded-full"></div>
+                            </div>
+                        @endif
+                    </a>
+                @endif
+
                 <!-- Dashboard with Submenu -->
                 @if(auth()->user()->hasAnyRole(['admin', 'cgp', 'tracer', 'super_admin', 'jalur']))
                     @php
