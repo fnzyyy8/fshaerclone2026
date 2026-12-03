@@ -363,13 +363,17 @@ function isometricEditor(cfg) {
     const DIM_OFFSET_MIN = 12;
     const DIM_OFFSET_MAX = 160;
 
-    // Automatic joint fittings counted from total pipe length.
-    // SK: +1 Sockdraft for every full 6 m (6 m = 1, 12 m = 2, 20.72 m = 3).
-    // SR: unchanged (Seal Tape per 12 m).
+    // Automatic joint fittings.
+    // SK: +1 Sockdraft at every 6 m mark of a STRAIGHT run (6 m = 1, 12 m = 2,
+    //     8 m = 1); lengths in different directions are not added together. The
+    //     run's dimension restarts at each joint (8 m -> 6000 + 2000).
+    // SR: unchanged (Seal Tape per 12 m of total pipe length).
     const JOINT_RULES = {
-        sk: { field: 'qty_sockdraft_galvanis_1_2', every: 6, count: (len) => Math.floor(len / 6 + 1e-9) },
-        sr: { field: 'qty_sealtape', every: 12, count: (len) => (len > 12 ? Math.max(1, Math.floor(len / 12)) : 0) },
+        sk: { field: 'qty_sockdraft_galvanis_1_2', every: 6, perStraightRun: true },
+        sr: { field: 'qty_sealtape', every: 12, perStraightRun: false, count: (len) => (len > 12 ? Math.max(1, Math.floor(len / 12)) : 0) },
     };
+    // Fittings that sit on a straight pipe without cutting it (the run continues through them)
+    const PASS_THROUGH_FITTINGS = ['qty_klem_pipa_1_2', 'qty_klem_pipa'];
 
     const SK_PALETTE = [
         { field: 'qty_ball_valve_1_2', btn: 'Ball Valve 1/2"', short: 'BV' },
@@ -580,6 +584,78 @@ function isometricEditor(cfg) {
             }
         },
 
+        /**
+         * Straight runs: chains of consecutive segments in the same direction and pipe
+         * type, joined at a plain node (2 connections, no fitting except a clamp).
+         */
+        straightRuns() {
+            const conn = {};
+            for (const s of this.segments) {
+                conn[s.from] = (conn[s.from] || 0) + 1;
+                conn[s.to] = (conn[s.to] || 0) + 1;
+            }
+            const continues = (prev, next) => prev.to === next.from
+                && prev.dir === next.dir
+                && prev.pipe_field === next.pipe_field
+                && conn[next.from] === 2
+                && (this.getNode(next.from).fittings || []).every(f => PASS_THROUGH_FITTINGS.includes(f.field));
+
+            const nextOf = new Map();
+            const hasPrev = new Set();
+            for (const s of this.segments) {
+                const n = this.segments.find(t => t !== s && continues(s, t));
+                if (n) {
+                    nextOf.set(s.id, n);
+                    hasPrev.add(n.id);
+                }
+            }
+
+            const runs = [];
+            for (const s of this.segments) {
+                if (hasPrev.has(s.id)) continue;
+                const run = [s];
+                let cur = s;
+                while (nextOf.has(cur.id) && run.length <= this.segments.length) {
+                    cur = nextOf.get(cur.id);
+                    run.push(cur);
+                }
+                runs.push(run);
+            }
+            return runs;
+        },
+
+        /**
+         * Automatic joint positions: [{ seg, at (m from the segment start), mark (m along its run) }].
+         * SK: every 6 m mark of each straight run. SR: every 12 m of the total length.
+         * The BOM quantity is the number of marks, so drawing and BOM always agree.
+         */
+        jointMarks() {
+            const rule = JOINT_RULES[this.module] || JOINT_RULES.sk;
+            const marks = [];
+            const place = (run, limit) => {
+                let cum = 0;
+                let next = rule.every;
+                for (const seg of run) {
+                    const len = Number(seg.length_m || 0);
+                    if (len <= 0) continue;
+                    const start = cum;
+                    cum = +(cum + len).toFixed(4);
+                    while (marks.length < limit && cum + 1e-9 >= next) {
+                        marks.push({ seg, at: +(next - start).toFixed(4), mark: next });
+                        next += rule.every;
+                    }
+                }
+            };
+
+            if (rule.perStraightRun) {
+                for (const run of this.straightRuns()) place(run, Infinity);
+            } else {
+                const total = this.segments.reduce((sum, s) => sum + Number(s.length_m || 0), 0);
+                place(this.segments, rule.count(total));
+            }
+            return marks;
+        },
+
         /** Client (pointer) coordinates -> SVG user coordinates. */
         clientToSvg(e) {
             const svg = this.$refs.isoSvg;
@@ -622,8 +698,7 @@ function isometricEditor(cfg) {
             const parts = [];
             const bomIndex = this.getOfficialBomNumbers();
             const jointRule = JOINT_RULES[this.module] || JOINT_RULES.sk;
-            const totalPipeLength = this.segments.reduce((sum, s) => sum + Number(s.length_m || 0), 0);
-            const hasAutoJoints = jointRule.count(totalPipeLength) > 0;
+            const jointMarks = this.jointMarks();
 
             const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
@@ -707,34 +782,48 @@ function isometricEditor(cfg) {
                 const side = dimOff < 0 ? -1 : 1;
                 const extStart = 5 * side;
                 const extEnd = dimOff + 5 * side;
-                const ax1 = a.sx + nx * extStart, ay1 = a.sy + ny * extStart;
-                const ax2 = a.sx + nx * extEnd,   ay2 = a.sy + ny * extEnd;
-                const bx1 = b.sx + nx * extStart, by1 = b.sy + ny * extStart;
-                const bx2 = b.sx + nx * extEnd,   by2 = b.sy + ny * extEnd;
+                const segLen = Number(seg.length_m || 0);
 
-                const dax = a.sx + nx * dimOff, day = a.sy + ny * dimOff;
-                const dbx = b.sx + nx * dimOff, dby = b.sy + ny * dimOff;
+                // Chain dimension: split at every Sockdraft joint inside this pipe so the
+                // next piece is measured from 0 again (8 m -> 6000 + 2000; total unchanged).
+                const cuts = jointRule.perStraightRun && segLen > 0
+                    ? jointMarks.filter(m => m.seg === seg && m.at > 1e-6 && m.at < segLen - 1e-6).map(m => m.at)
+                    : [];
+                const bounds = [0, ...cuts.sort((p, q) => p - q), segLen || 1];
+                const at = (d) => {
+                    const t = segLen > 0 ? d / segLen : d;
+                    return { x: a.sx + dx * t, y: a.sy + dy * t };
+                };
 
-                // Dimension value in mm (e.g., 1000 for 1.0m) aligned along dimension line
-                const dimMm = Math.round(Number(seg.length_m || 0) * 1000);
-                const dmx = (dax + dbx) / 2;
-                const dmy = (day + dby) / 2;
                 let angleDeg = Math.atan2(dy, dx) * 180 / Math.PI;
                 if (angleDeg > 90 || angleDeg <= -90) angleDeg += 180;
+                const highlight = interactive && this.dimDrag?.segId === seg.id ? ' stroke="#f97316" stroke-width="1"' : '';
 
                 parts.push(`<g${interactive ? ` data-dim-seg="${seg.id}" style="cursor:move;"` : ''}>`);
-                parts.push(`<line x1="${ax1.toFixed(1)}" y1="${ay1.toFixed(1)}" x2="${ax2.toFixed(1)}" y2="${ay2.toFixed(1)}" stroke="#475569" stroke-width="0.65"/>`);
-                parts.push(`<line x1="${bx1.toFixed(1)}" y1="${by1.toFixed(1)}" x2="${bx2.toFixed(1)}" y2="${by2.toFixed(1)}" stroke="#475569" stroke-width="0.65"/>`);
-                parts.push(`<line x1="${dax.toFixed(1)}" y1="${day.toFixed(1)}" x2="${dbx.toFixed(1)}" y2="${dby.toFixed(1)}" stroke="#111827" stroke-width="0.75"/>`);
-                parts.push(arrowHead(dax, day, -ux, -uy));
-                parts.push(arrowHead(dbx, dby, ux, uy));
-                parts.push(`<g transform="translate(${dmx.toFixed(1)}, ${dmy.toFixed(1)}) rotate(${angleDeg.toFixed(1)})">
-                    <rect x="-17" y="-6.5" width="34" height="12" fill="#ffffff" fill-opacity="0.9"${interactive && this.dimDrag?.segId === seg.id ? ' stroke="#f97316" stroke-width="1"' : ''}/>
-                    <text x="0" y="3" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="8.5" font-weight="bold" fill="#111827">${dimMm}</text>
-                </g>`);
+                // Extension lines at the pipe ends and at every joint
+                for (const d of bounds) {
+                    const p = at(d);
+                    parts.push(`<line x1="${(p.x + nx * extStart).toFixed(1)}" y1="${(p.y + ny * extStart).toFixed(1)}" x2="${(p.x + nx * extEnd).toFixed(1)}" y2="${(p.y + ny * extEnd).toFixed(1)}" stroke="#475569" stroke-width="0.65"/>`);
+                }
+                // One dimension line + value (mm) per piece
+                for (let i = 0; i < bounds.length - 1; i++) {
+                    const p = at(bounds[i]);
+                    const q = at(bounds[i + 1]);
+                    const pax = p.x + nx * dimOff, pay = p.y + ny * dimOff;
+                    const qbx = q.x + nx * dimOff, qby = q.y + ny * dimOff;
+                    const pieceMm = Math.round((bounds[i + 1] - bounds[i]) * 1000);
+                    parts.push(`<line x1="${pax.toFixed(1)}" y1="${pay.toFixed(1)}" x2="${qbx.toFixed(1)}" y2="${qby.toFixed(1)}" stroke="#111827" stroke-width="0.75"/>`);
+                    parts.push(arrowHead(pax, pay, -ux, -uy));
+                    parts.push(arrowHead(qbx, qby, ux, uy));
+                    parts.push(`<g transform="translate(${((pax + qbx) / 2).toFixed(1)}, ${((pay + qby) / 2).toFixed(1)}) rotate(${angleDeg.toFixed(1)})">
+                        <rect x="-17" y="-6.5" width="34" height="12" fill="#ffffff" fill-opacity="0.9"${highlight}/>
+                        <text x="0" y="3" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="8.5" font-weight="bold" fill="#111827">${pieceMm}</text>
+                    </g>`);
+                }
                 if (interactive) {
                     // Wide transparent hit area so the dimension is easy to grab with a finger
-                    parts.push(`<line x1="${dax.toFixed(1)}" y1="${day.toFixed(1)}" x2="${dbx.toFixed(1)}" y2="${dby.toFixed(1)}" stroke="transparent" stroke-width="16"/>`);
+                    const p = at(0), q = at(bounds[bounds.length - 1]);
+                    parts.push(`<line x1="${(p.x + nx * dimOff).toFixed(1)}" y1="${(p.y + ny * dimOff).toFixed(1)}" x2="${(q.x + nx * dimOff).toFixed(1)}" y2="${(q.y + ny * dimOff).toFixed(1)}" stroke="transparent" stroke-width="16"/>`);
                 }
                 parts.push(`</g>`);
 
@@ -836,59 +925,37 @@ function isometricEditor(cfg) {
                 }
             }
 
-            // 3. Auto joint BOM balloon (SK: Sockdraft [3] every 6 m / SR: Seal Tape [16] every 12 m)
-            //    pointed directly at each pipe joint along the run
-            if (hasAutoJoints && this.segments.length > 0) {
-                const sealNo = bomIndex[jointRule.field];
-                if (sealNo) {
-                    let cumLen = 0;
-                    let nextThreshold = jointRule.every;
-                    // Draw exactly as many balloons as the BOM counts (one per 6 m mark for SK)
-                    const jointCount = jointRule.count(totalPipeLength);
-                    let drawnJoints = 0;
+            // 3. Auto joint BOM balloon (SK: Sockdraft [3] at each 6 m mark of a straight run /
+            //    SR: Seal Tape [16] every 12 m) pointed directly at each pipe joint
+            const sealNo = bomIndex[jointRule.field];
+            if (sealNo) {
+                for (const m of jointMarks) {
+                    const seg = m.seg;
+                    const segLen = Number(seg.length_m || 0);
+                    if (segLen <= 0) continue;
+                    const a = this.getNode(seg.from);
+                    const b = this.getNode(seg.to);
+                    const dx = b.sx - a.sx;
+                    const dy = b.sy - a.sy;
+                    const dist = Math.hypot(dx, dy) || 1;
+                    const { nx, ny } = this.dimNormal(dx, dy, dx / dist, dy / dist);
 
-                    for (const seg of this.segments) {
-                        const segLen = Number(seg.length_m || 0);
-                        if (segLen <= 0) continue;
-                        const prevCum = cumLen;
-                        cumLen = +(cumLen + segLen).toFixed(4);
+                    // Joints inside the pipe sit exactly on the dimension split; a mark at the
+                    // very end of a run is pulled in slightly so it does not hide the elbow.
+                    const t = Math.max(0.05, Math.min(0.95, m.at / segLen));
+                    const jx = a.sx + dx * t;
+                    const jy = a.sy + dy * t;
 
-                        const a = this.getNode(seg.from);
-                        const b = this.getNode(seg.to);
-                        const dx = b.sx - a.sx;
-                        const dy = b.sy - a.sy;
-                        const dist = Math.hypot(dx, dy) || 1;
-                        const ux = dx / dist;
-                        const uy = dy / dist;
+                    // Crisp joint tick mark + dot right at the pipe joint
+                    const tick = 4.5;
+                    parts.push(`<line x1="${(jx - nx * tick).toFixed(1)}" y1="${(jy - ny * tick).toFixed(1)}" x2="${(jx + nx * tick).toFixed(1)}" y2="${(jy + ny * tick).toFixed(1)}" stroke="#111827" stroke-width="1.3"/>`);
+                    parts.push(`<circle cx="${jx.toFixed(1)}" cy="${jy.toFixed(1)}" r="2.4" fill="#111827"/>`);
 
-                        // Perpendicular vector pointing opposite the dimension line
-                        let nx = -uy;
-                        let ny = ux;
-                        if (Math.abs(dx) < 2) {
-                            nx = 1; ny = 0;
-                        } else if (ny < 0) {
-                            nx = -nx; ny = -ny;
-                        }
-
-                        while (drawnJoints < jointCount && cumLen + 1e-9 >= nextThreshold) {
-                            drawnJoints++;
-                            const t = Math.max(0.05, Math.min(0.95, (nextThreshold - prevCum) / segLen));
-                            const jx = a.sx + dx * t;
-                            const jy = a.sy + dy * t;
-
-                            // Crisp joint tick mark + dot right at the pipe joint
-                            const tick = 4.5;
-                            parts.push(`<line x1="${(jx - nx * tick).toFixed(1)}" y1="${(jy - ny * tick).toFixed(1)}" x2="${(jx + nx * tick).toFixed(1)}" y2="${(jy + ny * tick).toFixed(1)}" stroke="#111827" stroke-width="1.3"/>`);
-                            parts.push(`<circle cx="${jx.toFixed(1)}" cy="${jy.toFixed(1)}" r="2.4" fill="#111827"/>`);
-
-                            // Leader line + joint BOM balloon pointing directly to the joint
-                            const bx = jx - nx * 24;
-                            const by = jy - ny * 24;
-                            parts.push(itemBalloon(bx, by, sealNo, jx, jy, `joint:${seg.id}:${nextThreshold}`));
-
-                            nextThreshold += jointRule.every;
-                        }
-                    }
+                    // Leader line + joint BOM balloon on the side away from the dimension line
+                    const dimSide = Number.isFinite(seg.dim_off) && seg.dim_off < 0 ? -1 : 1;
+                    const bx = jx - nx * 24 * dimSide;
+                    const by = jy - ny * 24 * dimSide;
+                    parts.push(itemBalloon(bx, by, sealNo, jx, jy, `joint:${seg.id}:${m.mark}`));
                 }
             }
 
@@ -1117,11 +1184,9 @@ function isometricEditor(cfg) {
                 totals[field] = 0;
             }
 
-            let totalPipeLength = 0;
             for (const seg of this.segments) {
                 const f = seg.pipe_field || (this.module === 'sr' ? 'panjang_pipa_pe_20mm_m' : 'panjang_pipa_gl_medium_m');
                 const segLen = Number(seg.length_m || 0);
-                totalPipeLength += segLen;
                 totals[f] = +((totals[f] || 0) + segLen).toFixed(2);
             }
             for (const n of this.nodes) {
@@ -1129,10 +1194,10 @@ function isometricEditor(cfg) {
                     totals[fit.field] = (totals[fit.field] || 0) + Number(fit.qty || 1);
                 }
             }
-            // Otomatis tambahkan fitting sambungan pipa dari total panjang
-            // (SK: Sockdraft tiap 6 m; SR: Seal Tape tiap 12 m) — see JOINT_RULES
+            // Otomatis tambahkan fitting sambungan pipa
+            // (SK: Sockdraft tiap 6 m garis lurus; SR: Seal Tape tiap 12 m total) — see JOINT_RULES
             const jointRule = JOINT_RULES[this.module] || JOINT_RULES.sk;
-            const autoJointQty = jointRule.count(totalPipeLength);
+            const autoJointQty = this.jointMarks().length;
             if (autoJointQty > 0) {
                 totals[jointRule.field] = (totals[jointRule.field] || 0) + autoJointQty;
             }
