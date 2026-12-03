@@ -695,9 +695,9 @@
                 <i class="fas fa-file-signature w-5 mr-3 text-lg {{ request()->routeIs('tasks.*') ? 'text-aergas-orange' : 'text-gray-400 group-hover:text-gray-600' }}"></i>
                 <span class="flex-1">Tugas Anda</span>
                 <span data-tasks-bullet
-                      class="ml-auto inline-flex items-center {{ $pendingOfficerTasksCount > 0 ? '' : 'hidden' }}"
+                      class="ml-auto leading-none {{ $pendingOfficerTasksCount > 0 ? '' : 'hidden' }}"
                       title="{{ $pendingOfficerTasksCount }} dokumen belum ditandatangani">
-                    <span class="w-2.5 h-2.5 rounded-full bg-red-500 notification-pulse"></span>
+                    <span class="block w-2.5 h-2.5 rounded-full bg-red-500 notification-pulse"></span>
                 </span>
             </a>
 
