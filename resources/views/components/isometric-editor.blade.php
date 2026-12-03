@@ -364,9 +364,10 @@ function isometricEditor(cfg) {
     const DIM_OFFSET_MAX = 160;
 
     // Automatic joint fittings counted from total pipe length.
-    // SK: one Sockdraft per 6 m pipe joint. SR: unchanged (Seal Tape per 12 m).
+    // SK: +1 Sockdraft for every full 6 m (6 m = 1, 12 m = 2, 20.72 m = 3).
+    // SR: unchanged (Seal Tape per 12 m).
     const JOINT_RULES = {
-        sk: { field: 'qty_sockdraft_galvanis_1_2', every: 6, count: (len) => Math.max(0, Math.ceil(len / 6 - 1e-9) - 1) },
+        sk: { field: 'qty_sockdraft_galvanis_1_2', every: 6, count: (len) => Math.floor(len / 6 + 1e-9) },
         sr: { field: 'qty_sealtape', every: 12, count: (len) => (len > 12 ? Math.max(1, Math.floor(len / 12)) : 0) },
     };
 
@@ -842,6 +843,9 @@ function isometricEditor(cfg) {
                 if (sealNo) {
                     let cumLen = 0;
                     let nextThreshold = jointRule.every;
+                    // Draw exactly as many balloons as the BOM counts (one per 6 m mark for SK)
+                    const jointCount = jointRule.count(totalPipeLength);
+                    let drawnJoints = 0;
 
                     for (const seg of this.segments) {
                         const segLen = Number(seg.length_m || 0);
@@ -866,7 +870,8 @@ function isometricEditor(cfg) {
                             nx = -nx; ny = -ny;
                         }
 
-                        while (cumLen > nextThreshold) {
+                        while (drawnJoints < jointCount && cumLen + 1e-9 >= nextThreshold) {
+                            drawnJoints++;
                             const t = Math.max(0.05, Math.min(0.95, (nextThreshold - prevCum) / segLen));
                             const jx = a.sx + dx * t;
                             const jy = a.sy + dy * t;
