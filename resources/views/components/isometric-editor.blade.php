@@ -190,7 +190,7 @@
 
                     <!-- Helper hint -->
                     <div class="absolute bottom-2 left-2 bg-slate-900/75 text-white text-[10px] px-2.5 py-1 rounded-md pointer-events-none">
-                        Tap titik oranye/biru untuk pindah cabang • Geser kanvas untuk pan • Dimensi dalam mm
+                        Tap titik untuk pindah cabang • Geser angka dimensi untuk memindahkan • Dimensi dalam mm
                     </div>
                 </div>
             </div>
@@ -267,6 +267,23 @@
                             </button>
                         </div>
                     </div>
+
+                    <!-- 45° offset bends in the horizontal plane (drawn with a hatched offset triangle) -->
+                    <div>
+                        <label class="block text-[11px] font-medium text-gray-600 mb-1.5">
+                            Belokan Miring 45° <span class="font-normal text-gray-400">(offset, dihitung 1 Elbow 90°)</span>
+                        </label>
+                        <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
+                            <template x-for="d in diagonalDirs" :key="d.dir">
+                                <button type="button" @click="addPipe(d.dir)"
+                                        :aria-label="'Belokan miring ke ' + d.label"
+                                        class="min-h-11 py-2 px-2 bg-amber-50 hover:bg-amber-100 border border-amber-300 rounded-lg text-sm sm:text-xs font-semibold text-amber-900 flex items-center justify-center gap-1.5 active:scale-95 transition">
+                                    <span class="text-base leading-none" x-text="d.arrow"></span>
+                                    <span x-text="d.label"></span>
+                                </button>
+                            </template>
+                        </div>
+                    </div>
                 </fieldset>
 
                 <!-- Step B: Place Components / Fittings -->
@@ -318,6 +335,28 @@ function isometricEditor(cfg) {
     const SIN30 = 0.5;
     const UNIT_PX = 52; // Crisp CAD spacing per unit
 
+    // World unit vectors per direction (x = East, y = South, z = Up).
+    // The four diagonals are 45° offsets in the horizontal plane; they are
+    // normalised so a 1 m diagonal is drawn as long as a 1 m straight pipe.
+    const R2 = Math.SQRT1_2;
+    const DIR_VECTORS = {
+        E: [1, 0, 0], W: [-1, 0, 0], N: [0, -1, 0], S: [0, 1, 0], UP: [0, 0, 1], DOWN: [0, 0, -1],
+        NE: [R2, -R2, 0], NW: [-R2, -R2, 0], SE: [R2, R2, 0], SW: [-R2, R2, 0],
+    };
+    const isDiagonalDir = (dir) => ['NE', 'NW', 'SE', 'SW'].includes(dir);
+
+    // Default distance (px) of the dimension line from its pipe; users can drag it.
+    const DIM_OFFSET_DEFAULT = 24;
+    const DIM_OFFSET_MIN = 12;
+    const DIM_OFFSET_MAX = 160;
+
+    // Automatic joint fittings counted from total pipe length.
+    // SK: one Sockdraft per 6 m pipe joint. SR: unchanged (Seal Tape per 12 m).
+    const JOINT_RULES = {
+        sk: { field: 'qty_sockdraft_galvanis_1_2', every: 6, count: (len) => Math.max(0, Math.ceil(len / 6 - 1e-9) - 1) },
+        sr: { field: 'qty_sealtape', every: 12, count: (len) => (len > 12 ? Math.max(1, Math.floor(len / 12)) : 0) },
+    };
+
     const SK_PALETTE = [
         { field: 'qty_ball_valve_1_2', btn: 'Ball Valve 1/2"', short: 'BV' },
         { field: 'qty_elbow_1_2_galvanis', btn: 'Elbow 90°', short: 'ELB' },
@@ -364,6 +403,14 @@ function isometricEditor(cfg) {
         pipeField: cfg.module === 'sr' ? 'panjang_pipa_pe_20mm_m' : 'panjang_pipa_gl_medium_m',
         pipeLength: 1.0,
         componentPalette: cfg.module === 'sr' ? SR_PALETTE : SK_PALETTE,
+        // Arrow = how the diagonal appears on screen in the 30° isometric view
+        diagonalDirs: [
+            { dir: 'NW', label: 'Barat Laut', arrow: '⇡' },
+            { dir: 'NE', label: 'Timur Laut', arrow: '⇢' },
+            { dir: 'SW', label: 'Barat Daya', arrow: '⇠' },
+            { dir: 'SE', label: 'Tenggara', arrow: '⇣' },
+        ],
+        dimDrag: null,
 
         nodes: [{ id: 1, x: 0, y: 0, z: 0, sx: 260, sy: 190, fittings: [] }],
         segments: [],
@@ -438,6 +485,54 @@ function isometricEditor(cfg) {
             return { sx: +sx.toFixed(1), sy: +sy.toFixed(1) };
         },
 
+        /**
+         * Unit normal used to place a segment's dimension line: vertical pipes
+         * dimension to the right, others below. seg.dim_off scales it (signed).
+         */
+        dimNormal(dx, dy, ux, uy) {
+            let nx = -uy;
+            let ny = ux;
+            if (Math.abs(dx) < 2) {
+                nx = 1; ny = 0;
+            } else if (ny < 0) {
+                nx = -nx; ny = -ny;
+            }
+            return { nx, ny };
+        },
+
+        /**
+         * Hatched offset triangle at the start of a 45° diagonal: legs run along
+         * the East-West and North-South iso axes, hypotenuse along the pipe.
+         */
+        offsetTriangleMarkup(start, dir) {
+            const v = DIR_VECTORS[dir];
+            const leg = 0.5; // world units (~26 px)
+            const sxSign = Math.sign(v[0]);
+            const sySign = Math.sign(v[1]);
+            const p0 = this.project(start.x, start.y, start.z);
+            const p1 = this.project(start.x + sxSign * leg, start.y, start.z);
+            const p2 = this.project(start.x + sxSign * leg, start.y + sySign * leg, start.z);
+            const lerp = (p, q, t) => [p.sx + (q.sx - p.sx) * t, p.sy + (q.sy - p.sy) * t];
+
+            let s = `<polyline points="${p0.sx},${p0.sy} ${p1.sx},${p1.sy} ${p2.sx},${p2.sy}" fill="none" stroke="#111827" stroke-width="0.8"/>`;
+            for (let i = 1; i <= 5; i++) {
+                const t = i / 6;
+                const [x1, y1] = lerp(p0, p1, t);
+                const [x2, y2] = lerp(p0, p2, t);
+                s += `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="#111827" stroke-width="0.6"/>`;
+            }
+            return s;
+        },
+
+        /** Client (pointer) coordinates -> SVG user coordinates. */
+        clientToSvg(e) {
+            const svg = this.$refs.isoSvg;
+            const ctm = svg?.getScreenCTM();
+            if (!ctm) return null;
+            const pt = new DOMPoint(e.clientX, e.clientY).matrixTransform(ctm.inverse());
+            return { x: pt.x, y: pt.y };
+        },
+
         getOfficialBomNumbers() {
             const fields = this.module === 'sr'
                 ? [
@@ -470,10 +565,9 @@ function isometricEditor(cfg) {
         buildCadSvgMarkup(interactive = true) {
             const parts = [];
             const bomIndex = this.getOfficialBomNumbers();
-            const totals = this.materialTotals;
-            const sealField = this.module === 'sr' ? 'qty_sealtape' : 'qty_seal_tape';
-            const hasAutoSealTape = (totals[sealField] || 0) > 0
-                && !this.nodes.some(n => (n.fittings || []).some(f => f.field === sealField));
+            const jointRule = JOINT_RULES[this.module] || JOINT_RULES.sk;
+            const totalPipeLength = this.segments.reduce((sum, s) => sum + Number(s.length_m || 0), 0);
+            const hasAutoJoints = jointRule.count(totalPipeLength) > 0;
 
             const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
@@ -522,15 +616,9 @@ function isometricEditor(cfg) {
                 const ux = dx / dist;
                 const uy = dy / dist;
 
-                // Determine clean perpendicular offset direction for dimension line (outside / below-right)
-                let nx = -uy;
-                let ny = ux;
-                // Keep vertical segment dimensions on the right (+x), and horizontal/iso dimensions neatly offset
-                if (Math.abs(dx) < 2) {
-                    nx = 1; ny = 0;
-                } else if (ny < 0) {
-                    nx = -nx; ny = -ny;
-                }
+                // Base perpendicular for the dimension line; seg.dim_off (signed px,
+                // draggable on the canvas) moves it along this normal / to the other side.
+                const { nx, ny } = this.dimNormal(dx, dy, ux, uy);
 
                 const isPe = seg.pipe_field === 'panjang_pipa_pe_20mm_m';
                 const pipeColor = isPe ? '#b45309' : '#111827';
@@ -538,10 +626,17 @@ function isometricEditor(cfg) {
                 // Main CAD Pipe Centerline
                 parts.push(`<line x1="${a.sx}" y1="${a.sy}" x2="${b.sx}" y2="${b.sy}" stroke="${pipeColor}" stroke-width="2.4" stroke-linecap="square"/>`);
 
+                // 45° offset: hatched triangle (ISO 6412 convention) so a diagonal is not
+                // mistaken for a straight run — e.g. Barat Laut looks vertical like Naik.
+                if (isDiagonalDir(seg.dir)) {
+                    parts.push(this.offsetTriangleMarkup(a, seg.dir));
+                }
+
                 // Dimension Extension Lines & Dimension Line (matching ASME B31.3 reference)
-                const dimOff = 24;
-                const extStart = 5;
-                const extEnd = 29;
+                const dimOff = Number.isFinite(seg.dim_off) ? seg.dim_off : DIM_OFFSET_DEFAULT;
+                const side = dimOff < 0 ? -1 : 1;
+                const extStart = 5 * side;
+                const extEnd = dimOff + 5 * side;
                 const ax1 = a.sx + nx * extStart, ay1 = a.sy + ny * extStart;
                 const ax2 = a.sx + nx * extEnd,   ay2 = a.sy + ny * extEnd;
                 const bx1 = b.sx + nx * extStart, by1 = b.sy + ny * extStart;
@@ -550,12 +645,6 @@ function isometricEditor(cfg) {
                 const dax = a.sx + nx * dimOff, day = a.sy + ny * dimOff;
                 const dbx = b.sx + nx * dimOff, dby = b.sy + ny * dimOff;
 
-                parts.push(`<line x1="${ax1.toFixed(1)}" y1="${ay1.toFixed(1)}" x2="${ax2.toFixed(1)}" y2="${ay2.toFixed(1)}" stroke="#475569" stroke-width="0.65"/>`);
-                parts.push(`<line x1="${bx1.toFixed(1)}" y1="${by1.toFixed(1)}" x2="${bx2.toFixed(1)}" y2="${by2.toFixed(1)}" stroke="#475569" stroke-width="0.65"/>`);
-                parts.push(`<line x1="${dax.toFixed(1)}" y1="${day.toFixed(1)}" x2="${dbx.toFixed(1)}" y2="${dby.toFixed(1)}" stroke="#111827" stroke-width="0.75"/>`);
-                parts.push(arrowHead(dax, day, -ux, -uy));
-                parts.push(arrowHead(dbx, dby, ux, uy));
-
                 // Dimension value in mm (e.g., 1000 for 1.0m) aligned along dimension line
                 const dimMm = Math.round(Number(seg.length_m || 0) * 1000);
                 const dmx = (dax + dbx) / 2;
@@ -563,18 +652,29 @@ function isometricEditor(cfg) {
                 let angleDeg = Math.atan2(dy, dx) * 180 / Math.PI;
                 if (angleDeg > 90 || angleDeg <= -90) angleDeg += 180;
 
+                parts.push(`<g${interactive ? ` data-dim-seg="${seg.id}" style="cursor:move;"` : ''}>`);
+                parts.push(`<line x1="${ax1.toFixed(1)}" y1="${ay1.toFixed(1)}" x2="${ax2.toFixed(1)}" y2="${ay2.toFixed(1)}" stroke="#475569" stroke-width="0.65"/>`);
+                parts.push(`<line x1="${bx1.toFixed(1)}" y1="${by1.toFixed(1)}" x2="${bx2.toFixed(1)}" y2="${by2.toFixed(1)}" stroke="#475569" stroke-width="0.65"/>`);
+                parts.push(`<line x1="${dax.toFixed(1)}" y1="${day.toFixed(1)}" x2="${dbx.toFixed(1)}" y2="${dby.toFixed(1)}" stroke="#111827" stroke-width="0.75"/>`);
+                parts.push(arrowHead(dax, day, -ux, -uy));
+                parts.push(arrowHead(dbx, dby, ux, uy));
                 parts.push(`<g transform="translate(${dmx.toFixed(1)}, ${dmy.toFixed(1)}) rotate(${angleDeg.toFixed(1)})">
-                    <rect x="-17" y="-6.5" width="34" height="12" fill="#ffffff" fill-opacity="0.9"/>
+                    <rect x="-17" y="-6.5" width="34" height="12" fill="#ffffff" fill-opacity="0.9"${interactive && this.dimDrag?.segId === seg.id ? ' stroke="#f97316" stroke-width="1"' : ''}/>
                     <text x="0" y="3" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="8.5" font-weight="bold" fill="#111827">${dimMm}</text>
                 </g>`);
+                if (interactive) {
+                    // Wide transparent hit area so the dimension is easy to grab with a finger
+                    parts.push(`<line x1="${dax.toFixed(1)}" y1="${day.toFixed(1)}" x2="${dbx.toFixed(1)}" y2="${dby.toFixed(1)}" stroke="transparent" stroke-width="16"/>`);
+                }
+                parts.push(`</g>`);
 
-                // Pipe Item Callout Balloon [itemNo] on opposite side of dimension line
+                // Pipe Item Callout Balloon [itemNo] on the side opposite the dimension line
                 const pipeItemNo = bomIndex[seg.pipe_field];
                 if (pipeItemNo) {
                     const pmx = (a.sx + b.sx) / 2;
                     const pmy = (a.sy + b.sy) / 2;
-                    const bcx = pmx - nx * 16;
-                    const bcy = pmy - ny * 16;
+                    const bcx = pmx - nx * 16 * side;
+                    const bcy = pmy - ny * 16 * side;
                     parts.push(itemBalloon(bcx, bcy, pipeItemNo, pmx, pmy));
                 }
             }
@@ -661,12 +761,13 @@ function isometricEditor(cfg) {
                 }
             }
 
-            // 3. Auto Seal Tape BOM Balloon ([10] SK / [16] SR) pointed directly at every 12m joint threshold
-            if (hasAutoSealTape && this.segments.length > 0) {
-                const sealNo = bomIndex[sealField];
+            // 3. Auto joint BOM balloon (SK: Sockdraft [3] every 6 m / SR: Seal Tape [16] every 12 m)
+            //    pointed directly at each pipe joint along the run
+            if (hasAutoJoints && this.segments.length > 0) {
+                const sealNo = bomIndex[jointRule.field];
                 if (sealNo) {
                     let cumLen = 0;
-                    let nextThreshold = 12;
+                    let nextThreshold = jointRule.every;
 
                     for (const seg of this.segments) {
                         const segLen = Number(seg.length_m || 0);
@@ -696,17 +797,17 @@ function isometricEditor(cfg) {
                             const jx = a.sx + dx * t;
                             const jy = a.sy + dy * t;
 
-                            // Crisp joint tick mark + dot right at the 12m pipe splice point
+                            // Crisp joint tick mark + dot right at the pipe joint
                             const tick = 4.5;
                             parts.push(`<line x1="${(jx - nx * tick).toFixed(1)}" y1="${(jy - ny * tick).toFixed(1)}" x2="${(jx + nx * tick).toFixed(1)}" y2="${(jy + ny * tick).toFixed(1)}" stroke="#111827" stroke-width="1.3"/>`);
                             parts.push(`<circle cx="${jx.toFixed(1)}" cy="${jy.toFixed(1)}" r="2.4" fill="#111827"/>`);
 
-                            // Leader line + Seal Tape BOM balloon [10]/[16] pointing directly to the 12m joint
+                            // Leader line + joint BOM balloon pointing directly to the joint
                             const bx = jx - nx * 24;
                             const by = jy - ny * 24;
                             parts.push(itemBalloon(bx, by, sealNo, jx, jy));
 
-                            nextThreshold += 12;
+                            nextThreshold += jointRule.every;
                         }
                     }
                 }
@@ -807,14 +908,10 @@ function isometricEditor(cfg) {
             const from = this.getNode(this.activeNodeId);
 
             // Visual length scaled gently so long pipes stay proportional & readable
+            const vec = DIR_VECTORS[dir];
+            if (!vec) return;
             const visualStep = Math.min(3.2, Math.max(1.0, len));
-            let dx = 0, dy = 0, dz = 0;
-            if (dir === 'E') dx = visualStep;
-            if (dir === 'W') dx = -visualStep;
-            if (dir === 'N') dy = -visualStep;
-            if (dir === 'S') dy = visualStep;
-            if (dir === 'UP') dz = visualStep;
-            if (dir === 'DOWN') dz = -visualStep;
+            const dx = vec[0] * visualStep, dy = vec[1] * visualStep, dz = vec[2] * visualStep;
 
             // Check connected segments at active node
             const connectedSegs = this.segments.filter(s => s.from === from.id || s.to === from.id);
@@ -828,13 +925,7 @@ function isometricEditor(cfg) {
                     const newTotalLen = +(Number(prevSeg.length_m || 0) + len).toFixed(2);
                     const prevStart = this.getNode(prevSeg.from);
                     const mergedVisual = Math.min(4.8, Math.max(1.0, newTotalLen));
-                    let mdx = 0, mdy = 0, mdz = 0;
-                    if (dir === 'E') mdx = mergedVisual;
-                    if (dir === 'W') mdy = 0, mdx = -mergedVisual;
-                    if (dir === 'N') mdy = -mergedVisual;
-                    if (dir === 'S') mdy = mergedVisual;
-                    if (dir === 'UP') mdz = mergedVisual;
-                    if (dir === 'DOWN') mdz = -mergedVisual;
+                    const mdx = vec[0] * mergedVisual, mdy = vec[1] * mergedVisual, mdz = vec[2] * mergedVisual;
 
                     from.x = +(prevStart.x + mdx).toFixed(3);
                     from.y = +(prevStart.y + mdy).toFixed(3);
@@ -851,13 +942,17 @@ function isometricEditor(cfg) {
                 }
             }
 
-            // Auto-detect direction change on active node -> auto add Elbow 90° (or Tee if branching)
+            // Auto-detect direction change on active node -> auto add Elbow 90° (or Tee if branching).
+            // A 45° offset (diagonal) bend is also counted as one Elbow 90°; only the drawn direction differs.
             if (connectedSegs.length === 1) {
                 const prevSeg = connectedSegs[0];
-                const isSameAxis = (prevSeg.dir === dir)
-                    || (prevSeg.dir === 'E' && dir === 'W') || (prevSeg.dir === 'W' && dir === 'E')
-                    || (prevSeg.dir === 'N' && dir === 'S') || (prevSeg.dir === 'S' && dir === 'N')
-                    || (prevSeg.dir === 'UP' && dir === 'DOWN') || (prevSeg.dir === 'DOWN' && dir === 'UP');
+                const pv = DIR_VECTORS[prevSeg.dir] || [0, 0, 0];
+                const cross = [
+                    pv[1] * vec[2] - pv[2] * vec[1],
+                    pv[2] * vec[0] - pv[0] * vec[2],
+                    pv[0] * vec[1] - pv[1] * vec[0],
+                ];
+                const isSameAxis = Math.hypot(...cross) < 1e-6; // parallel or opposite
                 if (!isSameAxis) {
                     const elbowField = this.module === 'sk'
                         ? 'qty_elbow_1_2_galvanis'
@@ -955,11 +1050,12 @@ function isometricEditor(cfg) {
                     totals[fit.field] = (totals[fit.field] || 0) + Number(fit.qty || 1);
                 }
             }
-            // Otomatis tambahkan Seal Tape jika total panjang pipa > 12 meter (tiap kelipatan 12m = +1 pcs)
-            if (totalPipeLength > 12) {
-                const sealField = this.module === 'sr' ? 'qty_sealtape' : 'qty_seal_tape';
-                const autoSealQty = Math.max(1, Math.floor(totalPipeLength / 12));
-                totals[sealField] = (totals[sealField] || 0) + autoSealQty;
+            // Otomatis tambahkan fitting sambungan pipa dari total panjang
+            // (SK: Sockdraft tiap 6 m; SR: Seal Tape tiap 12 m) — see JOINT_RULES
+            const jointRule = JOINT_RULES[this.module] || JOINT_RULES.sk;
+            const autoJointQty = jointRule.count(totalPipeLength);
+            if (autoJointQty > 0) {
+                totals[jointRule.field] = (totals[jointRule.field] || 0) + autoJointQty;
             }
             return totals;
         },
@@ -1004,11 +1100,28 @@ function isometricEditor(cfg) {
 
         startPan(e) {
             if (e.target.closest('[data-node-id]')) return;
+
+            // Drag a dimension line to move it closer/further or to the other side of its pipe
+            const dimEl = e.target.closest('[data-dim-seg]');
+            if (dimEl && !this.locked) {
+                const segId = Number(dimEl.getAttribute('data-dim-seg'));
+                if (this.segments.some(s => s.id === segId)) {
+                    this.dimDrag = { segId, moved: false };
+                    try { e.currentTarget.setPointerCapture(e.pointerId); } catch (_) {}
+                    this.renderCanvas();
+                    return;
+                }
+            }
+
             this.panning = true;
             this.panStart = { x: e.clientX, y: e.clientY, vx: this.viewBox.x, vy: this.viewBox.y };
             try { e.currentTarget.setPointerCapture(e.pointerId); } catch (_) {}
         },
         doPan(e) {
+            if (this.dimDrag) {
+                this.dragDimension(e);
+                return;
+            }
             if (!this.panning) return;
             const svg = this.$refs.isoSvg;
             const rect = svg ? svg.getBoundingClientRect() : { width: 520, height: 360 };
@@ -1020,7 +1133,39 @@ function isometricEditor(cfg) {
             this.viewBox.y = +(this.panStart.vy - dy).toFixed(1);
             this.applyViewBox();
         },
+        dragDimension(e) {
+            const seg = this.segments.find(s => s.id === this.dimDrag.segId);
+            const p = this.clientToSvg(e);
+            if (!seg || !p) return;
+
+            const a = this.getNode(seg.from);
+            const b = this.getNode(seg.to);
+            const dx = b.sx - a.sx;
+            const dy = b.sy - a.sy;
+            const dist = Math.hypot(dx, dy) || 1;
+            const { nx, ny } = this.dimNormal(dx, dy, dx / dist, dy / dist);
+
+            // Signed distance of the pointer from the pipe along the normal
+            let off = (p.x - a.sx) * nx + (p.y - a.sy) * ny;
+            const mag = Math.min(DIM_OFFSET_MAX, Math.max(DIM_OFFSET_MIN, Math.abs(off)));
+            off = Math.round((off < 0 ? -1 : 1) * mag);
+
+            if (off === seg.dim_off) return;
+            if (!this.dimDrag.moved) {
+                this.pushHistory(); // one undo step per drag
+                this.dimDrag.moved = true;
+            }
+            seg.dim_off = off;
+            this.renderCanvas();
+        },
+
         endPan(e) {
+            if (this.dimDrag) {
+                this.dimDrag = null;
+                try { e?.currentTarget?.releasePointerCapture(e.pointerId); } catch (_) {}
+                this.renderCanvas();
+                return;
+            }
             if (!this.panning) return;
             this.panning = false;
             try { e?.currentTarget?.releasePointerCapture(e.pointerId); } catch (_) {}
