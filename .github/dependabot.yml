@@ -14,13 +14,19 @@ updates:
     commit-message:
       prefix: ci
 
-  # Base images in Dockerfile.prod (pinned by digest).
+  # Base images in Dockerfile.prod (pinned by digest) and Dockerfile (local dev).
+  # Only digest and patch updates: moving to a new Ubuntu, PHP or Node release
+  # (e.g. a non-LTS Ubuntu, or PHP above the composer.json platform 8.4) is a
+  # deliberate upgrade, not a weekly bump.
   - package-ecosystem: docker
     directory: /
     schedule:
       interval: weekly
       day: monday
       timezone: Asia/Jakarta
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
     commit-message:
       prefix: chore(docker)
 
