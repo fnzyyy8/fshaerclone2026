@@ -345,6 +345,19 @@ function isometricEditor(cfg) {
     };
     const isDiagonalDir = (dir) => ['NE', 'NW', 'SE', 'SW'].includes(dir);
 
+    // Drawn length (world units, 1 unit = UNIT_PX px) for a pipe of `len` metres.
+    // True scale between 0.3 m and 2 m so e.g. 500 mm is half of 1000 mm; very
+    // short pipes keep a readable minimum and longer runs grow along a square-root
+    // curve (always longer than a shorter pipe, but compact enough for the sheet).
+    const VISUAL_MIN = 0.3;
+    const VISUAL_LINEAR_MAX = 2;
+    const VISUAL_LONG_FACTOR = 0.9;
+    const visualLength = (len) => {
+        if (len <= VISUAL_MIN) return VISUAL_MIN;
+        if (len <= VISUAL_LINEAR_MAX) return len;
+        return VISUAL_LINEAR_MAX + Math.sqrt(len - VISUAL_LINEAR_MAX) * VISUAL_LONG_FACTOR;
+    };
+
     // Default distance (px) of the dimension line from its pipe; users can drag it.
     const DIM_OFFSET_DEFAULT = 24;
     const DIM_OFFSET_MIN = 12;
@@ -504,9 +517,10 @@ function isometricEditor(cfg) {
          * Hatched offset triangle at the start of a 45° diagonal: legs run along
          * the East-West and North-South iso axes, hypotenuse along the pipe.
          */
-        offsetTriangleMarkup(start, dir) {
+        offsetTriangleMarkup(start, end, dir) {
             const v = DIR_VECTORS[dir];
-            const leg = 0.5; // world units (~26 px)
+            // ~26 px, but never longer than the pipe's own offset leg (short diagonals)
+            const leg = Math.min(0.5, Math.abs(end.x - start.x) * 0.8);
             const sxSign = Math.sign(v[0]);
             const sySign = Math.sign(v[1]);
             const p0 = this.project(start.x, start.y, start.z);
@@ -629,7 +643,7 @@ function isometricEditor(cfg) {
                 // 45° offset: hatched triangle (ISO 6412 convention) so a diagonal is not
                 // mistaken for a straight run — e.g. Barat Laut looks vertical like Naik.
                 if (isDiagonalDir(seg.dir)) {
-                    parts.push(this.offsetTriangleMarkup(a, seg.dir));
+                    parts.push(this.offsetTriangleMarkup(a, b, seg.dir));
                 }
 
                 // Dimension Extension Lines & Dimension Line (matching ASME B31.3 reference)
@@ -907,10 +921,10 @@ function isometricEditor(cfg) {
             this.pushHistory();
             const from = this.getNode(this.activeNodeId);
 
-            // Visual length scaled gently so long pipes stay proportional & readable
+            // Drawn length follows the real length (see visualLength)
             const vec = DIR_VECTORS[dir];
             if (!vec) return;
-            const visualStep = Math.min(3.2, Math.max(1.0, len));
+            const visualStep = visualLength(len);
             const dx = vec[0] * visualStep, dy = vec[1] * visualStep, dz = vec[2] * visualStep;
 
             // Check connected segments at active node
@@ -924,7 +938,7 @@ function isometricEditor(cfg) {
                 if (prevSeg.to === from.id && prevSeg.dir === dir && samePipeType && noFittingsOnJunction) {
                     const newTotalLen = +(Number(prevSeg.length_m || 0) + len).toFixed(2);
                     const prevStart = this.getNode(prevSeg.from);
-                    const mergedVisual = Math.min(4.8, Math.max(1.0, newTotalLen));
+                    const mergedVisual = visualLength(newTotalLen);
                     const mdx = vec[0] * mergedVisual, mdy = vec[1] * mergedVisual, mdz = vec[2] * mergedVisual;
 
                     from.x = +(prevStart.x + mdx).toFixed(3);
