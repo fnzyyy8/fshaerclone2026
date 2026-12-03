@@ -1,5 +1,6 @@
 <?php
 
+use App\Notifications\Channels\MonitoringTelegramChannel;
 use Spatie\Health\Models\HealthCheckResultHistoryItem;
 use Spatie\Health\Notifications\CheckFailedNotification;
 use Spatie\Health\Notifications\Notifiable;
@@ -40,11 +41,12 @@ return [
         /*
          * Notifications will only get sent if this option is set to `true`.
          */
-        // Off until an alert channel is chosen (production MAIL_MAILER is "log").
-        'enabled' => env('HEALTH_NOTIFICATIONS_ENABLED', false),
+        // Alerts go to the developer Telegram chat; on by default once
+        // MONITORING_TELEGRAM_CHAT_ID is set (see config/services.php).
+        'enabled' => env('HEALTH_NOTIFICATIONS_ENABLED', (bool) env('MONITORING_TELEGRAM_CHAT_ID')),
 
         'notifications' => [
-            CheckFailedNotification::class => ['mail'],
+            CheckFailedNotification::class => [MonitoringTelegramChannel::class],
         ],
 
         /*

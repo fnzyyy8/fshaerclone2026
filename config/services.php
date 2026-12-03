@@ -49,6 +49,16 @@ return [
         'timeout' => 30,
     ],
 
+    // Developer alerts (health checks, failed/late scheduled tasks). Use a
+    // separate chat from the business notifications above; the bot token
+    // falls back to TELEGRAM_BOT_TOKEN when no dedicated bot is set.
+    'monitoring_telegram' => [
+        'bot_token' => env('MONITORING_TELEGRAM_BOT_TOKEN', env('TELEGRAM_BOT_TOKEN')),
+        'chat_id' => env('MONITORING_TELEGRAM_CHAT_ID'),
+        'api_url' => 'https://api.telegram.org/bot',
+        'timeout' => 10,
+    ],
+
     // 'google_drive' => [
     //     'client_id' => env('GOOGLE_DRIVE_CLIENT_ID'),
     //     'client_secret' => env('GOOGLE_DRIVE_CLIENT_SECRET'),
