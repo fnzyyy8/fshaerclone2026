@@ -190,7 +190,7 @@
 
                     <!-- Helper hint -->
                     <div class="absolute bottom-2 left-2 bg-slate-900/75 text-white text-[10px] px-2.5 py-1 rounded-md pointer-events-none">
-                        Tap titik untuk pindah cabang • Geser angka dimensi untuk memindahkan • Dimensi dalam mm
+                        Tap titik untuk pindah cabang • Geser angka dimensi dan nomor material untuk merapikan • Dimensi dalam mm
                     </div>
                 </div>
             </div>
@@ -424,6 +424,7 @@ function isometricEditor(cfg) {
             { dir: 'SE', label: 'Tenggara', arrow: '⇣' },
         ],
         dimDrag: null,
+        balloonDrag: null,
 
         nodes: [{ id: 1, x: 0, y: 0, z: 0, sx: 260, sy: 190, fittings: [] }],
         segments: [],
@@ -538,6 +539,46 @@ function isometricEditor(cfg) {
             return s;
         },
 
+        /**
+         * Where a balloon's drag offset (px) is stored, so it is saved with the drawing:
+         *   seg:<segId>                -> segment.balloon_off           (pipe balloon)
+         *   node:<nodeId>:<itemNo>     -> node.balloon_offs[itemNo]     (fitting balloons)
+         *   joint:<segId>:<metre mark> -> segment.joint_offs[metre mark] (auto joint balloons)
+         */
+        balloonOffsetSlot(key) {
+            const [kind, id, sub] = String(key).split(':');
+            if (kind === 'seg') {
+                const seg = this.segments.find(s => s.id === Number(id));
+                return seg ? { holder: seg, prop: 'balloon_off', sub: null } : null;
+            }
+            if (kind === 'node') {
+                const node = this.nodes.find(n => n.id === Number(id));
+                return node ? { holder: node, prop: 'balloon_offs', sub } : null;
+            }
+            if (kind === 'joint') {
+                const seg = this.segments.find(s => s.id === Number(id));
+                return seg ? { holder: seg, prop: 'joint_offs', sub } : null;
+            }
+            return null;
+        },
+
+        getBalloonOffset(key) {
+            const slot = this.balloonOffsetSlot(key);
+            const raw = slot ? (slot.sub === null ? slot.holder[slot.prop] : slot.holder[slot.prop]?.[slot.sub]) : null;
+            return { dx: Number(raw?.dx) || 0, dy: Number(raw?.dy) || 0 };
+        },
+
+        setBalloonOffset(key, off) {
+            const slot = this.balloonOffsetSlot(key);
+            if (!slot) return;
+            const value = { dx: Math.round(off.dx), dy: Math.round(off.dy) };
+            if (slot.sub === null) {
+                slot.holder[slot.prop] = value;
+            } else {
+                slot.holder[slot.prop] = { ...(slot.holder[slot.prop] || {}), [slot.sub]: value };
+            }
+        },
+
         /** Client (pointer) coordinates -> SVG user coordinates. */
         clientToSvg(e) {
             const svg = this.$refs.isoSvg;
@@ -609,14 +650,28 @@ function isometricEditor(cfg) {
                 return `<polygon points="${tipX.toFixed(1)},${tipY.toFixed(1)} ${(bx + px).toFixed(1)},${(by + py).toFixed(1)} ${(bx - px).toFixed(1)},${(by - py).toFixed(1)}" fill="#111827"/>`;
             };
 
-            // Helper: square CAD item balloon [N]
-            const itemBalloon = (cx, cy, num, leaderToX = null, leaderToY = null) => {
+            // Helper: square CAD item balloon [N]. With a dragKey the balloon is moved by
+            // its saved offset and, on the editor canvas, can be dragged; the leader line
+            // keeps pointing at the material.
+            const itemBalloon = (cx, cy, num, leaderToX = null, leaderToY = null, dragKey = null) => {
+                if (dragKey) {
+                    const off = this.getBalloonOffset(dragKey);
+                    cx += off.dx;
+                    cy += off.dy;
+                }
                 let s = '';
                 if (leaderToX !== null && leaderToY !== null) {
                     s += `<line x1="${leaderToX.toFixed(1)}" y1="${leaderToY.toFixed(1)}" x2="${cx.toFixed(1)}" y2="${cy.toFixed(1)}" stroke="#334155" stroke-width="0.65"/>`;
                 }
-                s += `<rect x="${(cx - 7.5).toFixed(1)}" y="${(cy - 7.5).toFixed(1)}" width="15" height="15" fill="#ffffff" stroke="#111827" stroke-width="0.9"/>`;
+                const draggable = interactive && dragKey;
+                const dragging = draggable && this.balloonDrag?.key === dragKey;
+                if (draggable) s += `<g data-balloon="${esc(dragKey)}" style="cursor:move;">`;
+                s += `<rect x="${(cx - 7.5).toFixed(1)}" y="${(cy - 7.5).toFixed(1)}" width="15" height="15" fill="#ffffff" stroke="${dragging ? '#f97316' : '#111827'}" stroke-width="${dragging ? 1.4 : 0.9}"/>`;
                 s += `<text x="${cx.toFixed(1)}" y="${(cy + 3.2).toFixed(1)}" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="8.5" font-weight="bold" fill="#111827">${esc(num)}</text>`;
+                if (draggable) {
+                    // Larger invisible grab area for fingers
+                    s += `<rect x="${(cx - 12).toFixed(1)}" y="${(cy - 12).toFixed(1)}" width="24" height="24" fill="transparent"/></g>`;
+                }
                 return s;
             };
 
@@ -689,7 +744,7 @@ function isometricEditor(cfg) {
                     const pmy = (a.sy + b.sy) / 2;
                     const bcx = pmx - nx * 16 * side;
                     const bcy = pmy - ny * 16 * side;
-                    parts.push(itemBalloon(bcx, bcy, pipeItemNo, pmx, pmy));
+                    parts.push(itemBalloon(bcx, bcy, pipeItemNo, pmx, pmy, `seg:${seg.id}`));
                 }
             }
 
@@ -753,7 +808,12 @@ function isometricEditor(cfg) {
                     uniqueFitNos.forEach((no, idx) => {
                         const bx = n.sx + ox + idx * 17;
                         const by = n.sy + oy;
-                        parts.push(itemBalloon(bx, by, no, idx === 0 ? n.sx : null, idx === 0 ? n.sy : null));
+                        // Each fitting balloon of a node drags on its own (key node:<id>:<item no>).
+                        // Side-by-side balloons share the first leader until one is moved away.
+                        const key = `node:${n.id}:${no}`;
+                        const off = this.getBalloonOffset(key);
+                        const withLeader = idx === 0 || off.dx !== 0 || off.dy !== 0;
+                        parts.push(itemBalloon(bx, by, no, withLeader ? n.sx : null, withLeader ? n.sy : null, key));
                     });
                 }
 
@@ -819,7 +879,7 @@ function isometricEditor(cfg) {
                             // Leader line + joint BOM balloon pointing directly to the joint
                             const bx = jx - nx * 24;
                             const by = jy - ny * 24;
-                            parts.push(itemBalloon(bx, by, sealNo, jx, jy));
+                            parts.push(itemBalloon(bx, by, sealNo, jx, jy, `joint:${seg.id}:${nextThreshold}`));
 
                             nextThreshold += jointRule.every;
                         }
@@ -1115,6 +1175,19 @@ function isometricEditor(cfg) {
         startPan(e) {
             if (e.target.closest('[data-node-id]')) return;
 
+            // Drag a material balloon [1], [2], ... anywhere; its leader keeps pointing at the material
+            const balloonEl = e.target.closest('[data-balloon]');
+            if (balloonEl && !this.locked) {
+                const key = balloonEl.getAttribute('data-balloon');
+                const p = this.clientToSvg(e);
+                if (p && this.balloonOffsetSlot(key)) {
+                    this.balloonDrag = { key, start: p, origin: this.getBalloonOffset(key), moved: false };
+                    try { e.currentTarget.setPointerCapture(e.pointerId); } catch (_) {}
+                    this.renderCanvas();
+                    return;
+                }
+            }
+
             // Drag a dimension line to move it closer/further or to the other side of its pipe
             const dimEl = e.target.closest('[data-dim-seg]');
             if (dimEl && !this.locked) {
@@ -1132,6 +1205,10 @@ function isometricEditor(cfg) {
             try { e.currentTarget.setPointerCapture(e.pointerId); } catch (_) {}
         },
         doPan(e) {
+            if (this.balloonDrag) {
+                this.dragBalloon(e);
+                return;
+            }
             if (this.dimDrag) {
                 this.dragDimension(e);
                 return;
@@ -1173,7 +1250,29 @@ function isometricEditor(cfg) {
             this.renderCanvas();
         },
 
+        dragBalloon(e) {
+            const p = this.clientToSvg(e);
+            if (!p) return;
+            const drag = this.balloonDrag;
+            const dx = drag.origin.dx + (p.x - drag.start.x);
+            const dy = drag.origin.dy + (p.y - drag.start.y);
+            const cur = this.getBalloonOffset(drag.key);
+            if (Math.round(dx) === cur.dx && Math.round(dy) === cur.dy) return;
+            if (!drag.moved) {
+                this.pushHistory(); // one undo step per drag
+                drag.moved = true;
+            }
+            this.setBalloonOffset(drag.key, { dx, dy });
+            this.renderCanvas();
+        },
+
         endPan(e) {
+            if (this.balloonDrag) {
+                this.balloonDrag = null;
+                try { e?.currentTarget?.releasePointerCapture(e.pointerId); } catch (_) {}
+                this.renderCanvas();
+                return;
+            }
             if (this.dimDrag) {
                 this.dimDrag = null;
                 try { e?.currentTarget?.releasePointerCapture(e.pointerId); } catch (_) {}
