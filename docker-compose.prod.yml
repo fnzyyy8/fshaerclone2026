@@ -45,3 +45,14 @@ services:
       - app
     command: ["runuser", "-u", "www-data", "--", "php", "artisan", "queue:work", "--sleep=3", "--tries=3", "--max-time=3600", "--max-jobs=500"]
     stop_grace_period: 60s
+
+  # Feeds the Pulse "Servers" card (CPU, memory, disk) every 15 seconds.
+  # hostname is what Pulse shows as the server name.
+  pulse:
+    <<: *app-base
+    container_name: aergas-prod-pulse
+    hostname: aergas-vps
+    depends_on:
+      - app
+    command: ["runuser", "-u", "www-data", "--", "php", "artisan", "pulse:check"]
+    stop_grace_period: 30s

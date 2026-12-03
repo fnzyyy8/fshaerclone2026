@@ -5,6 +5,9 @@ namespace App\Providers;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\Gate;
+use Opcodes\LogViewer\Facades\LogViewer;
+use App\Models\User;
 use App\Services\TelegramService;
 use App\Services\OpenAIService;
 use App\Services\GoogleDriveService;
@@ -73,6 +76,10 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        // Monitoring dashboards (/pulse, /log-viewer) are for super admins only
+        Gate::define('viewPulse', fn (User $user) => $user->isSuperAdmin());
+        LogViewer::auth(fn ($request) => (bool) $request->user()?->isSuperAdmin());
+
         // Register Model Observers
         JalurLoweringData::observe(JalurLoweringDataObserver::class);
         \App\Models\JalurJointData::observe(\App\Observers\JalurJointDataObserver::class);
