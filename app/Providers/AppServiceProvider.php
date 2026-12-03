@@ -7,6 +7,9 @@ use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Gate;
 use Opcodes\LogViewer\Facades\LogViewer;
+use Spatie\Health\Facades\Health;
+use Spatie\Health\Checks\Checks;
+use App\Health\ScheduledTasksCheck;
 use App\Models\User;
 use App\Services\TelegramService;
 use App\Services\OpenAIService;
@@ -76,9 +79,12 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        // Monitoring dashboards (/pulse, /log-viewer) are for super admins only
+        // Monitoring dashboards (/pulse, /log-viewer, /health) are for super admins only
+        Gate::define('viewMonitoring', fn (User $user) => $user->isSuperAdmin());
         Gate::define('viewPulse', fn (User $user) => $user->isSuperAdmin());
         LogViewer::auth(fn ($request) => (bool) $request->user()?->isSuperAdmin());
+
+        $this->registerHealthChecks();
 
         // Register Model Observers
         JalurLoweringData::observe(JalurLoweringDataObserver::class);
@@ -114,5 +120,34 @@ class AppServiceProvider extends ServiceProvider
         Validator::replacer('safe_filename', function ($message, $attribute, $rule, $parameters) {
             return 'The ' . $attribute . ' contains invalid characters.';
         });
+    }
+
+    /**
+     * Checks shown on /health and run every minute by the scheduler
+     * (health:check in routes/console.php).
+     */
+    private function registerHealthChecks(): void
+    {
+        $checks = [
+            Checks\DatabaseCheck::new(),
+            Checks\CacheCheck::new(),
+            Checks\UsedDiskSpaceCheck::new()
+                ->warnWhenUsedSpaceIsAbovePercentage(80)
+                ->failWhenUsedSpaceIsAbovePercentage(90),
+            // Heartbeat lives in the database cache so every container (app,
+            // scheduler) sees the same value; the file cache is per-container.
+            Checks\ScheduleCheck::new()
+                ->useCacheStore('database')
+                ->heartbeatMaxAgeInMinutes(2),
+            ScheduledTasksCheck::new()->name('ScheduledTasks')->label('Scheduled tasks'),
+        ];
+
+        if ($this->app->environment('production')) {
+            $checks[] = Checks\DebugModeCheck::new();
+            $checks[] = Checks\EnvironmentCheck::new();
+            $checks[] = Checks\OptimizedAppCheck::new();
+        }
+
+        Health::checks($checks);
     }
 }

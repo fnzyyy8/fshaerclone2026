@@ -11,6 +11,12 @@ Route::get('/', function () {
 });
 
 
+// Monitoring: health check results (spatie/laravel-health), super admins only.
+// /pulse and /log-viewer are registered by their packages (gates in AppServiceProvider).
+Route::get('/health', \Spatie\Health\Http\Controllers\HealthCheckResultsController::class)
+    ->middleware(['auth', 'can:viewMonitoring'])
+    ->name('health');
+
 Route::pattern('id', '[0-9]+');
 Route::get('/auth/check', [AuthController::class, 'check'])->name('auth.check');
 Route::get('/csrf-token', function () {

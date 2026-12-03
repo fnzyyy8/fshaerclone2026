@@ -16,7 +16,9 @@
         "maatwebsite/excel": "^4.0",
         "opcodesio/log-viewer": "^3.24",
         "setasign/fpdf": "^1.8",
-        "setasign/fpdi": "^2.6"
+        "setasign/fpdi": "^2.6",
+        "spatie/laravel-health": "^1.42",
+        "spatie/laravel-schedule-monitor": "^4.3"
     },
     "require-dev": {
         "barryvdh/laravel-ide-helper": "^3.6",
@@ -46,8 +48,7 @@
             "@php artisan package:discover --ansi"
         ],
         "post-update-cmd": [
-            "@php artisan vendor:publish --tag=laravel-assets --ansi --force",
-            "@php artisan log-viewer:publish"
+            "@php artisan vendor:publish --tag=laravel-assets --ansi --force"
         ],
         "post-root-package-install": [
             "@php -r \"file_exists('.env') || copy('.env.example', '.env');\""

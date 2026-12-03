@@ -23,10 +23,14 @@ class ScheduleTest extends TestCase
             'google-drive:keep-alive'          => '0 */6 * * *',
             'google-drive:refresh-token'       => '0 1 * * *',
             'sheets:auto-sync'                 => '* * * * *',
+            // Monitoring (spatie/laravel-health, spatie/laravel-schedule-monitor)
+            'health:check'                     => '* * * * *',
+            'health:schedule-check-heartbeat'  => '* * * * *',
+            'model:prune'                      => '30 2 * * *',
         ];
 
         foreach ($expected as $task => $expression) {
-            $match = $events->first(fn ($expr, $key) => str_ends_with($key, $task));
+            $match = $events->first(fn ($expr, $key) => str_contains($key, $task));
 
             $this->assertNotNull($match, "Task [{$task}] is not scheduled.");
             $this->assertSame($expression, $match, "Task [{$task}] has the wrong frequency.");

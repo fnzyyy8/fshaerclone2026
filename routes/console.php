@@ -6,6 +6,10 @@ use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schedule;
+use Spatie\Health\Commands\RunHealthChecksCommand;
+use Spatie\Health\Commands\ScheduleCheckHeartbeatCommand;
+use Spatie\Health\Models\HealthCheckResultHistoryItem;
+use Spatie\ScheduleMonitor\Models\MonitoredScheduledTaskLogItem;
 
 Artisan::command('inspire', function () {
     $this->comment(Inspiring::quote());
@@ -25,12 +29,12 @@ Schedule::command('sanctum:prune-expired --hours=24')->daily();
 // Cleanup old audit logs (keep 90 days)
 Schedule::call(function () {
     AuditLog::where('created_at', '<', now()->subDays(90))->delete();
-})->name('cleanup-audit-logs')->daily()->at('03:00');
+})->name('cleanup-audit-logs')->monitorName('cleanup-audit-logs')->daily()->at('03:00');
 
 // Cleanup old notifications (keep 30 days)
 Schedule::call(function () {
     Notification::where('created_at', '<', now()->subDays(30))->delete();
-})->name('cleanup-notifications')->daily()->at('03:30');
+})->name('cleanup-notifications')->monitorName('cleanup-notifications')->daily()->at('03:30');
 
 // Refresh Google Drive token every 6 hours
 Schedule::command('google-drive:keep-alive')
@@ -48,3 +52,16 @@ Schedule::command('google-drive:refresh-token')
 
 // Google Sheets auto sync
 Schedule::command('sheets:auto-sync')->everyMinute()->withoutOverlapping();
+
+/*
+| Monitoring (spatie/laravel-health + spatie/laravel-schedule-monitor).
+| The two health tasks run every minute and are not tracked by the schedule
+| monitor themselves (ScheduleCheck already alerts when they stop).
+*/
+Schedule::command(RunHealthChecksCommand::class)->everyMinute()->doNotMonitor();
+Schedule::command(ScheduleCheckHeartbeatCommand::class)->everyMinute()->doNotMonitor();
+
+// Trim health history (7 days) and schedule-monitor logs (7 days)
+Schedule::command('model:prune', [
+    '--model' => [HealthCheckResultHistoryItem::class, MonitoredScheduledTaskLogItem::class],
+])->daily()->at('02:30');

@@ -8,8 +8,8 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 /**
- * /pulse and /log-viewer expose server metrics and raw logs, so only
- * super admins may open them.
+ * /pulse, /log-viewer and /health expose server metrics, raw logs and
+ * health results, so only super admins may open them.
  */
 class MonitoringAccessTest extends TestCase
 {
@@ -20,6 +20,7 @@ class MonitoringAccessTest extends TestCase
         return [
             'pulse' => ['/pulse'],
             'log viewer' => ['/log-viewer'],
+            'health' => ['/health'],
         ];
     }
 
