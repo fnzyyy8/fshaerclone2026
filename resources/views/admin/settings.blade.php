@@ -16,7 +16,7 @@
             </button>
             <button @click="testIntegrations()"
                     :disabled="testing"
-                    class="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium bg-gradient-to-r from-aergas-navy to-aergas-orange text-white rounded-lg hover:shadow-lg transition-all duration-300 disabled:opacity-50">
+                    class="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium bg-linear-to-r from-aergas-navy to-aergas-orange text-white rounded-lg hover:shadow-lg transition-all duration-300 disabled:opacity-50">
                 <i class="fas fa-check-circle" :class="{ 'animate-spin': testing }"></i>
                 <span x-text="testing ? 'Testing...' : 'Test Integrations'">Test Integrations</span>
             </button>
@@ -41,7 +41,7 @@
             <div class="bg-white rounded-xl shadow-lg p-6 border border-orange-100">
                 <div class="flex items-center justify-between mb-4">
                     <div class="flex items-center space-x-3">
-                        <div class="w-10 h-10 bg-gradient-to-br from-aergas-navy to-aergas-orange rounded-lg flex items-center justify-center">
+                        <div class="w-10 h-10 bg-linear-to-br from-aergas-navy to-aergas-orange rounded-lg flex items-center justify-center">
                             <i class="fas fa-map-marked-alt text-white"></i>
                         </div>
                         <div>
@@ -97,7 +97,7 @@
                     <div class="flex items-center justify-end pt-2">
                         <button type="submit"
                                 :disabled="savingLocation"
-                                class="flex items-center space-x-2 px-5 py-2.5 bg-gradient-to-r from-aergas-navy to-aergas-orange text-white rounded-lg hover:shadow-lg transition-all duration-300 disabled:opacity-50">
+                                class="flex items-center space-x-2 px-5 py-2.5 bg-linear-to-r from-aergas-navy to-aergas-orange text-white rounded-lg hover:shadow-lg transition-all duration-300 disabled:opacity-50">
                             <i class="fas fa-save" :class="{ 'animate-spin fa-spinner': savingLocation }"></i>
                             <span x-text="savingLocation ? 'Menyimpan...' : 'Simpan Pengaturan Wilayah'">Simpan Pengaturan Wilayah</span>
                         </button>
@@ -147,7 +147,7 @@
                                             <button type="button"
                                                     @click.stop="deleteLocationOption(opt.id, opt.name)"
                                                     :class="selectedProvinsiId === opt.id ? 'text-white/70 hover:text-white' : 'text-gray-400 hover:text-red-600'"
-                                                    class="focus:outline-none"
+                                                    class="focus:outline-hidden"
                                                     title="Hapus opsi">
                                                 <i class="fas fa-times"></i>
                                             </button>
@@ -203,7 +203,7 @@
                                             <button type="button"
                                                     @click.stop="deleteLocationOption(opt.id, opt.name)"
                                                     :class="selectedKotaId === opt.id ? 'text-white/70 hover:text-white' : 'text-gray-400 hover:text-red-600'"
-                                                    class="focus:outline-none"
+                                                    class="focus:outline-hidden"
                                                     title="Hapus opsi">
                                                 <i class="fas fa-times"></i>
                                             </button>
@@ -260,7 +260,7 @@
                                             <button type="button"
                                                     @click.stop="deleteLocationOption(opt.id, opt.name)"
                                                     :class="selectedKecamatanId === opt.id ? 'text-white/70 hover:text-white' : 'text-gray-400 hover:text-red-600'"
-                                                    class="focus:outline-none"
+                                                    class="focus:outline-hidden"
                                                     title="Hapus opsi">
                                                 <i class="fas fa-times"></i>
                                             </button>
@@ -314,7 +314,7 @@
                                         <template x-if="opt.can_delete">
                                             <button type="button"
                                                     @click="deleteLocationOption(opt.id, opt.name)"
-                                                    class="text-gray-400 hover:text-red-600 focus:outline-none"
+                                                    class="text-gray-400 hover:text-red-600 focus:outline-hidden"
                                                     title="Hapus opsi">
                                                 <i class="fas fa-times"></i>
                                             </button>
@@ -338,7 +338,7 @@
             <div class="bg-white rounded-xl shadow-lg p-6 border border-slate-200">
                 <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
                     <div class="flex items-center space-x-3">
-                        <div class="w-10 h-10 bg-gradient-to-br from-slate-800 to-aergas-navy rounded-lg flex items-center justify-center flex-shrink-0">
+                        <div class="w-10 h-10 bg-linear-to-br from-slate-800 to-aergas-navy rounded-lg flex items-center justify-center shrink-0">
                             <i class="fas fa-drafting-compass text-aergas-orange"></i>
                         </div>
                         <div>
@@ -382,12 +382,12 @@
                             <span class="text-sm font-semibold text-gray-800">Spesifikasi Material BOM</span>
                             <div class="inline-flex rounded-lg border border-gray-200 bg-gray-50 p-0.5 text-xs">
                                 <button type="button" @click="asmeTab = 'sk'"
-                                        :class="asmeTab === 'sk' ? 'bg-aergas-navy text-white shadow-sm' : 'text-gray-600 hover:text-gray-900'"
+                                        :class="asmeTab === 'sk' ? 'bg-aergas-navy text-white shadow-xs' : 'text-gray-600 hover:text-gray-900'"
                                         class="px-3 py-1 rounded-md font-semibold transition-colors">
                                     Material SK
                                 </button>
                                 <button type="button" @click="asmeTab = 'sr'"
-                                        :class="asmeTab === 'sr' ? 'bg-aergas-navy text-white shadow-sm' : 'text-gray-600 hover:text-gray-900'"
+                                        :class="asmeTab === 'sr' ? 'bg-aergas-navy text-white shadow-xs' : 'text-gray-600 hover:text-gray-900'"
                                         class="px-3 py-1 rounded-md font-semibold transition-colors">
                                     Material SR
                                 </button>
@@ -410,23 +410,23 @@
                                         <tr class="hover:bg-gray-50">
                                             <td class="px-3 py-1.5">
                                                 <input type="text" x-model="asmeSpecs.materials[item.field].label"
-                                                       class="w-full px-2 py-1 border border-gray-200 rounded focus:ring-1 focus:ring-aergas-orange text-xs">
+                                                       class="w-full px-2 py-1 border border-gray-200 rounded-sm focus:ring-1 focus:ring-aergas-orange text-xs">
                                             </td>
                                             <td class="px-3 py-1.5">
                                                 <input type="text" x-model="asmeSpecs.materials[item.field].size"
-                                                       class="w-full px-2 py-1 border border-gray-200 rounded focus:ring-1 focus:ring-aergas-orange text-xs">
+                                                       class="w-full px-2 py-1 border border-gray-200 rounded-sm focus:ring-1 focus:ring-aergas-orange text-xs">
                                             </td>
                                             <td class="px-3 py-1.5">
                                                 <input type="text" x-model="asmeSpecs.materials[item.field].spec"
-                                                       class="w-full px-2 py-1 border border-gray-200 rounded focus:ring-1 focus:ring-aergas-orange text-xs">
+                                                       class="w-full px-2 py-1 border border-gray-200 rounded-sm focus:ring-1 focus:ring-aergas-orange text-xs">
                                             </td>
                                             <td class="px-3 py-1.5">
                                                 <input type="text" x-model="asmeSpecs.materials[item.field].schedule"
-                                                       class="w-full px-2 py-1 border border-gray-200 rounded focus:ring-1 focus:ring-aergas-orange text-xs">
+                                                       class="w-full px-2 py-1 border border-gray-200 rounded-sm focus:ring-1 focus:ring-aergas-orange text-xs">
                                             </td>
                                             <td class="px-3 py-1.5">
                                                 <input type="text" x-model="asmeSpecs.materials[item.field].unit"
-                                                       class="w-full px-2 py-1 border border-gray-200 rounded focus:ring-1 focus:ring-aergas-orange text-xs">
+                                                       class="w-full px-2 py-1 border border-gray-200 rounded-sm focus:ring-1 focus:ring-aergas-orange text-xs">
                                             </td>
                                         </tr>
                                     </template>
@@ -438,7 +438,7 @@
                     <div class="flex items-center justify-end pt-1">
                         <button type="submit"
                                 :disabled="savingAsme"
-                                class="inline-flex items-center gap-2 px-5 py-2.5 bg-gradient-to-r from-slate-800 to-aergas-orange text-white text-sm font-medium rounded-lg hover:shadow-lg transition-all duration-300 disabled:opacity-50">
+                                class="inline-flex items-center gap-2 px-5 py-2.5 bg-linear-to-r from-slate-800 to-aergas-orange text-white text-sm font-medium rounded-lg hover:shadow-lg transition-all duration-300 disabled:opacity-50">
                             <i class="fas" :class="savingAsme ? 'fa-spinner fa-spin' : 'fa-save'"></i>
                             <span x-text="savingAsme ? 'Menyimpan...' : 'Simpan Spesifikasi ASME B31.3'">Simpan Spesifikasi ASME B31.3</span>
                         </button>
@@ -620,7 +620,7 @@
                 <div class="space-y-3">
                     <template x-for="activity in stats.recent_activities || []" :key="activity.id">
                         <div class="flex items-start space-x-3 p-3 hover:bg-gray-50 rounded-lg">
-                            <div class="w-8 h-8 bg-gray-100 rounded-full flex items-center justify-center flex-shrink-0">
+                            <div class="w-8 h-8 bg-gray-100 rounded-full flex items-center justify-center shrink-0">
                                 <i class="fas fa-circle text-xs text-gray-400"></i>
                             </div>
                             <div class="flex-1 min-w-0">

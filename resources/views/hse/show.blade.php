@@ -126,7 +126,7 @@
         <!-- Main Content -->
         <div class="lg:col-span-2 space-y-6">
             <!-- Informasi Proyek -->
-            <div class="bg-white rounded-lg shadow">
+            <div class="bg-white rounded-lg shadow-sm">
                 <div class="px-6 py-4 border-b border-gray-200">
                     <h2 class="text-lg font-semibold text-gray-900">
                         <i class="fas fa-info-circle text-aergas-orange mr-2"></i>
@@ -175,7 +175,7 @@
             </div>
 
             <!-- Pekerjaan Harian -->
-            <div class="bg-white rounded-lg shadow">
+            <div class="bg-white rounded-lg shadow-sm">
                 <div class="px-6 py-4 border-b border-gray-200">
                     <h2 class="text-lg font-semibold text-gray-900">
                         <i class="fas fa-tasks text-aergas-orange mr-2"></i>
@@ -186,7 +186,7 @@
                     @forelse($report->pekerjaanHarian as $index => $pekerjaan)
                     <div class="border border-gray-200 rounded-lg p-4">
                         <div class="flex items-start space-x-3">
-                            <div class="flex-shrink-0 w-8 h-8 bg-aergas-orange text-white rounded-full flex items-center justify-center font-semibold">
+                            <div class="shrink-0 w-8 h-8 bg-aergas-orange text-white rounded-full flex items-center justify-center font-semibold">
                                 {{ $index + 1 }}
                             </div>
                             <div class="flex-1">
@@ -213,7 +213,7 @@
             </div>
 
             <!-- Tenaga Kerja -->
-            <div class="bg-white rounded-lg shadow">
+            <div class="bg-white rounded-lg shadow-sm">
                 <div class="px-6 py-4 border-b border-gray-200">
                     <h2 class="text-lg font-semibold text-gray-900">
                         <i class="fas fa-users text-aergas-orange mr-2"></i>
@@ -260,7 +260,7 @@
 
             <!-- Toolbox Meeting -->
             @if($report->toolboxMeeting)
-            <div class="bg-white rounded-lg shadow">
+            <div class="bg-white rounded-lg shadow-sm">
                 <div class="px-6 py-4 border-b border-gray-200">
                     <h2 class="text-lg font-semibold text-gray-900">
                         <i class="fas fa-chalkboard-teacher text-aergas-orange mr-2"></i>
@@ -283,7 +283,7 @@
                         <ol class="space-y-2">
                             @foreach($report->toolboxMeeting->materiList as $materi)
                             <li class="flex items-start space-x-3">
-                                <span class="flex-shrink-0 w-6 h-6 bg-aergas-orange text-white rounded-full flex items-center justify-center text-xs font-semibold">
+                                <span class="shrink-0 w-6 h-6 bg-aergas-orange text-white rounded-full flex items-center justify-center text-xs font-semibold">
                                     {{ $materi->urutan }}
                                 </span>
                                 <span class="text-sm text-gray-900">{{ $materi->materi_pembahasan }}</span>
@@ -296,7 +296,7 @@
             @endif
 
             <!-- Program HSE -->
-            <div class="bg-white rounded-lg shadow">
+            <div class="bg-white rounded-lg shadow-sm">
                 <div class="px-6 py-4 border-b border-gray-200">
                     <h2 class="text-lg font-semibold text-gray-900">
                         <i class="fas fa-clipboard-list text-aergas-orange mr-2"></i>
@@ -321,7 +321,7 @@
         <!-- Sidebar -->
         <div class="space-y-6">
             <!-- JKA Stats -->
-            <div class="bg-gradient-to-br from-green-50 to-blue-50 rounded-lg shadow p-6">
+            <div class="bg-linear-to-br from-green-50 to-blue-50 rounded-lg shadow-sm p-6">
                 <h3 class="text-sm font-medium text-gray-600 mb-3">Jam Kerja Aman (JKA)</h3>
                 <div class="space-y-3">
                     <div>
@@ -340,11 +340,11 @@
             </div>
 
             <!-- Timeline -->
-            <div class="bg-white rounded-lg shadow p-6">
+            <div class="bg-white rounded-lg shadow-sm p-6">
                 <h3 class="text-sm font-medium text-gray-600 mb-3">Timeline</h3>
                 <div class="space-y-3">
                     <div class="flex items-start space-x-3">
-                        <div class="flex-shrink-0 w-8 h-8 bg-blue-100 rounded-full flex items-center justify-center">
+                        <div class="shrink-0 w-8 h-8 bg-blue-100 rounded-full flex items-center justify-center">
                             <i class="fas fa-plus text-blue-600 text-xs"></i>
                         </div>
                         <div>
@@ -356,7 +356,7 @@
 
                     @if($report->submitted_at)
                     <div class="flex items-start space-x-3">
-                        <div class="flex-shrink-0 w-8 h-8 bg-green-100 rounded-full flex items-center justify-center">
+                        <div class="shrink-0 w-8 h-8 bg-green-100 rounded-full flex items-center justify-center">
                             <i class="fas fa-paper-plane text-green-600 text-xs"></i>
                         </div>
                         <div>
@@ -369,7 +369,7 @@
 
                     @if($report->approved_at)
                     <div class="flex items-start space-x-3">
-                        <div class="flex-shrink-0 w-8 h-8 bg-green-100 rounded-full flex items-center justify-center">
+                        <div class="shrink-0 w-8 h-8 bg-green-100 rounded-full flex items-center justify-center">
                             <i class="fas fa-check-circle text-green-600 text-xs"></i>
                         </div>
                         <div>
@@ -381,7 +381,7 @@
                     @endif
 
                     <div class="flex items-start space-x-3">
-                        <div class="flex-shrink-0 w-8 h-8 bg-gray-100 rounded-full flex items-center justify-center">
+                        <div class="shrink-0 w-8 h-8 bg-gray-100 rounded-full flex items-center justify-center">
                             <i class="fas fa-edit text-gray-600 text-xs"></i>
                         </div>
                         <div>
@@ -394,7 +394,7 @@
             </div>
 
             <!-- Foto Dokumentasi -->
-            <div class="bg-white rounded-lg shadow">
+            <div class="bg-white rounded-lg shadow-sm">
                 <div class="px-6 py-4 border-b border-gray-200">
                     <h3 class="text-sm font-medium text-gray-900">
                         <i class="fas fa-camera text-aergas-orange mr-2"></i>
@@ -430,7 +430,7 @@
                                      alt="{{ $photo->getCategoryLabel() }}"
                                      class="w-full h-48 object-cover">
                             </a>
-                            <div class="absolute inset-0 bg-black bg-opacity-0 group-hover:bg-opacity-50 transition-all flex items-center justify-center">
+                            <div class="absolute inset-0 bg-black/0 group-hover:bg-black/50 transition-all flex items-center justify-center">
                                 <a href="{{ $photo->image_url }}"
                                    target="_blank"
                                    class="opacity-0 group-hover:opacity-100 bg-white text-gray-900 px-4 py-2 rounded-lg text-sm transition-opacity">

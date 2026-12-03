@@ -23,7 +23,7 @@
         <div class="bg-white rounded-xl shadow-lg border border-gray-100 p-6 mb-8">
             <div class="flex items-center mb-4">
                 <div
-                    class="w-10 h-10 bg-gradient-to-br from-green-500 to-green-600 rounded-lg flex items-center justify-center mr-3">
+                    class="w-10 h-10 bg-linear-to-br from-green-500 to-green-600 rounded-lg flex items-center justify-center mr-3">
                     <i class="fas fa-file-upload text-white"></i>
                 </div>
                 <div>
@@ -68,7 +68,7 @@
             <!-- Upload Button -->
             <div x-show="selectedFile && !uploading" class="mt-4 flex justify-end">
                 <button @click="uploadFile()"
-                    class="px-6 py-2 bg-gradient-to-r from-green-500 to-green-600 text-white rounded-lg hover:from-green-600 hover:to-green-700 transition-colors shadow-sm">
+                    class="px-6 py-2 bg-linear-to-r from-green-500 to-green-600 text-white rounded-lg hover:from-green-600 hover:to-green-700 transition-colors shadow-xs">
                     <i class="fas fa-upload mr-2"></i>Upload & Import
                 </button>
             </div>
@@ -79,7 +79,7 @@
             <div class="flex items-center justify-between mb-6">
                 <div class="flex items-center">
                     <div
-                        class="w-10 h-10 bg-gradient-to-br from-orange-500 to-orange-600 rounded-lg flex items-center justify-center mr-3">
+                        class="w-10 h-10 bg-linear-to-br from-orange-500 to-orange-600 rounded-lg flex items-center justify-center mr-3">
                         <i class="fas fa-route text-white"></i>
                     </div>
                     <div>
@@ -95,7 +95,7 @@
                     <!-- Bulk Actions Dropdown -->
                     <div x-data="{ open: false }" class="relative" @click.away="open = false">
                         <button @click="open = !open" x-show="unassignedFeatures.length > 0"
-                            class="flex items-center space-x-2 px-4 py-2 bg-red-500 text-white rounded-lg hover:bg-red-600 transition-colors shadow-sm">
+                            class="flex items-center space-x-2 px-4 py-2 bg-red-500 text-white rounded-lg hover:bg-red-600 transition-colors shadow-xs">
                             <i class="fas fa-trash-alt"></i>
                             <span>Bulk Delete</span>
                             <i class="fas fa-chevron-down text-xs" :class="{ 'rotate-180': open }"></i>

@@ -93,11 +93,11 @@
     </div>
 
     <!-- Filters -->
-    <div class="bg-white rounded-lg shadow p-6 mb-6">
+    <div class="bg-white rounded-lg shadow-sm p-6 mb-6">
         <form method="GET" class="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div>
                 <label class="block text-sm font-medium text-gray-700 mb-2">Module Type</label>
-                <select name="module_type" x-model="filterModuleType" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+                <select name="module_type" x-model="filterModuleType" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-hidden focus:ring-2 focus:ring-blue-500">
                     <option value="">Semua Module</option>
                     <option value="jalur_lowering">Jalur Lowering</option>
                     <option value="jalur_joint">Jalur Joint</option>
@@ -107,7 +107,7 @@
                 <label class="block text-sm font-medium text-gray-700 mb-2">Search</label>
                 <input type="text" name="search" x-model="filterSearch"
                        placeholder="Cari line number, nomor joint..."
-                       class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+                       class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-hidden focus:ring-2 focus:ring-blue-500">
             </div>
             <div class="flex items-end space-x-2">
                 <button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg font-medium">
@@ -125,7 +125,7 @@
         @forelse($photos as $photo)
             <div class="bg-white rounded-lg shadow-lg overflow-hidden">
                 <!-- Header -->
-                <div class="bg-gradient-to-r from-blue-500 to-blue-600 text-white p-4">
+                <div class="bg-linear-to-r from-blue-500 to-blue-600 text-white p-4">
                     <div class="flex justify-between items-start">
                         <div>
                             <h3 class="font-semibold text-lg">
@@ -148,7 +148,7 @@
                             </p>
                         </div>
                         <div class="text-right">
-                            <span class="bg-green-400 text-green-900 px-2 py-1 rounded text-xs font-medium">
+                            <span class="bg-green-400 text-green-900 px-2 py-1 rounded-sm text-xs font-medium">
                                 Ready for CGP
                             </span>
                         </div>
@@ -207,7 +207,7 @@
                         @if($photo->tracer_notes)
                         <div class="pt-1 border-t border-gray-100">
                             <span class="text-gray-600 text-xs">Catatan Tracer:</span>
-                            <p class="text-gray-800 text-xs mt-1 bg-gray-50 p-1 rounded">{{ Str::limit($photo->tracer_notes, 50) }}</p>
+                            <p class="text-gray-800 text-xs mt-1 bg-gray-50 p-1 rounded-sm">{{ Str::limit($photo->tracer_notes, 50) }}</p>
                         </div>
                         @endif
                         @if($photo->description)
@@ -228,16 +228,16 @@
                                 <label class="block text-xs font-medium text-gray-700 mb-1">Catatan CGP</label>
                                 <textarea name="notes" rows="2"
                                           placeholder="Catatan final..."
-                                          class="w-full px-2 py-1 border border-gray-300 rounded text-xs focus:outline-none focus:ring-1 focus:ring-blue-500"></textarea>
+                                          class="w-full px-2 py-1 border border-gray-300 rounded-sm text-xs focus:outline-hidden focus:ring-1 focus:ring-blue-500"></textarea>
                             </div>
 
                             <div class="flex space-x-1">
                                 <button type="submit" name="action" value="approve"
-                                        class="flex-1 bg-green-600 hover:bg-green-700 text-white px-2 py-1.5 rounded text-xs font-medium transition-colors">
+                                        class="flex-1 bg-green-600 hover:bg-green-700 text-white px-2 py-1.5 rounded-sm text-xs font-medium transition-colors">
                                     ✓ Final Approve
                                 </button>
                                 <button type="submit" name="action" value="reject"
-                                        class="flex-1 bg-red-600 hover:bg-red-700 text-white px-2 py-1.5 rounded text-xs font-medium transition-colors">
+                                        class="flex-1 bg-red-600 hover:bg-red-700 text-white px-2 py-1.5 rounded-sm text-xs font-medium transition-colors">
                                     ✗ Reject
                                 </button>
                             </div>

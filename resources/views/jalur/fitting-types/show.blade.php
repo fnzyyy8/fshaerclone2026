@@ -9,7 +9,7 @@
             <div>
                 <h1 class="text-3xl font-bold text-gray-800 mb-2">{{ $fittingType->nama_fitting }}</h1>
                 <div class="flex items-center space-x-4">
-                    <span class="text-sm font-mono text-purple-600 bg-purple-50 px-2 py-1 rounded">
+                    <span class="text-sm font-mono text-purple-600 bg-purple-50 px-2 py-1 rounded-sm">
                         {{ $fittingType->code_fitting }}
                     </span>
                     <span class="inline-flex px-2 py-1 text-xs rounded-full
@@ -36,7 +36,7 @@
         <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
             <!-- Fitting Information -->
             <div class="lg:col-span-2">
-                <div class="bg-white rounded-lg shadow p-6 mb-8">
+                <div class="bg-white rounded-lg shadow-sm p-6 mb-8">
                     <h2 class="text-lg font-semibold text-gray-900 mb-4">Informasi Tipe Fitting</h2>
                     <dl class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div>
@@ -45,7 +45,7 @@
                         </div>
                         <div>
                             <dt class="text-sm font-medium text-gray-500">Code Fitting</dt>
-                            <dd class="mt-1 text-sm text-gray-900 font-mono bg-purple-50 px-2 py-1 rounded inline-block">
+                            <dd class="mt-1 text-sm text-gray-900 font-mono bg-purple-50 px-2 py-1 rounded-sm inline-block">
                                 {{ $fittingType->code_fitting }}
                             </dd>
                         </div>
@@ -72,7 +72,7 @@
                 </div>
 
                 <!-- Usage Statistics -->
-                <div class="bg-white rounded-lg shadow p-6">
+                <div class="bg-white rounded-lg shadow-sm p-6">
                     <h2 class="text-lg font-semibold text-gray-900 mb-4">Statistik Penggunaan</h2>
                     <div class="grid grid-cols-3 gap-4 mb-6">
                         <div class="text-center p-4 bg-blue-50 rounded-lg">
@@ -94,7 +94,7 @@
                         <h3 class="text-md font-medium text-gray-900 mb-3">Joint Terbaru</h3>
                         <div class="space-y-3">
                             @foreach($stats['recent_joints'] as $joint)
-                                <div class="flex items-center justify-between p-3 bg-gray-50 rounded">
+                                <div class="flex items-center justify-between p-3 bg-gray-50 rounded-sm">
                                     <div>
                                         <div class="text-sm font-medium text-gray-900">{{ $joint->nomor_joint }}</div>
                                         <div class="text-sm text-gray-500">
@@ -133,10 +133,10 @@
                 <div class="bg-purple-50 border border-purple-200 rounded-lg p-4">
                     <h3 class="text-sm font-medium text-purple-800 mb-2">Preview Nomor Joint</h3>
                     <p class="text-sm text-purple-700 mb-2">Contoh nomor joint:</p>
-                    <div class="bg-white border border-purple-300 rounded px-3 py-2 mb-2">
+                    <div class="bg-white border border-purple-300 rounded-sm px-3 py-2 mb-2">
                         <code class="text-lg font-mono text-purple-900">KRG-{{ $fittingType->code_fitting }}001</code>
                     </div>
-                    <div class="bg-white border border-purple-300 rounded px-3 py-2">
+                    <div class="bg-white border border-purple-300 rounded-sm px-3 py-2">
                         <code class="text-lg font-mono text-purple-900">KRG-{{ $fittingType->code_fitting }}002</code>
                     </div>
                     <p class="text-xs text-purple-600 mt-2">
@@ -145,7 +145,7 @@
                 </div>
 
                 <!-- Actions -->
-                <div class="bg-white rounded-lg shadow p-4">
+                <div class="bg-white rounded-lg shadow-sm p-4">
                     <h3 class="text-sm font-medium text-gray-800 mb-3">Aksi</h3>
                     <div class="space-y-2">
                         <form method="POST" action="{{ route('jalur.fitting-types.toggle-status', $fittingType) }}">

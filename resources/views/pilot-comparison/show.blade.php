@@ -127,24 +127,24 @@
     <div class="flex gap-2">
       <form action="{{ route('pilot-comparison.compare', $batch) }}" method="POST" class="inline">
         @csrf
-        <button type="submit" class="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700">
+        <button type="submit" class="px-4 py-2 bg-blue-600 text-white rounded-sm hover:bg-blue-700">
           <i class="fas fa-balance-scale mr-2"></i>Compare with Database
         </button>
       </form>
-      <a href="{{ route('pilot-comparison.export', $batch) }}" class="px-4 py-2 bg-green-600 text-white rounded hover:bg-green-700">
+      <a href="{{ route('pilot-comparison.export', $batch) }}" class="px-4 py-2 bg-green-600 text-white rounded-sm hover:bg-green-700">
         <i class="fas fa-download mr-2"></i>Export Excel
       </a>
     </div>
   </div>
 
   @if(session('success'))
-    <div class="bg-green-100 border border-green-400 text-green-700 px-4 py-3 rounded relative" role="alert">
+    <div class="bg-green-100 border border-green-400 text-green-700 px-4 py-3 rounded-sm relative" role="alert">
       <span class="block sm:inline">{{ session('success') }}</span>
     </div>
   @endif
 
   @if(session('error'))
-    <div class="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded relative" role="alert">
+    <div class="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded-sm relative" role="alert">
       <span class="block sm:inline">{{ session('error') }}</span>
     </div>
   @endif
@@ -272,7 +272,7 @@
                 <p class="text-sm text-purple-600 mt-1">Reff ID ada di PILOT tapi belum ada di database calon_pelanggan</p>
               </div>
               <div>
-                <select x-model="filter" @change="updateTable()" class="px-3 py-2 border rounded text-sm focus:ring-2 focus:ring-purple-500">
+                <select x-model="filter" @change="updateTable()" class="px-3 py-2 border rounded-sm text-sm focus:ring-2 focus:ring-purple-500">
                   <option value="all">Semua</option>
                   <option value="no_dates">Belum Ada Tanggal</option>
                   <option value="has_dates">Sudah Ada Tanggal</option>
@@ -320,7 +320,7 @@
                 </div>
               </div>
               <div>
-                <select x-model="filter" @change="updateTable()" class="px-3 py-2 border rounded text-sm focus:ring-2 focus:ring-yellow-500">
+                <select x-model="filter" @change="updateTable()" class="px-3 py-2 border rounded-sm text-sm focus:ring-2 focus:ring-yellow-500">
                   <option value="all">Semua</option>
                   <option value="kurang_sk">Kurang SK</option>
                   <option value="kurang_sr">Kurang SR</option>
@@ -366,7 +366,7 @@
                 </p>
               </div>
               <div>
-                <select x-model="filter" @change="updateTable()" class="px-3 py-2 border rounded text-sm focus:ring-2 focus:ring-red-500">
+                <select x-model="filter" @change="updateTable()" class="px-3 py-2 border rounded-sm text-sm focus:ring-2 focus:ring-red-500">
                   <option value="all">Semua</option>
                   <option value="sk">SK Kurang Evidence</option>
                   <option value="sr">SR Kurang Evidence</option>
@@ -419,7 +419,7 @@
       <div class="flex gap-3">
         <input type="text" x-model="globalSearch" @input="filterData()"
                placeholder="Cari di semua kolom (ID REFF, Nama, Alamat, dll)..."
-               class="flex-1 px-3 py-2 border rounded focus:ring-2 focus:ring-blue-500">
+               class="flex-1 px-3 py-2 border rounded-sm focus:ring-2 focus:ring-blue-500">
         <div class="text-sm text-gray-500 flex items-center">
           <span x-text="filteredCount"></span> / <span x-text="totalCount"></span> results
         </div>
@@ -926,12 +926,12 @@ function evidenceIncompleteFilter(itemsJson) {
       }
 
       if (missingEvidence.length === 0) {
-        return '<span class="inline-flex px-2 py-1 bg-green-100 text-green-700 rounded text-xs font-semibold">✓ Lengkap</span>';
+        return '<span class="inline-flex px-2 py-1 bg-green-100 text-green-700 rounded-sm text-xs font-semibold">✓ Lengkap</span>';
       }
 
       return `<div class="flex flex-wrap gap-1">
         ${missingEvidence.map(ev =>
-          `<span class="inline-flex px-2 py-1 bg-red-50 text-red-700 rounded text-xs border border-red-200">${ev}</span>`
+          `<span class="inline-flex px-2 py-1 bg-red-50 text-red-700 rounded-sm text-xs border border-red-200">${ev}</span>`
         ).join('')}
       </div>`;
     },

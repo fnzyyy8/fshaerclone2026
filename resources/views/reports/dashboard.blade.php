@@ -3,14 +3,14 @@
 @section('title', 'Report Dashboard - Evidence Upload Analytics')
 
 @section('content')
-<div class="min-h-screen bg-gradient-to-br from-slate-50 to-blue-50" x-data="reportDashboard()">
+<div class="min-h-screen bg-linear-to-br from-slate-50 to-blue-50" x-data="reportDashboard()">
     <!-- Header -->
-    <div class="bg-gradient-to-r from-aergas-navy via-blue-800 to-indigo-900 shadow-xl">
+    <div class="bg-linear-to-r from-aergas-navy via-blue-800 to-indigo-900 shadow-xl">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
             <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between space-y-4 lg:space-y-0">
                 <div class="text-white">
                     <div class="flex items-center space-x-3 mb-2">
-                        <div class="w-12 h-12 bg-white/20 rounded-xl flex items-center justify-center backdrop-blur-sm">
+                        <div class="w-12 h-12 bg-white/20 rounded-xl flex items-center justify-center backdrop-blur-xs">
                             <i class="fas fa-chart-line text-white text-xl"></i>
                         </div>
                         <div>
@@ -27,7 +27,7 @@
                         <span class="sm:hidden">Export</span>
                     </button>
                     <button @click="refreshData()"
-                            class="inline-flex items-center justify-center px-6 py-3 bg-white/20 hover:bg-white/30 text-white rounded-xl font-semibold transition-all duration-200 backdrop-blur-sm border border-white/20">
+                            class="inline-flex items-center justify-center px-6 py-3 bg-white/20 hover:bg-white/30 text-white rounded-xl font-semibold transition-all duration-200 backdrop-blur-xs border border-white/20">
                         <i class="fas fa-sync-alt mr-2" :class="{ 'animate-spin': loading }"></i>
                         <span class="hidden sm:inline">Refresh</span>
                         <span class="sm:hidden">Sync</span>
@@ -39,10 +39,10 @@
 
     <!-- Filters -->
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
-        <div class="bg-white rounded-2xl shadow-lg border-0 p-6 mb-8 backdrop-blur-sm">
+        <div class="bg-white rounded-2xl shadow-lg border-0 p-6 mb-8 backdrop-blur-xs">
             <div class="flex items-center justify-between mb-6">
                 <div class="flex items-center space-x-3">
-                    <div class="w-10 h-10 bg-gradient-to-br from-gray-600 to-gray-800 rounded-lg flex items-center justify-center">
+                    <div class="w-10 h-10 bg-linear-to-br from-gray-600 to-gray-800 rounded-lg flex items-center justify-center">
                         <i class="fas fa-filter text-white"></i>
                     </div>
                     <div>
@@ -145,7 +145,7 @@
         <!-- Summary Stats -->
         <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-6">
             <!-- Total Customers -->
-            <div class="bg-gradient-to-br from-blue-500 to-blue-600 rounded-xl shadow-lg border-0 p-6 text-white relative overflow-hidden">
+            <div class="bg-linear-to-br from-blue-500 to-blue-600 rounded-xl shadow-lg border-0 p-6 text-white relative overflow-hidden">
                 <div class="relative z-10">
                     <div class="flex items-center justify-between">
                         <div>
@@ -153,7 +153,7 @@
                             <p class="text-3xl font-bold mt-1" x-text="data.total_customers || {{ $totalCustomers }}">{{ $totalCustomers }}</p>
                             <p class="text-blue-200 text-xs mt-1">Registered in system</p>
                         </div>
-                        <div class="w-12 h-12 bg-white/20 rounded-xl flex items-center justify-center backdrop-blur-sm">
+                        <div class="w-12 h-12 bg-white/20 rounded-xl flex items-center justify-center backdrop-blur-xs">
                             <i class="fas fa-users text-xl text-white"></i>
                         </div>
                     </div>
@@ -163,7 +163,7 @@
             </div>
 
             <!-- SK Evidence Count -->
-            <div class="bg-gradient-to-br from-green-500 to-green-600 rounded-xl shadow-lg border-0 p-6 text-white relative overflow-hidden">
+            <div class="bg-linear-to-br from-green-500 to-green-600 rounded-xl shadow-lg border-0 p-6 text-white relative overflow-hidden">
                 <div class="relative z-10">
                     <div class="flex items-center justify-between">
                         <div>
@@ -178,7 +178,7 @@
                                 </span>
                             </div>
                         </div>
-                        <div class="w-12 h-12 bg-white/20 rounded-xl flex items-center justify-center backdrop-blur-sm">
+                        <div class="w-12 h-12 bg-white/20 rounded-xl flex items-center justify-center backdrop-blur-xs">
                             <i class="fas fa-fire text-xl text-white"></i>
                         </div>
                     </div>
@@ -187,7 +187,7 @@
             </div>
 
             <!-- SR Evidence Count -->
-            <div class="bg-gradient-to-br from-yellow-500 to-orange-500 rounded-xl shadow-lg border-0 p-6 text-white relative overflow-hidden">
+            <div class="bg-linear-to-br from-yellow-500 to-orange-500 rounded-xl shadow-lg border-0 p-6 text-white relative overflow-hidden">
                 <div class="relative z-10">
                     <div class="flex items-center justify-between">
                         <div>
@@ -202,7 +202,7 @@
                                 </span>
                             </div>
                         </div>
-                        <div class="w-12 h-12 bg-white/20 rounded-xl flex items-center justify-center backdrop-blur-sm">
+                        <div class="w-12 h-12 bg-white/20 rounded-xl flex items-center justify-center backdrop-blur-xs">
                             <i class="fas fa-house-user text-xl text-white"></i>
                         </div>
                     </div>
@@ -211,7 +211,7 @@
             </div>
 
             <!-- Gas In Evidence Count -->
-            <div class="bg-gradient-to-br from-purple-500 to-purple-600 rounded-xl shadow-lg border-0 p-6 text-white relative overflow-hidden">
+            <div class="bg-linear-to-br from-purple-500 to-purple-600 rounded-xl shadow-lg border-0 p-6 text-white relative overflow-hidden">
                 <div class="relative z-10">
                     <div class="flex items-center justify-between">
                         <div>
@@ -226,7 +226,7 @@
                                 </span>
                             </div>
                         </div>
-                        <div class="w-12 h-12 bg-white/20 rounded-xl flex items-center justify-center backdrop-blur-sm">
+                        <div class="w-12 h-12 bg-white/20 rounded-xl flex items-center justify-center backdrop-blur-xs">
                             <i class="fas fa-gas-pump text-xl text-white"></i>
                         </div>
                     </div>
@@ -241,7 +241,7 @@
             <div class="bg-white rounded-xl shadow-lg border-0 p-6">
                 <div class="flex items-center justify-between mb-6">
                     <h3 class="text-xl font-bold text-gray-900">Customer Types</h3>
-                    <div class="w-10 h-10 bg-gradient-to-br from-blue-500 to-purple-600 rounded-lg flex items-center justify-center">
+                    <div class="w-10 h-10 bg-linear-to-br from-blue-500 to-purple-600 rounded-lg flex items-center justify-center">
                         <i class="fas fa-chart-pie text-white"></i>
                     </div>
                 </div>
@@ -252,10 +252,10 @@
                                 <div class="flex items-center">
                                     <div class="w-4 h-4 rounded-full mr-4 border-2 border-white shadow-md"
                                          :class="{
-                                             'bg-gradient-to-r from-blue-400 to-blue-600': jenis === 'pengembangan',
-                                             'bg-gradient-to-r from-green-400 to-green-600': jenis === 'penetrasi',
-                                             'bg-gradient-to-r from-purple-400 to-purple-600': jenis === 'on_the_spot_penetrasi',
-                                             'bg-gradient-to-r from-orange-400 to-orange-600': jenis === 'on_the_spot_pengembangan'
+                                             'bg-linear-to-r from-blue-400 to-blue-600': jenis === 'pengembangan',
+                                             'bg-linear-to-r from-green-400 to-green-600': jenis === 'penetrasi',
+                                             'bg-linear-to-r from-purple-400 to-purple-600': jenis === 'on_the_spot_penetrasi',
+                                             'bg-linear-to-r from-orange-400 to-orange-600': jenis === 'on_the_spot_pengembangan'
                                          }"></div>
                                     <div>
                                         <span class="font-semibold text-gray-900" x-text="formatJenisPelanggan(jenis)"></span>
@@ -270,10 +270,10 @@
                             <div class="mt-3 bg-gray-200 rounded-full h-2">
                                 <div class="h-2 rounded-full transition-all duration-500"
                                      :class="{
-                                         'bg-gradient-to-r from-blue-400 to-blue-600': jenis === 'pengembangan',
-                                         'bg-gradient-to-r from-green-400 to-green-600': jenis === 'penetrasi',
-                                         'bg-gradient-to-r from-purple-400 to-purple-600': jenis === 'on_the_spot_penetrasi',
-                                         'bg-gradient-to-r from-orange-400 to-orange-600': jenis === 'on_the_spot_pengembangan'
+                                         'bg-linear-to-r from-blue-400 to-blue-600': jenis === 'pengembangan',
+                                         'bg-linear-to-r from-green-400 to-green-600': jenis === 'penetrasi',
+                                         'bg-linear-to-r from-purple-400 to-purple-600': jenis === 'on_the_spot_penetrasi',
+                                         'bg-linear-to-r from-orange-400 to-orange-600': jenis === 'on_the_spot_pengembangan'
                                      }"
                                      :style="'width: ' + (data.total_customers > 0 ? Math.round((stats.total / data.total_customers) * 100) : 0) + '%'"></div>
                             </div>
@@ -289,7 +289,7 @@
             <div class="bg-white rounded-xl shadow-lg border-0 p-6">
                 <div class="flex items-center justify-between mb-6">
                     <h3 class="text-xl font-bold text-gray-900">Progress Status</h3>
-                    <div class="w-10 h-10 bg-gradient-to-br from-green-500 to-teal-600 rounded-lg flex items-center justify-center">
+                    <div class="w-10 h-10 bg-linear-to-br from-green-500 to-teal-600 rounded-lg flex items-center justify-center">
                         <i class="fas fa-tasks text-white"></i>
                     </div>
                 </div>
@@ -300,12 +300,12 @@
                                 <div class="flex items-center">
                                     <div class="w-4 h-4 rounded-full mr-4 border-2 border-white shadow-md"
                                          :class="{
-                                             'bg-gradient-to-r from-yellow-400 to-orange-500': status === 'validasi',
-                                             'bg-gradient-to-r from-blue-400 to-blue-600': status === 'sk',
-                                             'bg-gradient-to-r from-green-400 to-green-600': status === 'sr',
-                                             'bg-gradient-to-r from-purple-400 to-purple-600': status === 'gas_in',
-                                             'bg-gradient-to-r from-gray-400 to-gray-600': status === 'done',
-                                             'bg-gradient-to-r from-red-400 to-red-600': status === 'batal'
+                                             'bg-linear-to-r from-yellow-400 to-orange-500': status === 'validasi',
+                                             'bg-linear-to-r from-blue-400 to-blue-600': status === 'sk',
+                                             'bg-linear-to-r from-green-400 to-green-600': status === 'sr',
+                                             'bg-linear-to-r from-purple-400 to-purple-600': status === 'gas_in',
+                                             'bg-linear-to-r from-gray-400 to-gray-600': status === 'done',
+                                             'bg-linear-to-r from-red-400 to-red-600': status === 'batal'
                                          }"></div>
                                     <div>
                                         <span class="font-semibold text-gray-900 capitalize" x-text="status.replace('_', ' ')"></span>
@@ -320,12 +320,12 @@
                             <div class="mt-3 bg-gray-200 rounded-full h-2">
                                 <div class="h-2 rounded-full transition-all duration-500"
                                      :class="{
-                                         'bg-gradient-to-r from-yellow-400 to-orange-500': status === 'validasi',
-                                         'bg-gradient-to-r from-blue-400 to-blue-600': status === 'sk',
-                                         'bg-gradient-to-r from-green-400 to-green-600': status === 'sr',
-                                         'bg-gradient-to-r from-purple-400 to-purple-600': status === 'gas_in',
-                                         'bg-gradient-to-r from-gray-400 to-gray-600': status === 'done',
-                                         'bg-gradient-to-r from-red-400 to-red-600': status === 'batal'
+                                         'bg-linear-to-r from-yellow-400 to-orange-500': status === 'validasi',
+                                         'bg-linear-to-r from-blue-400 to-blue-600': status === 'sk',
+                                         'bg-linear-to-r from-green-400 to-green-600': status === 'sr',
+                                         'bg-linear-to-r from-purple-400 to-purple-600': status === 'gas_in',
+                                         'bg-linear-to-r from-gray-400 to-gray-600': status === 'done',
+                                         'bg-linear-to-r from-red-400 to-red-600': status === 'batal'
                                      }"
                                      :style="'width: ' + (data.total_customers > 0 ? Math.round((stats.total / data.total_customers) * 100) : 0) + '%'"></div>
                             </div>
@@ -345,15 +345,15 @@
                     <h3 class="text-2xl font-bold text-gray-900">Regional Breakdown</h3>
                     <p class="text-gray-600 mt-1">Evidence upload statistics by Padukuhan & Customer Type</p>
                 </div>
-                <div class="w-12 h-12 bg-gradient-to-br from-indigo-500 to-purple-600 rounded-xl flex items-center justify-center">
+                <div class="w-12 h-12 bg-linear-to-br from-indigo-500 to-purple-600 rounded-xl flex items-center justify-center">
                     <i class="fas fa-map-marked-alt text-white text-lg"></i>
                 </div>
             </div>
 
             <template x-for="(padukuhanData, padukuhan) in data.breakdown || {}" :key="padukuhan">
-                <div class="mb-10 border border-gray-100 rounded-xl p-6 bg-gradient-to-r from-gray-50 to-white shadow-sm">
-                    <div class="flex items-center mb-6 bg-white rounded-lg p-4 shadow-sm">
-                        <div class="w-10 h-10 bg-gradient-to-br from-blue-500 to-indigo-600 rounded-lg flex items-center justify-center mr-4">
+                <div class="mb-10 border border-gray-100 rounded-xl p-6 bg-linear-to-r from-gray-50 to-white shadow-xs">
+                    <div class="flex items-center mb-6 bg-white rounded-lg p-4 shadow-xs">
+                        <div class="w-10 h-10 bg-linear-to-br from-blue-500 to-indigo-600 rounded-lg flex items-center justify-center mr-4">
                             <i class="fas fa-map-pin text-white"></i>
                         </div>
                         <div>
@@ -365,15 +365,15 @@
                     <!-- Customer Type Breakdown for this Padukuhan -->
                     <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                         <template x-for="(jenisData, jenis) in padukuhanData" :key="jenis">
-                            <div class="bg-white rounded-xl p-6 shadow-sm border border-gray-100 hover:shadow-md transition-shadow duration-300">
+                            <div class="bg-white rounded-xl p-6 shadow-xs border border-gray-100 hover:shadow-md transition-shadow duration-300">
                                 <div class="flex items-center justify-between mb-4">
                                     <div class="flex items-center">
                                         <div class="w-8 h-8 rounded-lg mr-3"
                                              :class="{
-                                                 'bg-gradient-to-br from-blue-400 to-blue-600': jenis === 'pengembangan',
-                                                 'bg-gradient-to-br from-green-400 to-green-600': jenis === 'penetrasi',
-                                                 'bg-gradient-to-br from-purple-400 to-purple-600': jenis === 'on_the_spot_penetrasi',
-                                                 'bg-gradient-to-br from-orange-400 to-orange-600': jenis === 'on_the_spot_pengembangan'
+                                                 'bg-linear-to-br from-blue-400 to-blue-600': jenis === 'pengembangan',
+                                                 'bg-linear-to-br from-green-400 to-green-600': jenis === 'penetrasi',
+                                                 'bg-linear-to-br from-purple-400 to-purple-600': jenis === 'on_the_spot_penetrasi',
+                                                 'bg-linear-to-br from-orange-400 to-orange-600': jenis === 'on_the_spot_pengembangan'
                                              }">
                                         </div>
                                         <div>
@@ -399,7 +399,7 @@
                                             <span class="text-lg font-bold text-green-700" x-text="jenisData.evidence_counts.sk + '/' + jenisData.total"></span>
                                         </div>
                                         <div class="w-full bg-green-200 rounded-full h-2">
-                                            <div class="bg-gradient-to-r from-green-500 to-green-600 h-2 rounded-full transition-all duration-500"
+                                            <div class="bg-linear-to-r from-green-500 to-green-600 h-2 rounded-full transition-all duration-500"
                                                  :style="'width: ' + (jenisData.total > 0 ? Math.round((jenisData.evidence_counts.sk / jenisData.total) * 100) : 0) + '%'"></div>
                                         </div>
                                         <div class="text-right mt-1">
@@ -417,7 +417,7 @@
                                             <span class="text-lg font-bold text-yellow-700" x-text="jenisData.evidence_counts.sr + '/' + jenisData.total"></span>
                                         </div>
                                         <div class="w-full bg-yellow-200 rounded-full h-2">
-                                            <div class="bg-gradient-to-r from-yellow-500 to-orange-500 h-2 rounded-full transition-all duration-500"
+                                            <div class="bg-linear-to-r from-yellow-500 to-orange-500 h-2 rounded-full transition-all duration-500"
                                                  :style="'width: ' + (jenisData.total > 0 ? Math.round((jenisData.evidence_counts.sr / jenisData.total) * 100) : 0) + '%'"></div>
                                         </div>
                                         <div class="text-right mt-1">
@@ -435,7 +435,7 @@
                                             <span class="text-lg font-bold text-purple-700" x-text="jenisData.evidence_counts.gas_in + '/' + jenisData.total"></span>
                                         </div>
                                         <div class="w-full bg-purple-200 rounded-full h-2">
-                                            <div class="bg-gradient-to-r from-purple-500 to-purple-600 h-2 rounded-full transition-all duration-500"
+                                            <div class="bg-linear-to-r from-purple-500 to-purple-600 h-2 rounded-full transition-all duration-500"
                                                  :style="'width: ' + (jenisData.total > 0 ? Math.round((jenisData.evidence_counts.gas_in / jenisData.total) * 100) : 0) + '%'"></div>
                                         </div>
                                         <div class="text-right mt-1">
@@ -461,7 +461,7 @@
     </div>
 
     <!-- Loading Overlay -->
-    <div x-show="loading" x-transition class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+    <div x-show="loading" x-transition class="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
         <div class="bg-white rounded-lg p-6 flex items-center space-x-3">
             <svg class="animate-spin h-6 w-6 text-aergas-orange" fill="none" viewBox="0 0 24 24">
                 <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>

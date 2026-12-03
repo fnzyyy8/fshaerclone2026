@@ -28,7 +28,7 @@ class JalurMc0Import implements ToCollection, WithHeadingRow, WithChunkReading
         return 1;
     }
 
-    public function collection(Collection $rows)
+    public function collection(Collection $rows): void
     {
         foreach ($rows as $index => $row) {
             $excelRowNumber = $index + 2; // Excel row (header is row 1)

@@ -11,20 +11,20 @@
       <p class="text-gray-600 mt-1">Import dan kelola data PILOT dari Google Sheets</p>
     </div>
     <div class="flex gap-2">
-      <a href="{{ route('pilot-comparison.create') }}" class="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700">
+      <a href="{{ route('pilot-comparison.create') }}" class="px-4 py-2 bg-blue-600 text-white rounded-sm hover:bg-blue-700">
         <i class="fas fa-upload mr-2"></i>Import PILOT Data
       </a>
     </div>
   </div>
 
   @if(session('success'))
-    <div class="bg-green-100 border border-green-400 text-green-700 px-4 py-3 rounded relative" role="alert">
+    <div class="bg-green-100 border border-green-400 text-green-700 px-4 py-3 rounded-sm relative" role="alert">
       <span class="block sm:inline">{{ session('success') }}</span>
     </div>
   @endif
 
   @if(session('error'))
-    <div class="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded relative" role="alert">
+    <div class="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded-sm relative" role="alert">
       <span class="block sm:inline">{{ session('error') }}</span>
     </div>
   @endif
@@ -66,21 +66,21 @@
                   <span class="text-sm text-gray-600">{{ $batch->created_at->format('d M Y H:i') }}</span>
                 </td>
                 <td class="px-4 py-3 text-center">
-                  <span class="inline-flex px-2 py-1 bg-blue-100 text-blue-700 rounded text-sm font-semibold">
+                  <span class="inline-flex px-2 py-1 bg-blue-100 text-blue-700 rounded-sm text-sm font-semibold">
                     {{ $batch->total_records }}
                   </span>
                 </td>
                 <td class="px-4 py-3 text-center">
                   <div class="flex gap-2 justify-center">
                     <a href="{{ route('pilot-comparison.show', $batch->batch_id) }}"
-                       class="px-3 py-1 bg-blue-100 text-blue-700 rounded hover:bg-blue-200 text-sm">
+                       class="px-3 py-1 bg-blue-100 text-blue-700 rounded-sm hover:bg-blue-200 text-sm">
                       <i class="fas fa-eye mr-1"></i>View
                     </a>
                     <form action="{{ route('pilot-comparison.destroy', $batch->batch_id) }}" method="POST"
                           onsubmit="return confirm('Yakin ingin menghapus batch ini?')">
                       @csrf
                       @method('DELETE')
-                      <button type="submit" class="px-3 py-1 bg-red-100 text-red-700 rounded hover:bg-red-200 text-sm">
+                      <button type="submit" class="px-3 py-1 bg-red-100 text-red-700 rounded-sm hover:bg-red-200 text-sm">
                         <i class="fas fa-trash mr-1"></i>Delete
                       </button>
                     </form>

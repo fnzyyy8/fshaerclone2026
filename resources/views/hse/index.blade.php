@@ -13,7 +13,7 @@
     @endif
 
     <!-- Professional Header -->
-    <div class="mb-6 bg-white rounded-lg shadow-sm border border-gray-200 p-6">
+    <div class="mb-6 bg-white rounded-lg shadow-xs border border-gray-200 p-6">
         <div class="flex flex-col md:flex-row md:items-center md:justify-between">
             <div>
                 <h1 class="text-2xl font-bold text-gray-900">Laporan Harian HSE</h1>
@@ -21,7 +21,7 @@
             </div>
             <div class="mt-4 md:mt-0">
                 <a href="{{ route('hse.daily-reports.create') }}"
-                   class="inline-flex items-center px-5 py-2.5 bg-orange-600 text-white rounded-lg hover:bg-orange-700 transition-colors font-medium shadow-sm">
+                   class="inline-flex items-center px-5 py-2.5 bg-orange-600 text-white rounded-lg hover:bg-orange-700 transition-colors font-medium shadow-xs">
                     <i class="fas fa-plus-circle mr-2"></i>
                     Buat Laporan Baru
                 </a>
@@ -31,7 +31,7 @@
 
     <!-- Statistics Cards - Subtle Design -->
     <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
-        <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-5">
+        <div class="bg-white rounded-lg shadow-xs border border-gray-200 p-5">
             <div class="flex items-center justify-between">
                 <div>
                     <p class="text-xs font-medium text-gray-500 uppercase tracking-wide">Total Laporan</p>
@@ -43,7 +43,7 @@
             </div>
         </div>
 
-        <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-5">
+        <div class="bg-white rounded-lg shadow-xs border border-gray-200 p-5">
             <div class="flex items-center justify-between">
                 <div>
                     <p class="text-xs font-medium text-gray-500 uppercase tracking-wide">Draft</p>
@@ -55,7 +55,7 @@
             </div>
         </div>
 
-        <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-5">
+        <div class="bg-white rounded-lg shadow-xs border border-gray-200 p-5">
             <div class="flex items-center justify-between">
                 <div>
                     <p class="text-xs font-medium text-gray-500 uppercase tracking-wide">Submitted</p>
@@ -67,7 +67,7 @@
             </div>
         </div>
 
-        <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-5">
+        <div class="bg-white rounded-lg shadow-xs border border-gray-200 p-5">
             <div class="flex items-center justify-between">
                 <div>
                     <p class="text-xs font-medium text-gray-500 uppercase tracking-wide">Approved</p>
@@ -81,7 +81,7 @@
     </div>
 
     <!-- JKA Stats - Professional Design -->
-    <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-6 mb-6">
+    <div class="bg-white rounded-lg shadow-xs border border-gray-200 p-6 mb-6">
         <div class="flex items-center justify-between">
             <div class="flex items-center space-x-4">
                 <div class="bg-green-50 p-4 rounded-lg">
@@ -109,7 +109,7 @@
     <!-- Export PDF Options - Compact Design -->
     <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
         <!-- Export Mingguan -->
-        <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-5">
+        <div class="bg-white rounded-lg shadow-xs border border-gray-200 p-5">
             <div class="flex items-center space-x-3 mb-4">
                 <div class="bg-blue-50 p-2.5 rounded-lg">
                     <i class="fas fa-calendar-week text-blue-600 text-lg"></i>
@@ -125,12 +125,12 @@
                     <div>
                         <label class="block text-xs font-medium text-gray-700 mb-1">Dari Tanggal</label>
                         <input type="date" name="start_date" required
-                               class="w-full text-sm rounded-lg border-gray-300 focus:border-blue-500 focus:ring focus:ring-blue-200">
+                               class="w-full text-sm rounded-lg border-gray-300 focus:border-blue-500 focus:ring-3 focus:ring-blue-200">
                     </div>
                     <div>
                         <label class="block text-xs font-medium text-gray-700 mb-1">Sampai Tanggal</label>
                         <input type="date" name="end_date" required
-                               class="w-full text-sm rounded-lg border-gray-300 focus:border-blue-500 focus:ring focus:ring-blue-200">
+                               class="w-full text-sm rounded-lg border-gray-300 focus:border-blue-500 focus:ring-3 focus:ring-blue-200">
                     </div>
                 </div>
                 <button type="submit"
@@ -141,7 +141,7 @@
         </div>
 
         <!-- Export Bulanan -->
-        <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-5">
+        <div class="bg-white rounded-lg shadow-xs border border-gray-200 p-5">
             <div class="flex items-center space-x-3 mb-4">
                 <div class="bg-purple-50 p-2.5 rounded-lg">
                     <i class="fas fa-calendar-alt text-purple-600 text-lg"></i>
@@ -157,7 +157,7 @@
                     <div>
                         <label class="block text-xs font-medium text-gray-700 mb-1">Bulan</label>
                         <select name="month" required
-                                class="w-full text-sm rounded-lg border-gray-300 focus:border-purple-500 focus:ring focus:ring-purple-200">
+                                class="w-full text-sm rounded-lg border-gray-300 focus:border-purple-500 focus:ring-3 focus:ring-purple-200">
                             @for($m = 1; $m <= 12; $m++)
                             <option value="{{ $m }}" {{ date('n') == $m ? 'selected' : '' }}>
                                 {{ \Carbon\Carbon::create(null, $m, 1)->isoFormat('MMMM') }}
@@ -168,7 +168,7 @@
                     <div>
                         <label class="block text-xs font-medium text-gray-700 mb-1">Tahun</label>
                         <select name="year" required
-                                class="w-full text-sm rounded-lg border-gray-300 focus:border-purple-500 focus:ring focus:ring-purple-200">
+                                class="w-full text-sm rounded-lg border-gray-300 focus:border-purple-500 focus:ring-3 focus:ring-purple-200">
                             @for($y = date('Y'); $y >= date('Y') - 3; $y--)
                             <option value="{{ $y }}" {{ date('Y') == $y ? 'selected' : '' }}>{{ $y }}</option>
                             @endfor
@@ -184,7 +184,7 @@
     </div>
 
     <!-- Filters - Compact Above Table -->
-    <div class="bg-white rounded-lg shadow-sm border border-gray-200 mb-6" x-data="{ showFilters: false }">
+    <div class="bg-white rounded-lg shadow-xs border border-gray-200 mb-6" x-data="{ showFilters: false }">
         <div class="p-4 border-b border-gray-200">
             <button @click="showFilters = !showFilters"
                     class="flex items-center justify-between w-full text-gray-700 hover:text-gray-900 transition-colors">
@@ -204,7 +204,7 @@
             <form method="GET" action="{{ route('hse.daily-reports.index') }}" class="grid grid-cols-1 md:grid-cols-4 gap-4">
                 <div>
                     <label class="block text-xs font-medium text-gray-700 mb-1.5">Status</label>
-                    <select name="status" class="w-full text-sm rounded-lg border-gray-300 focus:border-orange-500 focus:ring focus:ring-orange-200">
+                    <select name="status" class="w-full text-sm rounded-lg border-gray-300 focus:border-orange-500 focus:ring-3 focus:ring-orange-200">
                         <option value="">Semua Status</option>
                         <option value="draft" {{ request('status') == 'draft' ? 'selected' : '' }}>Draft</option>
                         <option value="submitted" {{ request('status') == 'submitted' ? 'selected' : '' }}>Submitted</option>
@@ -216,19 +216,19 @@
                 <div>
                     <label class="block text-xs font-medium text-gray-700 mb-1.5">Dari Tanggal</label>
                     <input type="date" name="date_from" value="{{ request('date_from') }}"
-                           class="w-full text-sm rounded-lg border-gray-300 focus:border-orange-500 focus:ring focus:ring-orange-200">
+                           class="w-full text-sm rounded-lg border-gray-300 focus:border-orange-500 focus:ring-3 focus:ring-orange-200">
                 </div>
 
                 <div>
                     <label class="block text-xs font-medium text-gray-700 mb-1.5">Sampai Tanggal</label>
                     <input type="date" name="date_to" value="{{ request('date_to') }}"
-                           class="w-full text-sm rounded-lg border-gray-300 focus:border-orange-500 focus:ring focus:ring-orange-200">
+                           class="w-full text-sm rounded-lg border-gray-300 focus:border-orange-500 focus:ring-3 focus:ring-orange-200">
                 </div>
 
                 <div>
                     <label class="block text-xs font-medium text-gray-700 mb-1.5">Pencarian</label>
                     <input type="text" name="search" value="{{ request('search') }}" placeholder="Cari..."
-                           class="w-full text-sm rounded-lg border-gray-300 focus:border-orange-500 focus:ring focus:ring-orange-200">
+                           class="w-full text-sm rounded-lg border-gray-300 focus:border-orange-500 focus:ring-3 focus:ring-orange-200">
                 </div>
 
                 <div class="md:col-span-4 flex justify-end space-x-2 pt-2">
@@ -246,7 +246,7 @@
     </div>
 
     <!-- Reports Table -->
-    <div class="bg-white rounded-lg shadow-sm border border-gray-200 overflow-hidden">
+    <div class="bg-white rounded-lg shadow-xs border border-gray-200 overflow-hidden">
         <div class="overflow-x-auto">
             <table class="min-w-full divide-y divide-gray-200">
                 <thead class="bg-gray-50">

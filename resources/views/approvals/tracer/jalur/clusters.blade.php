@@ -1,7 +1,7 @@
 @extends('layouts.app')
 
 @section('content')
-    <div class="min-h-screen bg-gradient-to-br from-gray-50 via-blue-50 to-indigo-50" x-data="clustersData()"
+    <div class="min-h-screen bg-linear-to-br from-gray-50 via-blue-50 to-indigo-50" x-data="clustersData()"
         x-init="init()">
         <div class="container-fluid px-4 py-8">
             {{-- Header Section --}}
@@ -11,7 +11,7 @@
                         <div>
                             <div class="flex items-center gap-3 mb-2">
                                 <div
-                                    class="w-12 h-12 bg-gradient-to-br from-blue-500 to-indigo-600 rounded-xl flex items-center justify-center shadow-lg">
+                                    class="w-12 h-12 bg-linear-to-br from-blue-500 to-indigo-600 rounded-xl flex items-center justify-center shadow-lg">
                                     <svg class="w-7 h-7 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                             d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
@@ -21,7 +21,7 @@
                                 </div>
                                 <div>
                                     <h1
-                                        class="text-3xl font-bold bg-gradient-to-r from-gray-800 to-gray-600 bg-clip-text text-transparent">
+                                        class="text-3xl font-bold bg-linear-to-r from-gray-800 to-gray-600 bg-clip-text text-transparent">
                                         Pilih Cluster Jalur
                                     </h1>
                                     <p class="text-gray-600 mt-1">
@@ -34,7 +34,7 @@
 
                     {{-- Stats Cards Row --}}
                     <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mt-6">
-                        <div class="bg-gradient-to-br from-blue-50 to-blue-100 rounded-xl p-4 border border-blue-200">
+                        <div class="bg-linear-to-br from-blue-50 to-blue-100 rounded-xl p-4 border border-blue-200">
                             <div class="flex items-center justify-between">
                                 <div>
                                     <div class="text-sm font-medium text-blue-600 mb-1">Total Cluster</div>
@@ -49,7 +49,7 @@
                             </div>
                         </div>
 
-                        <div class="bg-gradient-to-br from-orange-50 to-orange-100 rounded-xl p-4 border border-orange-200">
+                        <div class="bg-linear-to-br from-orange-50 to-orange-100 rounded-xl p-4 border border-orange-200">
                             <div class="flex items-center justify-between">
                                 <div>
                                     <div class="text-sm font-medium text-orange-600 mb-1">Pending Photos</div>
@@ -64,7 +64,7 @@
                             </div>
                         </div>
 
-                        <div class="bg-gradient-to-br from-green-50 to-green-100 rounded-xl p-4 border border-green-200">
+                        <div class="bg-linear-to-br from-green-50 to-green-100 rounded-xl p-4 border border-green-200">
                             <div class="flex items-center justify-between">
                                 <div>
                                     <div class="text-sm font-medium text-green-600 mb-1">Approved Photos</div>
@@ -79,7 +79,7 @@
                             </div>
                         </div>
 
-                        <div class="bg-gradient-to-br from-red-50 to-red-100 rounded-xl p-4 border border-red-200">
+                        <div class="bg-linear-to-br from-red-50 to-red-100 rounded-xl p-4 border border-red-200">
                             <div class="flex items-center justify-between">
                                 <div>
                                     <div class="text-sm font-medium text-red-600 mb-1">Rejected Photos</div>
@@ -145,12 +145,12 @@
                         <a :href="`{{ route('approvals.tracer.jalur.clusters') }}/${cluster.id}/lines`"
                             class="flex flex-col flex-1">
                             {{-- Card Header --}}
-                            <div class="bg-gradient-to-r from-gray-50 to-blue-50 px-6 py-5 border-b border-gray-200">
+                            <div class="bg-linear-to-r from-gray-50 to-blue-50 px-6 py-5 border-b border-gray-200">
                                 <div class="flex items-start justify-between">
                                     <div class="flex-1">
                                         <div class="flex items-center gap-3 mb-2">
                                             <div
-                                                class="w-10 h-10 bg-gradient-to-br from-blue-500 to-indigo-600 rounded-lg flex items-center justify-center shadow-md">
+                                                class="w-10 h-10 bg-linear-to-br from-blue-500 to-indigo-600 rounded-lg flex items-center justify-center shadow-md">
                                                 <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor"
                                                     viewBox="0 0 24 24">
                                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"

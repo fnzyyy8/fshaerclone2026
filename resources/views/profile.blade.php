@@ -9,7 +9,7 @@
     <!-- Profile Header -->
     <div class="bg-white rounded-xl shadow-lg p-6 border border-gray-100">
         <div class="flex items-center space-x-6">
-            <div class="w-20 h-20 bg-gradient-to-br from-aergas-navy to-aergas-orange rounded-full flex items-center justify-center text-white font-bold text-2xl shadow-lg">
+            <div class="w-20 h-20 bg-linear-to-br from-aergas-navy to-aergas-orange rounded-full flex items-center justify-center text-white font-bold text-2xl shadow-lg">
                 {{ substr(auth()->user()->name, 0, 1) }}
             </div>
             <div class="flex-1">
@@ -110,7 +110,7 @@
             <!-- Submit Button -->
             <div class="flex justify-end">
                 <button type="submit"
-                        class="px-6 py-3 bg-gradient-to-r from-aergas-navy to-aergas-orange text-white rounded-lg hover:shadow-lg transition-all duration-300 font-medium">
+                        class="px-6 py-3 bg-linear-to-r from-aergas-navy to-aergas-orange text-white rounded-lg hover:shadow-lg transition-all duration-300 font-medium">
                     Update Profile
                 </button>
             </div>
@@ -169,7 +169,7 @@
             <!-- Submit Button -->
             <div class="flex justify-end">
                 <button type="submit"
-                        class="px-6 py-3 bg-gradient-to-r from-aergas-navy to-aergas-orange text-white rounded-lg hover:shadow-lg transition-all duration-300 font-medium">
+                        class="px-6 py-3 bg-linear-to-r from-aergas-navy to-aergas-orange text-white rounded-lg hover:shadow-lg transition-all duration-300 font-medium">
                     Update Password
                 </button>
             </div>
@@ -229,7 +229,7 @@
 
         <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
             <a href="{{ route('dashboard') }}"
-               class="flex flex-col items-center p-4 bg-gradient-to-br from-blue-50 to-blue-100 rounded-lg hover:from-blue-100 hover:to-blue-200 transition-all duration-300 group">
+               class="flex flex-col items-center p-4 bg-linear-to-br from-blue-50 to-blue-100 rounded-lg hover:from-blue-100 hover:to-blue-200 transition-all duration-300 group">
                 <div class="w-12 h-12 bg-blue-500 rounded-lg flex items-center justify-center mb-3 group-hover:scale-110 transition-transform">
                     <i class="fas fa-chart-pie text-white text-lg"></i>
                 </div>
@@ -237,7 +237,7 @@
             </a>
 
             <a href="{{ route('customers.index') }}"
-               class="flex flex-col items-center p-4 bg-gradient-to-br from-green-50 to-green-100 rounded-lg hover:from-green-100 hover:to-green-200 transition-all duration-300 group">
+               class="flex flex-col items-center p-4 bg-linear-to-br from-green-50 to-green-100 rounded-lg hover:from-green-100 hover:to-green-200 transition-all duration-300 group">
                 <div class="w-12 h-12 bg-green-500 rounded-lg flex items-center justify-center mb-3 group-hover:scale-110 transition-transform">
                     <i class="fas fa-users text-white text-lg"></i>
                 </div>
@@ -246,7 +246,7 @@
 
             @if(auth()->user()->hasAnyRole(['tracer', 'admin']))
             <a href="{{ route('photos.index') }}"
-               class="flex flex-col items-center p-4 bg-gradient-to-br from-purple-50 to-purple-100 rounded-lg hover:from-purple-100 hover:to-purple-200 transition-all duration-300 group">
+               class="flex flex-col items-center p-4 bg-linear-to-br from-purple-50 to-purple-100 rounded-lg hover:from-purple-100 hover:to-purple-200 transition-all duration-300 group">
                 <div class="w-12 h-12 bg-purple-500 rounded-lg flex items-center justify-center mb-3 group-hover:scale-110 transition-transform">
                     <i class="fas fa-clipboard-check text-white text-lg"></i>
                 </div>
@@ -255,7 +255,7 @@
             @endif
 
             <a href="{{ route('notifications.index') }}"
-               class="flex flex-col items-center p-4 bg-gradient-to-br from-orange-50 to-orange-100 rounded-lg hover:from-orange-100 hover:to-orange-200 transition-all duration-300 group">
+               class="flex flex-col items-center p-4 bg-linear-to-br from-orange-50 to-orange-100 rounded-lg hover:from-orange-100 hover:to-orange-200 transition-all duration-300 group">
                 <div class="w-12 h-12 bg-orange-500 rounded-lg flex items-center justify-center mb-3 group-hover:scale-110 transition-transform">
                     <i class="fas fa-bell text-white text-lg"></i>
                 </div>

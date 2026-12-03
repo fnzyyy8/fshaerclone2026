@@ -1897,7 +1897,8 @@ class PhotoApprovalService
             // Check time window (24 hours default)
             $revertWindowHours = config('aergas_photos.approval.cgp.revert_window_hours', 24);
             if ($photo->cgp_approved_at) {
-                $hoursSinceApproval = now()->diffInHours($photo->cgp_approved_at);
+                // Carbon 3: diff is signed (target - source), so measure from the past approval time to now.
+                $hoursSinceApproval = $photo->cgp_approved_at->diffInHours(now());
 
                 // If beyond time window, require super admin
                 if ($hoursSinceApproval > $revertWindowHours && !$user->isSuperAdmin()) {

@@ -30,9 +30,9 @@
       </div>
       <div class="flex gap-2">
         <a href="{{ route('sr.show', $sr->id) }}"
-          class="px-4 py-2 bg-gray-100 text-gray-700 rounded hover:bg-gray-200">Detail</a>
+          class="px-4 py-2 bg-gray-100 text-gray-700 rounded-sm hover:bg-gray-200">Detail</a>
         <a href="javascript:void(0)" onclick="goBackWithPagination('{{ route('sr.index') }}')"
-          class="px-4 py-2 bg-gray-100 text-gray-700 rounded hover:bg-gray-200">Kembali</a>
+          class="px-4 py-2 bg-gray-100 text-gray-700 rounded-sm hover:bg-gray-200">Kembali</a>
       </div>
     </div>
 
@@ -125,11 +125,11 @@
             Tanggal Pemasangan <span class="text-red-500">*</span>
           </label>
           <input type="date" x-model="material.tanggal_pemasangan"
-            class="w-full px-3 py-2 border rounded focus:ring-2 focus:ring-blue-500" required>
+            class="w-full px-3 py-2 border rounded-sm focus:ring-2 focus:ring-blue-500" required>
         </div>
         <div>
           <label class="block text-sm font-medium text-gray-700 mb-1">Jenis Tapping</label>
-          <select x-model="jenisTapping" class="w-full px-3 py-2 border rounded focus:ring-2 focus:ring-blue-500">
+          <select x-model="jenisTapping" class="w-full px-3 py-2 border rounded-sm focus:ring-2 focus:ring-blue-500">
             <option value="">Pilih Jenis Tapping</option>
             @foreach($tappingOptions as $option)
               <option value="{{ $option }}">{{ $option }}</option>
@@ -147,13 +147,13 @@
           <div>
             <label class="block text-sm font-medium text-gray-700 mb-1">No Seri MGRT</label>
             <input type="text" x-model="noSeriMgrt" maxlength="50"
-              class="w-full px-3 py-2 border rounded focus:ring-2 focus:ring-blue-500"
+              class="w-full px-3 py-2 border rounded-sm focus:ring-2 focus:ring-blue-500"
               placeholder="Masukkan nomor seri MGRT">
           </div>
           <div>
             <label class="block text-sm font-medium text-gray-700 mb-1">Merk/Brand MGRT</label>
             <input type="text" x-model="merkBrandMgrt" maxlength="50"
-              class="w-full px-3 py-2 border rounded focus:ring-2 focus:ring-blue-500"
+              class="w-full px-3 py-2 border rounded-sm focus:ring-2 focus:ring-blue-500"
               placeholder="Masukkan merk/brand MGRT">
           </div>
         </div>
@@ -167,10 +167,10 @@
             </label>
             @if(str_contains($field, 'panjang_'))
               <input type="number" x-model="material.{{ $field }}" step="0.01" min="0" max="1000"
-                class="w-full px-3 py-2 border rounded focus:ring-2 focus:ring-blue-500" placeholder="0.00" required>
+                class="w-full px-3 py-2 border rounded-sm focus:ring-2 focus:ring-blue-500" placeholder="0.00" required>
             @else
               <input type="number" x-model="material.{{ $field }}" min="0" max="100"
-                class="w-full px-3 py-2 border rounded focus:ring-2 focus:ring-blue-500" placeholder="0" required>
+                class="w-full px-3 py-2 border rounded-sm focus:ring-2 focus:ring-blue-500" placeholder="0" required>
             @endif
           </div>
         @endforeach
@@ -179,13 +179,13 @@
 
       <div class="flex justify-end gap-3 pt-4">
         <button type="submit" :disabled="updating || materialLocked || !isMaterialComplete()"
-          class="px-4 py-2 bg-green-600 text-white rounded hover:bg-green-700 disabled:opacity-50 disabled:cursor-not-allowed">
+          class="px-4 py-2 bg-green-600 text-white rounded-sm hover:bg-green-700 disabled:opacity-50 disabled:cursor-not-allowed">
           <span x-show="!updating"><i class="fas" :class="materialLocked ? 'fa-lock mr-2' : 'fa-save mr-2'"></i><span x-text="materialLocked ? 'Terkunci (Sudah TTD)' : 'Update Material'"></span></span>
           <span x-show="updating"><i class="fas fa-spinner fa-spin mr-2"></i>Updating...</span>
         </button>
       </div>
 
-      <div class="bg-orange-50 border border-orange-200 p-3 rounded text-sm">
+      <div class="bg-orange-50 border border-orange-200 p-3 rounded-sm text-sm">
         <div class="flex items-start">
           <i class="fas fa-info-circle text-orange-600 mr-2 mt-0.5"></i>
           <div>
@@ -216,14 +216,14 @@
             </template>
             <template x-if="preview">
               <div class="relative">
-                <img :src="preview" class="h-32 w-full object-cover rounded">
+                <img :src="preview" class="h-32 w-full object-cover rounded-sm">
                 <template x-if="isPdf">
-                  <span class="absolute bottom-2 left-2 bg-red-600 text-white text-xs px-2 py-1 rounded shadow z-10">
+                  <span class="absolute bottom-2 left-2 bg-red-600 text-white text-xs px-2 py-1 rounded-sm shadow-sm z-10">
                     <i class="fas fa-file-pdf mr-1"></i>PDF
                   </span>
                 </template>
                 <button type="button" @click.stop="openPreview()"
-                  class="absolute top-1 right-1 bg-blue-500 text-white p-1 rounded text-xs hover:bg-blue-600"
+                  class="absolute top-1 right-1 bg-blue-500 text-white p-1 rounded-sm text-xs hover:bg-blue-600"
                   title="Preview">
                   <i class="fas fa-eye"></i>
                 </button>
@@ -234,23 +234,23 @@
               <input class="hidden" type="file" :id="`file_${@js($ph['field'])}`"
                 accept="{{ implode(',', (array) $ph['accept']) }}" @change="onPick($event)">
               <label :for="`file_${@js($ph['field'])}`"
-                class="px-3 py-2 bg-gray-100 hover:bg-gray-200 rounded cursor-pointer text-sm">
+                class="px-3 py-2 bg-gray-100 hover:bg-gray-200 rounded-sm cursor-pointer text-sm">
                 <i class="fas fa-folder-open mr-1"></i>Pilih
               </label>
 
               @if (preg_match('/\bfoto\b/i', $ph['label']) && !preg_match('/\bscan\b/i', $ph['label']))
                 <button type="button" @click="takePhoto(@js($ph['label']))" :disabled="uploading"
-                  class="px-3 py-2 bg-purple-600 text-white rounded hover:bg-purple-700 disabled:opacity-50 text-sm">
+                  class="px-3 py-2 bg-purple-600 text-white rounded-sm hover:bg-purple-700 disabled:opacity-50 text-sm">
                   <i class="fas fa-camera mr-1"></i>Kamera
                 </button>
               @endif
 
-              <button type="button" @click="clearPick" class="px-3 py-2 bg-gray-100 hover:bg-gray-200 rounded text-sm">
+              <button type="button" @click="clearPick" class="px-3 py-2 bg-gray-100 hover:bg-gray-200 rounded-sm text-sm">
                 <i class="fas fa-trash mr-1"></i>Hapus
               </button>
 
               <button type="button" @click="upload" :disabled="!file || uploading"
-                class="px-3 py-2 bg-blue-600 text-white rounded hover:bg-blue-700 disabled:opacity-50 text-sm">
+                class="px-3 py-2 bg-blue-600 text-white rounded-sm hover:bg-blue-700 disabled:opacity-50 text-sm">
                 <span x-show="!uploading"><i class="fas fa-upload mr-1"></i>Upload</span>
                 <span x-show="uploading"><i class="fas fa-spinner fa-spin mr-1"></i>Uploading…</span>
               </button>
@@ -262,7 +262,7 @@
         @endforeach
       </div>
 
-      <div class="bg-blue-50 border border-blue-200 p-3 rounded text-sm">
+      <div class="bg-blue-50 border border-blue-200 p-3 rounded-sm text-sm">
         <div class="flex items-start">
           <i class="fas fa-info-circle text-blue-600 mr-2 mt-0.5"></i>
           <div>
@@ -284,7 +284,7 @@
         x-transition:enter-start="opacity-0" x-transition:enter-end="opacity-100"
         x-transition:leave="transition ease-in duration-200" x-transition:leave-start="opacity-100"
         x-transition:leave-end="opacity-0"
-        class="fixed inset-0 z-[9999] flex items-center justify-center bg-black bg-opacity-75"
+        class="fixed inset-0 z-9999 flex items-center justify-center bg-black/75"
         @click="$store.previewModal.close()" @keydown.escape.window="$store.previewModal.close()">
 
         <div class="max-w-5xl w-full max-h-full p-4 flex flex-col items-center" @click.stop>
@@ -309,12 +309,7 @@
 
 @push('scripts')
   <x-geo-camera />
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
-  <script>
-    if (typeof pdfjsLib !== 'undefined') {
-      pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
-    }
-  </script>
+  @vite('resources/js/pdfjs.js')
   <script>
     // Preview modal store
     document.addEventListener('alpine:init', () => {
@@ -491,7 +486,7 @@
               return;
             }
             const arrayBuffer = await file.arrayBuffer();
-            const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+            const pdf = await pdfjsLib.getDocument({ data: arrayBuffer, isEvalSupported: false }).promise;
             const page = await pdf.getPage(1);
             const viewport = page.getViewport({ scale: 1.5 });
             const canvas = document.createElement('canvas');

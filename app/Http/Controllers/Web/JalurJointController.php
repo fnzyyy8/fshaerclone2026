@@ -883,8 +883,8 @@ class JalurJointController extends Controller
 
     public function getLineNumbers(Request $request)
     {
-        $clusterId = $request->get('cluster_id');
-        $diameter = $request->get('diameter');
+        $clusterId = $request->input('cluster_id');
+        $diameter = $request->input('diameter');
 
         if (!$clusterId) {
             return response()->json([]);
@@ -906,7 +906,7 @@ class JalurJointController extends Controller
 
     public function getAvailableDiameters(Request $request)
     {
-        $clusterId = $request->get('cluster_id');
+        $clusterId = $request->input('cluster_id');
 
         if (!$clusterId) {
             return response()->json([]);
@@ -923,8 +923,8 @@ class JalurJointController extends Controller
 
     public function getAvailableJointNumbers(Request $request)
     {
-        $clusterId = $request->get('cluster_id');
-        $fittingTypeId = $request->get('fitting_type_id');
+        $clusterId = $request->input('cluster_id');
+        $fittingTypeId = $request->input('fitting_type_id');
 
         if (!$clusterId || !$fittingTypeId) {
             return response()->json([]);
@@ -939,7 +939,7 @@ class JalurJointController extends Controller
 
     public function checkJointNumberStatus(Request $request)
     {
-        $jointNumberId = $request->get('joint_number_id');
+        $jointNumberId = $request->input('joint_number_id');
 
         if (!$jointNumberId) {
             return response()->json(['error' => 'Joint number ID is required'], 400);
@@ -1019,7 +1019,7 @@ class JalurJointController extends Controller
 
     public function checkJointAvailability(Request $request)
     {
-        $nomorJoint = $request->get('nomor_joint');
+        $nomorJoint = $request->input('nomor_joint');
 
         if (empty($nomorJoint)) {
             return response()->json([

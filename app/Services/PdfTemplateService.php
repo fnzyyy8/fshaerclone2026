@@ -922,8 +922,6 @@ class PdfTemplateService
         imagealphablending($dst, true);
         imagecopy($dst, $src, 0, 0, 0, 0, $w, $h);
         imagepng($dst, $cachePath, 6);
-        imagedestroy($src);
-        imagedestroy($dst);
 
         return file_exists($cachePath) ? $cachePath : $sourcePath;
     }

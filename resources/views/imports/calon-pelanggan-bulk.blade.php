@@ -23,21 +23,21 @@
     <div class="text-sm text-blue-800 space-y-2">
       <div><strong>Cara Penggunaan:</strong></div>
       <ol class="list-decimal list-inside space-y-1 ml-2">
-        <li>File Excel/CSV harus memiliki kolom <code class="bg-blue-100 px-1 rounded">reff_id</code> sebagai identifier (wajib)</li>
+        <li>File Excel/CSV harus memiliki kolom <code class="bg-blue-100 px-1 rounded-sm">reff_id</code> sebagai identifier (wajib)</li>
         <li>Tambahkan kolom lain yang ingin diupdate (nama kolom harus sesuai dengan database)</li>
-        <li>Hanya baris dengan <code class="bg-blue-100 px-1 rounded">reff_id</code> yang ditemukan yang akan diupdate</li>
+        <li>Hanya baris dengan <code class="bg-blue-100 px-1 rounded-sm">reff_id</code> yang ditemukan yang akan diupdate</li>
         <li><strong>Kolom yang kosong akan diabaikan</strong> - nilai lama di database tetap dipertahankan</li>
         <li>Kolom yang tidak ada di Excel tidak akan diubah</li>
       </ol>
     </div>
   </div>
 
-  <div class="bg-white rounded-lg shadow p-6">
+  <div class="bg-white rounded-lg shadow-sm p-6">
     <h3 class="font-semibold text-lg mb-4">Format File Excel/CSV</h3>
 
     <div class="mb-4">
       <h4 class="font-medium text-gray-700 mb-2">Kolom Wajib:</h4>
-      <div class="bg-gray-50 p-3 rounded border">
+      <div class="bg-gray-50 p-3 rounded-sm border">
         <code class="text-sm font-mono">reff_id</code>
         <span class="text-gray-600 text-sm ml-2">- ID Pelanggan (digunakan untuk mencari data yang akan diupdate)</span>
       </div>
@@ -45,7 +45,7 @@
 
     <div class="mb-4">
       <h4 class="font-medium text-gray-700 mb-2">Kolom Opsional (dapat diupdate):</h4>
-      <div class="bg-gray-50 p-4 rounded border">
+      <div class="bg-gray-50 p-4 rounded-sm border">
         <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2 text-sm font-mono">
           @foreach($allowedColumns as $column)
             <div class="flex items-center">
@@ -60,7 +60,7 @@
       </p>
     </div>
 
-    <div class="bg-yellow-50 border border-yellow-200 rounded p-3">
+    <div class="bg-yellow-50 border border-yellow-200 rounded-sm p-3">
       <h4 class="font-medium text-yellow-900 mb-2 flex items-center gap-2">
         <i class="fas fa-exclamation-triangle"></i>
         Contoh Format Excel
@@ -108,14 +108,14 @@
     </div>
   </div>
 
-  <form method="POST" action="{{ route('customers.import-bulk-data') }}" enctype="multipart/form-data" class="bg-white rounded-lg shadow p-6 space-y-4" id="importForm">
+  <form method="POST" action="{{ route('customers.import-bulk-data') }}" enctype="multipart/form-data" class="bg-white rounded-lg shadow-sm p-6 space-y-4" id="importForm">
     @csrf
     <div>
       <label class="block text-sm font-medium mb-1">
         <i class="fas fa-file-excel mr-1"></i>
         Pilih File (.xlsx / .xls / .csv)
       </label>
-      <input type="file" name="file" accept=".xlsx,.xls,.csv" class="border rounded px-3 py-2 w-full focus:ring-2 focus:ring-blue-500 focus:border-blue-500" required id="fileInput">
+      <input type="file" name="file" accept=".xlsx,.xls,.csv" class="border rounded-sm px-3 py-2 w-full focus:ring-2 focus:ring-blue-500 focus:border-blue-500" required id="fileInput">
       @error('file')
         <p class="text-red-600 text-sm mt-1">{{ $message }}</p>
       @enderror
@@ -124,7 +124,7 @@
 
     <div class="border-t border-gray-200 pt-4">
       <label class="flex items-start gap-3 cursor-pointer group">
-        <input type="checkbox" name="force_update" value="1" class="mt-1 h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded">
+        <input type="checkbox" name="force_update" value="1" class="mt-1 h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded-sm">
         <div class="flex-1">
           <div class="text-sm font-medium text-gray-900 group-hover:text-blue-700">
             <i class="fas fa-exclamation-triangle text-orange-500 mr-1"></i>
@@ -158,7 +158,7 @@
       </button>
     </div>
 
-    <div class="bg-gray-50 border border-gray-200 rounded p-3 text-xs text-gray-700">
+    <div class="bg-gray-50 border border-gray-200 rounded-sm p-3 text-xs text-gray-700">
       <p><strong>💡 Tips:</strong></p>
       <ul class="list-disc list-inside space-y-1 mt-1">
         <li><strong>Preview:</strong> Menampilkan perubahan yang akan dilakukan <em>tanpa</em> menyimpan ke database</li>
@@ -234,7 +234,7 @@
                 <i class="fas fa-check-circle"></i>
                 Data yang Akan Diupdate ({{ $hasUpdates }})
               </summary>
-              <div class="mt-4 overflow-x-auto max-h-96 overflow-y-auto border border-green-200 rounded">
+              <div class="mt-4 overflow-x-auto max-h-96 overflow-y-auto border border-green-200 rounded-sm">
                 <table class="min-w-full text-xs border-collapse">
                   <thead class="bg-green-100 sticky top-0 z-10">
                     <tr>
@@ -295,7 +295,7 @@
                 <i class="fas fa-ban"></i>
                 Data yang Di-skip ({{ $hasSkipped }})
               </summary>
-              <div class="mt-4 overflow-x-auto max-h-96 overflow-y-auto border border-orange-200 rounded">
+              <div class="mt-4 overflow-x-auto max-h-96 overflow-y-auto border border-orange-200 rounded-sm">
                 <table class="min-w-full text-xs border-collapse">
                   <thead class="bg-orange-100 sticky top-0 z-10">
                     <tr>
@@ -363,7 +363,7 @@
               <i class="fas fa-exclamation-circle"></i>
               Reff ID Tidak Ditemukan ({{ count($s['not_found_reff_ids']) }})
             </summary>
-            <div class="mt-4 overflow-x-auto max-h-60 overflow-y-auto border border-red-200 rounded">
+            <div class="mt-4 overflow-x-auto max-h-60 overflow-y-auto border border-red-200 rounded-sm">
               <table class="min-w-full text-xs border-collapse">
                 <thead class="bg-red-100 sticky top-0 z-10">
                   <tr>
@@ -413,7 +413,7 @@
       $r = session('import_results');
       $s = $r['summary'] ?? [];
     @endphp
-    <div class="p-6 {{ $r['success'] ? 'bg-green-50 border-green-200' : 'bg-red-50 border-red-200' }} border rounded-lg shadow-sm">
+    <div class="p-6 {{ $r['success'] ? 'bg-green-50 border-green-200' : 'bg-red-50 border-red-200' }} border rounded-lg shadow-xs">
       <h2 class="font-semibold text-lg mb-3 {{ $r['success'] ? 'text-green-900' : 'text-red-900' }}">
         <i class="fas fa-{{ $r['success'] ? 'check-circle' : 'exclamation-circle' }} mr-2"></i>
         {{ $r['success'] ? 'Import Berhasil!' : 'Import Gagal' }}
@@ -426,19 +426,19 @@
       @if($r['success'] && !empty($s))
         <!-- Summary Cards -->
         <div class="grid grid-cols-2 md:grid-cols-4 gap-3 mb-6">
-          <div class="bg-white rounded-lg p-4 border-2 border-blue-300 shadow-sm">
+          <div class="bg-white rounded-lg p-4 border-2 border-blue-300 shadow-xs">
             <div class="text-3xl font-bold text-blue-600">{{ $s['total_rows'] ?? 0 }}</div>
             <div class="text-xs text-gray-600 mt-1">Total Baris</div>
           </div>
-          <div class="bg-white rounded-lg p-4 border-2 border-green-300 shadow-sm">
+          <div class="bg-white rounded-lg p-4 border-2 border-green-300 shadow-xs">
             <div class="text-3xl font-bold text-green-600">{{ $s['updated'] ?? 0 }}</div>
             <div class="text-xs text-gray-600 mt-1">Berhasil Update</div>
           </div>
-          <div class="bg-white rounded-lg p-4 border-2 border-yellow-300 shadow-sm">
+          <div class="bg-white rounded-lg p-4 border-2 border-yellow-300 shadow-xs">
             <div class="text-3xl font-bold text-yellow-600">{{ $s['skipped'] ?? 0 }}</div>
             <div class="text-xs text-gray-600 mt-1">Dilewati</div>
           </div>
-          <div class="bg-white rounded-lg p-4 border-2 border-red-300 shadow-sm">
+          <div class="bg-white rounded-lg p-4 border-2 border-red-300 shadow-xs">
             <div class="text-3xl font-bold text-red-600">{{ $s['not_found_count'] ?? 0 }}</div>
             <div class="text-xs text-gray-600 mt-1">Tidak Ditemukan</div>
           </div>
@@ -451,7 +451,7 @@
               <i class="fas fa-check-circle"></i>
               Data Berhasil Diupdate ({{ count($s['updated_details']) }})
             </summary>
-            <div class="mt-4 overflow-x-auto max-h-96 overflow-y-auto border border-green-200 rounded">
+            <div class="mt-4 overflow-x-auto max-h-96 overflow-y-auto border border-green-200 rounded-sm">
               <table class="min-w-full text-xs border-collapse">
                 <thead class="bg-green-100 sticky top-0 z-10">
                   <tr>
@@ -487,7 +487,7 @@
               <i class="fas fa-exclamation-circle"></i>
               Reff ID Tidak Ditemukan ({{ count($s['not_found_reff_ids']) }})
             </summary>
-            <div class="mt-4 overflow-x-auto max-h-60 overflow-y-auto border border-red-200 rounded">
+            <div class="mt-4 overflow-x-auto max-h-60 overflow-y-auto border border-red-200 rounded-sm">
               <table class="min-w-full text-xs border-collapse">
                 <thead class="bg-red-100 sticky top-0 z-10">
                   <tr>
@@ -517,7 +517,7 @@
               <i class="fas fa-times-circle"></i>
               Baris dengan Reff ID Kosong ({{ count($s['missing_reff_ids']) }})
             </summary>
-            <div class="mt-4 overflow-x-auto max-h-60 overflow-y-auto border border-orange-200 rounded">
+            <div class="mt-4 overflow-x-auto max-h-60 overflow-y-auto border border-orange-200 rounded-sm">
               <table class="min-w-full text-xs border-collapse">
                 <thead class="bg-orange-100 sticky top-0 z-10">
                   <tr>
@@ -545,7 +545,7 @@
               <i class="fas fa-exclamation-triangle"></i>
               Semua Error/Warning ({{ count($s['errors']) }})
             </summary>
-            <ul class="mt-4 text-xs text-yellow-800 space-y-1 max-h-60 overflow-y-auto bg-yellow-50 p-3 rounded">
+            <ul class="mt-4 text-xs text-yellow-800 space-y-1 max-h-60 overflow-y-auto bg-yellow-50 p-3 rounded-sm">
               @foreach($s['errors'] as $error)
                 <li class="flex items-start gap-2 py-1 border-b border-yellow-200 last:border-0">
                   <i class="fas fa-circle text-yellow-500 text-[6px] mt-1.5"></i>
@@ -557,7 +557,7 @@
         @endif
       @else
         <!-- Error State -->
-        <div class="bg-white rounded p-4 border border-red-300">
+        <div class="bg-white rounded-sm p-4 border border-red-300">
           <p class="text-sm text-red-800 font-medium">{{ $r['message'] }}</p>
           @if (!empty($r['errors']))
             <ul class="mt-3 text-sm text-red-700 space-y-1">

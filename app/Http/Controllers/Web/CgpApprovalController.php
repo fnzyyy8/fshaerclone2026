@@ -59,7 +59,7 @@ class CgpApprovalController extends Controller implements HasMiddleware
             $query = CalonPelanggan::with(['skData', 'srData', 'gasInData']);
 
             // Filter berdasarkan status
-            $status = $request->get('status');
+            $status = $request->input('status');
 
             if ($status === 'sk_ready') {
                 // SK photos or generated BAs that need CGP attention
@@ -107,7 +107,7 @@ class CgpApprovalController extends Controller implements HasMiddleware
 
             // Search - apply search filter
             if ($request->filled('search')) {
-                $search = $request->get('search');
+                $search = $request->input('search');
                 $query->where(function ($q) use ($search) {
                     $q->where('reff_id_pelanggan', 'like', "%{$search}%")
                         ->orWhere('nama_pelanggan', 'like', "%{$search}%")
@@ -171,7 +171,7 @@ class CgpApprovalController extends Controller implements HasMiddleware
             })->values();
 
             // Manual pagination
-            $page = $request->get('page', 1);
+            $page = $request->input('page', 1);
             $perPage = 15;
             $offset = ($page - 1) * $perPage;
             $total = $sorted->count();
@@ -186,7 +186,7 @@ class CgpApprovalController extends Controller implements HasMiddleware
                 ['path' => $request->url(), 'query' => $request->query()]
             );
 
-            if ($request->ajax() || $request->get('ajax')) {
+            if ($request->ajax() || $request->input('ajax')) {
                 // Transform items to include cgp_status
                 $items = $customers->getCollection()->map(function ($customer) {
                     return [
@@ -221,8 +221,8 @@ class CgpApprovalController extends Controller implements HasMiddleware
                 'message' => $e->getMessage(),
                 'file' => $e->getFile(),
                 'line' => $e->getLine(),
-                'status_filter' => $request->get('status'),
-                'search_filter' => $request->get('search')
+                'status_filter' => $request->input('status'),
+                'search_filter' => $request->input('search')
             ]);
 
             if ($request->ajax()) {
@@ -315,13 +315,13 @@ class CgpApprovalController extends Controller implements HasMiddleware
             DB::beginTransaction();
 
             // Get photo first
-            $photo = PhotoApproval::findOrFail($request->get('photo_id'));
+            $photo = PhotoApproval::findOrFail($request->input('photo_id'));
 
             // Revert approval status
             $result = $this->photoApprovalService->revertCgpApproval(
-                $request->get('photo_id'),
+                $request->input('photo_id'),
                 Auth::id(),
-                $request->get('reason')
+                $request->input('reason')
             );
 
             if (!$result['success']) {
@@ -391,9 +391,9 @@ class CgpApprovalController extends Controller implements HasMiddleware
         try {
             DB::beginTransaction();
 
-            $photoApproval = PhotoApproval::findOrFail($request->get('photo_id'));
-            $action = $request->get('action');
-            $notes = $request->get('notes');
+            $photoApproval = PhotoApproval::findOrFail($request->input('photo_id'));
+            $action = $request->input('action');
+            $notes = $request->input('notes');
 
             // Add detailed logging for debugging
             Log::info('CGP Approval Attempt', [
@@ -534,12 +534,12 @@ class CgpApprovalController extends Controller implements HasMiddleware
 
         try {
             $baReviewService = app(BaReviewService::class);
-            $action = $request->get('action');
-            $notes = $request->get('notes');
+            $action = $request->input('action');
+            $notes = $request->input('notes');
 
             if ($action === 'approve') {
                 $review = $baReviewService->approveByCgp(
-                    (int) $request->get('ba_review_id'),
+                    (int) $request->input('ba_review_id'),
                     Auth::id(),
                     $notes
                 );
@@ -552,7 +552,7 @@ class CgpApprovalController extends Controller implements HasMiddleware
                     ], 422);
                 }
                 $review = $baReviewService->rejectByCgp(
-                    (int) $request->get('ba_review_id'),
+                    (int) $request->input('ba_review_id'),
                     Auth::id(),
                     trim((string) $notes)
                 );
@@ -586,9 +586,9 @@ class CgpApprovalController extends Controller implements HasMiddleware
 
         try {
             $review = app(BaReviewService::class)->revertCgpApproval(
-                (int) $request->get('ba_review_id'),
+                (int) $request->input('ba_review_id'),
                 Auth::id(),
-                trim((string) $request->get('reason'))
+                trim((string) $request->input('reason'))
             );
 
             return response()->json([
@@ -620,9 +620,9 @@ class CgpApprovalController extends Controller implements HasMiddleware
         try {
             DB::beginTransaction();
 
-            $reffId = $request->get('reff_id');
-            $module = $request->get('module');
-            $notes = $request->get('notes');
+            $reffId = $request->input('reff_id');
+            $module = $request->input('module');
+            $notes = $request->input('notes');
 
             $moduleData = $this->getModuleData($reffId, $module);
             if (!$moduleData) {
@@ -682,8 +682,8 @@ class CgpApprovalController extends Controller implements HasMiddleware
         ]);
 
         try {
-            $reffId = $request->get('reff_id');
-            $module = $request->get('module');
+            $reffId = $request->input('reff_id');
+            $module = $request->input('module');
 
             $moduleData = $this->getModuleData($reffId, $module);
             if (!$moduleData) {
@@ -709,8 +709,8 @@ class CgpApprovalController extends Controller implements HasMiddleware
 
         } catch (Exception $e) {
             Log::error('Slot completion check failed', [
-                'reff_id' => $request->get('reff_id'),
-                'module' => $request->get('module'),
+                'reff_id' => $request->input('reff_id'),
+                'module' => $request->input('module'),
                 'error' => $e->getMessage()
             ]);
 

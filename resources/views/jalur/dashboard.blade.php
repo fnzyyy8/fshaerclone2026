@@ -13,7 +13,7 @@
             {{-- Statistics Cards --}}
             <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
                 {{-- Total Line Numbers --}}
-                <div class="bg-gradient-to-br from-blue-500 to-blue-600 rounded-xl shadow-lg p-6 text-white">
+                <div class="bg-linear-to-br from-blue-500 to-blue-600 rounded-xl shadow-lg p-6 text-white">
                     <div class="flex items-center justify-between mb-4">
                         <div class="w-12 h-12 bg-white/20 rounded-lg flex items-center justify-center">
                             <i class="fas fa-route text-2xl"></i>
@@ -38,7 +38,7 @@
                 </div>
 
                 {{-- Total Panjang Pipa --}}
-                <div class="bg-gradient-to-br from-green-500 to-green-600 rounded-xl shadow-lg p-6 text-white">
+                <div class="bg-linear-to-br from-green-500 to-green-600 rounded-xl shadow-lg p-6 text-white">
                     <div class="flex items-center justify-between mb-4">
                         <div class="w-12 h-12 bg-white/20 rounded-lg flex items-center justify-center">
                             <i class="fas fa-ruler-combined text-2xl"></i>
@@ -63,7 +63,7 @@
                 </div>
 
                 {{-- Progress Overall --}}
-                <div class="bg-gradient-to-br from-purple-500 to-purple-600 rounded-xl shadow-lg p-6 text-white">
+                <div class="bg-linear-to-br from-purple-500 to-purple-600 rounded-xl shadow-lg p-6 text-white">
                     <div class="flex items-center justify-between mb-4">
                         <div class="w-12 h-12 bg-white/20 rounded-lg flex items-center justify-center">
                             <i class="fas fa-tasks text-2xl"></i>
@@ -95,7 +95,7 @@
                 </div>
 
                 {{-- Fitting Terpakai --}}
-                <div class="bg-gradient-to-br from-orange-500 to-orange-600 rounded-xl shadow-lg p-6 text-white">
+                <div class="bg-linear-to-br from-orange-500 to-orange-600 rounded-xl shadow-lg p-6 text-white">
                     <div class="flex items-center justify-between mb-4">
                         <div class="w-12 h-12 bg-white/20 rounded-lg flex items-center justify-center">
                             <i class="fas fa-cogs text-2xl"></i>
@@ -109,9 +109,9 @@
                             $allFittings = collect($stats['fitting_stats']['by_type'])->sortByDesc('total');
                         @endphp
                         @forelse($allFittings as $fitting)
-                            <div class="flex justify-between hover:bg-white/10 px-1 py-0.5 rounded transition-colors">
+                            <div class="flex justify-between hover:bg-white/10 px-1 py-0.5 rounded-sm transition-colors">
                                 <span class="truncate mr-2">● {{ $fitting['name'] }}:</span>
-                                <span class="font-semibold flex-shrink-0">{{ $fitting['total'] }}</span>
+                                <span class="font-semibold shrink-0">{{ $fitting['total'] }}</span>
                             </div>
                         @empty
                             <div class="text-center py-2 opacity-60">
@@ -205,7 +205,7 @@
             <!-- Recent Activity Cards -->
             <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-8">
                 <!-- Recent Lowering -->
-                <div class="bg-white rounded-lg shadow p-6">
+                <div class="bg-white rounded-lg shadow-sm p-6">
                     <div class="flex items-center justify-between mb-4">
                         <h2 class="text-xl font-semibold text-gray-900">Lowering Terkini</h2>
                         <a href="{{ route('jalur.lowering.index') }}"
@@ -261,7 +261,7 @@
                 </div>
 
                 <!-- Recent Joint -->
-                <div class="bg-white rounded-lg shadow p-6">
+                <div class="bg-white rounded-lg shadow-sm p-6">
                     <div class="flex items-center justify-between mb-4">
                         <h2 class="text-xl font-semibold text-gray-900">Joint Terkini</h2>
                         <a href="{{ route('jalur.joint.index') }}"
@@ -319,7 +319,7 @@
             </div>
 
             <!-- Line Progress -->
-            <div class="bg-white rounded-lg shadow p-6">
+            <div class="bg-white rounded-lg shadow-sm p-6">
                 <div class="flex items-center justify-between mb-6">
                     <h2 class="text-xl font-semibold text-gray-900">Progress Line Number</h2>
                     <a href="{{ route('jalur.line-numbers.index') }}"

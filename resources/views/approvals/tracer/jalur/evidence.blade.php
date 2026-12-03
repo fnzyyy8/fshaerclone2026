@@ -105,11 +105,11 @@
 @endpush
 
 @section('content')
-<div class="min-h-screen bg-gradient-to-br from-gray-50 via-purple-50 to-pink-50">
+<div class="min-h-screen bg-linear-to-br from-gray-50 via-purple-50 to-pink-50">
     <div class="container mx-auto px-4 py-6">
         {{-- Breadcrumb --}}
         <div class="mb-4">
-            <a href="{{ route('approvals.tracer.jalur.lines', $line->cluster_id) }}" class="inline-flex items-center gap-2 px-4 py-2 bg-white text-gray-700 rounded-lg hover:bg-gray-50 transition shadow-sm group">
+            <a href="{{ route('approvals.tracer.jalur.lines', $line->cluster_id) }}" class="inline-flex items-center gap-2 px-4 py-2 bg-white text-gray-700 rounded-lg hover:bg-gray-50 transition shadow-xs group">
                 <svg class="w-5 h-5 group-hover:-translate-x-1 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
                 </svg>
@@ -121,13 +121,13 @@
         <div class="mb-6 bg-white rounded-xl shadow-lg p-6 border border-gray-100">
             <div class="flex items-center justify-between mb-4">
                 <div class="flex items-center gap-3">
-                    <div class="w-12 h-12 bg-gradient-to-br from-purple-500 to-pink-600 rounded-xl flex items-center justify-center shadow-lg">
+                    <div class="w-12 h-12 bg-linear-to-br from-purple-500 to-pink-600 rounded-xl flex items-center justify-center shadow-lg">
                         <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/>
                         </svg>
                     </div>
                     <div>
-                        <h1 class="text-2xl font-bold bg-gradient-to-r from-purple-600 to-pink-600 bg-clip-text text-transparent">
+                        <h1 class="text-2xl font-bold bg-linear-to-r from-purple-600 to-pink-600 bg-clip-text text-transparent">
                             {{ $line->line_number }}
                         </h1>
                         <p class="text-sm text-gray-600">{{ $line->cluster->nama_cluster }}</p>
@@ -136,7 +136,7 @@
             </div>
 
             {{-- Line Info Grid --}}
-            <div class="grid grid-cols-2 md:grid-cols-6 gap-3 p-4 bg-gradient-to-br from-purple-50 to-pink-50 rounded-lg border border-purple-200">
+            <div class="grid grid-cols-2 md:grid-cols-6 gap-3 p-4 bg-linear-to-br from-purple-50 to-pink-50 rounded-lg border border-purple-200">
                 <div class="text-center">
                     <div class="text-xs text-gray-600 mb-1">Cluster</div>
                     <div class="text-sm font-bold text-gray-900">{{ $line->cluster->nama_cluster }}</div>
@@ -236,7 +236,7 @@
                     <div class="bg-white rounded-xl shadow-lg border border-gray-100 overflow-hidden">
                         {{-- Status & Metadata Card --}}
                         {{-- Date Header with Lowering Details --}}
-                        <div class="bg-gradient-to-r from-purple-500 to-pink-500 text-white p-4">
+                        <div class="bg-linear-to-r from-purple-500 to-pink-500 text-white p-4">
                             <div class="flex items-center justify-between mb-3">
                                 <div>
                                     <h2 class="text-xl font-bold">
@@ -254,7 +254,7 @@
                                         @endphp
                                         @if($canEditLowering)
                                             <a href="{{ route('jalur.lowering.edit', $lowering->id) }}"
-                                               class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-amber-400 hover:bg-amber-300 text-amber-900 rounded-lg text-sm font-semibold transition shadow-sm">
+                                               class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-amber-400 hover:bg-amber-300 text-amber-900 rounded-lg text-sm font-semibold transition shadow-xs">
                                                 <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/>
                                                 </svg>
@@ -305,7 +305,7 @@
                             </div>
 
                             {{-- Lowering Details --}}
-                            <div class="grid grid-cols-2 md:grid-cols-5 gap-3 bg-white/10 backdrop-blur-sm rounded-lg p-3">
+                            <div class="grid grid-cols-2 md:grid-cols-5 gap-3 bg-white/10 backdrop-blur-xs rounded-lg p-3">
                                 <div class="text-center">
                                     <div class="text-xs text-purple-100">Tipe Bongkaran</div>
                                     <div class="text-sm font-semibold">{{ $lowering->tipe_bongkaran }}</div>
@@ -439,7 +439,7 @@
                                                                 @if($photo->tracer_notes)
                                                                     <div class="mt-2 pt-2 border-t border-green-200">
                                                                         <p class="text-xs text-gray-600 mb-1 font-medium">Notes:</p>
-                                                                        <p class="text-xs text-green-700 bg-white p-2 rounded">{{ $photo->tracer_notes }}</p>
+                                                                        <p class="text-xs text-green-700 bg-white p-2 rounded-sm">{{ $photo->tracer_notes }}</p>
                                                                     </div>
                                                                 @else
                                                                     <p class="text-xs text-gray-500 italic">No notes</p>
@@ -471,7 +471,7 @@
                                                                 @if($photo->cgp_notes)
                                                                     <div class="mt-2 pt-2 border-t border-blue-200">
                                                                         <p class="text-xs text-gray-600 mb-1 font-medium">Notes:</p>
-                                                                        <p class="text-xs text-blue-700 bg-white p-2 rounded">{{ $photo->cgp_notes }}</p>
+                                                                        <p class="text-xs text-blue-700 bg-white p-2 rounded-sm">{{ $photo->cgp_notes }}</p>
                                                                     </div>
                                                                 @else
                                                                     <p class="text-xs text-gray-500 italic">No notes</p>
@@ -517,7 +517,7 @@
                                                                 @if($photo->tracer_notes)
                                                                     <div class="mt-2 pt-2 border-t border-red-200">
                                                                         <p class="text-xs text-gray-600 mb-1 font-medium">Reason:</p>
-                                                                        <p class="text-xs text-red-700 bg-white p-2 rounded">{{ $photo->tracer_notes }}</p>
+                                                                        <p class="text-xs text-red-700 bg-white p-2 rounded-sm">{{ $photo->tracer_notes }}</p>
                                                                     </div>
                                                                 @else
                                                                     <p class="text-xs text-gray-500 italic">No reason provided</p>
@@ -549,7 +549,7 @@
                                                                 @if($photo->tracer_notes)
                                                                     <div class="mt-2 pt-2 border-t border-green-200">
                                                                         <p class="text-xs text-gray-600 mb-1 font-medium">Notes:</p>
-                                                                        <p class="text-xs text-green-700 bg-white p-2 rounded">{{ $photo->tracer_notes }}</p>
+                                                                        <p class="text-xs text-green-700 bg-white p-2 rounded-sm">{{ $photo->tracer_notes }}</p>
                                                                     </div>
                                                                 @else
                                                                     <p class="text-xs text-gray-500 italic">No notes</p>
@@ -584,7 +584,7 @@
                                                                 @if($photo->cgp_notes)
                                                                     <div class="mt-2 pt-2 border-t border-orange-200">
                                                                         <p class="text-xs text-gray-600 mb-1 font-medium">CGP Rejection Reason:</p>
-                                                                        <p class="text-xs text-orange-800 bg-white p-2 rounded font-semibold">{{ $photo->cgp_notes }}</p>
+                                                                        <p class="text-xs text-orange-800 bg-white p-2 rounded-sm font-semibold">{{ $photo->cgp_notes }}</p>
                                                                     </div>
                                                                 @else
                                                                     <p class="text-xs text-gray-500 italic">No reason provided</p>
@@ -600,11 +600,11 @@
                                                     @if(!$isTracerApproved && !$isCgpRejected)
                                                         <div class="flex gap-2">
                                                             <button onclick="openApproveModal({{ $photo->id }})"
-                                                                    class="flex-1 bg-green-600 hover:bg-green-700 text-white px-3 py-2 rounded text-sm font-medium transition">
+                                                                    class="flex-1 bg-green-600 hover:bg-green-700 text-white px-3 py-2 rounded-sm text-sm font-medium transition">
                                                                 ✓ Approve
                                                             </button>
                                                             <button onclick="openRejectModal({{ $photo->id }})"
-                                                                    class="flex-1 bg-red-600 hover:bg-red-700 text-white px-3 py-2 rounded text-sm font-medium transition">
+                                                                    class="flex-1 bg-red-600 hover:bg-red-700 text-white px-3 py-2 rounded-sm text-sm font-medium transition">
                                                                 ✗ Reject
                                                             </button>
                                                         </div>
@@ -613,7 +613,7 @@
                                                     {{-- Replace Photo Button (Admin/Super Admin only - available for ALL statuses) --}}
                                                     @if(auth()->user()->hasAnyRole(['admin', 'super_admin']))
                                                         <button onclick="openReplacePhotoModal({{ $photo->id }}, '{{ $photo->photo_field_name }}', '{{ $photo->photo_status }}')"
-                                                                class="w-full bg-blue-600 hover:bg-blue-700 text-white px-3 py-2 rounded text-sm font-medium transition flex items-center justify-center gap-2">
+                                                                class="w-full bg-blue-600 hover:bg-blue-700 text-white px-3 py-2 rounded-sm text-sm font-medium transition flex items-center justify-center gap-2">
                                                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/>
                                                             </svg>
@@ -684,11 +684,11 @@
                         <div class="text-sm font-semibold text-gray-700">Approval Progress</div>
                         <div class="flex items-center gap-2">
                             <div class="w-48 bg-gray-200 rounded-full h-3 overflow-hidden">
-                                <div class="bg-gradient-to-r from-purple-500 to-pink-600 h-3 rounded-full transition-all duration-500"
+                                <div class="bg-linear-to-r from-purple-500 to-pink-600 h-3 rounded-full transition-all duration-500"
                                      style="width: {{ $lineStats['percentage'] }}%">
                                 </div>
                             </div>
-                            <span class="text-sm font-bold text-gray-700 min-w-[3rem]">
+                            <span class="text-sm font-bold text-gray-700 min-w-12">
                                 {{ number_format($lineStats['percentage'], 0) }}%
                             </span>
                         </div>
@@ -698,7 +698,7 @@
                     @if($lineStats['pending_photos'] > 0)
                         <button
                             onclick="approveEntireLine()"
-                            class="px-6 py-3 bg-gradient-to-r from-green-600 to-green-700 hover:from-green-700 hover:to-green-800 text-white rounded-xl font-bold shadow-lg hover:shadow-xl transition-all flex items-center gap-2">
+                            class="px-6 py-3 bg-linear-to-r from-green-600 to-green-700 hover:from-green-700 hover:to-green-800 text-white rounded-xl font-bold shadow-lg hover:shadow-xl transition-all flex items-center gap-2">
                             <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
                             </svg>
@@ -731,9 +731,9 @@
 </div>
 
 {{-- Approve Modal --}}
-<div id="approveModal" class="fixed inset-0 bg-black bg-opacity-50 z-[9999] hidden flex items-center justify-center" onclick="closeApproveModal()">
+<div id="approveModal" class="fixed inset-0 bg-black/50 z-9999 hidden flex items-center justify-center" onclick="closeApproveModal()">
     <div class="bg-white rounded-xl shadow-2xl max-w-md w-full mx-4" onclick="event.stopPropagation()">
-        <div class="bg-gradient-to-r from-green-500 to-green-600 text-white px-6 py-4 rounded-t-xl">
+        <div class="bg-linear-to-r from-green-500 to-green-600 text-white px-6 py-4 rounded-t-xl">
             <h3 class="text-xl font-bold">Approve Photo</h3>
             <p class="text-sm text-green-100">Konfirmasi approval photo ini</p>
         </div>
@@ -759,9 +759,9 @@
 </div>
 
 {{-- Reject Modal --}}
-<div id="rejectModal" class="fixed inset-0 bg-black bg-opacity-50 z-[9999] hidden flex items-center justify-center" onclick="closeRejectModal()">
+<div id="rejectModal" class="fixed inset-0 bg-black/50 z-9999 hidden flex items-center justify-center" onclick="closeRejectModal()">
     <div class="bg-white rounded-xl shadow-2xl max-w-md w-full mx-4" onclick="event.stopPropagation()">
-        <div class="bg-gradient-to-r from-red-500 to-red-600 text-white px-6 py-4 rounded-t-xl">
+        <div class="bg-linear-to-r from-red-500 to-red-600 text-white px-6 py-4 rounded-t-xl">
             <h3 class="text-xl font-bold">Reject Photo</h3>
             <p class="text-sm text-red-100">Berikan alasan reject</p>
         </div>
@@ -1232,13 +1232,13 @@ function confirmReplacePhoto() {
 </script>
 
 {{-- Replace Photo Modal - Modern Design --}}
-<div id="replacePhotoModal" class="hidden fixed inset-0 bg-black bg-opacity-50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+<div id="replacePhotoModal" class="hidden fixed inset-0 bg-black/50 backdrop-blur-xs z-50 flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl shadow-2xl max-w-3xl w-full max-h-[90vh] overflow-hidden">
         {{-- Header --}}
-        <div class="bg-gradient-to-r from-blue-600 to-indigo-600 text-white px-6 py-5">
+        <div class="bg-linear-to-r from-blue-600 to-indigo-600 text-white px-6 py-5">
             <div class="flex items-center justify-between">
                 <div class="flex items-center gap-3">
-                    <div class="w-12 h-12 bg-white bg-opacity-20 rounded-xl flex items-center justify-center">
+                    <div class="w-12 h-12 bg-white/20 rounded-xl flex items-center justify-center">
                         <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/>
                         </svg>
@@ -1250,7 +1250,7 @@ function confirmReplacePhoto() {
                         </p>
                     </div>
                 </div>
-                <button onclick="closeReplacePhotoModal()" class="text-white hover:bg-white hover:bg-opacity-20 p-2 rounded-lg transition-colors">
+                <button onclick="closeReplacePhotoModal()" class="text-white hover:bg-white/20 p-2 rounded-lg transition-colors">
                     <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
                     </svg>
@@ -1261,9 +1261,9 @@ function confirmReplacePhoto() {
         {{-- Content --}}
         <div class="p-6 max-h-[calc(90vh-200px)] overflow-y-auto">
             {{-- Warning Message --}}
-            <div id="replaceWarningMessage" class="hidden mb-6 p-4 bg-gradient-to-r from-yellow-50 to-orange-50 border-2 border-yellow-300 rounded-xl">
+            <div id="replaceWarningMessage" class="hidden mb-6 p-4 bg-linear-to-r from-yellow-50 to-orange-50 border-2 border-yellow-300 rounded-xl">
                 <div class="flex items-start gap-3">
-                    <div class="flex-shrink-0 w-10 h-10 bg-yellow-400 rounded-lg flex items-center justify-center">
+                    <div class="shrink-0 w-10 h-10 bg-yellow-400 rounded-lg flex items-center justify-center">
                         <svg class="w-6 h-6 text-yellow-900" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
                         </svg>
@@ -1287,7 +1287,7 @@ function confirmReplacePhoto() {
 
                     {{-- Upload Area (shown when no file selected) --}}
                     <label id="uploadArea" for="replacePhotoFile"
-                           class="flex flex-col items-center justify-center w-full min-h-[20rem] border-3 border-dashed border-gray-300 rounded-xl cursor-pointer bg-gradient-to-br from-gray-50 to-blue-50 hover:from-blue-50 hover:to-indigo-50 transition-all group">
+                           class="flex flex-col items-center justify-center w-full min-h-80 border-3 border-dashed border-gray-300 rounded-xl cursor-pointer bg-linear-to-br from-gray-50 to-blue-50 hover:from-blue-50 hover:to-indigo-50 transition-all group">
                         <div class="flex flex-col items-center justify-center py-8">
                             <div class="w-20 h-20 mb-4 bg-blue-100 rounded-full flex items-center justify-center group-hover:scale-110 transition-transform">
                                 <svg class="w-10 h-10 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -1304,10 +1304,10 @@ function confirmReplacePhoto() {
                     {{-- Preview Area (shown when file selected) --}}
                     <div id="previewArea" class="hidden">
                         <div class="relative group">
-                            <div class="absolute inset-0 bg-gradient-to-r from-blue-600 to-indigo-600 rounded-xl blur opacity-25 group-hover:opacity-40 transition"></div>
+                            <div class="absolute inset-0 bg-linear-to-r from-blue-600 to-indigo-600 rounded-xl blur-sm opacity-25 group-hover:opacity-40 transition"></div>
                             <div class="relative bg-white rounded-xl p-3 border-2 border-blue-300">
                                 <img id="replacePhotoPreviewImage" src="" alt="Preview"
-                                     class="w-full h-96 object-contain bg-gradient-to-br from-gray-50 to-blue-50 rounded-lg">
+                                     class="w-full h-96 object-contain bg-linear-to-br from-gray-50 to-blue-50 rounded-lg">
 
                                 {{-- Action Buttons Overlay --}}
                                 <div class="absolute top-6 right-6 flex gap-2">
@@ -1329,7 +1329,7 @@ function confirmReplacePhoto() {
 
                                 {{-- File Info --}}
                                 <div class="absolute bottom-6 left-6 right-6">
-                                    <div class="bg-white bg-opacity-95 backdrop-blur-sm rounded-lg p-3 shadow-lg">
+                                    <div class="bg-white/95 backdrop-blur-xs rounded-lg p-3 shadow-lg">
                                         <div class="flex items-center justify-between">
                                             <div class="flex items-center gap-3">
                                                 <div class="w-10 h-10 bg-green-100 rounded-full flex items-center justify-center">
@@ -1365,7 +1365,7 @@ function confirmReplacePhoto() {
             </button>
             <button onclick="confirmReplacePhoto()"
                     id="confirmReplaceBtn"
-                    class="flex-1 px-6 py-3 bg-gradient-to-r from-blue-600 to-indigo-600 text-white rounded-xl hover:from-blue-700 hover:to-indigo-700 transition font-semibold shadow-lg hover:shadow-xl disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:shadow-lg"
+                    class="flex-1 px-6 py-3 bg-linear-to-r from-blue-600 to-indigo-600 text-white rounded-xl hover:from-blue-700 hover:to-indigo-700 transition font-semibold shadow-lg hover:shadow-xl disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:shadow-lg"
                     disabled>
                 <span class="flex items-center justify-center gap-2">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">

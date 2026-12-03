@@ -17,10 +17,10 @@
      x-init="init()">
 
     <!-- Header & Signature Status Card -->
-    <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-5 sm:p-6">
+    <div class="bg-white rounded-xl shadow-xs border border-gray-200 p-5 sm:p-6">
         <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
             <div class="flex items-start gap-3.5">
-                <div class="w-12 h-12 rounded-xl bg-gradient-to-br from-aergas-navy to-aergas-orange text-white flex items-center justify-center flex-shrink-0 shadow-sm">
+                <div class="w-12 h-12 rounded-xl bg-linear-to-br from-aergas-navy to-aergas-orange text-white flex items-center justify-center shrink-0 shadow-xs">
                     <i class="fas fa-file-signature text-xl"></i>
                 </div>
                 <div>
@@ -33,7 +33,7 @@
             </div>
 
             <!-- Active Signature Mini-Card -->
-            <div class="flex items-center gap-3 p-3 rounded-xl border flex-shrink-0"
+            <div class="flex items-center gap-3 p-3 rounded-xl border shrink-0"
                  :class="hasSignature ? 'bg-emerald-50/50 border-emerald-200' : 'bg-amber-50 border-amber-200'">
                 <template x-if="hasSignature && signatureUrl">
                     <div class="flex items-center gap-3">
@@ -72,14 +72,14 @@
     <template x-if="!hasSignature && pendingTasks.length > 0">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-xl bg-amber-50 border border-amber-300 text-amber-900">
             <div class="flex items-start gap-2.5 text-sm">
-                <i class="fas fa-info-circle text-amber-600 mt-0.5 flex-shrink-0"></i>
+                <i class="fas fa-info-circle text-amber-600 mt-0.5 shrink-0"></i>
                 <div>
                     Anda memiliki <strong x-text="pendingTasks.length"></strong> dokumen menunggu tanda tangan.
                     Silakan buat atau upload tanda tangan Anda di <strong>My Profile</strong> terlebih dahulu agar dapat menandatangani dokumen secara otomatis.
                 </div>
             </div>
             <a :href="profileSignatureUrl"
-               class="inline-flex items-center justify-center gap-2 px-4 py-2 text-xs sm:text-sm font-semibold text-white bg-aergas-navy hover:bg-aergas-navy-dark rounded-lg transition-colors flex-shrink-0">
+               class="inline-flex items-center justify-center gap-2 px-4 py-2 text-xs sm:text-sm font-semibold text-white bg-aergas-navy hover:bg-aergas-navy-dark rounded-lg transition-colors shrink-0">
                 <i class="fas fa-user-edit"></i>
                 Buka My Profile
             </a>
@@ -87,7 +87,7 @@
     </template>
 
     <!-- Main Panel -->
-    <div class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
+    <div class="bg-white rounded-xl shadow-xs border border-gray-200 overflow-hidden">
         <!-- Tabs + Filters -->
         <div class="p-4 sm:p-5 border-b border-gray-200 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
             <!-- Status Tabs -->
@@ -95,7 +95,7 @@
                 <button type="button"
                         @click="activeTab = 'pending'"
                         class="inline-flex items-center gap-2 px-3.5 py-2 text-xs sm:text-sm font-semibold rounded-lg transition-all"
-                        :class="activeTab === 'pending' ? 'bg-white text-aergas-navy shadow-sm' : 'text-gray-600 hover:text-gray-900'">
+                        :class="activeTab === 'pending' ? 'bg-white text-aergas-navy shadow-xs' : 'text-gray-600 hover:text-gray-900'">
                     <i class="fas fa-clock"></i>
                     <span>Belum Ditandatangani</span>
                     <span class="px-2 py-0.5 text-xs rounded-full"
@@ -105,7 +105,7 @@
                 <button type="button"
                         @click="activeTab = 'signed'"
                         class="inline-flex items-center gap-2 px-3.5 py-2 text-xs sm:text-sm font-semibold rounded-lg transition-all"
-                        :class="activeTab === 'signed' ? 'bg-white text-aergas-navy shadow-sm' : 'text-gray-600 hover:text-gray-900'">
+                        :class="activeTab === 'signed' ? 'bg-white text-aergas-navy shadow-xs' : 'text-gray-600 hover:text-gray-900'">
                     <i class="fas fa-check-double"></i>
                     <span>Sudah Ditandatangani</span>
                     <span class="px-2 py-0.5 text-xs rounded-full bg-emerald-100 text-emerald-700"
@@ -126,7 +126,7 @@
                     <input type="text"
                            x-model="search"
                            placeholder="Cari Reff ID / Nama pelanggan..."
-                           class="w-full sm:w-60 pl-9 pr-3 py-2 text-xs sm:text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-aergas-navy focus:border-aergas-navy">
+                           class="w-full sm:w-60 pl-9 pr-3 py-2 text-xs sm:text-sm border border-gray-300 rounded-lg focus:outline-hidden focus:ring-2 focus:ring-aergas-navy focus:border-aergas-navy">
                 </div>
             </div>
         </div>
@@ -139,7 +139,7 @@
                         <input type="checkbox"
                                :checked="allFilteredPendingSelected"
                                @change="toggleSelectAll($event.target.checked)"
-                               class="w-4 h-4 rounded accent-[#049BD5] cursor-pointer">
+                               class="w-4 h-4 rounded-sm accent-[#049BD5] cursor-pointer">
                         <span class="text-xs sm:text-sm font-semibold text-gray-800">
                             Pilih Semua (<span x-text="selectedIds.length"></span>/<span x-text="pendingTasks.length"></span>)
                         </span>
@@ -153,7 +153,7 @@
                     <button type="button"
                             @click="signSelected()"
                             :disabled="!hasSignature || selectedIds.length === 0 || signing"
-                            class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 text-xs sm:text-sm font-semibold text-white bg-gradient-to-r from-aergas-navy to-aergas-orange rounded-xl hover:shadow-md transition-all disabled:opacity-50 disabled:cursor-not-allowed">
+                            class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 text-xs sm:text-sm font-semibold text-white bg-linear-to-r from-aergas-navy to-aergas-orange rounded-xl hover:shadow-md transition-all disabled:opacity-50 disabled:cursor-not-allowed">
                         <i class="fas" :class="signing ? 'fa-spinner fa-spin' : 'fa-signature'"></i>
                         <span x-text="signButtonLabel"></span>
                     </button>
@@ -187,11 +187,11 @@
                             <input type="checkbox"
                                    :checked="isSelected(task.id)"
                                    @change="toggleItem(task.id, $event.target.checked)"
-                                   class="mt-1 w-4 h-4 rounded accent-[#049BD5] cursor-pointer flex-shrink-0"
+                                   class="mt-1 w-4 h-4 rounded-sm accent-[#049BD5] cursor-pointer shrink-0"
                                    :aria-label="'Pilih ' + task.ba_short_label + ' ' + task.nama_pelanggan">
                         </template>
                         <template x-if="task.officer_signed">
-                            <div class="mt-0.5 w-6 h-6 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center flex-shrink-0">
+                            <div class="mt-0.5 w-6 h-6 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center shrink-0">
                                 <i class="fas fa-check text-xs"></i>
                             </div>
                         </template>
@@ -233,7 +233,7 @@
                     </div>
 
                     <!-- Actions -->
-                    <div class="flex flex-wrap items-center justify-end gap-2 flex-shrink-0 pl-7 sm:pl-0">
+                    <div class="flex flex-wrap items-center justify-end gap-2 shrink-0 pl-7 sm:pl-0">
                         <template x-if="canCancelSignature && task.officer_signed">
                             <button type="button"
                                     @click="revokeOfficerSign(task)"
@@ -258,12 +258,12 @@
     <!-- Document Preview Modal (PDF.js fit-to-width + iframe fallback) -->
     <div x-show="previewModalOpen"
          x-cloak
-         class="fixed inset-0 z-[10050] flex items-center justify-center bg-slate-900/75 backdrop-blur-sm p-0 sm:p-4"
+         class="fixed inset-0 z-10050 flex items-center justify-center bg-slate-900/75 backdrop-blur-xs p-0 sm:p-4"
          @keydown.escape.window="closePreview()"
          @click.self="closePreview()">
-        <div class="w-full max-w-4xl h-[100dvh] sm:h-[90dvh] bg-white rounded-none sm:rounded-2xl shadow-2xl overflow-hidden flex flex-col">
+        <div class="w-full max-w-4xl h-dvh sm:h-[90dvh] bg-white rounded-none sm:rounded-2xl shadow-2xl overflow-hidden flex flex-col">
             <!-- Modal Header -->
-            <div class="px-4 py-3 sm:px-5 sm:py-3.5 bg-gradient-to-r from-aergas-navy to-aergas-orange text-white flex items-center justify-between gap-3 flex-shrink-0">
+            <div class="px-4 py-3 sm:px-5 sm:py-3.5 bg-linear-to-r from-aergas-navy to-aergas-orange text-white flex items-center justify-between gap-3 shrink-0">
                 <div class="min-w-0 flex-1">
                     <div class="flex items-center gap-2">
                         <i class="fas fa-file-pdf"></i>
@@ -273,7 +273,7 @@
                     <p class="text-xs text-white/90 truncate mt-0.5"
                        x-text="previewTask ? ('Reff ID: ' + previewTask.reff_id_pelanggan + ' • Fungsi: ' + previewTask.function_label) : ''"></p>
                 </div>
-                <div class="flex items-center gap-2 flex-shrink-0">
+                <div class="flex items-center gap-2 shrink-0">
                     <a :href="previewUrl"
                        target="_blank"
                        rel="noopener"
@@ -305,13 +305,13 @@
             </div>
 
             <!-- Modal Footer -->
-            <div class="px-4 py-3 sm:px-5 bg-gray-50 border-t border-gray-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 flex-shrink-0">
+            <div class="px-4 py-3 sm:px-5 bg-gray-50 border-t border-gray-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 shrink-0">
                 <template x-if="previewTask && !previewTask.officer_signed">
                     <label class="inline-flex items-center gap-2 text-xs sm:text-sm text-gray-700 cursor-pointer select-none">
                         <input type="checkbox"
                                :checked="isSelected(previewTask.id)"
                                @change="toggleItem(previewTask.id, $event.target.checked)"
-                               class="w-4 h-4 rounded accent-[#049BD5] cursor-pointer">
+                               class="w-4 h-4 rounded-sm accent-[#049BD5] cursor-pointer">
                         <span>Sertakan dokumen ini saat tanda tangan otomatis</span>
                     </label>
                 </template>
@@ -332,7 +332,7 @@
                         <button type="button"
                                 @click="signSingle(previewTask.id)"
                                 :disabled="!hasSignature || signing"
-                                class="inline-flex items-center gap-1.5 px-4 py-2 text-xs sm:text-sm font-semibold text-white bg-gradient-to-r from-aergas-navy to-aergas-orange rounded-lg hover:shadow transition-all disabled:opacity-50">
+                                class="inline-flex items-center gap-1.5 px-4 py-2 text-xs sm:text-sm font-semibold text-white bg-linear-to-r from-aergas-navy to-aergas-orange rounded-lg hover:shadow-sm transition-all disabled:opacity-50">
                             <i class="fas" :class="signing ? 'fa-spinner fa-spin' : 'fa-signature'"></i>
                             <span>Tandatangani Dokumen Ini</span>
                         </button>
@@ -350,12 +350,11 @@ function loadTaskPdfJs() {
     if (taskPdfJsPromise) return taskPdfJsPromise;
     taskPdfJsPromise = new Promise((resolve, reject) => {
         const script = document.createElement('script');
-        script.src = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';
+        script.type = 'module';
+        script.src = '{{ Vite::asset('resources/js/pdfjs.js') }}';
         script.async = true;
         script.onload = () => {
             if (window.pdfjsLib) {
-                window.pdfjsLib.GlobalWorkerOptions.workerSrc =
-                    'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
                 resolve(window.pdfjsLib);
             } else {
                 reject(new Error('pdfjsLib unavailable'));
@@ -623,7 +622,7 @@ function userTasksApp(config) {
                 const buf = await response.arrayBuffer();
                 if (myToken !== this.renderToken) return;
 
-                const pdfDoc = await pdfjsLib.getDocument({ data: buf }).promise;
+                const pdfDoc = await pdfjsLib.getDocument({ data: buf, isEvalSupported: false }).promise;
                 if (myToken !== this.renderToken) return;
 
                 const containerWidth = Math.max((container?.clientWidth || 720) - 24, 260);
@@ -640,7 +639,7 @@ function userTasksApp(config) {
                     const canvas = document.createElement('canvas');
                     canvas.width = Math.round(renderVp.width);
                     canvas.height = Math.round(renderVp.height);
-                    canvas.className = 'w-full h-auto bg-white rounded-lg shadow-sm border border-gray-200 block';
+                    canvas.className = 'w-full h-auto bg-white rounded-lg shadow-xs border border-gray-200 block';
 
                     await page.render({ canvasContext: canvas.getContext('2d'), viewport: renderVp }).promise;
                     if (myToken !== this.renderToken) return;

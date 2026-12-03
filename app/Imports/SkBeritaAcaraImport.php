@@ -79,7 +79,7 @@ class SkBeritaAcaraImport implements ToCollection, WithHeadingRow
         return $this->headingRow;
     }
 
-    public function collection(Collection $rows)
+    public function collection(Collection $rows): void
     {
         // ✨ OPTIMIZATION 3: Initialize progress tracking
         $this->totalRows = $rows->count();

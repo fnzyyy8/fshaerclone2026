@@ -56,7 +56,7 @@
         @endif
 
         <!-- Informasi Proyek -->
-        <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
+        <div class="bg-white rounded-xl shadow-xs border border-gray-200 p-6">
             <h2 class="text-lg font-semibold text-gray-900 mb-4 flex items-center gap-2">
                 <i class="fas fa-briefcase text-aergas-orange"></i>
                 <span>Informasi Proyek &amp; SPK</span>
@@ -100,7 +100,7 @@
                         <input type="hidden" name="is_active" value="0">
                         <input type="checkbox" name="is_active" value="1"
                                {{ old('is_active', $project->is_active ?? true) ? 'checked' : '' }}
-                               class="w-4 h-4 rounded text-aergas-orange focus:ring-aergas-orange">
+                               class="w-4 h-4 rounded-sm text-aergas-orange focus:ring-aergas-orange">
                         <span class="text-sm font-medium text-gray-700">Proyek Aktif</span>
                     </label>
 
@@ -108,7 +108,7 @@
                         <input type="hidden" name="has_padukuhan_detail" value="0">
                         <input type="checkbox" name="has_padukuhan_detail" value="1"
                                x-model="hasPadukuhanDetail"
-                               class="w-4 h-4 rounded text-aergas-orange focus:ring-aergas-orange">
+                               class="w-4 h-4 rounded-sm text-aergas-orange focus:ring-aergas-orange">
                         <span class="text-sm font-medium text-gray-700">Terdapat detail Padukuhan / Desa</span>
                     </label>
                 </div>
@@ -116,7 +116,7 @@
         </div>
 
         <!-- Dokumen SPK & Amandemen (Bisa Upload Banyak) -->
-        <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
+        <div class="bg-white rounded-xl shadow-xs border border-gray-200 p-6">
             <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
                 <div>
                     <h2 class="text-lg font-semibold text-gray-900 flex items-center gap-2">
@@ -128,7 +128,7 @@
                     </p>
                 </div>
                 <button type="button" @click="addSpk()"
-                        class="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-aergas-navy hover:bg-aergas-navy-dark rounded-lg transition-colors flex-shrink-0">
+                        class="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-aergas-navy hover:bg-aergas-navy-dark rounded-lg transition-colors shrink-0">
                     <i class="fas fa-plus"></i>
                     <span>Tambah SPK / Amandemen</span>
                 </button>
@@ -188,8 +188,8 @@
                                             <i class="fas fa-file-pdf text-red-500 mr-1"></i>
                                             <span x-text="spk.original_name || 'Lihat File SPK'"></span>
                                         </a>
-                                        <label class="inline-flex items-center gap-1 text-red-600 cursor-pointer flex-shrink-0">
-                                            <input type="checkbox" :name="`spks[${sIdx}][remove_file]`" value="1" x-model="spk.remove_file" class="rounded">
+                                        <label class="inline-flex items-center gap-1 text-red-600 cursor-pointer shrink-0">
+                                            <input type="checkbox" :name="`spks[${sIdx}][remove_file]`" value="1" x-model="spk.remove_file" class="rounded-sm">
                                             <span>Hapus file</span>
                                         </label>
                                     </div>
@@ -202,7 +202,7 @@
         </div>
 
         <!-- Cakupan Wilayah Fleksibel -->
-        <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
+        <div class="bg-white rounded-xl shadow-xs border border-gray-200 p-6">
             <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
                 <div>
                     <h2 class="text-lg font-semibold text-gray-900 flex items-center gap-2">
@@ -214,7 +214,7 @@
                     </p>
                 </div>
                 <button type="button" @click="addRow()"
-                        class="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-aergas-navy hover:bg-aergas-navy-dark rounded-lg transition-colors flex-shrink-0">
+                        class="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-aergas-navy hover:bg-aergas-navy-dark rounded-lg transition-colors shrink-0">
                     <i class="fas fa-plus"></i>
                     <span>Tambah Baris Wilayah</span>
                 </button>
@@ -313,7 +313,7 @@
                 Batal
             </a>
             <button type="submit"
-                    class="px-6 py-2.5 text-sm font-semibold text-white bg-gradient-to-r from-aergas-navy to-aergas-orange rounded-lg hover:shadow-md transition-all">
+                    class="px-6 py-2.5 text-sm font-semibold text-white bg-linear-to-r from-aergas-navy to-aergas-orange rounded-lg hover:shadow-md transition-all">
                 <i class="fas fa-save mr-1.5"></i>
                 {{ $isEdit ? 'Simpan Perubahan' : 'Simpan Proyek' }}
             </button>

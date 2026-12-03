@@ -147,7 +147,7 @@
     </div>
 
     <!-- Sequential Progress Bar -->
-    <div class="bg-white rounded-lg shadow mb-6">
+    <div class="bg-white rounded-lg shadow-sm mb-6">
         <div class="p-6">
             <h2 class="text-lg font-semibold text-gray-900 mb-4">Progress Sequential</h2>
             <div class="flex items-center justify-between">
@@ -169,7 +169,7 @@
                 </div>
 
                 <!-- Arrow -->
-                <div class="flex-shrink-0 mx-4">
+                <div class="shrink-0 mx-4">
                     <svg class="w-6 h-6 {{ $sequential['sk_completed'] ? 'text-green-400' : 'text-gray-300' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path>
                     </svg>
@@ -200,7 +200,7 @@
                 </div>
 
                 <!-- Arrow -->
-                <div class="flex-shrink-0 mx-4">
+                <div class="shrink-0 mx-4">
                     <svg class="w-6 h-6 {{ $sequential['sr_completed'] ? 'text-green-400' : 'text-gray-300' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path>
                     </svg>
@@ -250,7 +250,7 @@
             })->isNotEmpty() || $hasPendingBaReviews;
         @endphp
 
-        <div class="bg-white rounded-lg shadow mb-6 {{ !$moduleAvailable ? 'opacity-60' : '' }}">
+        <div class="bg-white rounded-lg shadow-sm mb-6 {{ !$moduleAvailable ? 'opacity-60' : '' }}">
             <div class="p-6 border-b border-gray-200">
                 <div class="flex justify-between items-center">
                     <div class="flex items-center">
@@ -351,11 +351,11 @@
                                                      onerror="this.onerror=null; this.style.display='none'; this.parentElement.querySelector('.pdf-error-fallback').style.display='flex';"
                                                      loading="lazy">
 
-                                                <span class="absolute top-2 left-2 bg-red-600 text-white text-xs px-2 py-1 rounded shadow z-10">
+                                                <span class="absolute top-2 left-2 bg-red-600 text-white text-xs px-2 py-1 rounded-sm shadow-sm z-10">
                                                     <i class="fas fa-file-pdf mr-1"></i>PDF
                                                 </span>
 
-                                                <div class="pdf-error-fallback w-full h-48 bg-gray-100 rounded border-2 border-dashed border-gray-300 flex-col items-center justify-center text-gray-500 hidden">
+                                                <div class="pdf-error-fallback w-full h-48 bg-gray-100 rounded-sm border-2 border-dashed border-gray-300 flex-col items-center justify-center text-gray-500 hidden">
                                                     <i class="fas fa-file-pdf text-3xl mb-2 text-red-400"></i>
                                                     <p class="text-xs text-center mb-2">PDF tidak dapat dimuat</p>
                                                     <a href="{{ $photo->photo_url }}" target="_blank" class="text-xs text-blue-600 hover:underline">
@@ -405,12 +405,12 @@
                                         @if($moduleAvailable)
                                             <div class="flex space-x-2">
                                                 <button disabled
-                                                        class="flex-1 bg-gray-300 text-gray-500 px-3 py-1 rounded text-sm cursor-not-allowed"
+                                                        class="flex-1 bg-gray-300 text-gray-500 px-3 py-1 rounded-sm text-sm cursor-not-allowed"
                                                         title="Tidak dapat approve foto yang belum diupload">
                                                     ✅ Approve
                                                 </button>
                                                 <button onclick="rejectMissingPhoto('{{ $module }}', '{{ $photo->photo_field_name }}', '{{ $photo->slot_label }}')"
-                                                        class="flex-1 bg-red-600 hover:bg-red-700 text-white px-3 py-1 rounded text-sm"
+                                                        class="flex-1 bg-red-600 hover:bg-red-700 text-white px-3 py-1 rounded-sm text-sm"
                                                         title="Reject module karena foto wajib belum diupload">
                                                     ❌ Reject Module
                                                 </button>
@@ -420,7 +420,7 @@
                                         {{-- Real photo info (existing code) --}}
                                         <!-- AI Insights (Advisory Only) -->
                                         @if($photo->ai_last_checked_at)
-                                        <div class="mb-3 p-2 {{ $photo->ai_status === 'passed' ? 'bg-blue-50 border border-blue-200' : 'bg-yellow-50 border border-yellow-200' }} rounded">
+                                        <div class="mb-3 p-2 {{ $photo->ai_status === 'passed' ? 'bg-blue-50 border border-blue-200' : 'bg-yellow-50 border border-yellow-200' }} rounded-sm">
                                             <div class="flex items-center justify-between text-sm mb-1">
                                                 <span class="font-medium {{ $photo->ai_status === 'passed' ? 'text-blue-900' : 'text-yellow-900' }}">
                                                     🤖 AI Insight
@@ -465,7 +465,7 @@
                                                     @if($photo->tracer_notes)
                                                         <div class="mt-2 pt-2 border-t border-green-200">
                                                             <p class="text-xs text-gray-600 mb-1 font-medium">Notes:</p>
-                                                            <p class="text-xs text-green-700 bg-white p-2 rounded">{{ $photo->tracer_notes }}</p>
+                                                            <p class="text-xs text-green-700 bg-white p-2 rounded-sm">{{ $photo->tracer_notes }}</p>
                                                         </div>
                                                     @else
                                                         <p class="text-xs text-gray-500 italic">No notes</p>
@@ -507,7 +507,7 @@
                                                     @if($photo->tracer_notes)
                                                         <div class="mt-2 pt-2 border-t border-red-200">
                                                             <p class="text-xs text-gray-600 mb-1 font-medium">Reason:</p>
-                                                            <p class="text-xs text-red-700 bg-white p-2 rounded">{{ $photo->tracer_notes }}</p>
+                                                            <p class="text-xs text-red-700 bg-white p-2 rounded-sm">{{ $photo->tracer_notes }}</p>
                                                         </div>
                                                     @else
                                                         <p class="text-xs text-gray-500 italic">No reason provided</p>
@@ -542,7 +542,7 @@
                                                     @if($photo->cgp_notes)
                                                         <div class="mt-2 pt-2 border-t border-orange-200">
                                                             <p class="text-xs text-gray-600 mb-1 font-medium">Reason:</p>
-                                                            <p class="text-xs text-orange-700 bg-white p-2 rounded">{{ $photo->cgp_notes }}</p>
+                                                            <p class="text-xs text-orange-700 bg-white p-2 rounded-sm">{{ $photo->cgp_notes }}</p>
                                                         </div>
                                                     @else
                                                         <p class="text-xs text-gray-500 italic">No reason provided</p>
@@ -564,7 +564,7 @@
                                         <!-- Replace Photo Button (Admin/Super Admin Only) -->
                                         @if(auth()->user()->hasAnyRole(['admin', 'super_admin']))
                                         <button type="button" onclick="openReplacePhotoModal({{ $photo->id }}, '{{ addslashes($photo->photo_field_name) }}', '{{ addslashes($module) }}')"
-                                                class="w-full bg-blue-600 hover:bg-blue-700 text-white px-3 py-1.5 rounded text-sm font-medium transition-colors flex items-center justify-center space-x-1">
+                                                class="w-full bg-blue-600 hover:bg-blue-700 text-white px-3 py-1.5 rounded-sm text-sm font-medium transition-colors flex items-center justify-center space-x-1">
                                             <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"></path>
                                             </svg>
@@ -583,11 +583,11 @@
                                                 <!-- Photo is pending or updated after rejection -->
                                                 <div class="flex space-x-2">
                                                     <button onclick="approvePhoto({{ $photo->id }})"
-                                                            class="flex-1 bg-green-600 hover:bg-green-700 text-white px-3 py-1 rounded text-sm">
+                                                            class="flex-1 bg-green-600 hover:bg-green-700 text-white px-3 py-1 rounded-sm text-sm">
                                                         ✅ Approve
                                                     </button>
                                                     <button onclick="rejectPhoto({{ $photo->id }})"
-                                                            class="flex-1 bg-red-600 hover:bg-red-700 text-white px-3 py-1 rounded text-sm">
+                                                            class="flex-1 bg-red-600 hover:bg-red-700 text-white px-3 py-1 rounded-sm text-sm">
                                                         ❌ Reject
                                                     </button>
                                                 </div>
@@ -614,7 +614,7 @@
 </div>
 
 <!-- AI Review Loading Modal -->
-<div id="aiLoadingModal" class="fixed inset-0 bg-gray-900 bg-opacity-75 overflow-y-auto h-full w-full hidden z-50 flex items-center justify-center">
+<div id="aiLoadingModal" class="fixed inset-0 bg-gray-900/75 overflow-y-auto h-full w-full hidden z-50 flex items-center justify-center">
     <div class="bg-white rounded-lg shadow-xl p-8 max-w-md w-full mx-4">
         <div class="text-center">
             <!-- Animated Spinner -->
@@ -668,10 +668,10 @@
 </div>
 
 <!-- Replace Photo Modal -->
-<div id="replacePhotoModal" class="fixed inset-0 bg-black bg-opacity-50 z-[1000] hidden items-center justify-center">
+<div id="replacePhotoModal" class="fixed inset-0 bg-black/50 z-1000 hidden items-center justify-center">
     <div class="bg-white rounded-lg shadow-xl max-w-md w-full mx-4" onclick="event.stopPropagation()">
         <!-- Modal Header -->
-        <div class="bg-gradient-to-r from-blue-500 to-blue-600 text-white px-6 py-4 rounded-t-lg">
+        <div class="bg-linear-to-r from-blue-500 to-blue-600 text-white px-6 py-4 rounded-t-lg">
             <h3 class="text-lg font-semibold">Replace Photo</h3>
             <p class="text-blue-100 text-sm mt-1" id="replacePhotoFieldName"></p>
         </div>
@@ -685,7 +685,7 @@
             <!-- Warning Notice -->
             <div class="bg-yellow-50 border border-yellow-200 rounded-lg p-4 mb-4">
                 <div class="flex items-start">
-                    <svg class="w-5 h-5 text-yellow-600 mr-2 flex-shrink-0 mt-0.5" fill="currentColor" viewBox="0 0 20 20">
+                    <svg class="w-5 h-5 text-yellow-600 mr-2 shrink-0 mt-0.5" fill="currentColor" viewBox="0 0 20 20">
                         <path fill-rule="evenodd" d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z" clip-rule="evenodd"/>
                     </svg>
                     <div>
@@ -712,7 +712,7 @@
                     </label>
                 </div>
                 <button type="button" id="replaceCameraBtn" onclick="takeReplacePhoto()"
-                        class="hidden w-full mt-3 bg-purple-600 hover:bg-purple-700 text-white px-3 py-2 rounded text-sm font-medium transition-colors">
+                        class="hidden w-full mt-3 bg-purple-600 hover:bg-purple-700 text-white px-3 py-2 rounded-sm text-sm font-medium transition-colors">
                     <i class="fas fa-camera mr-1"></i>Ambil Foto (Kamera + Lokasi)
                 </button>
                 <div id="selectedFileName" class="text-sm text-gray-600 mt-2 hidden"></div>
@@ -721,7 +721,7 @@
             <!-- AI Precheck Option -->
             <div class="mb-4">
                 <label class="flex items-center">
-                    <input type="checkbox" name="ai_precheck" value="1" class="rounded border-gray-300 text-blue-600 focus:ring-blue-500">
+                    <input type="checkbox" name="ai_precheck" value="1" class="rounded-sm border-gray-300 text-blue-600 focus:ring-blue-500">
                     <span class="ml-2 text-sm text-gray-700">Jalankan AI Precheck setelah upload</span>
                 </label>
                 <p class="text-xs text-gray-500 mt-1 ml-6">AI akan otomatis mengecek kualitas foto yang diupload</p>
@@ -732,7 +732,7 @@
                 <label class="block text-sm font-medium text-gray-700 mb-2">Catatan Penggantian</label>
                 <textarea name="replacement_notes" rows="3"
                           placeholder="Alasan penggantian foto..."
-                          class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"></textarea>
+                          class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-hidden focus:ring-2 focus:ring-blue-500"></textarea>
             </div>
 
             <!-- Action Buttons -->
@@ -758,14 +758,14 @@
 </div>
 
 <!-- Notes Modal -->
-<div id="notesModal" class="fixed inset-0 bg-gray-600 bg-opacity-50 overflow-y-auto h-full w-full hidden z-50">
+<div id="notesModal" class="fixed inset-0 bg-gray-600/50 overflow-y-auto h-full w-full hidden z-50">
     <div class="relative top-20 mx-auto p-5 border w-96 shadow-lg rounded-md bg-white">
         <h3 id="notesModalTitle" class="text-lg font-medium text-gray-900 mb-4"></h3>
         <form id="notesForm">
             <div class="mb-4">
                 <label for="reviewNotes" class="block text-sm font-medium text-gray-700 mb-2">Notes (Optional)</label>
                 <textarea id="reviewNotes" rows="3" 
-                          class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                          class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-hidden focus:ring-2 focus:ring-blue-500"
                           placeholder="Add your review notes here..."></textarea>
             </div>
             <div class="flex justify-end space-x-3">

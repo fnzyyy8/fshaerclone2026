@@ -6,9 +6,9 @@
 @section('content')
 <div class="max-w-4xl mx-auto space-y-6">
     <!-- Profile Header -->
-    <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
+    <div class="bg-white rounded-lg shadow-xs border border-gray-200 p-6">
         <div class="flex items-center space-x-6">
-            <div class="w-20 h-20 bg-gradient-to-br from-aergas-navy to-aergas-orange rounded-full flex items-center justify-center text-white text-2xl font-bold shadow-lg">
+            <div class="w-20 h-20 bg-linear-to-br from-aergas-navy to-aergas-orange rounded-full flex items-center justify-center text-white text-2xl font-bold shadow-lg">
                 {{ substr($user->name, 0, 1) }}
             </div>
             <div class="flex-1">
@@ -33,7 +33,7 @@
 
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <!-- Profile Information -->
-        <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
+        <div class="bg-white rounded-lg shadow-xs border border-gray-200 p-6">
             <div class="flex items-center justify-between mb-6">
                 <h2 class="text-lg font-semibold text-gray-900">Profile Information</h2>
                 <button type="button"
@@ -104,7 +104,7 @@
         </div>
 
         <!-- Change Password -->
-        <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
+        <div class="bg-white rounded-lg shadow-xs border border-gray-200 p-6">
             <h2 class="text-lg font-semibold text-gray-900 mb-6">Change Password</h2>
 
             <form id="passwordForm" class="space-y-4">
@@ -146,10 +146,10 @@
     </div>
 
     <!-- Personal Signature Module -->
-    <div id="signature-section" class="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
+    <div id="signature-section" class="bg-white rounded-lg shadow-xs border border-gray-200 p-6">
         <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-6">
             <div class="flex items-center gap-3">
-                <div class="w-10 h-10 rounded-lg bg-gradient-to-br from-aergas-navy to-aergas-orange text-white flex items-center justify-center flex-shrink-0">
+                <div class="w-10 h-10 rounded-lg bg-linear-to-br from-aergas-navy to-aergas-orange text-white flex items-center justify-center shrink-0">
                     <i class="fas fa-signature text-lg"></i>
                 </div>
                 <div>
@@ -198,7 +198,7 @@
                     </div>
                     <button type="button"
                             id="userSigDeleteBtn"
-                            class="{{ $user->hasSignature() ? '' : 'hidden' }} inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-red-600 bg-white border border-red-200 rounded-lg hover:bg-red-50 transition-colors flex-shrink-0">
+                            class="{{ $user->hasSignature() ? '' : 'hidden' }} inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-red-600 bg-white border border-red-200 rounded-lg hover:bg-red-50 transition-colors shrink-0">
                         <i class="fas fa-trash-alt"></i>
                         Hapus
                     </button>
@@ -210,7 +210,7 @@
                 <!-- Mode Tabs -->
                 <div class="inline-flex p-1 bg-gray-100 rounded-xl mb-4 w-full sm:w-auto">
                     <button type="button" id="sigTabDrawBtn"
-                            class="flex-1 sm:flex-initial inline-flex items-center justify-center gap-2 px-4 py-2 text-xs sm:text-sm font-semibold rounded-lg bg-white text-aergas-navy shadow-sm transition-all">
+                            class="flex-1 sm:flex-initial inline-flex items-center justify-center gap-2 px-4 py-2 text-xs sm:text-sm font-semibold rounded-lg bg-white text-aergas-navy shadow-xs transition-all">
                         <i class="fas fa-pen-nib"></i>
                         Buat Tanda Tangan Baru
                     </button>
@@ -249,7 +249,7 @@
 
                     <div class="flex justify-end">
                         <button type="button" id="profileSigSaveDrawBtn"
-                                class="inline-flex items-center gap-2 px-5 py-2.5 bg-gradient-to-r from-aergas-navy to-aergas-orange text-white text-sm font-semibold rounded-lg hover:shadow-md transition-all disabled:opacity-60">
+                                class="inline-flex items-center gap-2 px-5 py-2.5 bg-linear-to-r from-aergas-navy to-aergas-orange text-white text-sm font-semibold rounded-lg hover:shadow-md transition-all disabled:opacity-60">
                             <i class="fas fa-save"></i>
                             <span>Simpan Tanda Tangan</span>
                         </button>
@@ -267,7 +267,7 @@
                             <p class="text-xs text-gray-500 mt-1">Format PNG, JPG, JPEG, WEBP (Maksimal 2MB)</p>
                         </div>
                         <div id="profileSigUploadPreviewWrap" class="hidden flex-col items-center gap-2 max-h-36">
-                            <img id="profileSigUploadPreview" src="" alt="Preview Upload" class="max-h-28 max-w-full object-contain rounded">
+                            <img id="profileSigUploadPreview" src="" alt="Preview Upload" class="max-h-28 max-w-full object-contain rounded-sm">
                             <span id="profileSigUploadFilename" class="text-xs font-medium text-gray-600 truncate max-w-xs"></span>
                         </div>
                         <input id="profileSigFileInput" type="file" accept="image/png,image/jpeg,image/webp" class="hidden">
@@ -275,7 +275,7 @@
 
                     <label class="flex items-start gap-2.5 p-3 rounded-lg bg-gray-50 border border-gray-200 cursor-pointer select-none">
                         <input type="checkbox" id="profileSigRemoveBg" checked
-                               class="mt-0.5 w-4 h-4 rounded accent-[#049BD5] cursor-pointer flex-shrink-0">
+                               class="mt-0.5 w-4 h-4 rounded-sm accent-[#049BD5] cursor-pointer shrink-0">
                         <span class="text-xs text-gray-700 leading-relaxed">
                             <strong class="text-gray-900">Hapus latar belakang putih otomatis</strong> — disarankan untuk foto/scan tanda tangan di kertas putih agar hasilnya transparan dan rapi di dokumen PDF.
                         </span>
@@ -287,7 +287,7 @@
                             <i class="fas fa-times"></i> Ganti File
                         </button>
                         <button type="button" id="profileSigSaveUploadBtn"
-                                class="ml-auto inline-flex items-center gap-2 px-5 py-2.5 bg-gradient-to-r from-aergas-navy to-aergas-orange text-white text-sm font-semibold rounded-lg hover:shadow-md transition-all disabled:opacity-60">
+                                class="ml-auto inline-flex items-center gap-2 px-5 py-2.5 bg-linear-to-r from-aergas-navy to-aergas-orange text-white text-sm font-semibold rounded-lg hover:shadow-md transition-all disabled:opacity-60">
                             <i class="fas fa-upload"></i>
                             <span>Upload &amp; Simpan</span>
                         </button>
@@ -301,7 +301,7 @@
     </div>
 
     <!-- Account Information -->
-    <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
+    <div class="bg-white rounded-lg shadow-xs border border-gray-200 p-6">
         <h2 class="text-lg font-semibold text-gray-900 mb-6">Account Information</h2>
 
         <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
@@ -507,11 +507,11 @@ function showToast(type, message) {
         uploadPanel.classList.toggle('hidden', isDraw);
 
         tabDrawBtn.className = isDraw
-            ? 'flex-1 sm:flex-initial inline-flex items-center justify-center gap-2 px-4 py-2 text-xs sm:text-sm font-semibold rounded-lg bg-white text-aergas-navy shadow-sm transition-all'
+            ? 'flex-1 sm:flex-initial inline-flex items-center justify-center gap-2 px-4 py-2 text-xs sm:text-sm font-semibold rounded-lg bg-white text-aergas-navy shadow-xs transition-all'
             : 'flex-1 sm:flex-initial inline-flex items-center justify-center gap-2 px-4 py-2 text-xs sm:text-sm font-medium rounded-lg text-gray-600 hover:text-gray-900 transition-all';
 
         tabUploadBtn.className = !isDraw
-            ? 'flex-1 sm:flex-initial inline-flex items-center justify-center gap-2 px-4 py-2 text-xs sm:text-sm font-semibold rounded-lg bg-white text-aergas-navy shadow-sm transition-all'
+            ? 'flex-1 sm:flex-initial inline-flex items-center justify-center gap-2 px-4 py-2 text-xs sm:text-sm font-semibold rounded-lg bg-white text-aergas-navy shadow-xs transition-all'
             : 'flex-1 sm:flex-initial inline-flex items-center justify-center gap-2 px-4 py-2 text-xs sm:text-sm font-medium rounded-lg text-gray-600 hover:text-gray-900 transition-all';
 
         if (isDraw) {

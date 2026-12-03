@@ -25,7 +25,7 @@ class MapFeatureController extends Controller
     {
         try {
             // Get context parameter (default: 'main' for main dashboard)
-            $context = request()->get('context', 'main');
+            $context = request()->input('context', 'main');
 
             // Simple test first - just return empty array if model not working
             try {

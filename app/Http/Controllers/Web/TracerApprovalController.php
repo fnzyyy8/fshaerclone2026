@@ -54,16 +54,16 @@ class TracerApprovalController extends Controller implements HasMiddleware
             $query = CalonPelanggan::with(['skData', 'srData', 'gasInData', 'photoApprovals', 'baReviews']);
 
             // Filter berdasarkan tanggal lapangan
-            $dateFrom = $request->get('date_from');
-            $dateTo = $request->get('date_to');
-            $dateModule = $request->get('date_module', 'all'); // all, sk, sr, gas_in
+            $dateFrom = $request->input('date_from');
+            $dateTo = $request->input('date_to');
+            $dateModule = $request->input('date_module', 'all'); // all, sk, sr, gas_in
 
             if ($dateFrom && $dateTo) {
                 $this->applyDateFilter($query, $dateFrom, $dateTo, $dateModule);
             }
 
             // Filter berdasarkan status
-            $status = $request->get('status');
+            $status = $request->input('status');
 
             if ($status === 'sk_pending') {
                 // Customers with SK photos pending tracer approval OR SK data without photos
@@ -124,7 +124,7 @@ class TracerApprovalController extends Controller implements HasMiddleware
 
             // Search
             if ($request->filled('search')) {
-                $search = $request->get('search');
+                $search = $request->input('search');
                 $query->where(function ($q) use ($search) {
                     $q->where('reff_id_pelanggan', 'like', "%{$search}%")
                         ->orWhere('nama_pelanggan', 'like', "%{$search}%")
@@ -149,7 +149,7 @@ class TracerApprovalController extends Controller implements HasMiddleware
                 }
             });
 
-            if ($request->ajax() || $request->get('ajax')) {
+            if ($request->ajax() || $request->input('ajax')) {
                 // Transform items to include sequential_status
                 $items = $customers->getCollection()->map(function ($customer) {
                     return [
@@ -185,8 +185,8 @@ class TracerApprovalController extends Controller implements HasMiddleware
                 'file' => $e->getFile(),
                 'line' => $e->getLine(),
                 'sql' => $e->getMessage(),
-                'status_filter' => $request->get('status'),
-                'search_filter' => $request->get('search')
+                'status_filter' => $request->input('status'),
+                'search_filter' => $request->input('search')
             ]);
 
             if ($request->ajax()) {
@@ -236,8 +236,8 @@ class TracerApprovalController extends Controller implements HasMiddleware
         try {
             DB::beginTransaction();
 
-            $reffId = $request->get('reff_id');
-            $module = $request->get('module');
+            $reffId = $request->input('reff_id');
+            $module = $request->input('module');
 
             // Validation: Check sequential requirements for AI review
             if (!$this->canApproveModule($reffId, $module)) {
@@ -286,9 +286,9 @@ class TracerApprovalController extends Controller implements HasMiddleware
         try {
             DB::beginTransaction();
 
-            $photoApproval = PhotoApproval::findOrFail($request->get('photo_id'));
-            $action = $request->get('action');
-            $notes = $request->get('notes');
+            $photoApproval = PhotoApproval::findOrFail($request->input('photo_id'));
+            $action = $request->input('action');
+            $notes = $request->input('notes');
 
             // Validation: Check sequential requirements for individual photo approval
             // Skip validation for jalur modules as they don't have sequential dependencies
@@ -362,12 +362,12 @@ class TracerApprovalController extends Controller implements HasMiddleware
 
         try {
             $baReviewService = app(BaReviewService::class);
-            $action = $request->get('action');
-            $notes = $request->get('notes');
+            $action = $request->input('action');
+            $notes = $request->input('notes');
 
             if ($action === 'approve') {
                 $review = $baReviewService->approveByTracer(
-                    (int) $request->get('ba_review_id'),
+                    (int) $request->input('ba_review_id'),
                     Auth::id(),
                     $notes
                 );
@@ -380,7 +380,7 @@ class TracerApprovalController extends Controller implements HasMiddleware
                     ], 422);
                 }
                 $review = $baReviewService->rejectByTracer(
-                    (int) $request->get('ba_review_id'),
+                    (int) $request->input('ba_review_id'),
                     Auth::id(),
                     trim((string) $notes)
                 );
@@ -534,9 +534,9 @@ class TracerApprovalController extends Controller implements HasMiddleware
         try {
             DB::beginTransaction();
 
-            $reffId = $request->get('reff_id');
-            $module = $request->get('module');
-            $notes = $request->get('notes');
+            $reffId = $request->input('reff_id');
+            $module = $request->input('module');
+            $notes = $request->input('notes');
 
             // Validation: Check sequential requirements
             if (!$this->canApproveModule($reffId, $module)) {
@@ -588,9 +588,9 @@ class TracerApprovalController extends Controller implements HasMiddleware
         try {
             DB::beginTransaction();
 
-            $reffId = $request->get('reff_id');
-            $module = $request->get('module');
-            $notes = $request->get('notes', 'Module rejected: Foto wajib belum lengkap');
+            $reffId = $request->input('reff_id');
+            $module = $request->input('module');
+            $notes = $request->input('notes', 'Module rejected: Foto wajib belum lengkap');
 
             $moduleData = $this->getModuleData($reffId, $module);
             if (!$moduleData) {
@@ -1038,7 +1038,7 @@ class TracerApprovalController extends Controller implements HasMiddleware
                 ->whereIn('module_name', ['jalur_lowering', 'jalur_joint']);
 
             // Filter by status - default to tracer_pending if no filter
-            $statusFilter = $request->get('status_filter', 'tracer_pending');
+            $statusFilter = $request->input('status_filter', 'tracer_pending');
             if ($statusFilter) {
                 $query->where('photo_status', $statusFilter);
             }

@@ -108,7 +108,7 @@
 
     {{-- ═══════════════════════════════════════════════════════ ERROR ══ --}}
     @if($summary['error'] > 0)
-    <div class="bg-white rounded-lg shadow mb-5 overflow-hidden">
+    <div class="bg-white rounded-lg shadow-sm mb-5 overflow-hidden">
         <div class="bg-rose-600 text-white px-5 py-3 flex items-center justify-between cursor-pointer" onclick="toggleSection('sec-error')">
             <span class="font-semibold">Error Validasi ({{ $summary['error'] }} baris)</span>
             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -145,7 +145,7 @@
 
     {{-- ═══════════════════════════════════════════════════════ DB DUPLICATE ══ --}}
     @if(($summary['db_duplicate'] ?? 0) > 0)
-    <div class="bg-white rounded-lg shadow mb-5 overflow-hidden border-2 border-purple-400">
+    <div class="bg-white rounded-lg shadow-sm mb-5 overflow-hidden border-2 border-purple-400">
         <div class="bg-purple-600 text-white px-5 py-3 flex items-center justify-between">
             <span class="font-semibold">⚠ Duplikat Ditemukan di Database ({{ $summary['db_duplicate'] }} baris)</span>
             <a href="{{ route('jalur.joint.import.duplicates') }}" target="_blank"
@@ -200,7 +200,7 @@
 
     {{-- ═══════════════════════════════════════════════════════ DUPLICATE ══ --}}
     @if($summary['duplicate_in_file'] > 0)
-    <div class="bg-white rounded-lg shadow mb-5 overflow-hidden">
+    <div class="bg-white rounded-lg shadow-sm mb-5 overflow-hidden">
         <div class="bg-yellow-500 text-white px-5 py-3 flex items-center justify-between cursor-pointer" onclick="toggleSection('sec-dup')">
             <span class="font-semibold">Duplikat Dalam File ({{ $summary['duplicate_in_file'] }} baris)</span>
             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -237,7 +237,7 @@
 
     {{-- ═══════════════════════════════════════════════════════ RECALL ══ --}}
     @if($summary['recall'] > 0)
-    <div class="bg-white rounded-lg shadow mb-5 overflow-hidden border-2 border-red-400">
+    <div class="bg-white rounded-lg shadow-sm mb-5 overflow-hidden border-2 border-red-400">
         <div class="bg-red-600 text-white px-5 py-3 flex items-center justify-between cursor-pointer" onclick="toggleSection('sec-recall')">
             <span class="font-semibold">⚠ Recall ke Draft ({{ $summary['recall'] }} data)</span>
             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -266,7 +266,7 @@
                             <td class="px-4 py-2">
                                 <code class="text-red-700 font-semibold">{{ $item['data']['joint_number'] }}</code>
                                 @if(!empty($item['data']['foto_hyperlink']) && $item['photo_changed'])
-                                    <span class="ml-1 text-xs bg-red-100 text-red-600 px-1 rounded">foto diupdate</span>
+                                    <span class="ml-1 text-xs bg-red-100 text-red-600 px-1 rounded-sm">foto diupdate</span>
                                 @endif
                             </td>
                             <td class="px-4 py-2">
@@ -301,7 +301,7 @@
 
     {{-- ═══════════════════════════════════════════════════════ SKIP APPROVED ══ --}}
     @if($summary['skip_approved'] > 0)
-    <div class="bg-white rounded-lg shadow mb-5 overflow-hidden">
+    <div class="bg-white rounded-lg shadow-sm mb-5 overflow-hidden">
         <div class="bg-amber-500 text-white px-5 py-3 flex items-center justify-between cursor-pointer" onclick="toggleSection('sec-skip-appr')">
             <span class="font-semibold">Dilewati — Data Approved/Rejected ({{ $summary['skip_approved'] }} data)</span>
             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -361,7 +361,7 @@
 
     {{-- ═══════════════════════════════════════════════════════ NEW ══ --}}
     @if($summary['new'] > 0)
-    <div class="bg-white rounded-lg shadow mb-5 overflow-hidden">
+    <div class="bg-white rounded-lg shadow-sm mb-5 overflow-hidden">
         <div class="bg-green-600 text-white px-5 py-3 flex items-center justify-between cursor-pointer" onclick="toggleSection('sec-new')">
             <span class="font-semibold">Data Baru ({{ $summary['new'] }} joint)</span>
             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -420,7 +420,7 @@
 
     {{-- ═══════════════════════════════════════════════════════ UPDATE ══ --}}
     @if($summary['update'] > 0)
-    <div class="bg-white rounded-lg shadow mb-5 overflow-hidden">
+    <div class="bg-white rounded-lg shadow-sm mb-5 overflow-hidden">
         <div class="bg-blue-600 text-white px-5 py-3 flex items-center justify-between cursor-pointer" onclick="toggleSection('sec-update')">
             <span class="font-semibold">Akan Diupdate ({{ $summary['update'] }} joint)</span>
             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -498,7 +498,7 @@
 
     {{-- ═══════════════════════════════════════════════════════ SKIP NO CHANGE ══ --}}
     @if($summary['skip_no_change'] > 0)
-    <div class="bg-white rounded-lg shadow mb-5 overflow-hidden">
+    <div class="bg-white rounded-lg shadow-sm mb-5 overflow-hidden">
         <div class="bg-gray-400 text-white px-5 py-3 flex items-center justify-between cursor-pointer" onclick="toggleSection('sec-skip')">
             <span class="font-semibold">Tidak Ada Perubahan — Dilewati ({{ $summary['skip_no_change'] }} data)</span>
             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -536,7 +536,7 @@
 
     {{-- ═══════════════════════════════════════════════════════ ACTION ══ --}}
     @if($toCommit > 0)
-    <div class="bg-white rounded-lg shadow p-6 mt-4">
+    <div class="bg-white rounded-lg shadow-sm p-6 mt-4">
 
         {{-- Recall confirmation --}}
         @if($hasRecall)
@@ -600,7 +600,7 @@
 </div>
 
 {{-- Commit loading overlay --}}
-<div id="commitOverlay" class="fixed inset-0 bg-black bg-opacity-50 hidden items-center justify-center" style="z-index:9999">
+<div id="commitOverlay" class="fixed inset-0 bg-black/50 hidden items-center justify-center" style="z-index:9999">
     <div class="bg-white rounded-lg p-8 max-w-sm mx-4 text-center shadow-xl">
         <svg class="animate-spin h-14 w-14 mx-auto text-green-600 mb-4" fill="none" viewBox="0 0 24 24">
             <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>

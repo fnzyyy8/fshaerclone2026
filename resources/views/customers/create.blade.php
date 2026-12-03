@@ -22,9 +22,9 @@
     <form @submit.prevent="submitForm()" class="space-y-6">
         @csrf
 
-        <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
+        <div class="bg-white rounded-xl shadow-xs border border-gray-200 p-6">
             <div class="flex items-center mb-6">
-                <div class="w-10 h-10 bg-gradient-to-br from-aergas-navy to-aergas-orange rounded-lg flex items-center justify-center mr-3">
+                <div class="w-10 h-10 bg-linear-to-br from-aergas-navy to-aergas-orange rounded-lg flex items-center justify-center mr-3">
                     <i class="fas fa-user text-white"></i>
                 </div>
                 <div>
@@ -45,7 +45,7 @@
                     @if($isSingleProjectUser && $singleProject)
                         <div class="w-full px-3.5 py-2.5 bg-slate-50 border border-gray-300 rounded-lg text-sm font-medium text-gray-800 flex items-center justify-between">
                             <span>{{ $singleProject->nama_proyek }}</span>
-                            <span class="text-xs font-mono px-2 py-0.5 rounded bg-aergas-light-blue text-aergas-navy">{{ $singleProject->kode_proyek }}</span>
+                            <span class="text-xs font-mono px-2 py-0.5 rounded-sm bg-aergas-light-blue text-aergas-navy">{{ $singleProject->kode_proyek }}</span>
                         </div>
                     @else
                         <select x-model="form.project_id"
@@ -278,9 +278,9 @@
             </div>
         </div>
 
-        <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
+        <div class="bg-white rounded-xl shadow-xs border border-gray-200 p-6">
             <div class="flex items-center mb-6">
-                <div class="w-10 h-10 bg-gradient-to-br from-aergas-navy to-aergas-orange rounded-lg flex items-center justify-center mr-3">
+                <div class="w-10 h-10 bg-linear-to-br from-aergas-navy to-aergas-orange rounded-lg flex items-center justify-center mr-3">
                     <i class="fas fa-map-marker-alt text-white"></i>
                 </div>
                 <div>
@@ -360,7 +360,7 @@
 
 
 
-        <div class="bg-gradient-to-r from-aergas-navy/5 to-aergas-orange/5 rounded-xl p-6 border border-aergas-orange/20">
+        <div class="bg-linear-to-r from-aergas-navy/5 to-aergas-orange/5 rounded-xl p-6 border border-aergas-orange/20">
             <h3 class="text-lg font-semibold text-gray-900 mb-4">Ringkasan Registrasi</h3>
 
             <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm">
@@ -424,7 +424,7 @@
 
                 <button type="submit"
                         :disabled="submitting || !formValid"
-                        :class="formValid ? 'bg-gradient-to-r from-aergas-navy to-aergas-orange hover:shadow-lg' : 'bg-gray-400 cursor-not-allowed'"
+                        :class="formValid ? 'bg-linear-to-r from-aergas-navy to-aergas-orange hover:shadow-lg' : 'bg-gray-400 cursor-not-allowed'"
                         class="px-6 py-2 text-white rounded-lg transition-all duration-300 disabled:opacity-50">
                     <span x-show="!submitting">Daftarkan Calon Pelanggan</span>
                     <span x-show="submitting">

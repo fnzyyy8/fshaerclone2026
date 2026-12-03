@@ -790,7 +790,6 @@ class BaSignatureService
                 }
             }
 
-            imagedestroy($img);
 
             if (!$hasInk) {
                 throw ValidationException::withMessages([

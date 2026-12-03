@@ -7,36 +7,16 @@
     <title>@yield('title', 'JARS System')</title>
     <link rel="icon" href="{{ asset('assets/JARS_ICON.png') }}" type="image/png">
 
-    <!-- Tailwind CSS -->
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script>
-        tailwind.config = {
-            theme: {
-                extend: {
-                    colors: {
-                        'primary': '#049BD5',
-                        'secondary': '#1BB379',
-                        'aergas-navy': '#049BD5',
-                        'aergas-navy-dark': '#0381B3',
-                        'aergas-orange': '#1BB379',
-                        'aergas-orange-dark': '#159665',
-                        'aergas-light-blue': '#eef8fc',
-                    }
-                }
-            }
-        }
-    </script>
-
-    <!-- Alpine.js -->
-    <script defer src="https://unpkg.com/alpinejs@3.x.x/dist/cdn.min.js"></script>
+    <!-- Tailwind CSS (compiled by Vite; colours live in resources/css/app.css) + Alpine.js (bundled in resources/js/app.js) -->
     <script>
     document.addEventListener('alpine:init', () => {
     Alpine.store('auth', { user: @js(auth()->user()) });
     });
     </script>
+    @vite(['resources/css/app.css', 'resources/js/app.js'])
 
     <!-- Chart.js -->
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.6.2/dist/chart.umd.js"></script>
 
     <!-- Font Awesome Icons -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
@@ -52,9 +32,7 @@
 
     <style>
         [x-cloak] { display: none !important; }
-        .sidebar-active {
-            @apply bg-gradient-to-r from-aergas-orange/10 to-aergas-orange/5 border-r-2 border-aergas-orange text-aergas-orange font-medium;
-        }
+        /* .sidebar-active is defined in resources/css/app.css */
 
         /* Modern Dropdown - Simple & Clean Design */
         select {
@@ -483,7 +461,7 @@
         <!-- Main Content -->
         <div class="flex-1 flex flex-col overflow-hidden">
             <!-- Top Navigation -->
-            <header class="bg-white shadow-sm border-b border-gray-200">
+            <header class="bg-white shadow-xs border-b border-gray-200">
                 <div class="flex items-center justify-between px-6 py-4">
                     <div class="flex items-center space-x-4">
                         <!-- Mobile menu button -->
@@ -555,7 +533,7 @@
                                     @forelse($recentNotifications as $notification)
                                         <div class="p-4 border-b border-gray-100 hover:bg-gray-50 transition-colors">
                                             <div class="flex items-start space-x-3">
-                                                <div class="w-2 h-2 {{ $notification->is_read ? 'bg-gray-300' : 'bg-aergas-orange' }} rounded-full mt-2 flex-shrink-0"></div>
+                                                <div class="w-2 h-2 {{ $notification->is_read ? 'bg-gray-300' : 'bg-aergas-orange' }} rounded-full mt-2 shrink-0"></div>
                                                 <div class="flex-1">
                                                     <p class="text-sm font-medium text-gray-900">{{ $notification->title }}</p>
                                                     <p class="text-xs text-gray-500 mt-1">{{ Str::limit($notification->message, 60) }}</p>
@@ -590,8 +568,8 @@
                         @endphp
                         <div class="relative" x-data="{ open: false }">
                             <button @click="open = !open"
-                                    class="flex items-center space-x-3 text-sm rounded-full focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-aergas-orange transition-all">
-                                <div class="relative w-8 h-8 bg-gradient-to-br from-aergas-navy to-aergas-orange rounded-full flex items-center justify-center text-white font-medium shadow-md">
+                                    class="flex items-center space-x-3 text-sm rounded-full focus:outline-hidden focus:ring-2 focus:ring-offset-2 focus:ring-aergas-orange transition-all">
+                                <div class="relative w-8 h-8 bg-linear-to-br from-aergas-navy to-aergas-orange rounded-full flex items-center justify-center text-white font-medium shadow-md">
                                     {{ substr(auth()->user()->name, 0, 1) }}
                                     <span data-tasks-bullet
                                           class="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-red-500 ring-2 ring-white notification-pulse {{ $topPendingOfficerTasks > 0 ? '' : 'hidden' }}"

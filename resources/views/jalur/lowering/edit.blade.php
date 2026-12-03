@@ -12,10 +12,10 @@
                     <p class="text-gray-600">Line: {{ $lowering->lineNumber->line_number }} - {{ $lowering->nama_jalan }}</p>
                 </div>
                 <div class="flex gap-2">
-                    <a href="{{ route('jalur.lowering.show', $lowering) }}" class="px-4 py-2 bg-gray-100 rounded hover:bg-gray-200">
+                    <a href="{{ route('jalur.lowering.show', $lowering) }}" class="px-4 py-2 bg-gray-100 rounded-sm hover:bg-gray-200">
                         <i class="fas fa-eye mr-1"></i> Lihat Detail
                     </a>
-                    <a href="{{ route('jalur.lowering.index') }}" class="px-4 py-2 bg-gray-100 rounded hover:bg-gray-200">
+                    <a href="{{ route('jalur.lowering.index') }}" class="px-4 py-2 bg-gray-100 rounded-sm hover:bg-gray-200">
                         <i class="fas fa-arrow-left mr-1"></i> Kembali
                     </a>
                 </div>
@@ -23,7 +23,7 @@
         </div>
 
         <!-- Status Info -->
-        <div class="bg-white rounded-lg shadow p-6 mb-6">
+        <div class="bg-white rounded-lg shadow-sm p-6 mb-6">
             <div class="flex items-center justify-between">
                 <div>
                     <div class="text-sm text-gray-500">Status Saat Ini</div>
@@ -45,7 +45,7 @@
             </div>
         </div>
 
-        <div class="bg-white rounded-lg shadow p-6">
+        <div class="bg-white rounded-lg shadow-sm p-6">
             <form method="POST" action="{{ route('jalur.lowering.update', $lowering) }}" id="loweringForm" enctype="multipart/form-data">
                 @csrf
                 @method('PUT')
@@ -94,7 +94,7 @@
                                id="tanggal_jalur"
                                name="tanggal_jalur"
                                value="{{ old('tanggal_jalur', $lowering->tanggal_jalur->format('Y-m-d')) }}"
-                               class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-green-500 @error('tanggal_jalur') border-red-500 @enderror"
+                               class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-hidden focus:ring-2 focus:ring-green-500 @error('tanggal_jalur') border-red-500 @enderror"
                                required>
                         @error('tanggal_jalur')
                             <p class="text-red-500 text-sm mt-1">{{ $message }}</p>
@@ -138,7 +138,7 @@
                     </label>
                     <select id="tipe_material"
                             name="tipe_material"
-                            class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-green-500 @error('tipe_material') border-red-500 @enderror">
+                            class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-hidden focus:ring-2 focus:ring-green-500 @error('tipe_material') border-red-500 @enderror">
                         <option value="">Pilih Tipe Material</option>
                         <option value="Aspal" {{ old('tipe_material', $lowering->tipe_material) === 'Aspal' ? 'selected' : '' }}>Aspal</option>
                         <option value="Tanah" {{ old('tipe_material', $lowering->tipe_material) === 'Tanah' ? 'selected' : '' }}>Tanah</option>
@@ -163,7 +163,7 @@
                                step="0.1" 
                                min="0"
                                placeholder="0.0"
-                               class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-green-500 @error('penggelaran') border-red-500 @enderror"
+                               class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-hidden focus:ring-2 focus:ring-green-500 @error('penggelaran') border-red-500 @enderror"
                                required>
                         @error('penggelaran')
                             <p class="text-red-500 text-sm mt-1">{{ $message }}</p>
@@ -188,7 +188,7 @@
                                step="0.1" 
                                min="0"
                                placeholder="0.0"
-                               class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-green-500 @error('bongkaran') border-red-500 @enderror"
+                               class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-hidden focus:ring-2 focus:ring-green-500 @error('bongkaran') border-red-500 @enderror"
                                required>
                         @error('bongkaran')
                             <p class="text-red-500 text-sm mt-1">{{ $message }}</p>
@@ -205,7 +205,7 @@
                                value="{{ old('kedalaman_lowering', $lowering->kedalaman_lowering) }}"
                                min="0"
                                placeholder="0"
-                               class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-green-500 @error('kedalaman_lowering') border-red-500 @enderror"
+                               class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-hidden focus:ring-2 focus:ring-green-500 @error('kedalaman_lowering') border-red-500 @enderror"
                                required>
                         @error('kedalaman_lowering')
                             <p class="text-red-500 text-sm mt-1">{{ $message }}</p>
@@ -224,7 +224,7 @@
                                        name="aksesoris_marker_tape" 
                                        value="1"
                                        {{ old('aksesoris_marker_tape', $lowering->aksesoris_marker_tape) ? 'checked' : '' }}
-                                       class="h-4 w-4 text-green-600 rounded border-gray-300 focus:ring-green-500"
+                                       class="h-4 w-4 text-green-600 rounded-sm border-gray-300 focus:ring-green-500"
                                        onchange="toggleMarkerTapeQuantity()">
                                 <label for="aksesoris_marker_tape" class="ml-2 text-sm font-medium text-gray-700">
                                     Marker Tape
@@ -237,7 +237,7 @@
                                        step="0.1" 
                                        min="0"
                                        placeholder="Quantity (meter)"
-                                       class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-green-500 @error('marker_tape_quantity') border-red-500 @enderror">
+                                       class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-hidden focus:ring-2 focus:ring-green-500 @error('marker_tape_quantity') border-red-500 @enderror">
                                 @error('marker_tape_quantity')
                                     <p class="text-red-500 text-sm mt-1">{{ $message }}</p>
                                 @enderror
@@ -251,7 +251,7 @@
                                        name="aksesoris_concrete_slab" 
                                        value="1"
                                        {{ old('aksesoris_concrete_slab', $lowering->aksesoris_concrete_slab) ? 'checked' : '' }}
-                                       class="h-4 w-4 text-green-600 rounded border-gray-300 focus:ring-green-500"
+                                       class="h-4 w-4 text-green-600 rounded-sm border-gray-300 focus:ring-green-500"
                                        onchange="toggleConcreteSlabQuantity()">
                                 <label for="aksesoris_concrete_slab" class="ml-2 text-sm font-medium text-gray-700">
                                     Concrete Slab
@@ -263,7 +263,7 @@
                                        value="{{ old('concrete_slab_quantity', $lowering->concrete_slab_quantity) }}"
                                        min="0"
                                        placeholder="Quantity (pcs)"
-                                       class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-green-500 @error('concrete_slab_quantity') border-red-500 @enderror">
+                                       class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-hidden focus:ring-2 focus:ring-green-500 @error('concrete_slab_quantity') border-red-500 @enderror">
                                 @error('concrete_slab_quantity')
                                     <p class="text-red-500 text-sm mt-1">{{ $message }}</p>
                                 @enderror
@@ -277,7 +277,7 @@
                                        name="aksesoris_cassing" 
                                        value="1"
                                        {{ old('aksesoris_cassing', $lowering->aksesoris_cassing) ? 'checked' : '' }}
-                                       class="h-4 w-4 text-green-600 rounded border-gray-300 focus:ring-green-500"
+                                       class="h-4 w-4 text-green-600 rounded-sm border-gray-300 focus:ring-green-500"
                                        onchange="toggleCassingQuantity()">
                                 <label for="aksesoris_cassing" class="ml-2 text-sm font-medium text-gray-700">
                                     Cassing
@@ -290,11 +290,11 @@
                                        step="0.1" 
                                        min="0"
                                        placeholder="Quantity (meter)"
-                                       class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-green-500 mb-2 @error('cassing_quantity') border-red-500 @enderror">
+                                       class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-hidden focus:ring-2 focus:ring-green-500 mb-2 @error('cassing_quantity') border-red-500 @enderror">
                                 @error('cassing_quantity')
                                     <p class="text-red-500 text-sm mt-1">{{ $message }}</p>
                                 @enderror
-                                <select name="cassing_type" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-green-500">
+                                <select name="cassing_type" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-hidden focus:ring-2 focus:ring-green-500">
                                     <option value="">Pilih Tipe Cassing</option>
                                     <option value="4_inch" {{ old('cassing_type', $lowering->cassing_type) === '4_inch' ? 'selected' : '' }}>4 Inch</option>
                                     <option value="8_inch" {{ old('cassing_type', $lowering->cassing_type) === '8_inch' ? 'selected' : '' }}>8 Inch</option>
@@ -313,7 +313,7 @@
                                        name="aksesoris_landasan"
                                        value="1"
                                        {{ old('aksesoris_landasan', $lowering->aksesoris_landasan) ? 'checked' : '' }}
-                                       class="h-4 w-4 text-green-600 rounded border-gray-300 focus:ring-green-500"
+                                       class="h-4 w-4 text-green-600 rounded-sm border-gray-300 focus:ring-green-500"
                                        onchange="toggleLandasanQuantity()">
                                 <label for="aksesoris_landasan" class="ml-2 text-sm font-medium text-gray-700">
                                     Tipe Landasan
@@ -326,7 +326,7 @@
                                        step="0.1"
                                        min="0"
                                        placeholder="Quantity (meter)"
-                                       class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-green-500 @error('landasan_quantity') border-red-500 @enderror">
+                                       class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-hidden focus:ring-2 focus:ring-green-500 @error('landasan_quantity') border-red-500 @enderror">
                                 @error('landasan_quantity')
                                     <p class="text-red-500 text-sm mt-1">{{ $message }}</p>
                                 @enderror
@@ -345,7 +345,7 @@
                               name="keterangan" 
                               rows="3"
                               placeholder="Catatan tambahan jika diperlukan..."
-                              class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-green-500 @error('keterangan') border-red-500 @enderror">{{ old('keterangan', $lowering->keterangan) }}</textarea>
+                              class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-hidden focus:ring-2 focus:ring-green-500 @error('keterangan') border-red-500 @enderror">{{ old('keterangan', $lowering->keterangan) }}</textarea>
                     @error('keterangan')
                         <p class="text-red-500 text-sm mt-1">{{ $message }}</p>
                     @enderror
@@ -355,7 +355,7 @@
                 <div class="mb-8">
                     <h3 class="text-lg font-medium text-gray-900 mb-4">Dokumentasi Foto Evidence</h3>
                     
-                    <div class="bg-blue-50 border border-blue-200 p-3 rounded text-sm mb-4">
+                    <div class="bg-blue-50 border border-blue-200 p-3 rounded-sm text-sm mb-4">
                         <div class="flex items-start">
                             <i class="fas fa-info-circle text-blue-600 mr-2 mt-0.5"></i>
                             <div>
@@ -417,7 +417,7 @@
                                                          onerror="tryAlternativeUrls(this)"
                                                          onclick="openImageModal('{{ $imageUrl }}', '{{ str_replace('foto_evidence_', '', $photo->photo_field_name) }}')">
                                                 @else
-                                                    <div class="w-full h-32 bg-gradient-to-br from-blue-50 to-blue-100 flex flex-col items-center justify-center p-2">
+                                                    <div class="w-full h-32 bg-linear-to-br from-blue-50 to-blue-100 flex flex-col items-center justify-center p-2">
                                                         <i class="fas fa-cloud text-blue-500 text-2xl mb-2"></i>
                                                         <span class="text-xs text-blue-800 text-center break-all">{{ basename($photo->photo_url) }}</span>
                                                     </div>
@@ -493,10 +493,10 @@
                             <!-- File Upload Section -->
                             <div id="file_upload_section">
                                 <div id="photo-preview" class="hidden mb-3">
-                                    <img id="preview-image" src="" alt="Preview" class="h-32 w-full object-cover rounded">
+                                    <img id="preview-image" src="" alt="Preview" class="h-32 w-full object-cover rounded-sm">
                                 </div>
                                 
-                                <div id="photo-placeholder" class="h-32 flex items-center justify-center bg-gray-50 rounded border-dashed border text-gray-400 mb-3">
+                                <div id="photo-placeholder" class="h-32 flex items-center justify-center bg-gray-50 rounded-sm border-dashed border text-gray-400 mb-3">
                                     Tidak ada file dipilih
                                 </div>
                                 
@@ -524,7 +524,7 @@
                                        name="foto_evidence_penggelaran_bongkaran_link" 
                                        value="{{ old('foto_evidence_penggelaran_bongkaran_link') }}"
                                        placeholder="https://drive.google.com/file/d/..."
-                                       class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-green-500 @error('foto_evidence_penggelaran_bongkaran_link') border-red-500 @enderror">
+                                       class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-hidden focus:ring-2 focus:ring-green-500 @error('foto_evidence_penggelaran_bongkaran_link') border-red-500 @enderror">
                                 @error('foto_evidence_penggelaran_bongkaran_link')
                                     <p class="text-red-500 text-sm mt-1">{{ $message }}</p>
                                 @enderror
@@ -610,7 +610,7 @@
                                            id="foto_evidence_landasan_link"
                                            name="foto_evidence_landasan_link"
                                            placeholder="https://drive.google.com/file/d/..."
-                                           class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-green-500">
+                                           class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-hidden focus:ring-2 focus:ring-green-500">
                                     <p class="text-xs text-gray-500 mt-1">Paste link Google Drive untuk foto landasan.</p>
                                 </div>
                             </div>
@@ -621,11 +621,11 @@
                 <!-- Submit Buttons -->
                 <div class="flex justify-end gap-4 pt-6 border-t">
                     <a href="{{ route('jalur.lowering.show', $lowering) }}" 
-                       class="px-6 py-2 border border-gray-300 text-gray-700 rounded-md hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-gray-500">
+                       class="px-6 py-2 border border-gray-300 text-gray-700 rounded-md hover:bg-gray-50 focus:outline-hidden focus:ring-2 focus:ring-gray-500">
                         Batal
                     </a>
                     <button type="submit" 
-                            class="px-6 py-2 bg-green-600 text-white rounded-md hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-green-500">
+                            class="px-6 py-2 bg-green-600 text-white rounded-md hover:bg-green-700 focus:outline-hidden focus:ring-2 focus:ring-green-500">
                         <i class="fas fa-save mr-2"></i>
                         Simpan Perubahan
                     </button>
@@ -1010,7 +1010,7 @@ document.addEventListener('DOMContentLoaded', function() {
 </script>
 
 <!-- Image Modal -->
-<div id="imageModal" class="fixed inset-0 bg-black bg-opacity-75 hidden flex items-center justify-center p-4" style="z-index: 9999; overflow: hidden;">
+<div id="imageModal" class="fixed inset-0 bg-black/75 hidden flex items-center justify-center p-4" style="z-index: 9999; overflow: hidden;">
   <div class="photo-modal-controls">
     <button onclick="zoomIn(event)" title="Zoom In (+)">
       <i class="fas fa-search-plus"></i>
@@ -1026,8 +1026,8 @@ document.addEventListener('DOMContentLoaded', function() {
     </button>
   </div>
   <div class="relative max-w-4xl max-h-full">
-    <img id="modalImage" src="" alt="" class="max-w-full max-h-full object-contain rounded" style="cursor: zoom-in; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);">
-    <div id="modalTitle" class="absolute bottom-4 left-4 right-4 text-white text-center text-lg font-medium bg-black bg-opacity-50 rounded p-2"></div>
+    <img id="modalImage" src="" alt="" class="max-w-full max-h-full object-contain rounded-sm" style="cursor: zoom-in; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);">
+    <div id="modalTitle" class="absolute bottom-4 left-4 right-4 text-white text-center text-lg font-medium bg-black/50 rounded-sm p-2"></div>
   </div>
 </div>
 <style>

@@ -34,7 +34,7 @@ class JalurMc0TemplateExport implements FromArray, WithHeadings, WithStyles, Wit
         ];
     }
 
-    public function styles(Worksheet $sheet)
+    public function styles(Worksheet $sheet): ?array
     {
         return [
             // Style the first row (header) as bold with background color

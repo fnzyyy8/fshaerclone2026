@@ -10,7 +10,7 @@
             <p class="text-gray-600">Tambahkan jenis fitting baru dengan kode unik</p>
         </div>
 
-        <div class="bg-white rounded-lg shadow p-6">
+        <div class="bg-white rounded-lg shadow-sm p-6">
             <form method="POST" action="{{ route('jalur.fitting-types.store') }}">
                 @csrf
 
@@ -24,7 +24,7 @@
                                name="nama_fitting" 
                                value="{{ old('nama_fitting') }}"
                                placeholder="Contoh: Coupler, Elbow 90, Equal Tee"
-                               class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-purple-500 @error('nama_fitting') border-red-500 @enderror"
+                               class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-hidden focus:ring-2 focus:ring-purple-500 @error('nama_fitting') border-red-500 @enderror"
                                required>
                         @error('nama_fitting')
                             <p class="text-red-500 text-sm mt-1">{{ $message }}</p>
@@ -40,7 +40,7 @@
                                name="code_fitting" 
                                value="{{ old('code_fitting') }}"
                                placeholder="Contoh: CP, EL, ET (maksimal 10 karakter)"
-                               class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-purple-500 @error('code_fitting') border-red-500 @enderror"
+                               class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-hidden focus:ring-2 focus:ring-purple-500 @error('code_fitting') border-red-500 @enderror"
                                maxlength="10"
                                style="text-transform: uppercase"
                                required>
@@ -60,7 +60,7 @@
                                   name="deskripsi" 
                                   rows="4"
                                   placeholder="Deskripsi optional tentang jenis fitting ini..."
-                                  class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-purple-500 @error('deskripsi') border-red-500 @enderror">{{ old('deskripsi') }}</textarea>
+                                  class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-hidden focus:ring-2 focus:ring-purple-500 @error('deskripsi') border-red-500 @enderror">{{ old('deskripsi') }}</textarea>
                         @error('deskripsi')
                             <p class="text-red-500 text-sm mt-1">{{ $message }}</p>
                         @enderror
@@ -72,7 +72,7 @@
                                    name="is_active" 
                                    value="1" 
                                    {{ old('is_active', true) ? 'checked' : '' }}
-                                   class="rounded border-gray-300 text-purple-600 shadow-sm focus:border-purple-300 focus:ring focus:ring-purple-200 focus:ring-opacity-50">
+                                   class="rounded-sm border-gray-300 text-purple-600 shadow-xs focus:border-purple-300 focus:ring-3 focus:ring-purple-200/50">
                             <span class="ml-2 text-sm text-gray-700">Aktif (dapat digunakan untuk joint)</span>
                         </label>
                     </div>
@@ -82,7 +82,7 @@
                 <div class="mt-8 bg-gray-50 border border-gray-200 rounded-lg p-4">
                     <h3 class="text-sm font-medium text-gray-800 mb-3">Preview Nomor Joint</h3>
                     <p class="text-sm text-gray-600 mb-2">Contoh nomor joint yang akan dihasilkan:</p>
-                    <div class="bg-white border border-purple-300 rounded px-3 py-2">
+                    <div class="bg-white border border-purple-300 rounded-sm px-3 py-2">
                         <code class="text-lg font-mono text-purple-900" id="joint-preview">
                             KRG-<span id="code-preview">XXX</span>001
                         </code>

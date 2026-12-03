@@ -74,20 +74,20 @@
                         <div class="font-semibold text-sm text-gray-900">{{ $ba['short_label'] }}</div>
                         <div class="text-xs text-gray-500">{{ $ba['label'] }}</div>
                     </div>
-                    <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium border flex-shrink-0 {{ $badgeClass }}">
+                    <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium border shrink-0 {{ $badgeClass }}">
                         {{ $ba['status_label'] }}
                     </span>
                 </div>
 
                 <!-- Signature info -->
                 <div class="flex flex-wrap items-center gap-2 text-xs">
-                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded {{ !empty($ba['customer_signed']) ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-gray-100 text-gray-500' }}">
+                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-sm {{ !empty($ba['customer_signed']) ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-gray-100 text-gray-500' }}">
                         <i class="fas {{ !empty($ba['customer_signed']) ? 'fa-check-circle' : 'fa-minus-circle' }}"></i>
                         TTD Pelanggan{{ !empty($ba['customer_signed_at']) ? ' (' . $ba['customer_signed_at'] . ')' : '' }}
                     </span>
 
                     @if(!empty($ba['is_officer_signable']))
-                        <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded {{ !empty($ba['officer_signed']) ? 'bg-teal-50 text-teal-700 border border-teal-200' : 'bg-amber-50 text-amber-700 border border-amber-200' }}">
+                        <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-sm {{ !empty($ba['officer_signed']) ? 'bg-teal-50 text-teal-700 border border-teal-200' : 'bg-amber-50 text-amber-700 border border-amber-200' }}">
                             <i class="fas {{ !empty($ba['officer_signed']) ? 'fa-user-check' : 'fa-hourglass-half' }}"></i>
                             {{ $ba['officer_function_label'] ?? 'Petugas' }}: {{ !empty($ba['officer_signed']) ? ($ba['officer_signer_name'] ?? 'Sudah TTD') : 'Belum TTD' }}
                         </span>
@@ -98,7 +98,7 @@
                 @if($isGenerated)
                     <div class="space-y-1.5 text-xs">
                         @if(!empty($ba['tracer_approved_at']))
-                            <div class="p-2 rounded bg-green-50 border border-green-100 text-green-800">
+                            <div class="p-2 rounded-sm bg-green-50 border border-green-100 text-green-800">
                                 <span class="font-medium">✅ Tracer:</span>
                                 {{ $ba['tracer_user_name'] ?? 'Tracer' }} ({{ $ba['tracer_approved_at'] }})
                                 @if(!empty($ba['tracer_notes']))
@@ -106,7 +106,7 @@
                                 @endif
                             </div>
                         @elseif(!empty($ba['tracer_rejected_at']))
-                            <div class="p-2 rounded bg-red-50 border border-red-200 text-red-800">
+                            <div class="p-2 rounded-sm bg-red-50 border border-red-200 text-red-800">
                                 <span class="font-medium">❌ Ditolak Tracer:</span>
                                 {{ $ba['tracer_user_name'] ?? 'Tracer' }} ({{ $ba['tracer_rejected_at'] }})
                                 @if(!empty($ba['tracer_notes']))
@@ -116,7 +116,7 @@
                         @endif
 
                         @if(!empty($ba['cgp_approved_at']))
-                            <div class="p-2 rounded bg-emerald-50 border border-emerald-200 text-emerald-800">
+                            <div class="p-2 rounded-sm bg-emerald-50 border border-emerald-200 text-emerald-800">
                                 <span class="font-medium">✅ CGP:</span>
                                 {{ $ba['cgp_user_name'] ?? 'CGP' }} ({{ $ba['cgp_approved_at'] }})
                                 @if(!empty($ba['cgp_notes']))
@@ -124,7 +124,7 @@
                                 @endif
                             </div>
                         @elseif(!empty($ba['cgp_rejected_at']))
-                            <div class="p-2 rounded bg-red-50 border border-red-200 text-red-800">
+                            <div class="p-2 rounded-sm bg-red-50 border border-red-200 text-red-800">
                                 <span class="font-medium">❌ Ditolak CGP:</span>
                                 {{ $ba['cgp_user_name'] ?? 'CGP' }} ({{ $ba['cgp_rejected_at'] }})
                                 @if(!empty($ba['cgp_notes']))

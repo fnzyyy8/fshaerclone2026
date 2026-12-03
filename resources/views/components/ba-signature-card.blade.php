@@ -33,7 +33,7 @@
 @endphp
 
 @if(count($initialStatuses) > 0)
-<div class="bg-white rounded-xl shadow-sm border border-gray-200 {{ $compact ? 'p-4' : 'p-6' }}"
+<div class="bg-white rounded-xl shadow-xs border border-gray-200 {{ $compact ? 'p-4' : 'p-6' }}"
      x-data="{
          reffId: @js($customer->reff_id_pelanggan),
          customerName: @js($customer->nama_pelanggan ?? ''),
@@ -155,7 +155,7 @@
      }">
     <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-4">
         <div class="flex items-center gap-2.5">
-            <div class="w-9 h-9 rounded-lg bg-gradient-to-br from-aergas-navy to-aergas-orange text-white flex items-center justify-center flex-shrink-0">
+            <div class="w-9 h-9 rounded-lg bg-linear-to-br from-aergas-navy to-aergas-orange text-white flex items-center justify-center shrink-0">
                 <i class="fas fa-signature"></i>
             </div>
             <div>
@@ -174,7 +174,7 @@
                         <div class="font-semibold text-sm text-gray-900" x-text="item.short_label"></div>
                         <div class="text-xs text-gray-600" x-text="item.label"></div>
                     </div>
-                    <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold flex-shrink-0"
+                    <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold shrink-0"
                           :class="item.signed ? 'bg-aergas-orange/15 text-aergas-orange-dark' : (item.can_preview_and_sign ? 'bg-amber-100 text-amber-800' : 'bg-gray-200 text-gray-600')">
                         <i class="fas" :class="item.signed ? 'fa-check-circle' : (item.can_preview_and_sign ? 'fa-clock' : 'fa-lock')"></i>
                         <span x-text="item.signed ? 'Sudah TTD' : (item.can_preview_and_sign ? 'Wajib TTD' : 'Belum Siap')"></span>
@@ -221,7 +221,7 @@
                             <button type="button"
                                     @click="removeSign(type, 'petugas')"
                                     :disabled="deleting[type + ':petugas']"
-                                    class="inline-flex items-center gap-1 px-2 py-1 text-[11px] font-medium text-red-600 bg-white border border-red-200 rounded-md hover:bg-red-50 transition-colors disabled:opacity-50 flex-shrink-0">
+                                    class="inline-flex items-center gap-1 px-2 py-1 text-[11px] font-medium text-red-600 bg-white border border-red-200 rounded-md hover:bg-red-50 transition-colors disabled:opacity-50 shrink-0">
                                 <i class="fas fa-ban"></i>
                                 Batalkan TTD Pembuat
                             </button>
@@ -292,7 +292,7 @@
                         <button type="button"
                                 @click="openSign(type)"
                                 class="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold text-white rounded-lg transition-all"
-                                :class="item.signed ? 'bg-aergas-navy hover:bg-aergas-navy-dark' : 'bg-gradient-to-r from-aergas-navy to-aergas-orange hover:shadow'">
+                                :class="item.signed ? 'bg-aergas-navy hover:bg-aergas-navy-dark' : 'bg-linear-to-r from-aergas-navy to-aergas-orange hover:shadow-sm'">
                             <i class="fas fa-pen-nib"></i>
                             <span x-text="item.signed ? 'Preview & TTD Ulang' : 'Preview & Tanda Tangan'"></span>
                         </button>

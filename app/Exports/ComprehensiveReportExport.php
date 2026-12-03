@@ -26,7 +26,7 @@ class ComprehensiveReportExport implements FromCollection, WithHeadings, WithMap
     /**
      * @return \Illuminate\Support\Collection
      */
-    public function collection()
+    public function collection(): \Illuminate\Support\Enumerable
     {
         $query = CalonPelanggan::with([
             'skData',
@@ -231,7 +231,7 @@ class ComprehensiveReportExport implements FromCollection, WithHeadings, WithMap
      * @param Worksheet $sheet
      * @return array
      */
-    public function styles(Worksheet $sheet)
+    public function styles(Worksheet $sheet): ?array
     {
         return [
             // Header row styling

@@ -328,8 +328,8 @@ class JalurJointNumberController extends Controller
     // API endpoint untuk dropdown joint numbers
     public function getAvailableJointNumbers(Request $request)
     {
-        $clusterId = $request->get('cluster_id');
-        $fittingTypeId = $request->get('fitting_type_id');
+        $clusterId = $request->input('cluster_id');
+        $fittingTypeId = $request->input('fitting_type_id');
         
         if (!$clusterId || !$fittingTypeId) {
             return response()->json([]);

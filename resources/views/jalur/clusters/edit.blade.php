@@ -10,7 +10,7 @@
             <p class="text-gray-600">{{ $cluster->nama_cluster }} ({{ $cluster->code_cluster }})</p>
         </div>
 
-        <div class="bg-white rounded-lg shadow p-6">
+        <div class="bg-white rounded-lg shadow-sm p-6">
             <form method="POST" action="{{ route('jalur.clusters.update', $cluster) }}">
                 @csrf
                 @method('PUT')
@@ -24,7 +24,7 @@
                            name="nama_cluster" 
                            value="{{ old('nama_cluster', $cluster->nama_cluster) }}"
                            placeholder="Contoh: Karanggayam"
-                           class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 @error('nama_cluster') border-red-500 @enderror"
+                           class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-hidden focus:ring-2 focus:ring-blue-500 @error('nama_cluster') border-red-500 @enderror"
                            required>
                     @error('nama_cluster')
                         <p class="text-red-500 text-sm mt-1">{{ $message }}</p>
@@ -40,7 +40,7 @@
                            name="code_cluster" 
                            value="{{ old('code_cluster', $cluster->code_cluster) }}"
                            placeholder="Contoh: KRG (maksimal 10 karakter, UPPERCASE)"
-                           class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 @error('code_cluster') border-red-500 @enderror"
+                           class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-hidden focus:ring-2 focus:ring-blue-500 @error('code_cluster') border-red-500 @enderror"
                            style="text-transform: uppercase"
                            maxlength="10"
                            required>
@@ -65,7 +65,7 @@
                               name="deskripsi" 
                               rows="4"
                               placeholder="Deskripsi atau keterangan tambahan untuk cluster ini..."
-                              class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 @error('deskripsi') border-red-500 @enderror">{{ old('deskripsi', $cluster->deskripsi) }}</textarea>
+                              class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-hidden focus:ring-2 focus:ring-blue-500 @error('deskripsi') border-red-500 @enderror">{{ old('deskripsi', $cluster->deskripsi) }}</textarea>
                     @error('deskripsi')
                         <p class="text-red-500 text-sm mt-1">{{ $message }}</p>
                     @enderror
@@ -84,7 +84,7 @@
                                name="rs_sektor" 
                                value="{{ old('rs_sektor', $cluster->rs_sektor) }}"
                                placeholder="Contoh: RSUP SARDJITO"
-                               class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 @error('rs_sektor') border-red-500 @enderror">
+                               class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-hidden focus:ring-2 focus:ring-blue-500 @error('rs_sektor') border-red-500 @enderror">
                         @error('rs_sektor')
                             <p class="text-red-500 text-sm mt-1">{{ $message }}</p>
                         @enderror
@@ -100,7 +100,7 @@
                                name="spk_name" 
                                value="{{ old('spk_name', $cluster->spk_name) }}"
                                placeholder="Contoh: City Gas 5 Tahap 2"
-                               class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 @error('spk_name') border-red-500 @enderror">
+                               class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-hidden focus:ring-2 focus:ring-blue-500 @error('spk_name') border-red-500 @enderror">
                         @error('spk_name')
                             <p class="text-red-500 text-sm mt-1">{{ $message }}</p>
                         @enderror
@@ -116,7 +116,7 @@
                                name="test_package_code" 
                                value="{{ old('test_package_code', $cluster->test_package_code) }}"
                                placeholder="Contoh: TP-PK-KI (kosongkan untuk auto-generate)"
-                               class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 @error('test_package_code') border-red-500 @enderror">
+                               class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-hidden focus:ring-2 focus:ring-blue-500 @error('test_package_code') border-red-500 @enderror">
                         @error('test_package_code')
                             <p class="text-red-500 text-sm mt-1">{{ $message }}</p>
                         @enderror
@@ -132,7 +132,7 @@
                                name="sheet_cluster_name" 
                                value="{{ old('sheet_cluster_name', $cluster->sheet_cluster_name) }}"
                                placeholder="Contoh: PK-KI (kosongkan untuk gunakan Code Cluster)"
-                               class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 @error('sheet_cluster_name') border-red-500 @enderror">
+                               class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-hidden focus:ring-2 focus:ring-blue-500 @error('sheet_cluster_name') border-red-500 @enderror">
                         @error('sheet_cluster_name')
                             <p class="text-red-500 text-sm mt-1">{{ $message }}</p>
                         @enderror
@@ -147,7 +147,7 @@
                                name="is_active" 
                                value="1"
                                {{ old('is_active', $cluster->is_active) ? 'checked' : '' }}
-                               class="w-4 h-4 text-blue-600 bg-gray-100 border-gray-300 rounded focus:ring-blue-500">
+                               class="w-4 h-4 text-blue-600 bg-gray-100 border-gray-300 rounded-sm focus:ring-blue-500">
                         <label for="is_active" class="ml-2 text-sm font-medium text-gray-700">
                             Aktif
                         </label>
@@ -186,7 +186,7 @@
                 </div>
             </div>
             @if($cluster->lineNumbers->count() > 0)
-                <div class="mt-3 text-xs text-yellow-700 bg-yellow-50 p-2 rounded">
+                <div class="mt-3 text-xs text-yellow-700 bg-yellow-50 p-2 rounded-sm">
                     <svg class="w-4 h-4 inline mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.98-.833-2.75 0L3.732 16.5c-.77.833.192 2.5 1.732 2.5z"></path>
                     </svg>
@@ -197,11 +197,11 @@
 
         <!-- Line Numbers Preview -->
         @if($cluster->lineNumbers->count() > 0)
-            <div class="mt-6 bg-white rounded-lg shadow p-6">
+            <div class="mt-6 bg-white rounded-lg shadow-sm p-6">
                 <h3 class="text-lg font-medium text-gray-800 mb-4">Line Numbers di Cluster Ini</h3>
                 <div class="space-y-2">
                     @foreach($cluster->lineNumbers->take(5) as $lineNumber)
-                        <div class="flex justify-between items-center py-2 px-3 bg-gray-50 rounded">
+                        <div class="flex justify-between items-center py-2 px-3 bg-gray-50 rounded-sm">
                             <span class="font-mono text-sm">{{ $lineNumber->line_number }}</span>
                             <span class="text-sm text-gray-600">{{ $lineNumber->nama_jalan }}</span>
                             <a href="{{ route('jalur.line-numbers.show', $lineNumber) }}" 

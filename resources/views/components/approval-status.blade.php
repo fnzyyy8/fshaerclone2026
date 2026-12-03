@@ -132,7 +132,7 @@
             <!-- AI Validation Details -->
             @if($photoApproval->ai_approved_at)
                 <div class="flex items-start space-x-3">
-                    <div class="w-8 h-8 bg-purple-100 rounded-full flex items-center justify-center flex-shrink-0">
+                    <div class="w-8 h-8 bg-purple-100 rounded-full flex items-center justify-center shrink-0">
                         <i class="fas fa-robot text-purple-600 text-sm"></i>
                     </div>
                     <div class="flex-1">
@@ -155,7 +155,7 @@
             <!-- Tracer Review -->
             @if($photoApproval->tracer_user_id)
                 <div class="flex items-start space-x-3">
-                    <div class="w-8 h-8 bg-{{ $photoApproval->tracer_approved_at ? 'green' : 'red' }}-100 rounded-full flex items-center justify-center flex-shrink-0">
+                    <div class="w-8 h-8 bg-{{ $photoApproval->tracer_approved_at ? 'green' : 'red' }}-100 rounded-full flex items-center justify-center shrink-0">
                         <i class="fas fa-{{ $photoApproval->tracer_approved_at ? 'check' : 'times' }} text-{{ $photoApproval->tracer_approved_at ? 'green' : 'red' }}-600 text-sm"></i>
                     </div>
                     <div class="flex-1">
@@ -178,7 +178,7 @@
             <!-- CGP Review -->
             @if($photoApproval->cgp_user_id)
                 <div class="flex items-start space-x-3">
-                    <div class="w-8 h-8 bg-{{ $photoApproval->cgp_approved_at ? 'green' : 'red' }}-100 rounded-full flex items-center justify-center flex-shrink-0">
+                    <div class="w-8 h-8 bg-{{ $photoApproval->cgp_approved_at ? 'green' : 'red' }}-100 rounded-full flex items-center justify-center shrink-0">
                         <i class="fas fa-{{ $photoApproval->cgp_approved_at ? 'check-circle' : 'times-circle' }} text-{{ $photoApproval->cgp_approved_at ? 'green' : 'red' }}-600 text-sm"></i>
                     </div>
                     <div class="flex-1">
@@ -240,7 +240,7 @@
         <!-- Reject Modal -->
         <div x-show="showRejectModal"
              x-cloak
-             class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50"
+             class="fixed inset-0 bg-black/50 flex items-center justify-center z-50"
              @click.self="showRejectModal = false">
             <div class="bg-white rounded-lg p-6 w-full max-w-md mx-4">
                 <h3 class="text-lg font-semibold text-gray-900 mb-4">Reject Photo</h3>

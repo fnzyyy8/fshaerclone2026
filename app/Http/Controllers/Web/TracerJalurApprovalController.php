@@ -622,7 +622,7 @@ class TracerJalurApprovalController extends Controller
         try {
             DB::beginTransaction();
 
-            $photoApproval = PhotoApproval::findOrFail($request->get('photo_id'));
+            $photoApproval = PhotoApproval::findOrFail($request->input('photo_id'));
             $oldStatus = $photoApproval->photo_status;
 
             // Get module data

@@ -97,7 +97,7 @@ class JalurJointTemplateExport implements FromArray, WithHeadings, WithStyles, W
         ];
     }
 
-    public function styles(Worksheet $sheet)
+    public function styles(Worksheet $sheet): ?array
     {
         // Header styling
         $sheet->getStyle('A1:H1')->applyFromArray([
@@ -190,6 +190,6 @@ class JalurJointTemplateExport implements FromArray, WithHeadings, WithStyles, W
             ],
         ]);
 
-        return $sheet;
+        return [];
     }
 }

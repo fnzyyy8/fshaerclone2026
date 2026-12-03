@@ -2,48 +2,48 @@
 {{-- Step 1: Preview Dokumen BA (PDF.js fit-to-width) -> Step 2: Tanda Tangan Pelanggan --}}
 {{-- Dipanggil dari mana saja via window.openBaSignatureModal({...}) atau window.requireBaSignatureAndRun({...}) --}}
 <div id="baSignatureModal"
-     class="fixed inset-0 z-[10050] hidden items-center justify-center bg-slate-900/75 backdrop-blur-sm p-0 sm:p-4"
+     class="fixed inset-0 z-10050 hidden items-center justify-center bg-slate-900/75 backdrop-blur-xs p-0 sm:p-4"
      role="dialog"
      aria-modal="true"
      aria-labelledby="baSigModalTitle">
     <div id="baSigDialogBox"
-         class="w-full max-w-4xl h-[100dvh] sm:h-auto sm:max-h-[92dvh] bg-white rounded-none sm:rounded-2xl shadow-2xl border-0 sm:border sm:border-gray-200 overflow-hidden flex flex-col">
+         class="w-full max-w-4xl h-dvh sm:h-auto sm:max-h-[92dvh] bg-white rounded-none sm:rounded-2xl shadow-2xl border-0 sm:border sm:border-gray-200 overflow-hidden flex flex-col">
         <!-- Header -->
-        <div class="px-3.5 py-3 sm:px-5 sm:py-3.5 bg-gradient-to-r from-aergas-navy to-aergas-orange text-white flex items-center justify-between gap-2.5 flex-shrink-0">
+        <div class="px-3.5 py-3 sm:px-5 sm:py-3.5 bg-linear-to-r from-aergas-navy to-aergas-orange text-white flex items-center justify-between gap-2.5 shrink-0">
             <div class="min-w-0 flex-1">
                 <div class="flex items-center gap-2">
-                    <i class="fas fa-file-signature text-base sm:text-lg flex-shrink-0"></i>
+                    <i class="fas fa-file-signature text-base sm:text-lg shrink-0"></i>
                     <h3 id="baSigModalTitle" class="text-sm sm:text-lg font-semibold truncate">Preview & Tanda Tangan BA</h3>
                 </div>
                 <p id="baSigModalSubtitle" class="text-[11px] sm:text-sm text-white/90 truncate mt-0.5"></p>
             </div>
             <button type="button" id="baSigCloseBtn"
-                    class="w-9 h-9 rounded-lg bg-white/15 hover:bg-white/25 flex items-center justify-center transition-colors flex-shrink-0"
+                    class="w-9 h-9 rounded-lg bg-white/15 hover:bg-white/25 flex items-center justify-center transition-colors shrink-0"
                     aria-label="Tutup">
                 <i class="fas fa-times"></i>
             </button>
         </div>
 
         <!-- Stepper Bar -->
-        <div class="px-3 py-2 sm:px-5 sm:py-2.5 bg-slate-50 border-b border-gray-200 flex items-center justify-between gap-2 flex-shrink-0">
+        <div class="px-3 py-2 sm:px-5 sm:py-2.5 bg-slate-50 border-b border-gray-200 flex items-center justify-between gap-2 shrink-0">
             <div class="flex items-center gap-1.5 sm:gap-3 text-xs sm:text-sm min-w-0">
                 <button type="button" id="baSigStep1Pill"
                         class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1 rounded-full font-semibold transition-colors bg-aergas-navy text-white whitespace-nowrap">
-                    <span class="w-4 h-4 sm:w-5 sm:h-5 rounded-full bg-white/20 text-[10px] sm:text-[11px] flex items-center justify-center flex-shrink-0">1</span>
+                    <span class="w-4 h-4 sm:w-5 sm:h-5 rounded-full bg-white/20 text-[10px] sm:text-[11px] flex items-center justify-center shrink-0">1</span>
                     <span class="sm:hidden">Preview</span>
                     <span class="hidden sm:inline">Preview Dokumen</span>
                 </button>
-                <i class="fas fa-chevron-right text-gray-400 text-[10px] sm:text-xs flex-shrink-0"></i>
+                <i class="fas fa-chevron-right text-gray-400 text-[10px] sm:text-xs shrink-0"></i>
                 <button type="button" id="baSigStep2Pill"
                         class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1 rounded-full font-medium transition-colors bg-gray-200 text-gray-600 whitespace-nowrap">
-                    <span class="w-4 h-4 sm:w-5 sm:h-5 rounded-full bg-white/60 text-[10px] sm:text-[11px] flex items-center justify-center flex-shrink-0">2</span>
+                    <span class="w-4 h-4 sm:w-5 sm:h-5 rounded-full bg-white/60 text-[10px] sm:text-[11px] flex items-center justify-center shrink-0">2</span>
                     <span class="sm:hidden">Tanda Tangan</span>
                     <span class="hidden sm:inline">Tanda Tangan Pelanggan</span>
                 </button>
             </div>
 
             <a id="baSigOpenTabLink" href="#" target="_blank" rel="noopener"
-               class="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium text-aergas-navy bg-white border border-aergas-navy/30 rounded-lg hover:bg-aergas-light-blue transition-colors flex-shrink-0"
+               class="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium text-aergas-navy bg-white border border-aergas-navy/30 rounded-lg hover:bg-aergas-light-blue transition-colors shrink-0"
                title="Buka PDF di Tab Baru">
                 <i class="fas fa-external-link-alt"></i>
                 <span class="hidden sm:inline">Buka di Tab Baru</span>
@@ -52,8 +52,8 @@
 
         <!-- STEP 1: DOCUMENT PREVIEW -->
         <div id="baSigStep1Body" class="p-3 sm:p-5 flex-1 flex flex-col gap-2.5 sm:gap-3 overflow-hidden min-h-0">
-            <div class="flex items-start gap-2 p-2.5 sm:p-3 rounded-xl bg-aergas-light-blue border border-aergas-navy/20 text-[11px] sm:text-sm text-slate-700 flex-shrink-0">
-                <i class="fas fa-file-pdf text-aergas-navy mt-0.5 flex-shrink-0"></i>
+            <div class="flex items-start gap-2 p-2.5 sm:p-3 rounded-xl bg-aergas-light-blue border border-aergas-navy/20 text-[11px] sm:text-sm text-slate-700 shrink-0">
+                <i class="fas fa-file-pdf text-aergas-navy mt-0.5 shrink-0"></i>
                 <div>
                     Pastikan pelanggan memeriksa isi <strong class="text-slate-900" id="baSigPreviewDocName">Berita Acara</strong> di bawah ini sebelum menandatangani.
                 </div>
@@ -79,9 +79,9 @@
             </div>
 
             <!-- Confirmation Checkbox -->
-            <label class="flex items-start gap-2.5 p-2.5 sm:p-3 rounded-xl bg-emerald-50/70 border border-aergas-orange/30 cursor-pointer select-none flex-shrink-0">
+            <label class="flex items-start gap-2.5 p-2.5 sm:p-3 rounded-xl bg-emerald-50/70 border border-aergas-orange/30 cursor-pointer select-none shrink-0">
                 <input type="checkbox" id="baSigConfirmRead"
-                       class="mt-0.5 w-4 h-4 rounded accent-[#049BD5] cursor-pointer flex-shrink-0">
+                       class="mt-0.5 w-4 h-4 rounded-sm accent-[#049BD5] cursor-pointer shrink-0">
                 <span class="text-xs sm:text-sm text-slate-800 leading-snug">
                     Pelanggan telah membaca dan menyetujui isi <strong id="baSigConfirmDocName">Berita Acara ini</strong> untuk ditandatangani.
                 </span>
@@ -92,7 +92,7 @@
         <div id="baSigStep2Body" class="hidden p-3.5 sm:p-5 space-y-3.5 sm:space-y-4 overflow-y-auto flex-1 min-h-0">
             <!-- Notice: per-BA signature -->
             <div class="flex items-start gap-2 p-2.5 sm:p-3 rounded-xl bg-aergas-light-blue border border-aergas-navy/20 text-[11px] sm:text-sm text-slate-700">
-                <i class="fas fa-info-circle text-aergas-navy mt-0.5 flex-shrink-0"></i>
+                <i class="fas fa-info-circle text-aergas-navy mt-0.5 shrink-0"></i>
                 <div>
                     Tanda tangan ini berlaku <strong class="text-slate-900">khusus untuk <span id="baSigDocNotice">Berita Acara ini</span></strong>.
                     Setiap Berita Acara wajib ditandatangani secara terpisah oleh pelanggan.
@@ -105,7 +105,7 @@
                     Nama Penandatangan (Pelanggan)
                 </label>
                 <input type="text" id="baSigSignerName"
-                       class="w-full px-3.5 py-2.5 text-sm border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-aergas-navy focus:border-aergas-navy"
+                       class="w-full px-3.5 py-2.5 text-sm border border-gray-300 rounded-xl focus:outline-hidden focus:ring-2 focus:ring-aergas-navy focus:border-aergas-navy"
                        placeholder="Nama lengkap pelanggan">
             </div>
 
@@ -144,7 +144,7 @@
         </div>
 
         <!-- Footer (Mobile-First: stacked CTA on top, secondary actions below; Desktop: horizontal row) -->
-        <div class="px-3.5 pt-3 pb-[max(0.875rem,env(safe-area-inset-bottom))] sm:px-5 sm:py-3.5 bg-gray-50 border-t border-gray-200 flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-2 flex-shrink-0">
+        <div class="px-3.5 pt-3 pb-[max(0.875rem,env(safe-area-inset-bottom))] sm:px-5 sm:py-3.5 bg-gray-50 border-t border-gray-200 flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-2 shrink-0">
             <div class="grid grid-cols-2 sm:flex sm:items-center gap-2 w-full sm:w-auto">
                 <button type="button" id="baSigBackBtn"
                         class="hidden inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 sm:py-2 text-xs sm:text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-xl hover:bg-gray-100 transition-colors">
@@ -158,12 +158,12 @@
             </div>
             <div class="flex items-center gap-2 w-full sm:w-auto">
                 <button type="button" id="baSigNextBtn" disabled
-                        class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 sm:py-2 text-sm font-semibold text-white bg-gradient-to-r from-aergas-navy to-aergas-orange rounded-xl hover:shadow-md transition-all disabled:opacity-45 disabled:cursor-not-allowed">
+                        class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 sm:py-2 text-sm font-semibold text-white bg-linear-to-r from-aergas-navy to-aergas-orange rounded-xl hover:shadow-md transition-all disabled:opacity-45 disabled:cursor-not-allowed">
                     <span>Lanjut ke Tanda Tangan</span>
                     <i class="fas fa-arrow-right"></i>
                 </button>
                 <button type="button" id="baSigSaveBtn"
-                        class="hidden w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 sm:py-2 text-sm font-semibold text-white bg-gradient-to-r from-aergas-navy to-aergas-orange rounded-xl hover:shadow-md transition-all disabled:opacity-60">
+                        class="hidden w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 sm:py-2 text-sm font-semibold text-white bg-linear-to-r from-aergas-navy to-aergas-orange rounded-xl hover:shadow-md transition-all disabled:opacity-60">
                     <i class="fas fa-check"></i>
                     <span id="baSigSaveText">Simpan Tanda Tangan</span>
                 </button>
@@ -215,12 +215,11 @@
         if (pdfJsPromise) return pdfJsPromise;
         pdfJsPromise = new Promise((resolve, reject) => {
             const script = document.createElement('script');
-            script.src = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';
+            script.type = 'module';
+            script.src = '{{ Vite::asset('resources/js/pdfjs.js') }}';
             script.async = true;
             script.onload = () => {
                 if (window.pdfjsLib) {
-                    window.pdfjsLib.GlobalWorkerOptions.workerSrc =
-                        'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
                     resolve(window.pdfjsLib);
                 } else {
                     reject(new Error('pdfjsLib unavailable'));
@@ -298,7 +297,7 @@
             const arrayBuffer = await response.arrayBuffer();
             if (myToken !== state.renderToken) return;
 
-            const pdfDoc = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+            const pdfDoc = await pdfjsLib.getDocument({ data: arrayBuffer, isEvalSupported: false }).promise;
             if (myToken !== state.renderToken) return;
 
             const containerWidth = Math.max(previewContainer.clientWidth - 16, 260);
@@ -315,7 +314,7 @@
                 const pageCanvas = document.createElement('canvas');
                 pageCanvas.width = Math.round(renderViewport.width);
                 pageCanvas.height = Math.round(renderViewport.height);
-                pageCanvas.className = 'w-full h-auto bg-white rounded-lg shadow-sm border border-gray-200 block';
+                pageCanvas.className = 'w-full h-auto bg-white rounded-lg shadow-xs border border-gray-200 block';
 
                 const pageCtx = pageCanvas.getContext('2d');
                 await page.render({ canvasContext: pageCtx, viewport: renderViewport }).promise;

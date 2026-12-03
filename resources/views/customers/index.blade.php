@@ -81,7 +81,7 @@
 
                 @if(auth()->user()->hasAnyRole(['admin', 'tracer', 'super_admin', 'customer_inputer']))
                     <a href="{{ route('customers.create') }}" @click="savePageState()"
-                        class="flex items-center space-x-2 px-4 py-2 bg-gradient-to-r from-aergas-navy to-aergas-orange text-white rounded-lg hover:shadow-lg transition-all duration-300">
+                        class="flex items-center space-x-2 px-4 py-2 bg-linear-to-r from-aergas-navy to-aergas-orange text-white rounded-lg hover:shadow-lg transition-all duration-300">
                         <i class="fas fa-plus"></i>
                         <span>Tambah Calon Pelanggan</span>
                     </a>
@@ -100,7 +100,7 @@
             <div class="max-w-full">
                 <!-- Tab Header -->
                 <div
-                    class="inline-flex items-center gap-2 bg-white border-2 border-b-0 border-purple-500 rounded-t-xl px-4 py-1.5 shadow-sm relative top-[2px] z-10 transition-transform hover:-translate-y-0.5">
+                    class="inline-flex items-center gap-2 bg-white border-2 border-b-0 border-purple-500 rounded-t-xl px-4 py-1.5 shadow-xs relative top-[2px] z-10 transition-transform hover:-translate-y-0.5">
                     <i class="fas fa-file-pdf text-purple-600 text-sm"></i>
                     <span class="font-semibold text-purple-900 text-sm">Mode Pilih Dokumen</span>
                 </div>
@@ -143,7 +143,7 @@
                                     <label
                                         class="flex items-center px-4 py-2 hover:bg-gray-50 cursor-pointer transition-colors">
                                         <input type="checkbox" x-model="selectedDocTypes" value="gas_in"
-                                            class="w-4 h-4 text-purple-600 rounded border-gray-300 focus:ring-purple-500 mr-3">
+                                            class="w-4 h-4 text-purple-600 rounded-sm border-gray-300 focus:ring-purple-500 mr-3">
                                         <span class="text-sm text-gray-700">BA Gas In</span>
                                     </label>
 
@@ -154,7 +154,7 @@
                                     <label
                                         class="flex items-center px-4 py-2 hover:bg-gray-50 cursor-pointer transition-colors">
                                         <input type="checkbox" x-model="selectedDocTypes" value="mgrt"
-                                            class="w-4 h-4 text-orange-600 rounded border-gray-300 focus:ring-orange-500 mr-3">
+                                            class="w-4 h-4 text-orange-600 rounded-sm border-gray-300 focus:ring-orange-500 mr-3">
                                         <span class="text-sm text-gray-700">BA MGRT</span>
                                     </label>
 
@@ -165,7 +165,7 @@
                                     <label
                                         class="flex items-center px-4 py-2 hover:bg-gray-50 cursor-pointer transition-colors">
                                         <input type="checkbox" x-model="selectedDocTypes" value="ba_sk"
-                                            class="w-4 h-4 text-emerald-600 rounded border-gray-300 focus:ring-emerald-500 mr-3">
+                                            class="w-4 h-4 text-emerald-600 rounded-sm border-gray-300 focus:ring-emerald-500 mr-3">
                                         <span class="text-sm text-gray-700">BA SK</span>
                                     </label>
 
@@ -176,7 +176,7 @@
                                     <label
                                         class="flex items-center px-4 py-2 hover:bg-gray-50 cursor-pointer transition-colors">
                                         <input type="checkbox" x-model="selectedDocTypes" value="isometrik_sk"
-                                            class="w-4 h-4 text-pink-600 rounded border-gray-300 focus:ring-pink-500 mr-3">
+                                            class="w-4 h-4 text-pink-600 rounded-sm border-gray-300 focus:ring-pink-500 mr-3">
                                         <span class="text-sm text-gray-700">Isometrik SK</span>
                                     </label>
 
@@ -187,7 +187,7 @@
                                     <label
                                         class="flex items-center px-4 py-2 hover:bg-gray-50 cursor-pointer transition-colors">
                                         <input type="checkbox" x-model="selectedDocTypes" value="isometrik_sr"
-                                            class="w-4 h-4 text-blue-600 rounded border-gray-300 focus:ring-blue-500 mr-3">
+                                            class="w-4 h-4 text-blue-600 rounded-sm border-gray-300 focus:ring-blue-500 mr-3">
                                         <span class="text-sm text-gray-700">Isometrik SR</span>
                                     </label>
 
@@ -242,7 +242,7 @@
                 action="setQuickFilter('cancelled'); $el.closest('[x-data]').querySelector('#customersFilterBox')?.scrollIntoView({ behavior: 'smooth', block: 'start' })" />
         </div>
 
-        <div id="customersFilterBox" class="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
+        <div id="customersFilterBox" class="bg-white rounded-xl shadow-xs border border-gray-200 p-6">
             <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
                 <div class="md:col-span-2">
                     <label class="block text-sm font-medium text-gray-700 mb-2">Cari Calon Pelanggan</label>
@@ -319,7 +319,7 @@
             </div>
         </div>
 
-        <div class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
+        <div class="bg-white rounded-xl shadow-xs border border-gray-200 overflow-hidden">
             <div class="px-6 py-4 border-b border-gray-200 bg-gray-50">
                 <div class="flex items-center justify-between">
                     <h3 class="text-lg font-semibold text-gray-900">
@@ -330,7 +330,7 @@
                     <div class="flex items-center space-x-2">
                         <span class="text-sm text-gray-500">Show:</span>
                         <select x-model="pagination.per_page" @change="fetchCustomers(true)"
-                            class="border border-gray-300 rounded px-2 py-1 text-sm">
+                            class="border border-gray-300 rounded-sm px-2 py-1 text-sm">
                             <option value="15">15</option>
                             <option value="25">25</option>
                             <option value="50">50</option>
@@ -353,7 +353,7 @@
                             <th x-show="baSelectionMode" class="px-4 py-3 w-12">
                                 <input type="checkbox" @change="toggleAllBa($event.target.checked)"
                                     :checked="customers.length > 0 && selectedBaIds.length === customers.length"
-                                    class="w-4 h-4 text-purple-600 rounded focus:ring-purple-500">
+                                    class="w-4 h-4 text-purple-600 rounded-sm focus:ring-purple-500">
                             </th>
                             <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                                 <button @click="sortBy('reff_id_pelanggan')"
@@ -399,7 +399,7 @@
                                     <input type="checkbox" :value="customer.reff_id_pelanggan"
                                         @change="toggleBaSelection(customer.reff_id_pelanggan)"
                                         :checked="selectedBaIds.includes(customer.reff_id_pelanggan)"
-                                        class="w-4 h-4 text-purple-600 rounded focus:ring-purple-500">
+                                        class="w-4 h-4 text-purple-600 rounded-sm focus:ring-purple-500">
                                 </td>
                                 <td class="px-6 py-4 whitespace-nowrap">
                                     <div class="font-medium text-gray-900"
@@ -413,7 +413,7 @@
                                 <td class="px-6 py-4">
                                     <div class="flex items-center">
                                         <div
-                                            class="w-10 h-10 min-w-[2.5rem] min-h-[2.5rem] bg-gradient-to-br from-aergas-navy to-aergas-orange rounded-full flex items-center justify-center text-white font-semibold text-base mr-3 flex-shrink-0">
+                                            class="w-10 h-10 min-w-10 min-h-10 bg-linear-to-br from-aergas-navy to-aergas-orange rounded-full flex items-center justify-center text-white font-semibold text-base mr-3 shrink-0">
                                             <span
                                                 x-text="customer.nama_pelanggan ? customer.nama_pelanggan.charAt(0).toUpperCase() : 'U'"></span>
                                         </div>
@@ -613,7 +613,7 @@
                                                      x-transition:leave-start="opacity-100 scale-100"
                                                      x-transition:leave-end="opacity-0 scale-95"
                                                      :style="`top: ${top}px; left: ${left}px;`"
-                                                     class="fixed w-48 max-w-[calc(100vw-16px)] bg-white rounded-lg shadow-xl border border-gray-200 z-[9999]">
+                                                     class="fixed w-48 max-w-[calc(100vw-16px)] bg-white rounded-lg shadow-xl border border-gray-200 z-9999">
                                                     <div class="py-1">
                                                         @if(auth()->user()->hasRole('customer_inputer'))
                                                             <button type="button"
@@ -1518,7 +1518,7 @@
                                                                                                                           formatDate(date) { return window.customersData?.formatDate(date) || '-' }
                                                                                                                         }"
         x-show="showModal" x-cloak @click.self="closeModal()"
-        class="fixed bg-black bg-opacity-50 flex items-center justify-center p-4"
+        class="fixed bg-black/50 flex items-center justify-center p-4"
         style="display: none; position: fixed !important; top: 0 !important; left: 0 !important; right: 0 !important; bottom: 0 !important; z-index: 999999999 !important;">
         <div @click.stop class="bg-white rounded-xl p-6 w-full mx-4 shadow-2xl max-w-3xl"
             style="position: relative; z-index: 1000000000 !important;">
@@ -1547,7 +1547,7 @@
                     </div>
                 </div>
 
-                <div x-show="selectedIds.length > 50" class="mb-3 p-3 bg-orange-50 border border-orange-200 rounded">
+                <div x-show="selectedIds.length > 50" class="mb-3 p-3 bg-orange-50 border border-orange-200 rounded-sm">
                     <p class="text-xs text-orange-700">
                         <i class="fas fa-exclamation-triangle mr-1"></i>
                         <strong>Perhatian:</strong> Download BA dalam jumlah besar (<span
@@ -1555,7 +1555,7 @@
                     </p>
                 </div>
 
-                <div class="max-h-96 overflow-y-auto border rounded">
+                <div class="max-h-96 overflow-y-auto border rounded-sm">
                     <table class="min-w-full divide-y divide-gray-200">
                         <thead class="bg-gray-50 sticky top-0">
                             <tr>
@@ -1606,7 +1606,7 @@
                                                                                                                           get selectedIds() { return window.customersData?.selectedBaIds || [] },
                                                                                                                           closeModal() { if(window.customersData) { window.customersData.baDownloadLoading = false; window.customersData.showBaDownloadModal = false; } }
                                                                                                                         }"
-        x-show="loading" x-cloak class="fixed bg-black bg-opacity-75 flex items-center justify-center p-4"
+        x-show="loading" x-cloak class="fixed bg-black/75 flex items-center justify-center p-4"
         style="display: none; position: fixed !important; top: 0 !important; left: 0 !important; right: 0 !important; bottom: 0 !important; z-index: 999999999 !important;">
         <div class="bg-white rounded-xl p-8 max-w-md w-full mx-4 shadow-2xl text-center"
             style="position: relative; z-index: 1000000000 !important;">
@@ -1626,7 +1626,7 @@
 
                 <div class="bg-blue-50 border border-blue-200 rounded-lg p-4 mb-4">
                     <div class="flex items-start text-left text-xs text-blue-700 space-y-2">
-                        <div class="flex-shrink-0 mr-2">
+                        <div class="shrink-0 mr-2">
                             <i class="fas fa-info-circle"></i>
                         </div>
                         <div>
@@ -1686,7 +1686,7 @@
                                                                                                                           }
                                                                                                                         }"
         x-show="showModal" x-cloak @click.self="closeModal()"
-        class="fixed bg-black bg-opacity-50 flex items-center justify-center p-4"
+        class="fixed bg-black/50 flex items-center justify-center p-4"
         style="display: none; position: fixed !important; top: 0 !important; left: 0 !important; right: 0 !important; bottom: 0 !important; z-index: 999999999 !important;">
         <div @click.stop class="bg-white rounded-xl w-full mx-4 shadow-2xl flex flex-col"
             style="position: relative; z-index: 1000000000 !important; max-width: 1200px; height: 90vh;">
@@ -1758,7 +1758,7 @@
                 <div class="flex-1 relative bg-gray-100">
                     {{-- Loading Overlay --}}
                     <div x-show="loading"
-                        class="absolute inset-0 bg-white bg-opacity-90 flex items-center justify-center z-10">
+                        class="absolute inset-0 bg-white/90 flex items-center justify-center z-10">
                         <div class="text-center">
                             <div
                                 class="animate-spin rounded-full h-12 w-12 border-4 border-purple-500 border-t-transparent mx-auto mb-4">
@@ -1780,14 +1780,14 @@
                     {{-- Navigation --}}
                     <div class="flex items-center gap-2">
                         <button @click="navigatePreview(-1)" :disabled="currentIndex <= 0"
-                            class="px-3 py-1.5 bg-gray-200 text-gray-700 rounded hover:bg-gray-300 disabled:opacity-50 disabled:cursor-not-allowed">
+                            class="px-3 py-1.5 bg-gray-200 text-gray-700 rounded-sm hover:bg-gray-300 disabled:opacity-50 disabled:cursor-not-allowed">
                             <i class="fas fa-chevron-left mr-1"></i>Prev
                         </button>
                         <span class="text-sm text-gray-600">
                             <span x-text="currentIndex + 1"></span> / <span x-text="selectedIds.length"></span>
                         </span>
                         <button @click="navigatePreview(1)" :disabled="currentIndex >= selectedIds.length - 1"
-                            class="px-3 py-1.5 bg-gray-200 text-gray-700 rounded hover:bg-gray-300 disabled:opacity-50 disabled:cursor-not-allowed">
+                            class="px-3 py-1.5 bg-gray-200 text-gray-700 rounded-sm hover:bg-gray-300 disabled:opacity-50 disabled:cursor-not-allowed">
                             Next<i class="fas fa-chevron-right ml-1"></i>
                         </button>
                     </div>
@@ -1797,7 +1797,7 @@
                         {{-- Merge Checkbox --}}
                         <label class="flex items-center gap-2 text-sm text-gray-600 cursor-pointer select-none">
                             <input type="checkbox" x-model="mergeToSinglePdf"
-                                class="w-4 h-4 text-purple-600 rounded border-gray-300 focus:ring-purple-500">
+                                class="w-4 h-4 text-purple-600 rounded-sm border-gray-300 focus:ring-purple-500">
                             <span>Gabung ke 1 PDF</span>
                         </label>
 
@@ -2012,7 +2012,7 @@
                                                 <span class="text-green-600 font-bold" x-text="item.new_reff_id"></span>
                                             </td>
                                             <td class="px-3 py-2 text-sm">
-                                                <span class="px-2 py-1 rounded text-xs"
+                                                <span class="px-2 py-1 rounded-sm text-xs"
                                                     :class="item.has_progress ? 'bg-yellow-200 font-semibold' : 'bg-gray-100'"
                                                     x-text="item.progress_status || 'validasi'"></span>
                                             </td>
@@ -2089,7 +2089,7 @@
                                             </td>
                                             <td class="px-3 py-2 text-sm text-gray-500" x-text="item.alamat || '-'"></td>
                                             <td class="px-3 py-2 text-sm">
-                                                <span class="px-2 py-1 bg-gray-100 rounded text-xs"
+                                                <span class="px-2 py-1 bg-gray-100 rounded-sm text-xs"
                                                     x-text="item.progress_status || '-'"></span>
                                             </td>
                                         </tr>
@@ -2132,7 +2132,7 @@
                                             </td>
                                             <td class="px-3 py-2 text-sm text-gray-500" x-text="item.alamat || '-'"></td>
                                             <td class="px-3 py-2 text-sm">
-                                                <span class="px-2 py-1 bg-yellow-200 rounded text-xs font-semibold"
+                                                <span class="px-2 py-1 bg-yellow-200 rounded-sm text-xs font-semibold"
                                                     x-text="item.progress_status || '-'"></span>
                                             </td>
                                         </tr>

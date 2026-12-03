@@ -53,7 +53,7 @@ class CalonPelangganBulkImport implements ToModel, WithHeadingRow, WithValidatio
      *
      * @return \Illuminate\Database\Eloquent\Model|null
      */
-    public function model(array $row)
+    public function model(array $row): \Illuminate\Database\Eloquent\Model|array|null
     {
         $this->currentRow++;
 
@@ -389,7 +389,7 @@ class CalonPelangganBulkImport implements ToModel, WithHeadingRow, WithValidatio
      * Handle validation failures - skip the row and log the error
      * This prevents validation exceptions from stopping the entire import
      */
-    public function onFailure(Failure ...$failures)
+    public function onFailure(Failure ...$failures): void
     {
         foreach ($failures as $failure) {
             $this->skipped++;

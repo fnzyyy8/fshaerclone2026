@@ -22,7 +22,7 @@
 
     <!-- Stats Cards -->
     <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-6 mb-8">
-        <div class="bg-white rounded-lg shadow p-6">
+        <div class="bg-white rounded-lg shadow-sm p-6">
             <div class="flex items-center">
                 <div class="p-3 rounded-full bg-orange-100 mr-4">
                     <svg class="w-6 h-6 text-orange-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -36,7 +36,7 @@
             </div>
         </div>
 
-        <div class="bg-white rounded-lg shadow p-6">
+        <div class="bg-white rounded-lg shadow-sm p-6">
             <div class="flex items-center">
                 <div class="p-3 rounded-full bg-yellow-100 mr-4">
                     <span class="text-yellow-600 font-bold">SK</span>
@@ -48,7 +48,7 @@
             </div>
         </div>
 
-        <div class="bg-white rounded-lg shadow p-6">
+        <div class="bg-white rounded-lg shadow-sm p-6">
             <div class="flex items-center">
                 <div class="p-3 rounded-full bg-blue-100 mr-4">
                     <span class="text-blue-600 font-bold">SR</span>
@@ -60,7 +60,7 @@
             </div>
         </div>
 
-        <div class="bg-white rounded-lg shadow p-6">
+        <div class="bg-white rounded-lg shadow-sm p-6">
             <div class="flex items-center">
                 <div class="p-3 rounded-full bg-green-100 mr-4">
                     <span class="text-green-600 font-bold">GI</span>
@@ -72,7 +72,7 @@
             </div>
         </div>
 
-        <div class="bg-white rounded-lg shadow p-6">
+        <div class="bg-white rounded-lg shadow-sm p-6">
             <div class="flex items-center">
                 <div class="p-3 rounded-full bg-green-100 mr-4">
                     <svg class="w-6 h-6 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -88,7 +88,7 @@
     </div>
 
     <!-- Quick Actions -->
-    <div class="bg-white rounded-lg shadow mb-8">
+    <div class="bg-white rounded-lg shadow-sm mb-8">
         <div class="p-6 border-b border-gray-200">
             <h2 class="text-lg font-semibold text-gray-900">Quick Actions</h2>
         </div>
@@ -131,7 +131,7 @@
     </div>
 
     <!-- Recent Activities -->
-    <div class="bg-white rounded-lg shadow">
+    <div class="bg-white rounded-lg shadow-sm">
         <div class="p-6 border-b border-gray-200">
             <h2 class="text-lg font-semibold text-gray-900">Recent Approved Photos</h2>
         </div>

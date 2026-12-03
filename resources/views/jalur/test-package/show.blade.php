@@ -53,7 +53,7 @@
 
             <!-- Left Column: Line Items List -->
             <div class="lg:col-span-1">
-                <div class="bg-white rounded-lg shadow overflow-hidden">
+                <div class="bg-white rounded-lg shadow-sm overflow-hidden">
                     <div class="px-6 py-4 border-b border-gray-200 bg-gray-50">
                         <h3 class="font-semibold text-gray-900">Included Lines</h3>
                     </div>

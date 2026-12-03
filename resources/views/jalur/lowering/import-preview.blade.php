@@ -50,10 +50,10 @@
             Konfigurasi Mode
         </div>
         <div class="flex flex-wrap gap-2 ml-7">
-            <span class="inline-flex items-center gap-1 px-2 py-1 rounded text-xs {{ $forceUpdate ? 'bg-orange-100 text-orange-900 border border-orange-300' : 'bg-gray-100 text-gray-600 border border-gray-300' }}">
+            <span class="inline-flex items-center gap-1 px-2 py-1 rounded-sm text-xs {{ $forceUpdate ? 'bg-orange-100 text-orange-900 border border-orange-300' : 'bg-gray-100 text-gray-600 border border-gray-300' }}">
                 Force Update: <strong>{{ $forceUpdate ? 'ON' : 'OFF' }}</strong>
             </span>
-            <span class="inline-flex items-center gap-1 px-2 py-1 rounded text-xs {{ $allowRecall ? 'bg-red-100 text-red-900 border border-red-300' : 'bg-gray-100 text-gray-600 border border-gray-300' }}">
+            <span class="inline-flex items-center gap-1 px-2 py-1 rounded-sm text-xs {{ $allowRecall ? 'bg-red-100 text-red-900 border border-red-300' : 'bg-gray-100 text-gray-600 border border-gray-300' }}">
                 Allow Recall: <strong>{{ $allowRecall ? 'ON' : 'OFF' }}</strong>
             </span>
         </div>
@@ -102,11 +102,11 @@
             <summary class="cursor-pointer text-sm font-semibold text-orange-800 flex items-center gap-2">
                 ⚠️ Line Number Tidak Ditemukan — Perlu dibuat dulu ({{ count($missingLines) }})
             </summary>
-            <div class="mt-2 p-3 bg-orange-100 border border-orange-300 rounded text-xs text-orange-900">
+            <div class="mt-2 p-3 bg-orange-100 border border-orange-300 rounded-sm text-xs text-orange-900">
                 Line number berikut ada di sheet tapi belum terdaftar di database. Lengkapi data lalu klik
                 <strong>Tambah ke Database</strong>. Setelah berhasil, kembali dan fetch preview ulang agar data lowering-nya ikut ter-proses.
             </div>
-            <div class="mt-3 overflow-x-auto rounded border border-orange-200">
+            <div class="mt-3 overflow-x-auto rounded-sm border border-orange-200">
                 <table class="min-w-full text-xs" id="missingLinesTable">
                     <thead class="bg-orange-100 sticky top-0">
                         <tr>
@@ -126,10 +126,10 @@
                                     <input type="hidden" class="ml-ln" value="{{ $ln['line_number'] }}">
                                 </td>
                                 <td class="px-3 py-2">
-                                    <input type="text" class="ml-dia border border-gray-200 rounded px-2 py-1 w-16 text-center text-xs" value="{{ $ln['diameter'] }}">
+                                    <input type="text" class="ml-dia border border-gray-200 rounded-sm px-2 py-1 w-16 text-center text-xs" value="{{ $ln['diameter'] }}">
                                 </td>
                                 <td class="px-3 py-2">
-                                    <select class="ml-cluster border border-gray-200 rounded px-2 py-1 text-xs w-44">
+                                    <select class="ml-cluster border border-gray-200 rounded-sm px-2 py-1 text-xs w-44">
                                         <option value="">-- Pilih --</option>
                                         @foreach($clusters as $cluster)
                                             <option value="{{ $cluster->id }}" {{ $ln['cluster_id'] == $cluster->id ? 'selected' : '' }}>
@@ -139,13 +139,13 @@
                                     </select>
                                 </td>
                                 <td class="px-3 py-2">
-                                    <input type="text" class="ml-jalan border border-gray-200 rounded px-2 py-1 w-40 text-xs" value="{{ $ln['nama_jalan'] }}" placeholder="Nama jalan">
+                                    <input type="text" class="ml-jalan border border-gray-200 rounded-sm px-2 py-1 w-40 text-xs" value="{{ $ln['nama_jalan'] }}" placeholder="Nama jalan">
                                 </td>
                                 <td class="px-3 py-2">
-                                    <input type="number" class="ml-panjang border border-gray-200 rounded px-2 py-1 w-24 text-xs" value="{{ $ln['estimasi_panjang'] }}" min="0" step="0.01">
+                                    <input type="number" class="ml-panjang border border-gray-200 rounded-sm px-2 py-1 w-24 text-xs" value="{{ $ln['estimasi_panjang'] }}" min="0" step="0.01">
                                 </td>
                                 <td class="px-3 py-2">
-                                    <input type="text" class="ml-status border border-gray-200 rounded px-2 py-1 w-20 text-xs" value="{{ $ln['status_line'] }}" placeholder="Aktif">
+                                    <input type="text" class="ml-status border border-gray-200 rounded-sm px-2 py-1 w-20 text-xs" value="{{ $ln['status_line'] }}" placeholder="Aktif">
                                 </td>
                             </tr>
                         @endforeach
@@ -169,7 +169,7 @@
             <summary class="cursor-pointer text-sm font-semibold text-green-800 flex items-center gap-2">
                 🟢 NEW — Akan di-insert ({{ count($details['new']) }})
             </summary>
-            <div class="mt-4 overflow-x-auto max-h-80 overflow-y-auto border border-green-200 rounded">
+            <div class="mt-4 overflow-x-auto max-h-80 overflow-y-auto border border-green-200 rounded-sm">
                 <table class="min-w-full text-xs">
                     <thead class="bg-green-100 sticky top-0">
                         <tr>
@@ -216,7 +216,7 @@
             <summary class="cursor-pointer text-sm font-semibold text-blue-800 flex items-center gap-2">
                 🔵 UPDATE — Field akan berubah ({{ count($details['update']) }})
             </summary>
-            <div class="mt-4 overflow-x-auto max-h-80 overflow-y-auto border border-blue-200 rounded">
+            <div class="mt-4 overflow-x-auto max-h-80 overflow-y-auto border border-blue-200 rounded-sm">
                 <table class="min-w-full text-xs">
                     <thead class="bg-blue-100 sticky top-0">
                         <tr>
@@ -233,7 +233,7 @@
                                 <td class="px-2 py-2 align-top">{{ $row['row'] }}</td>
                                 <td class="px-2 py-2 align-top font-mono">{{ $row['line_number'] }}</td>
                                 <td class="px-2 py-2 align-top">{{ $row['tanggal'] }}<br><span class="text-gray-500">{{ $row['tipe_bongkaran'] }}</span></td>
-                                <td class="px-2 py-2 align-top"><span class="px-2 py-0.5 bg-gray-100 rounded">{{ $row['status'] }}</span></td>
+                                <td class="px-2 py-2 align-top"><span class="px-2 py-0.5 bg-gray-100 rounded-sm">{{ $row['status'] }}</span></td>
                                 <td class="px-2 py-2 align-top">
                                     @php
                                         $allChanges = array_merge($row['diff']['non_krusial'] ?? [], $row['diff']['krusial'] ?? [], $row['diff']['photos'] ?? []);
@@ -264,11 +264,11 @@
             <summary class="cursor-pointer text-sm font-bold text-red-800 flex items-center gap-2">
                 🔴 RECALL — Record approved akan kembali ke DRAFT ({{ count($details['recall']) }})
             </summary>
-            <div class="mt-2 p-3 bg-red-100 border border-red-300 rounded text-xs text-red-900">
+            <div class="mt-2 p-3 bg-red-100 border border-red-300 rounded-sm text-xs text-red-900">
                 <strong>⚠ Peringatan:</strong> Record di bawah sudah diapprove. Dengan Force Update, record akan di-recall ke status <code>draft</code>,
                 semua foto-nya di-reset ke <code>tracer_pending</code>, dan butuh re-approval dari Tracer & CGP.
             </div>
-            <div class="mt-3 overflow-x-auto max-h-80 overflow-y-auto border border-red-300 rounded">
+            <div class="mt-3 overflow-x-auto max-h-80 overflow-y-auto border border-red-300 rounded-sm">
                 <table class="min-w-full text-xs">
                     <thead class="bg-red-100 sticky top-0">
                         <tr>
@@ -286,7 +286,7 @@
                                 <td class="px-2 py-2 align-top font-mono">{{ $row['line_number'] }}</td>
                                 <td class="px-2 py-2 align-top">{{ $row['tanggal'] }}<br><span class="text-gray-500">{{ $row['tipe_bongkaran'] }}</span></td>
                                 <td class="px-2 py-2 align-top">
-                                    <span class="px-2 py-0.5 bg-red-200 text-red-900 rounded font-semibold">{{ $row['status'] }}</span>
+                                    <span class="px-2 py-0.5 bg-red-200 text-red-900 rounded-sm font-semibold">{{ $row['status'] }}</span>
                                     <div class="text-red-700 text-xs mt-1">→ akan jadi <code>draft</code></div>
                                 </td>
                                 <td class="px-2 py-2 align-top">
@@ -316,10 +316,10 @@
             <summary class="cursor-pointer text-sm font-semibold text-orange-800 flex items-center gap-2">
                 🟠 SKIP — Record approved dilindungi ({{ count($details['skip_approved']) }})
             </summary>
-            <div class="mt-2 p-3 bg-orange-50 border border-orange-200 rounded text-xs text-orange-900">
+            <div class="mt-2 p-3 bg-orange-50 border border-orange-200 rounded-sm text-xs text-orange-900">
                 Record di bawah sudah approved dan ada perubahan di field krusial/foto. Untuk overwrite, kembali ke form dan aktifkan <strong>Force Update</strong> → record akan di-recall ke draft.
             </div>
-            <div class="mt-3 overflow-x-auto max-h-80 overflow-y-auto border border-orange-200 rounded">
+            <div class="mt-3 overflow-x-auto max-h-80 overflow-y-auto border border-orange-200 rounded-sm">
                 <table class="min-w-full text-xs">
                     <thead class="bg-orange-100 sticky top-0">
                         <tr>
@@ -336,7 +336,7 @@
                                 <td class="px-2 py-2 align-top">{{ $row['row'] }}</td>
                                 <td class="px-2 py-2 align-top font-mono">{{ $row['line_number'] }}</td>
                                 <td class="px-2 py-2 align-top">{{ $row['tanggal'] }}<br><span class="text-gray-500">{{ $row['tipe_bongkaran'] }}</span></td>
-                                <td class="px-2 py-2 align-top"><span class="px-2 py-0.5 bg-orange-200 rounded">{{ $row['status'] }}</span></td>
+                                <td class="px-2 py-2 align-top"><span class="px-2 py-0.5 bg-orange-200 rounded-sm">{{ $row['status'] }}</span></td>
                                 <td class="px-2 py-2 align-top">
                                     @php
                                         $allChanges = array_merge($row['diff']['krusial'] ?? [], $row['diff']['photos'] ?? []);
@@ -362,7 +362,7 @@
             <summary class="cursor-pointer text-sm font-semibold text-yellow-800">
                 🟡 SKIP — Tidak ada perubahan ({{ count($details['skip_no_change']) }})
             </summary>
-            <div class="mt-3 overflow-x-auto max-h-60 overflow-y-auto border border-yellow-200 rounded">
+            <div class="mt-3 overflow-x-auto max-h-60 overflow-y-auto border border-yellow-200 rounded-sm">
                 <table class="min-w-full text-xs">
                     <thead class="bg-yellow-50 sticky top-0">
                         <tr>
@@ -393,10 +393,10 @@
             <summary class="cursor-pointer text-sm font-semibold text-purple-800">
                 🟣 DUPLIKAT DI FILE — Baris dengan kombinasi (line+tanggal+tipe) sama ({{ count($details['duplicate_in_file']) }})
             </summary>
-            <div class="mt-2 p-3 bg-purple-50 border border-purple-200 rounded text-xs text-purple-900">
+            <div class="mt-2 p-3 bg-purple-50 border border-purple-200 rounded-sm text-xs text-purple-900">
                 Baris di bawah akan diabaikan karena kombinasi line+tanggal+tipe sudah muncul di baris sebelumnya pada file Excel yang sama.
             </div>
-            <div class="mt-3 overflow-x-auto max-h-60 overflow-y-auto border border-purple-200 rounded">
+            <div class="mt-3 overflow-x-auto max-h-60 overflow-y-auto border border-purple-200 rounded-sm">
                 <table class="min-w-full text-xs">
                     <thead class="bg-purple-100 sticky top-0">
                         <tr>
@@ -433,7 +433,7 @@
             <summary class="cursor-pointer text-sm font-semibold text-gray-800">
                 ⚫ ERROR — Gagal validasi ({{ count($details['error']) }})
             </summary>
-            <div class="mt-3 overflow-x-auto max-h-80 overflow-y-auto border border-gray-300 rounded">
+            <div class="mt-3 overflow-x-auto max-h-80 overflow-y-auto border border-gray-300 rounded-sm">
                 <table class="min-w-full text-xs">
                     <thead class="bg-gray-100 sticky top-0">
                         <tr>
@@ -466,7 +466,7 @@
     @endif
 
     {{-- Action Buttons --}}
-    <div class="bg-white rounded-lg shadow p-6 mt-6">
+    <div class="bg-white rounded-lg shadow-sm p-6 mt-6">
         @if($hasAnyCommittable)
             @php
                 $commitAction = $isSheetSync
@@ -480,7 +480,7 @@
                 <input type="hidden" name="allow_recall" value="{{ $allowRecall ? 1 : 0 }}">
 
                 @if($hasRecall)
-                    <label class="flex items-start gap-3 mb-4 p-3 bg-red-50 border-2 border-red-300 rounded cursor-pointer">
+                    <label class="flex items-start gap-3 mb-4 p-3 bg-red-50 border-2 border-red-300 rounded-sm cursor-pointer">
                         <input type="checkbox" id="confirmRecall" class="mt-1 h-4 w-4 text-red-600">
                         <div class="text-sm">
                             <div class="font-semibold text-red-900">Saya paham konsekuensi Recall</div>
@@ -515,7 +515,7 @@
             </a>
         @endif
 
-        <div class="bg-gray-50 border border-gray-200 rounded p-3 mt-4 text-xs text-gray-600">
+        <div class="bg-gray-50 border border-gray-200 rounded-sm p-3 mt-4 text-xs text-gray-600">
             <span class="font-semibold">File:</span> {{ $fileName }}
         </div>
     </div>

@@ -66,7 +66,7 @@
         <!-- Progress Bar -->
         <div class="mb-6">
             <div class="w-full bg-gray-200 rounded-full h-2">
-                <div class="bg-gradient-to-r from-aergas-navy to-aergas-orange h-2 rounded-full transition-all duration-500"
+                <div class="bg-linear-to-r from-aergas-navy to-aergas-orange h-2 rounded-full transition-all duration-500"
                      style="width: {{ $progressPercentage }}%"></div>
             </div>
         </div>

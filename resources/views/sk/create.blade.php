@@ -51,11 +51,11 @@
         <p class="text-gray-600 mt-1">Masukkan Reference ID untuk auto-fill data customer</p>
       </div>
       <a href="javascript:void(0)" onclick="goBackWithPagination('{{ route('sk.index') }}')"
-        class="px-4 py-2 bg-gray-100 text-gray-700 rounded hover:bg-gray-200">Kembali</a>
+        class="px-4 py-2 bg-gray-100 text-gray-700 rounded-sm hover:bg-gray-200">Kembali</a>
     </div>
 
     @if ($errors->any())
-      <div class="bg-red-50 border border-red-200 text-red-700 p-4 rounded">
+      <div class="bg-red-50 border border-red-200 text-red-700 p-4 rounded-sm">
         <div class="font-semibold mb-2">Periksa input:</div>
         <ul class="list-disc ml-5 space-y-1">
           @foreach ($errors->all() as $err)
@@ -77,11 +77,11 @@
         <div class="grid grid-cols-1 md:grid-cols-12 gap-3">
           <div class="md:col-span-10">
             <input type="text" x-model="reff" placeholder="Ketik Reference ID…"
-              class="w-full px-3 py-2 border rounded focus:ring-2 focus:ring-blue-500">
+              class="w-full px-3 py-2 border rounded-sm focus:ring-2 focus:ring-blue-500">
           </div>
           <div class="md:col-span-2">
             <button type="button" @click="findCustomer"
-              class="w-full inline-flex items-center justify-center px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700">
+              class="w-full inline-flex items-center justify-center px-4 py-2 bg-blue-600 text-white rounded-sm hover:bg-blue-700">
               <i class="fas fa-search mr-2"></i> Cari
             </button>
           </div>
@@ -93,7 +93,7 @@
           <div class="space-y-3">
             <!-- Customer cancelled warning -->
             <template x-if="customer.status === 'batal'">
-              <div class="bg-red-50 border border-red-200 p-4 rounded">
+              <div class="bg-red-50 border border-red-200 p-4 rounded-sm">
                 <div class="flex items-start">
                   <i class="fas fa-exclamation-triangle text-red-600 mr-2 mt-0.5"></i>
                   <div>
@@ -105,7 +105,7 @@
               </div>
             </template>
 
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 bg-gray-50 p-4 rounded border">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 bg-gray-50 p-4 rounded-sm border">
               <div>
                 <div class="text-xs text-gray-500">Nama Pelanggan</div>
                 <div class="font-medium" x-text="customer.nama_pelanggan"></div>
@@ -137,19 +137,19 @@
           <div>
             <label class="block text-sm font-medium text-gray-700 mb-1">Nama Petugas SK</label>
             <input type="text" value="{{ auth()->user()->name ?? '-' }}" readonly
-              class="w-full px-3 py-2 border rounded bg-gray-100 text-gray-700">
+              class="w-full px-3 py-2 border rounded-sm bg-gray-100 text-gray-700">
           </div>
 
           <div>
             <label class="block text-sm font-medium text-gray-700 mb-1">Tanggal Instalasi <span
                 class="text-red-500">*</span></label>
-            <input type="date" x-model="tanggal" class="w-full px-3 py-2 border rounded focus:ring-2 focus:ring-blue-500"
+            <input type="date" x-model="tanggal" class="w-full px-3 py-2 border rounded-sm focus:ring-2 focus:ring-blue-500"
               required>
           </div>
 
           <div class="md:col-span-2">
             <label class="block text-sm font-medium text-gray-700 mb-1">Catatan</label>
-            <textarea x-model="notes" rows="3" class="w-full px-3 py-2 border rounded focus:ring-2 focus:ring-blue-500"
+            <textarea x-model="notes" rows="3" class="w-full px-3 py-2 border rounded-sm focus:ring-2 focus:ring-blue-500"
               placeholder="Catatan atau keterangan (opsional)"></textarea>
           </div>
         </div>
@@ -168,14 +168,14 @@
           </div>
         </div>
 
-        <div class="bg-gray-50 p-4 rounded border">
+        <div class="bg-gray-50 p-4 rounded-sm border">
           <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             <div class="lg:col-span-3">
               <label class="block text-sm font-medium text-gray-700 mb-1">
                 {{ $materialLabels['panjang_pipa_gl_medium_m'] }} <span class="text-red-500">*</span>
               </label>
               <input type="number" x-model="material.panjang_pipa_gl_medium_m" step="0.01" min="0" max="1000"
-                class="w-full px-3 py-2 border rounded focus:ring-2 focus:ring-blue-500" placeholder="0.00" required>
+                class="w-full px-3 py-2 border rounded-sm focus:ring-2 focus:ring-blue-500" placeholder="0.00" required>
             </div>
 
             <div>
@@ -183,7 +183,7 @@
                 {{ $materialLabels['qty_elbow_1_2_galvanis'] }} <span class="text-red-500">*</span>
               </label>
               <input type="number" x-model="material.qty_elbow_1_2_galvanis" min="0" max="100"
-                class="w-full px-3 py-2 border rounded focus:ring-2 focus:ring-blue-500" placeholder="0" required>
+                class="w-full px-3 py-2 border rounded-sm focus:ring-2 focus:ring-blue-500" placeholder="0" required>
             </div>
 
             <div>
@@ -191,7 +191,7 @@
                 {{ $materialLabels['qty_sockdraft_galvanis_1_2'] }} <span class="text-red-500">*</span>
               </label>
               <input type="number" x-model="material.qty_sockdraft_galvanis_1_2" min="0" max="100"
-                class="w-full px-3 py-2 border rounded focus:ring-2 focus:ring-blue-500" placeholder="0" required>
+                class="w-full px-3 py-2 border rounded-sm focus:ring-2 focus:ring-blue-500" placeholder="0" required>
             </div>
 
             <div>
@@ -199,7 +199,7 @@
                 {{ $materialLabels['qty_ball_valve_1_2'] }} <span class="text-red-500">*</span>
               </label>
               <input type="number" x-model="material.qty_ball_valve_1_2" min="0" max="100"
-                class="w-full px-3 py-2 border rounded focus:ring-2 focus:ring-blue-500" placeholder="0" required>
+                class="w-full px-3 py-2 border rounded-sm focus:ring-2 focus:ring-blue-500" placeholder="0" required>
             </div>
 
             <div>
@@ -207,7 +207,7 @@
                 {{ $materialLabels['qty_nipel_selang_1_2'] }} <span class="text-red-500">*</span>
               </label>
               <input type="number" x-model="material.qty_nipel_selang_1_2" min="0" max="100"
-                class="w-full px-3 py-2 border rounded focus:ring-2 focus:ring-blue-500" placeholder="0" required>
+                class="w-full px-3 py-2 border rounded-sm focus:ring-2 focus:ring-blue-500" placeholder="0" required>
             </div>
 
             <div>
@@ -215,7 +215,7 @@
                 {{ $materialLabels['qty_elbow_reduce_3_4_1_2'] }} <span class="text-red-500">*</span>
               </label>
               <input type="number" x-model="material.qty_elbow_reduce_3_4_1_2" min="0" max="100"
-                class="w-full px-3 py-2 border rounded focus:ring-2 focus:ring-blue-500" placeholder="0" required>
+                class="w-full px-3 py-2 border rounded-sm focus:ring-2 focus:ring-blue-500" placeholder="0" required>
             </div>
 
             <div>
@@ -223,7 +223,7 @@
                 {{ $materialLabels['qty_long_elbow_3_4_male_female'] }} <span class="text-red-500">*</span>
               </label>
               <input type="number" x-model="material.qty_long_elbow_3_4_male_female" min="0" max="100"
-                class="w-full px-3 py-2 border rounded focus:ring-2 focus:ring-blue-500" placeholder="0" required>
+                class="w-full px-3 py-2 border rounded-sm focus:ring-2 focus:ring-blue-500" placeholder="0" required>
             </div>
 
             <div>
@@ -231,7 +231,7 @@
                 {{ $materialLabels['qty_klem_pipa_1_2'] }} <span class="text-red-500">*</span>
               </label>
               <input type="number" x-model="material.qty_klem_pipa_1_2" min="0" max="100"
-                class="w-full px-3 py-2 border rounded focus:ring-2 focus:ring-blue-500" placeholder="0" required>
+                class="w-full px-3 py-2 border rounded-sm focus:ring-2 focus:ring-blue-500" placeholder="0" required>
             </div>
 
             <div>
@@ -239,7 +239,7 @@
                 {{ $materialLabels['qty_double_nipple_1_2'] }} <span class="text-red-500">*</span>
               </label>
               <input type="number" x-model="material.qty_double_nipple_1_2" min="0" max="100"
-                class="w-full px-3 py-2 border rounded focus:ring-2 focus:ring-blue-500" placeholder="0" required>
+                class="w-full px-3 py-2 border rounded-sm focus:ring-2 focus:ring-blue-500" placeholder="0" required>
             </div>
 
             <div>
@@ -247,7 +247,7 @@
                 {{ $materialLabels['qty_seal_tape'] }} <span class="text-red-500">*</span>
               </label>
               <input type="number" x-model="material.qty_seal_tape" min="0" max="100"
-                class="w-full px-3 py-2 border rounded focus:ring-2 focus:ring-blue-500" placeholder="0" required>
+                class="w-full px-3 py-2 border rounded-sm focus:ring-2 focus:ring-blue-500" placeholder="0" required>
             </div>
 
             <div>
@@ -255,7 +255,7 @@
                 {{ $materialLabels['qty_tee_1_2'] }}
               </label>
               <input type="number" x-model="material.qty_tee_1_2" min="0" max="100"
-                class="w-full px-3 py-2 border rounded focus:ring-2 focus:ring-blue-500" placeholder="0">
+                class="w-full px-3 py-2 border rounded-sm focus:ring-2 focus:ring-blue-500" placeholder="0">
             </div>
 
             <div>
@@ -263,13 +263,13 @@
                 Jumlah Tungku Kompor <span class="text-gray-400 font-normal">(opsional)</span>
               </label>
               <input type="number" x-model="material.jumlah_tungku" min="1" max="10"
-                class="w-full px-3 py-2 border rounded focus:ring-2 focus:ring-blue-500" placeholder="contoh: 2">
+                class="w-full px-3 py-2 border rounded-sm focus:ring-2 focus:ring-blue-500" placeholder="contoh: 2">
               <p class="text-xs text-gray-500 mt-1">Dicetak di tabel Kebutuhan Konversi Peralatan Gas pada BA SK.</p>
             </div>
           </div>
         </div>
 
-        <div class="bg-orange-50 border border-orange-200 p-3 rounded text-sm">
+        <div class="bg-orange-50 border border-orange-200 p-3 rounded-sm text-sm">
           <div class="flex items-start">
             <i class="fas fa-info-circle text-orange-600 mr-2 mt-0.5"></i>
             <div>
@@ -318,18 +318,18 @@
               <template x-if="previews[ph.field]">
                 <div class="relative">
                   <img :src="previews[ph.field]" :alt="ph.label"
-                    class="w-full h-40 object-cover rounded border shadow-sm">
+                    class="w-full h-40 object-cover rounded-sm border shadow-xs">
                   <template x-if="isPdf(ph.field)">
-                    <span class="absolute bottom-2 left-2 bg-red-600 text-white text-xs px-2 py-1 rounded shadow z-10">
+                    <span class="absolute bottom-2 left-2 bg-red-600 text-white text-xs px-2 py-1 rounded-sm shadow-sm z-10">
                       <i class="fas fa-file-pdf mr-1"></i>PDF
                     </span>
                   </template>
                   <button type="button" @click.stop="isPdf(ph.field) ? previewPdf(ph.field) : previewImage(ph.field)"
-                    class="absolute top-2 right-2 bg-blue-500 text-white p-1 rounded text-xs hover:bg-blue-600">
+                    class="absolute top-2 right-2 bg-blue-500 text-white p-1 rounded-sm text-xs hover:bg-blue-600">
                     <i class="fas fa-eye"></i>
                   </button>
                   <button type="button" @click.stop="clearPick(ph.field)"
-                    class="absolute top-2 left-2 bg-red-500 text-white p-1 rounded text-xs hover:bg-red-600">
+                    class="absolute top-2 left-2 bg-red-500 text-white p-1 rounded-sm text-xs hover:bg-red-600">
                     <i class="fas fa-trash"></i>
                   </button>
                 </div>
@@ -356,7 +356,7 @@
               </template>
 
               <!-- Status -->
-              <div x-show="uploadStatuses[ph.field]" class="mt-2 text-xs p-2 bg-blue-100 rounded">
+              <div x-show="uploadStatuses[ph.field]" class="mt-2 text-xs p-2 bg-blue-100 rounded-sm">
                 <span x-text="uploadStatuses[ph.field]"></span>
               </div>
             </div>
@@ -364,7 +364,7 @@
         </div>
 
 
-        <div class="bg-blue-50 border border-blue-200 p-3 rounded text-sm">
+        <div class="bg-blue-50 border border-blue-200 p-3 rounded-sm text-sm">
           <div class="flex items-start">
             <i class="fas fa-info-circle text-blue-600 mr-2 mt-0.5"></i>
             <div>
@@ -382,12 +382,12 @@
 
       <div class="flex justify-end gap-3 pt-2">
         <a href="javascript:void(0)" onclick="goBackWithPagination('{{ route('sk.index') }}')"
-          class="px-4 py-2 bg-gray-100 rounded hover:bg-gray-200">
+          class="px-4 py-2 bg-gray-100 rounded-sm hover:bg-gray-200">
           <i class="fas fa-arrow-left mr-2"></i>Batal
         </a>
         <button type="submit"
           :disabled="submitting || !customer || !reff || !tanggal || !isMaterialComplete() || (customer && customer.status === 'batal')"
-          class="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed">
+          class="px-4 py-2 bg-blue-600 text-white rounded-sm hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed">
           <template x-if="!submitting">
             <span><i class="fas fa-save mr-2"></i>Simpan</span>
           </template>
@@ -398,7 +398,7 @@
       </div>
 
       <template x-if="!isMaterialComplete()">
-        <div class="bg-amber-50 border border-amber-200 p-4 rounded">
+        <div class="bg-amber-50 border border-amber-200 p-4 rounded-sm">
           <div class="flex items-start">
             <i class="fas fa-exclamation-triangle text-amber-600 mr-2 mt-0.5"></i>
             <div class="text-amber-800">
@@ -418,7 +418,7 @@
         x-transition:enter-start="opacity-0" x-transition:enter-end="opacity-100"
         x-transition:leave="transition ease-in duration-200" x-transition:leave-start="opacity-100"
         x-transition:leave-end="opacity-0"
-        class="fixed inset-0 z-[9999] flex items-center justify-center bg-black bg-opacity-75"
+        class="fixed inset-0 z-9999 flex items-center justify-center bg-black/75"
         @click="closePreviewModal()" @keydown.escape.window="closePreviewModal()">
 
         <div class="max-w-5xl w-full max-h-full p-4 flex flex-col items-center" @click.stop>
@@ -448,12 +448,7 @@
 
 @push('scripts')
   <x-geo-camera />
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
-  <script>
-    if (typeof pdfjsLib !== 'undefined') {
-      pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
-    }
-  </script>
+  @vite('resources/js/pdfjs.js')
   <script>
     function skCreate() {
       return {
@@ -518,7 +513,7 @@
               return;
             }
             const arrayBuffer = await file.arrayBuffer();
-            const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+            const pdf = await pdfjsLib.getDocument({ data: arrayBuffer, isEvalSupported: false }).promise;
             const page = await pdf.getPage(1);
             const viewport = page.getViewport({ scale: 1.5 });
             const canvas = document.createElement('canvas');

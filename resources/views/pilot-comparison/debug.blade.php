@@ -137,7 +137,7 @@
         @if(isset($debugInfo['columns_read']) && count($debugInfo['columns_read']) > 0)
         <div class="border-b pb-2">
           <span class="text-gray-600 font-semibold block mb-2">Columns Being Read:</span>
-          <div class="bg-blue-50 p-2 rounded text-xs font-mono">
+          <div class="bg-blue-50 p-2 rounded-sm text-xs font-mono">
             {{ implode(', ', array_slice($debugInfo['columns_read'], 0, 30)) }}
             @if(count($debugInfo['columns_read']) > 30)
               ... ({{ count($debugInfo['columns_read']) }} total)
@@ -148,7 +148,7 @@
         @if(isset($debugInfo['sample_first_row']) && count($debugInfo['sample_first_row']) > 0)
         <div class="border-b pb-2">
           <span class="text-gray-600 font-semibold block mb-2">Sample First Row Data (first 15 cols):</span>
-          <div class="bg-gray-50 p-2 rounded text-xs font-mono overflow-x-auto max-h-64">
+          <div class="bg-gray-50 p-2 rounded-sm text-xs font-mono overflow-x-auto max-h-64">
             @foreach($debugInfo['sample_first_row'] as $index => $value)
               <div class="flex gap-2">
                 <span class="text-gray-500">[{{ $index }}]:</span>
@@ -300,10 +300,10 @@
       <h3 class="text-lg font-semibold text-gray-800 mb-4 flex items-center">
         <i class="fas fa-list text-teal-600 mr-2"></i>Headers Detected ({{ count($debugInfo['headers_detected']) }} columns)
       </h3>
-      <div class="bg-gray-50 p-4 rounded border border-gray-200">
+      <div class="bg-gray-50 p-4 rounded-sm border border-gray-200">
         <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2">
           @foreach($debugInfo['headers_detected'] as $index => $header)
-            <div class="bg-white p-2 rounded border text-xs">
+            <div class="bg-white p-2 rounded-sm border text-xs">
               <span class="text-gray-500 font-mono">{{ $index + 1 }}.</span>
               <span class="text-gray-800 font-semibold">{{ $header }}</span>
             </div>
@@ -323,11 +323,11 @@
       <h3 class="text-lg font-semibold text-gray-800 mb-4 flex items-center">
         <i class="fas fa-link text-purple-600 mr-2"></i>Export URL Generated
       </h3>
-      <div class="bg-gray-50 p-4 rounded border border-gray-200">
+      <div class="bg-gray-50 p-4 rounded-sm border border-gray-200">
         <code class="text-xs text-gray-700 break-all">{{ $debugInfo['export_url'] }}</code>
       </div>
       <div class="mt-3">
-        <a href="{{ $debugInfo['export_url'] }}" target="_blank" class="inline-flex items-center px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700 text-sm">
+        <a href="{{ $debugInfo['export_url'] }}" target="_blank" class="inline-flex items-center px-4 py-2 bg-blue-600 text-white rounded-sm hover:bg-blue-700 text-sm">
           <i class="fas fa-external-link-alt mr-2"></i>Test Download Excel
         </a>
       </div>
@@ -348,7 +348,7 @@
         <i class="fas fa-check-circle text-blue-600 mt-1"></i>
         <div>
           <strong>Spreadsheet ID NOT FOUND:</strong>
-          <p class="text-blue-700 mt-1">URL tidak valid. Pastikan URL mengandung <code class="bg-blue-200 px-1 rounded">/d/{ID}/</code></p>
+          <p class="text-blue-700 mt-1">URL tidak valid. Pastikan URL mengandung <code class="bg-blue-200 px-1 rounded-sm">/d/{ID}/</code></p>
         </div>
       </div>
       <div class="flex items-start gap-2">
@@ -384,10 +384,10 @@
 
   {{-- Actions --}}
   <div class="flex gap-3">
-    <a href="{{ route('pilot-comparison.create') }}" class="px-6 py-2 bg-blue-600 text-white rounded hover:bg-blue-700">
+    <a href="{{ route('pilot-comparison.create') }}" class="px-6 py-2 bg-blue-600 text-white rounded-sm hover:bg-blue-700">
       <i class="fas fa-redo mr-2"></i>Try Again
     </a>
-    <button onclick="window.print()" class="px-6 py-2 bg-gray-200 text-gray-700 rounded hover:bg-gray-300">
+    <button onclick="window.print()" class="px-6 py-2 bg-gray-200 text-gray-700 rounded-sm hover:bg-gray-300">
       <i class="fas fa-print mr-2"></i>Print Debug Info
     </button>
   </div>

@@ -16,7 +16,7 @@
     </div>
 
     <!-- Form -->
-    <div class="bg-white rounded-lg shadow">
+    <div class="bg-white rounded-lg shadow-sm">
         <form method="POST" action="{{ route('jalur.joint-numbers.store') }}" class="p-6">
             @csrf
             
@@ -28,7 +28,7 @@
                     </label>
                     <select name="cluster_id" 
                             id="cluster_id" 
-                            class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 @error('cluster_id') border-red-500 @enderror"
+                            class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-hidden focus:ring-2 focus:ring-blue-500 @error('cluster_id') border-red-500 @enderror"
                             required>
                         <option value="">Pilih Cluster</option>
                         @foreach($clusters as $cluster)
@@ -49,7 +49,7 @@
                     </label>
                     <select name="fitting_type_id" 
                             id="fitting_type_id" 
-                            class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 @error('fitting_type_id') border-red-500 @enderror"
+                            class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-hidden focus:ring-2 focus:ring-blue-500 @error('fitting_type_id') border-red-500 @enderror"
                             required>
                         <option value="">Pilih Fitting Type</option>
                         @foreach($fittingTypes as $fittingType)
@@ -106,7 +106,7 @@
                            id="nomor_joint" 
                            value="{{ old('nomor_joint') }}"
                            placeholder="Contoh: KRG-ET001"
-                           class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 @error('nomor_joint') border-red-500 @enderror">
+                           class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-hidden focus:ring-2 focus:ring-blue-500 @error('nomor_joint') border-red-500 @enderror">
                     @error('nomor_joint')
                         <p class="text-red-500 text-sm mt-1">{{ $message }}</p>
                     @enderror
@@ -126,7 +126,7 @@
                            value="{{ old('start_number', 1) }}"
                            min="1"
                            max="999"
-                           class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 @error('start_number') border-red-500 @enderror">
+                           class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-hidden focus:ring-2 focus:ring-blue-500 @error('start_number') border-red-500 @enderror">
                     @error('start_number')
                         <p class="text-red-500 text-sm mt-1">{{ $message }}</p>
                     @enderror
@@ -142,7 +142,7 @@
                            value="{{ old('end_number', 10) }}"
                            min="1"
                            max="999"
-                           class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 @error('end_number') border-red-500 @enderror">
+                           class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-hidden focus:ring-2 focus:ring-blue-500 @error('end_number') border-red-500 @enderror">
                     @error('end_number')
                         <p class="text-red-500 text-sm mt-1">{{ $message }}</p>
                     @enderror
@@ -157,7 +157,7 @@
                            name="is_active" 
                            id="is_active" 
                            value="1"
-                           class="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded"
+                           class="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded-sm"
                            {{ old('is_active', true) ? 'checked' : '' }}>
                     <label for="is_active" class="ml-2 block text-sm text-gray-900">
                         Aktif

@@ -281,11 +281,9 @@ class PilotComparisonController extends Controller
 
         if (curl_errno($ch)) {
             $error = curl_error($ch);
-            curl_close($ch);
             throw new \Exception("Failed to download Google Sheets: " . $error);
         }
 
-        curl_close($ch);
 
         if ($httpCode !== 200) {
             throw new \Exception("Failed to access Google Sheets. HTTP Code: " . $httpCode . ". Pastikan sheet dapat diakses publik atau dengan link.");
@@ -311,11 +309,9 @@ class PilotComparisonController extends Controller
 
         if (curl_errno($ch)) {
             $error = curl_error($ch);
-            curl_close($ch);
             throw new \Exception("Failed to download Google Sheets: " . $error);
         }
 
-        curl_close($ch);
 
         if ($httpCode !== 200) {
             throw new \Exception("Failed to access Google Sheets. HTTP Code: " . $httpCode . ". Pastikan sheet dapat diakses publik atau dengan link.");

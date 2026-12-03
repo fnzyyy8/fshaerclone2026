@@ -31,7 +31,7 @@
             <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
                 <!-- Cluster Information -->
                 <div class="lg:col-span-2">
-                    <div class="bg-white rounded-lg shadow p-6 mb-8">
+                    <div class="bg-white rounded-lg shadow-sm p-6 mb-8">
                         <h2 class="text-lg font-semibold text-gray-900 mb-4">Informasi Cluster</h2>
                         <dl class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                             <div>
@@ -75,7 +75,7 @@
                     </div>
 
                     <!-- Line Numbers -->
-                    <div class="bg-white rounded-lg shadow p-6">
+                    <div class="bg-white rounded-lg shadow-sm p-6">
                         <div class="flex justify-between items-center mb-4">
                             <h2 class="text-lg font-semibold text-gray-900">Line Numbers</h2>
                             <a href="{{ route('jalur.line-numbers.create', ['cluster_id' => $cluster->id]) }}"
@@ -165,13 +165,13 @@
 
                 <!-- Statistics -->
                 <div class="lg:col-span-1">
-                    <div class="bg-white rounded-lg shadow p-6">
+                    <div class="bg-white rounded-lg shadow-sm p-6">
                         <h2 class="text-lg font-semibold text-gray-900 mb-4">Statistik</h2>
 
                         <div class="space-y-4">
                             <div class="bg-blue-50 rounded-lg p-4">
                                 <div class="flex items-center">
-                                    <div class="flex-shrink-0">
+                                    <div class="shrink-0">
                                         <svg class="w-8 h-8 text-blue-600" fill="none" stroke="currentColor"
                                             viewBox="0 0 24 24">
                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
@@ -188,7 +188,7 @@
 
                             <div class="bg-green-50 rounded-lg p-4">
                                 <div class="flex items-center">
-                                    <div class="flex-shrink-0">
+                                    <div class="shrink-0">
                                         <svg class="w-8 h-8 text-green-600" fill="none" stroke="currentColor"
                                             viewBox="0 0 24 24">
                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
@@ -204,7 +204,7 @@
 
                             <div class="bg-purple-50 rounded-lg p-4">
                                 <div class="flex items-center">
-                                    <div class="flex-shrink-0">
+                                    <div class="shrink-0">
                                         <svg class="w-8 h-8 text-purple-600" fill="none" stroke="currentColor"
                                             viewBox="0 0 24 24">
                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
@@ -252,7 +252,7 @@
                     </div>
 
                     <!-- Actions -->
-                    <div class="bg-white rounded-lg shadow p-6 mt-6">
+                    <div class="bg-white rounded-lg shadow-sm p-6 mt-6">
                         <h2 class="text-lg font-semibold text-gray-900 mb-4">Aksi</h2>
 
                         <div class="space-y-3">

@@ -1,12 +1,50 @@
 <?php
 
+use App\Models\AuditLog;
+use App\Models\Notification;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schedule;
 
 Artisan::command('inspire', function () {
     $this->comment(Inspiring::quote());
 })->purpose('Display an inspiring quote');
 
-// Auto Sync Google Sheets
+/*
+|--------------------------------------------------------------------------
+| Scheduled tasks
+|--------------------------------------------------------------------------
+| Laravel 11+ (bootstrap/app.php) no longer reads app/Console/Kernel.php,
+| so every schedule must be registered here.
+*/
+
+// Essential cleanup tasks
+Schedule::command('sanctum:prune-expired --hours=24')->daily();
+
+// Cleanup old audit logs (keep 90 days)
+Schedule::call(function () {
+    AuditLog::where('created_at', '<', now()->subDays(90))->delete();
+})->name('cleanup-audit-logs')->daily()->at('03:00');
+
+// Cleanup old notifications (keep 30 days)
+Schedule::call(function () {
+    Notification::where('created_at', '<', now()->subDays(30))->delete();
+})->name('cleanup-notifications')->daily()->at('03:30');
+
+// Refresh Google Drive token every 6 hours
+Schedule::command('google-drive:keep-alive')
+    ->everySixHours()
+    ->withoutOverlapping()
+    ->onFailure(function () {
+        Log::emergency('Google Drive token refresh failed in scheduler');
+    });
+
+// Daily backup token refresh
+Schedule::command('google-drive:refresh-token')
+    ->daily()
+    ->at('01:00')
+    ->withoutOverlapping();
+
+// Google Sheets auto sync
 Schedule::command('sheets:auto-sync')->everyMinute()->withoutOverlapping();

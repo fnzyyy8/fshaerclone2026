@@ -12,7 +12,7 @@
         </div>
 
         <a href="{{ route('projects.create') }}"
-           class="inline-flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-semibold text-white bg-gradient-to-r from-aergas-navy to-aergas-orange rounded-lg hover:shadow-md transition-all">
+           class="inline-flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-semibold text-white bg-linear-to-r from-aergas-navy to-aergas-orange rounded-lg hover:shadow-md transition-all">
             <i class="fas fa-plus"></i>
             <span>Tambah Proyek</span>
         </a>
@@ -32,7 +32,7 @@
     @endif
 
     <!-- Search & Filter -->
-    <form method="GET" action="{{ route('projects.index') }}" class="bg-white rounded-xl shadow-sm border border-gray-200 p-4">
+    <form method="GET" action="{{ route('projects.index') }}" class="bg-white rounded-xl shadow-xs border border-gray-200 p-4">
         <div class="grid grid-cols-1 md:grid-cols-4 gap-3">
             <div class="md:col-span-2">
                 <input type="text" name="search" value="{{ request('search') }}"
@@ -60,7 +60,7 @@
     </form>
 
     <!-- Table -->
-    <div class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
+    <div class="bg-white rounded-xl shadow-xs border border-gray-200 overflow-hidden">
         <div class="overflow-x-auto">
             <table class="min-w-full divide-y divide-gray-200 text-sm">
                 <thead class="bg-gray-50">
@@ -79,7 +79,7 @@
                         <tr class="hover:bg-gray-50/70">
                             <td class="px-4 py-3.5 align-top">
                                 <div class="font-semibold text-gray-900">{{ $project->nama_proyek }}</div>
-                                <div class="mt-0.5 inline-flex items-center px-2 py-0.5 rounded text-xs font-mono font-medium bg-aergas-light-blue text-aergas-navy">
+                                <div class="mt-0.5 inline-flex items-center px-2 py-0.5 rounded-sm text-xs font-mono font-medium bg-aergas-light-blue text-aergas-navy">
                                     {{ $project->kode_proyek }}
                                 </div>
                             </td>

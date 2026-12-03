@@ -16,13 +16,13 @@
                @if($backOnclick) onclick="{{ $backOnclick }}" @endif
                title="{{ $backLabel }}"
                aria-label="{{ $backLabel }}"
-               class="mt-0.5 sm:mt-0 w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-white border border-gray-200 text-gray-600 hover:text-aergas-navy hover:border-aergas-navy/40 hover:bg-aergas-light-blue/60 inline-flex items-center justify-center flex-shrink-0 shadow-sm transition-colors">
+               class="mt-0.5 sm:mt-0 w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-white border border-gray-200 text-gray-600 hover:text-aergas-navy hover:border-aergas-navy/40 hover:bg-aergas-light-blue/60 inline-flex items-center justify-center shrink-0 shadow-xs transition-colors">
                 <i class="fas fa-arrow-left text-sm sm:text-base"></i>
             </a>
         @endif
 
         <div class="min-w-0 flex-1">
-            <h1 class="text-xl sm:text-2xl lg:text-3xl font-bold text-gray-900 leading-tight break-words">
+            <h1 class="text-xl sm:text-2xl lg:text-3xl font-bold text-gray-900 leading-tight wrap-break-word">
                 {{ $title }}
             </h1>
 
@@ -46,7 +46,7 @@
 
     <!-- Right: Desktop buttons + Mobile dropdown -->
     @if($hasActions && (isset($actions) || isset($mobileActions)))
-        <div class="flex items-center gap-2 flex-shrink-0">
+        <div class="flex items-center gap-2 shrink-0">
             @if(isset($actions))
                 <div class="hidden md:flex items-center gap-2 flex-wrap justify-end">
                     {{ $actions }}
@@ -61,7 +61,7 @@
                         @click="menuOpen = !menuOpen"
                         :aria-expanded="menuOpen"
                         aria-haspopup="true"
-                        class="inline-flex items-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-medium bg-white border border-gray-300 text-gray-700 rounded-xl shadow-sm hover:bg-gray-50 transition-colors">
+                        class="inline-flex items-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-medium bg-white border border-gray-300 text-gray-700 rounded-xl shadow-xs hover:bg-gray-50 transition-colors">
                     <i class="fas fa-ellipsis-v text-aergas-navy"></i>
                     <span>{{ $menuLabel }}</span>
                     <i class="fas fa-chevron-down text-[10px] text-gray-400 transition-transform" :class="menuOpen ? 'rotate-180' : ''"></i>

@@ -4,9 +4,9 @@
 
 @section('content')
 <div class="max-w-2xl mx-auto px-4 sm:px-6 py-6 sm:py-10">
-    <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-5 sm:p-8">
+    <div class="bg-white rounded-xl border border-slate-200 shadow-xs p-5 sm:p-8">
         <div class="flex items-start gap-4 mb-6">
-            <div class="flex h-12 w-12 flex-shrink-0 items-center justify-center rounded-lg bg-aergas-navy/10 text-aergas-navy">
+            <div class="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg bg-aergas-navy/10 text-aergas-navy">
                 <i class="fas fa-signature text-xl" aria-hidden="true"></i>
             </div>
             <div class="min-w-0 flex-1">
@@ -23,7 +23,7 @@
         <!-- Mode Tabs -->
         <div class="inline-flex p-1 bg-slate-100 rounded-xl mb-5 w-full sm:w-auto" role="tablist" aria-label="Metode tanda tangan">
             <button type="button" id="setupSigTabDrawBtn" role="tab" aria-selected="true"
-                    class="flex-1 sm:flex-initial min-h-[44px] inline-flex items-center justify-center gap-2 px-4 py-2 text-xs sm:text-sm font-semibold rounded-lg bg-white text-aergas-navy shadow-sm transition-all">
+                    class="flex-1 sm:flex-initial min-h-[44px] inline-flex items-center justify-center gap-2 px-4 py-2 text-xs sm:text-sm font-semibold rounded-lg bg-white text-aergas-navy shadow-xs transition-all">
                 <i class="fas fa-pen-nib" aria-hidden="true"></i>
                 <span>Gambar Tanda Tangan</span>
             </button>
@@ -89,7 +89,7 @@
                     <p class="text-xs text-slate-500 mt-1">Format PNG, JPG, JPEG, WEBP (Maksimal 2MB)</p>
                 </div>
                 <div id="setupSigUploadPreviewWrap" class="hidden flex-col items-center gap-2 max-h-40">
-                    <img id="setupSigUploadPreview" src="" alt="Preview tanda tangan" class="max-h-32 max-w-full object-contain rounded">
+                    <img id="setupSigUploadPreview" src="" alt="Preview tanda tangan" class="max-h-32 max-w-full object-contain rounded-sm">
                     <span id="setupSigUploadFilename" class="text-xs font-medium text-slate-600 truncate max-w-xs"></span>
                 </div>
                 <input id="setupSigFileInput" type="file" accept="image/png,image/jpeg,image/webp" class="hidden">
@@ -97,7 +97,7 @@
 
             <label class="flex items-start gap-2.5 p-3 rounded-lg bg-slate-50 border border-slate-200 cursor-pointer select-none">
                 <input type="checkbox" id="setupSigRemoveBg" checked
-                       class="mt-0.5 w-4 h-4 rounded accent-[#049BD5] cursor-pointer flex-shrink-0">
+                       class="mt-0.5 w-4 h-4 rounded-sm accent-[#049BD5] cursor-pointer shrink-0">
                 <span class="text-xs text-slate-700 leading-relaxed">
                     <strong class="text-slate-900">Hapus latar belakang putih otomatis</strong> (disarankan untuk foto/scan tanda tangan di kertas putih agar hasilnya transparan dan rapi di dokumen PDF).
                 </span>
@@ -196,11 +196,11 @@
         tabUploadBtn.setAttribute('aria-selected', !isDraw ? 'true' : 'false');
 
         tabDrawBtn.className = isDraw
-            ? 'flex-1 sm:flex-initial min-h-[44px] inline-flex items-center justify-center gap-2 px-4 py-2 text-xs sm:text-sm font-semibold rounded-lg bg-white text-aergas-navy shadow-sm transition-all'
+            ? 'flex-1 sm:flex-initial min-h-[44px] inline-flex items-center justify-center gap-2 px-4 py-2 text-xs sm:text-sm font-semibold rounded-lg bg-white text-aergas-navy shadow-xs transition-all'
             : 'flex-1 sm:flex-initial min-h-[44px] inline-flex items-center justify-center gap-2 px-4 py-2 text-xs sm:text-sm font-medium rounded-lg text-slate-600 hover:text-slate-900 transition-all';
 
         tabUploadBtn.className = !isDraw
-            ? 'flex-1 sm:flex-initial min-h-[44px] inline-flex items-center justify-center gap-2 px-4 py-2 text-xs sm:text-sm font-semibold rounded-lg bg-white text-aergas-navy shadow-sm transition-all'
+            ? 'flex-1 sm:flex-initial min-h-[44px] inline-flex items-center justify-center gap-2 px-4 py-2 text-xs sm:text-sm font-semibold rounded-lg bg-white text-aergas-navy shadow-xs transition-all'
             : 'flex-1 sm:flex-initial min-h-[44px] inline-flex items-center justify-center gap-2 px-4 py-2 text-xs sm:text-sm font-medium rounded-lg text-slate-600 hover:text-slate-900 transition-all';
 
         if (isDraw) {

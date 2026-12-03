@@ -41,7 +41,7 @@
             <i class="fa-solid fa-chevron-down text-xs"></i>
           </button>
           <div x-cloak x-show="open" @click.outside="open=false"
-               class="absolute right-0 mt-2 w-56 rounded-md bg-white shadow border border-gray-200 z-20">
+               class="absolute right-0 mt-2 w-56 rounded-md bg-white shadow-sm border border-gray-200 z-20">
             <div class="p-3 border-b">
               <div class="text-sm font-medium">{{ auth()->user()->email ?? '-' }}</div>
               @if(property_exists(auth()->user(), 'role') || method_exists(auth()->user(), 'getRoleNames'))

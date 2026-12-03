@@ -21,7 +21,7 @@
     </div>
 
     <!-- Filters -->
-    <div class="bg-white rounded-lg shadow mb-6">
+    <div class="bg-white rounded-lg shadow-sm mb-6">
         <div class="p-6">
             <form method="GET" class="grid grid-cols-1 md:grid-cols-4 gap-4">
                 <div>
@@ -31,11 +31,11 @@
                            id="search" 
                            value="{{ request('search') }}"
                            placeholder="Cari nomor joint..."
-                           class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+                           class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-hidden focus:ring-2 focus:ring-blue-500">
                 </div>
                 <div>
                     <label for="cluster_id" class="block text-sm font-medium text-gray-700 mb-2">Cluster</label>
-                    <select name="cluster_id" id="cluster_id" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    <select name="cluster_id" id="cluster_id" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-hidden focus:ring-2 focus:ring-blue-500">
                         <option value="">Semua Cluster</option>
                         @foreach($clusters as $cluster)
                             <option value="{{ $cluster->id }}" {{ request('cluster_id') == $cluster->id ? 'selected' : '' }}>
@@ -46,7 +46,7 @@
                 </div>
                 <div>
                     <label for="fitting_type_id" class="block text-sm font-medium text-gray-700 mb-2">Fitting Type</label>
-                    <select name="fitting_type_id" id="fitting_type_id" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    <select name="fitting_type_id" id="fitting_type_id" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-hidden focus:ring-2 focus:ring-blue-500">
                         <option value="">Semua Fitting Type</option>
                         @foreach($fittingTypes as $fittingType)
                             <option value="{{ $fittingType->id }}" {{ request('fitting_type_id') == $fittingType->id ? 'selected' : '' }}>
@@ -68,7 +68,7 @@
     </div>
 
     <!-- Joint Numbers Table -->
-    <div class="bg-white rounded-lg shadow overflow-hidden">
+    <div class="bg-white rounded-lg shadow-sm overflow-hidden">
         <div class="overflow-x-auto">
             <table class="min-w-full divide-y divide-gray-200">
                 <thead class="bg-gray-50">

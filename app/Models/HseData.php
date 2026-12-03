@@ -392,7 +392,7 @@ class HseData extends Model
 
     public function getDaysOldAttribute(): int
     {
-        return $this->created_at->diffInDays(now());
+        return (int) $this->created_at->diffInDays(now());
     }
 
     public function getIsEditableAttribute(): bool

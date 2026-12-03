@@ -11,25 +11,8 @@
     <link rel="preconnect" href="https://fonts.bunny.net">
     <link href="https://fonts.bunny.net/css?family=figtree:400,500,600&display=swap" rel="stylesheet" />
 
-    <!-- Tailwind CSS -->
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script>
-        tailwind.config = {
-            theme: {
-                extend: {
-                    colors: {
-                        'primary': '#049BD5',
-                        'secondary': '#1BB379',
-                        'aergas-navy': '#049BD5',
-                        'aergas-navy-dark': '#0381B3',
-                        'aergas-orange': '#1BB379',
-                        'aergas-orange-dark': '#159665',
-                        'aergas-light-blue': '#eef8fc',
-                    }
-                }
-            }
-        }
-    </script>
+    <!-- Tailwind CSS (compiled by Vite; colours live in resources/css/app.css) -->
+    @vite('resources/css/app.css')
 
     <!-- Font Awesome -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
@@ -47,7 +30,7 @@
             <div class="flex items-center justify-center gap-4">
                 <img src="{{ asset('assets/JARS_ICON_LOGIN_FORM.png') }}"
                      alt="JARS Logo"
-                     class="w-32 h-auto filter drop-shadow-lg bg-white bg-opacity-90 rounded-xl p-3 backdrop-blur-sm">
+                     class="w-32 h-auto filter drop-shadow-lg bg-white/90 rounded-xl p-3 backdrop-blur-xs">
             </div>
         </div>
 

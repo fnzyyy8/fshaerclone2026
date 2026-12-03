@@ -21,7 +21,7 @@
     </div>
 
     <!-- Main Info Card -->
-    <div class="bg-white rounded-lg shadow mb-6">
+    <div class="bg-white rounded-lg shadow-sm mb-6">
         <div class="p-6">
             <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                 <!-- Nomor Joint -->
@@ -56,7 +56,7 @@
     <!-- Cluster & Fitting Type Info -->
     <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
         <!-- Cluster Info -->
-        <div class="bg-white rounded-lg shadow">
+        <div class="bg-white rounded-lg shadow-sm">
             <div class="p-6">
                 <h3 class="text-lg font-medium text-gray-900 mb-4">Informasi Cluster</h3>
                 <div class="space-y-3">
@@ -71,11 +71,11 @@
                     <div>
                         <p class="text-sm font-medium text-gray-500">Status Cluster</p>
                         @if($jointNumber->cluster->is_active)
-                            <span class="inline-flex items-center px-2 py-1 rounded text-xs font-medium bg-green-100 text-green-800">
+                            <span class="inline-flex items-center px-2 py-1 rounded-sm text-xs font-medium bg-green-100 text-green-800">
                                 Aktif
                             </span>
                         @else
-                            <span class="inline-flex items-center px-2 py-1 rounded text-xs font-medium bg-red-100 text-red-800">
+                            <span class="inline-flex items-center px-2 py-1 rounded-sm text-xs font-medium bg-red-100 text-red-800">
                                 Nonaktif
                             </span>
                         @endif
@@ -85,7 +85,7 @@
         </div>
 
         <!-- Fitting Type Info -->
-        <div class="bg-white rounded-lg shadow">
+        <div class="bg-white rounded-lg shadow-sm">
             <div class="p-6">
                 <h3 class="text-lg font-medium text-gray-900 mb-4">Informasi Fitting Type</h3>
                 <div class="space-y-3">
@@ -100,11 +100,11 @@
                     <div>
                         <p class="text-sm font-medium text-gray-500">Status Fitting Type</p>
                         @if($jointNumber->fittingType?->is_active)
-                            <span class="inline-flex items-center px-2 py-1 rounded text-xs font-medium bg-green-100 text-green-800">
+                            <span class="inline-flex items-center px-2 py-1 rounded-sm text-xs font-medium bg-green-100 text-green-800">
                                 Aktif
                             </span>
                         @else
-                            <span class="inline-flex items-center px-2 py-1 rounded text-xs font-medium bg-red-100 text-red-800">
+                            <span class="inline-flex items-center px-2 py-1 rounded-sm text-xs font-medium bg-red-100 text-red-800">
                                 Nonaktif
                             </span>
                         @endif
@@ -115,7 +115,7 @@
     </div>
 
     <!-- Usage Info -->
-    <div class="bg-white rounded-lg shadow mb-6">
+    <div class="bg-white rounded-lg shadow-sm mb-6">
         <div class="p-6">
             <h3 class="text-lg font-medium text-gray-900 mb-4">Status Penggunaan</h3>
             <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -148,7 +148,7 @@
     </div>
 
     <!-- Metadata -->
-    <div class="bg-white rounded-lg shadow">
+    <div class="bg-white rounded-lg shadow-sm">
         <div class="p-6">
             <h3 class="text-lg font-medium text-gray-900 mb-4">Informasi Sistem</h3>
             <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">

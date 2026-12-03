@@ -22,7 +22,7 @@
     $lockMsg = (string) $lockReason;
 @endphp
 
-<div class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden"
+<div class="bg-white rounded-xl shadow-xs border border-gray-200 overflow-hidden"
      x-data="isometricEditor({
          module: @js($module),
          reffId: @js($reffId),
@@ -42,9 +42,9 @@
      @isometric-set-reff.window="if ($event.detail?.module === module) setReffId($event.detail.reffId)">
 
     <!-- Header -->
-    <div class="px-4 py-3.5 sm:px-6 bg-gradient-to-r from-aergas-navy to-slate-800 text-white flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+    <div class="px-4 py-3.5 sm:px-6 bg-linear-to-r from-aergas-navy to-slate-800 text-white flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
         <div class="flex items-center gap-3">
-            <div class="w-9 h-9 rounded-lg bg-white/15 flex items-center justify-center flex-shrink-0">
+            <div class="w-9 h-9 rounded-lg bg-white/15 flex items-center justify-center shrink-0">
                 <i class="fas fa-drafting-compass text-aergas-orange text-lg"></i>
             </div>
             <div>
@@ -177,7 +177,7 @@
                     </svg>
 
                     <!-- CAD North Arrow Badge (Top-Left, matching engineering sheet) -->
-                    <div class="absolute top-2.5 left-2.5 bg-white/95 border border-slate-300 rounded-md px-2 py-1 shadow-sm pointer-events-none">
+                    <div class="absolute top-2.5 left-2.5 bg-white/95 border border-slate-300 rounded-md px-2 py-1 shadow-xs pointer-events-none">
                         <svg width="44" height="30" viewBox="-26 -18 52 36" xmlns="http://www.w3.org/2000/svg">
                             <g :transform="`rotate(${northAngle})`">
                                 <line x1="-22" y1="12" x2="22" y2="-12" stroke="#111827" stroke-width="1"/>
@@ -292,7 +292,7 @@
                     </div>
                     <div class="max-h-36 overflow-y-auto space-y-1 text-xs">
                         <template x-for="item in bomList" :key="item.field">
-                            <div class="flex items-center justify-between bg-white px-2.5 py-1 rounded border border-slate-200">
+                            <div class="flex items-center justify-between bg-white px-2.5 py-1 rounded-sm border border-slate-200">
                                 <span class="truncate pr-2 text-gray-800">
                                     <span class="inline-flex items-center justify-center w-4 h-4 mr-1 text-[10px] font-bold border border-slate-700 text-slate-900" x-text="item.no"></span>
                                     <span x-text="item.label"></span>

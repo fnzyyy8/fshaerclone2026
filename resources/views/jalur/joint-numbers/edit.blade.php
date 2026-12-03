@@ -21,7 +21,7 @@
     <!-- Warning Alert -->
     <div class="bg-yellow-50 border border-yellow-200 rounded-lg p-4 mb-6">
         <div class="flex">
-            <div class="flex-shrink-0">
+            <div class="shrink-0">
                 <svg class="w-5 h-5 text-yellow-400" fill="currentColor" viewBox="0 0 20 20">
                     <path fill-rule="evenodd" d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z" clip-rule="evenodd"></path>
                 </svg>
@@ -40,7 +40,7 @@
     @endif
 
     <!-- Form -->
-    <div class="bg-white rounded-lg shadow">
+    <div class="bg-white rounded-lg shadow-sm">
         <form method="POST" action="{{ route('jalur.joint-numbers.update', $jointNumber) }}" class="p-6">
             @csrf
             @method('PUT')
@@ -53,7 +53,7 @@
                     </label>
                     <select name="cluster_id" 
                             id="cluster_id" 
-                            class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 @error('cluster_id') border-red-500 @enderror"
+                            class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-hidden focus:ring-2 focus:ring-blue-500 @error('cluster_id') border-red-500 @enderror"
                             {{ $jointNumber->usedByJoint ? 'disabled' : 'required' }}>
                         <option value="">Pilih Cluster</option>
                         @foreach($clusters as $cluster)
@@ -74,7 +74,7 @@
                     </label>
                     <select name="fitting_type_id" 
                             id="fitting_type_id" 
-                            class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 @error('fitting_type_id') border-red-500 @enderror"
+                            class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-hidden focus:ring-2 focus:ring-blue-500 @error('fitting_type_id') border-red-500 @enderror"
                             {{ $jointNumber->usedByJoint ? 'disabled' : 'required' }}>
                         <option value="">Pilih Fitting Type</option>
                         @foreach($fittingTypes as $fittingType)
@@ -100,7 +100,7 @@
                        value="{{ old('joint_code', $jointNumber->joint_code) }}"
                        placeholder="Contoh: 001"
                        maxlength="10"
-                       class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 @error('joint_code') border-red-500 @enderror"
+                       class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-hidden focus:ring-2 focus:ring-blue-500 @error('joint_code') border-red-500 @enderror"
                        {{ $jointNumber->usedByJoint ? 'disabled' : 'required' }}>
                 @error('joint_code')
                     <p class="text-red-500 text-sm mt-1">{{ $message }}</p>
@@ -126,7 +126,7 @@
                            name="is_active" 
                            id="is_active" 
                            value="1"
-                           class="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded"
+                           class="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded-sm"
                            {{ old('is_active', $jointNumber->is_active) ? 'checked' : '' }}
                            {{ $jointNumber->usedByJoint ? 'disabled' : '' }}>
                     <label for="is_active" class="ml-2 block text-sm text-gray-900">

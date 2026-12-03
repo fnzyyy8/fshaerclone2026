@@ -20,11 +20,11 @@
         </div>
 
         {{-- Summary Card --}}
-        <div class="bg-white rounded-lg shadow p-6 mb-6">
+        <div class="bg-white rounded-lg shadow-sm p-6 mb-6">
             <h2 class="text-xl font-bold text-gray-800 mb-4">Hasil Validasi</h2>
 
             <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-                <div class="bg-green-50 border-l-4 border-green-500 p-4 rounded">
+                <div class="bg-green-50 border-l-4 border-green-500 p-4 rounded-sm">
                     <div class="flex items-center">
                         <svg class="w-8 h-8 text-green-600 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
@@ -37,7 +37,7 @@
                     </div>
                 </div>
 
-                <div class="bg-yellow-50 border-l-4 border-yellow-500 p-4 rounded">
+                <div class="bg-yellow-50 border-l-4 border-yellow-500 p-4 rounded-sm">
                     <div class="flex items-center">
                         <svg class="w-8 h-8 text-yellow-600 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
@@ -51,7 +51,7 @@
                     </div>
                 </div>
 
-                <div class="bg-red-50 border-l-4 border-red-500 p-4 rounded">
+                <div class="bg-red-50 border-l-4 border-red-500 p-4 rounded-sm">
                     <div class="flex items-center">
                         <svg class="w-8 h-8 text-red-600 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
@@ -68,7 +68,7 @@
 
         {{-- Error Details --}}
         @if(!empty($results['failed']))
-            <div class="bg-white rounded-lg shadow p-6 mb-6">
+            <div class="bg-white rounded-lg shadow-sm p-6 mb-6">
                 <h3 class="text-lg font-bold text-red-700 mb-4 flex items-center">
                     <svg class="w-6 h-6 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
@@ -78,7 +78,7 @@
                     Detail Error ({{ count($results['failed']) }} baris)
                 </h3>
 
-                <div class="max-h-96 overflow-y-auto border border-red-200 rounded">
+                <div class="max-h-96 overflow-y-auto border border-red-200 rounded-sm">
                     <table class="min-w-full divide-y divide-gray-200">
                         <thead class="bg-red-50 sticky top-0">
                             <tr>
@@ -102,7 +102,7 @@
                                         </ul>
                                     </td>
                                     <td class="px-4 py-3 text-sm text-gray-500">
-                                        <code class="text-xs bg-gray-100 px-2 py-1 rounded">
+                                        <code class="text-xs bg-gray-100 px-2 py-1 rounded-sm">
                                                     {{ json_encode($failure['data'], JSON_UNESCAPED_UNICODE) }}
                                                 </code>
                                     </td>

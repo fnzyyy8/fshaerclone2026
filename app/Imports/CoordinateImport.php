@@ -37,7 +37,7 @@ class CoordinateImport implements ToCollection, WithHeadingRow
         return $this->headingRow;
     }
 
-    public function collection(Collection $rows)
+    public function collection(Collection $rows): void
     {
         foreach ($rows as $i => $row) {
             // Skip empty rows

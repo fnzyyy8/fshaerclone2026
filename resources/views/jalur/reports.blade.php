@@ -35,7 +35,7 @@
 
         <!-- Loading State -->
         <div id="loading" class="hidden">
-            <div class="bg-white rounded-lg shadow p-8 text-center">
+            <div class="bg-white rounded-lg shadow-sm p-8 text-center">
                 <div class="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto"></div>
                 <p class="mt-4 text-gray-600">Loading data...</p>
             </div>
@@ -43,7 +43,7 @@
 
         <!-- Summary Report -->
         <div id="report-summary" class="report-content">
-            <div class="bg-white rounded-lg shadow overflow-hidden">
+            <div class="bg-white rounded-lg shadow-sm overflow-hidden">
                 <div class="px-6 py-4 border-b border-gray-200">
                     <h2 class="text-lg font-semibold text-gray-900">Summary per Cluster</h2>
                     <p class="text-sm text-gray-600 mt-1">Ringkasan progress dan variance setiap cluster</p>
@@ -74,7 +74,7 @@
 
         <!-- Progress Report -->
         <div id="report-progress" class="report-content hidden">
-            <div class="bg-white rounded-lg shadow overflow-hidden">
+            <div class="bg-white rounded-lg shadow-sm overflow-hidden">
                 <div class="px-6 py-4 border-b border-gray-200">
                     <h2 class="text-lg font-semibold text-gray-900">Progress Detail per Line</h2>
                     <p class="text-sm text-gray-600 mt-1">Detail progress setiap line number</p>
@@ -103,7 +103,7 @@
 
         <!-- Variance Report -->
         <div id="report-variance" class="report-content hidden">
-            <div class="bg-white rounded-lg shadow overflow-hidden">
+            <div class="bg-white rounded-lg shadow-sm overflow-hidden">
                 <div class="px-6 py-4 border-b border-gray-200">
                     <h2 class="text-lg font-semibold text-gray-900">Variance Analysis</h2>
                     <p class="text-sm text-gray-600 mt-1">Analisis perbedaan estimasi vs actual MC-100</p>
@@ -135,7 +135,7 @@
 
         <!-- Comprehensive Report -->
         <div id="report-comprehensive" class="report-content hidden">
-            <div class="bg-white rounded-lg shadow overflow-hidden">
+            <div class="bg-white rounded-lg shadow-sm overflow-hidden">
                 <div class="px-6 py-4 border-b border-gray-200 flex justify-between items-center">
                     <div>
                         <h2 class="text-lg font-semibold text-gray-900">Laporan Lengkap Jalur</h2>
@@ -165,19 +165,19 @@
                 <!-- Summary Cards -->
                 <div class="p-6 bg-gray-50 border-b">
                     <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
-                        <div class="bg-white p-4 rounded-lg shadow-sm">
+                        <div class="bg-white p-4 rounded-lg shadow-xs">
                             <div class="text-sm text-gray-500">Total Line Numbers</div>
                             <div class="text-2xl font-bold text-gray-900" id="comp-total-lines">-</div>
                         </div>
-                        <div class="bg-white p-4 rounded-lg shadow-sm">
+                        <div class="bg-white p-4 rounded-lg shadow-xs">
                             <div class="text-sm text-gray-500">Total Estimasi</div>
                             <div class="text-2xl font-bold text-blue-600" id="comp-total-estimasi">-</div>
                         </div>
-                        <div class="bg-white p-4 rounded-lg shadow-sm">
+                        <div class="bg-white p-4 rounded-lg shadow-xs">
                             <div class="text-sm text-gray-500">Total Penggelaran</div>
                             <div class="text-2xl font-bold text-green-600" id="comp-total-penggelaran">-</div>
                         </div>
-                        <div class="bg-white p-4 rounded-lg shadow-sm">
+                        <div class="bg-white p-4 rounded-lg shadow-xs">
                             <div class="text-sm text-gray-500">Total MC-100</div>
                             <div class="text-2xl font-bold text-purple-600" id="comp-total-mc100">-</div>
                         </div>

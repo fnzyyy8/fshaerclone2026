@@ -16,13 +16,13 @@
   </div>
 
   @if(session('error'))
-    <div class="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded relative" role="alert">
+    <div class="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded-sm relative" role="alert">
       <div class="flex items-start justify-between">
         <div class="flex-1">
           <span class="block sm:inline">{{ session('error') }}</span>
         </div>
         @if(session('show_debug') && session('pilot_debug'))
-          <a href="{{ route('pilot-comparison.debug-view') }}" class="ml-4 px-3 py-1 bg-orange-600 text-white rounded hover:bg-orange-700 text-sm whitespace-nowrap">
+          <a href="{{ route('pilot-comparison.debug-view') }}" class="ml-4 px-3 py-1 bg-orange-600 text-white rounded-sm hover:bg-orange-700 text-sm whitespace-nowrap">
             <i class="fas fa-bug mr-1"></i>View Debug Info
           </a>
         @endif
@@ -31,7 +31,7 @@
   @endif
 
   @if ($errors->any())
-    <div class="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded relative">
+    <div class="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded-sm relative">
       <ul class="list-disc list-inside">
         @foreach ($errors->all() as $error)
           <li>{{ $error }}</li>
@@ -72,7 +72,7 @@
             <input type="file" name="pilot_file" accept=".xlsx,.xls,.csv" required
                    class="block w-full text-sm text-gray-500
                           file:mr-4 file:py-2 file:px-4
-                          file:rounded file:border-0
+                          file:rounded-sm file:border-0
                           file:text-sm file:font-semibold
                           file:bg-blue-50 file:text-blue-700
                           hover:file:bg-blue-100">
@@ -141,13 +141,13 @@
 
           {{-- Actions --}}
           <div class="flex gap-3">
-            <button type="submit" formaction="{{ route('pilot-comparison.preview') }}" class="px-6 py-2 bg-green-600 text-white rounded hover:bg-green-700">
+            <button type="submit" formaction="{{ route('pilot-comparison.preview') }}" class="px-6 py-2 bg-green-600 text-white rounded-sm hover:bg-green-700">
               <i class="fas fa-eye mr-2"></i>Preview Data
             </button>
-            <button type="submit" formaction="{{ route('pilot-comparison.store') }}" class="px-6 py-2 bg-blue-600 text-white rounded hover:bg-blue-700">
+            <button type="submit" formaction="{{ route('pilot-comparison.store') }}" class="px-6 py-2 bg-blue-600 text-white rounded-sm hover:bg-blue-700">
               <i class="fas fa-upload mr-2"></i>Langsung Upload & Bandingkan
             </button>
-            <a href="{{ route('pilot-comparison.index') }}" class="px-6 py-2 bg-gray-200 text-gray-700 rounded hover:bg-gray-300">
+            <a href="{{ route('pilot-comparison.index') }}" class="px-6 py-2 bg-gray-200 text-gray-700 rounded-sm hover:bg-gray-300">
               Batal
             </a>
           </div>
@@ -170,7 +170,7 @@
             <input type="url" name="google_sheets_url" required
                    value="{{ old('google_sheets_url', 'https://docs.google.com/spreadsheets/d/1WrJAAgetFXBciRyo8TyFnb3Eux88dq6r/edit?gid=1139154429#gid=1139154429') }}"
                    placeholder="https://docs.google.com/spreadsheets/d/..."
-                   class="w-full px-3 py-2 border rounded focus:ring-2 focus:ring-blue-500">
+                   class="w-full px-3 py-2 border rounded-sm focus:ring-2 focus:ring-blue-500">
             <p class="mt-1 text-sm text-gray-500">
               <i class="fas fa-info-circle mr-1"></i>
               Pastikan Google Sheets dapat diakses dengan link (Anyone with the link can view)
@@ -186,7 +186,7 @@
               <input type="text" name="sheet_name"
                      value="{{ old('sheet_name', 'PELANGGAN') }}"
                      placeholder="Contoh: PELANGGAN, Sheet1, Data"
-                     class="w-full px-3 py-2 border rounded focus:ring-2 focus:ring-blue-500">
+                     class="w-full px-3 py-2 border rounded-sm focus:ring-2 focus:ring-blue-500">
               <p class="mt-1 text-sm text-gray-500">
                 <i class="fas fa-info-circle mr-1"></i>
                 Nama sheet di Google Sheets. Kosongkan jika sheet pertama.
@@ -200,7 +200,7 @@
               <input type="text" name="sheet_gid"
                      value="{{ old('sheet_gid', '1139154429') }}"
                      placeholder="Contoh: 0, 123456789"
-                     class="w-full px-3 py-2 border rounded focus:ring-2 focus:ring-blue-500">
+                     class="w-full px-3 py-2 border rounded-sm focus:ring-2 focus:ring-blue-500">
               <p class="mt-1 text-sm text-gray-500">
                 <i class="fas fa-info-circle mr-1"></i>
                 ID sheet (dari URL). Lebih akurat dari nama sheet.
@@ -215,7 +215,7 @@
             </label>
             <input type="text" name="skip_rows" value="1-6"
                    placeholder="Contoh: 1-3,5,7-10"
-                   class="w-full px-3 py-2 border rounded focus:ring-2 focus:ring-blue-500">
+                   class="w-full px-3 py-2 border rounded-sm focus:ring-2 focus:ring-blue-500">
             <p class="mt-1 text-sm text-gray-500">
               <i class="fas fa-info-circle mr-1"></i>
               Row yang akan dilewati <strong>(termasuk header!)</strong>. Format: angka tunggal (3), range (1-5), atau kombinasi (1-3,5,7-10)
@@ -237,7 +237,7 @@
             </label>
             <input type="text" name="skip_columns" value="A,B,M,N,P,Q,S"
                    placeholder="Contoh: A,B atau A-C,E,G-J"
-                   class="w-full px-3 py-2 border rounded focus:ring-2 focus:ring-blue-500">
+                   class="w-full px-3 py-2 border rounded-sm focus:ring-2 focus:ring-blue-500">
             <p class="mt-1 text-sm text-gray-500">
               <i class="fas fa-info-circle mr-1"></i>
               Kolom yang akan dilewati. Format: huruf kolom tunggal (A,B), range (A-C), atau kombinasi (A-C,E,G-J)
@@ -266,7 +266,7 @@
                   <li><strong>Pilih sheet:</strong>
                     <ul class="ml-6 mt-1 space-y-1">
                       <li>• <strong>Cara 1 (Sheet Name):</strong> Ketik nama sheet (contoh: PELANGGAN)</li>
-                      <li>• <strong>Cara 2 (Sheet GID - Recommended):</strong> Lihat URL sheet, cari <code class="bg-green-200 px-1 rounded">#gid=123456</code>, copy angkanya</li>
+                      <li>• <strong>Cara 2 (Sheet GID - Recommended):</strong> Lihat URL sheet, cari <code class="bg-green-200 px-1 rounded-sm">#gid=123456</code>, copy angkanya</li>
                       <li>• Jika kosong, akan menggunakan sheet pertama</li>
                     </ul>
                   </li>
@@ -289,7 +289,7 @@
             <div class="text-sm text-blue-700 space-y-2">
               <p>1. Buka sheet yang ingin diimport (contoh: sheet PELANGGAN)</p>
               <p>2. Lihat URL di browser, akan ada format seperti ini:</p>
-              <code class="block bg-blue-100 p-2 rounded text-xs mt-2 break-all">
+              <code class="block bg-blue-100 p-2 rounded-sm text-xs mt-2 break-all">
                 https://docs.google.com/spreadsheets/d/1WrAO9CmVKQk.../edit<span class="font-bold text-red-600">#gid=0</span>
               </code>
               <p class="mt-2">3. Copy angka setelah <strong>gid=</strong> (contoh: <strong>0</strong>, <strong>123456789</strong>)</p>
@@ -310,13 +310,13 @@
 
           {{-- Actions --}}
           <div class="flex gap-3 flex-wrap">
-            <button type="submit" class="px-6 py-2 bg-green-600 text-white rounded hover:bg-green-700">
+            <button type="submit" class="px-6 py-2 bg-green-600 text-white rounded-sm hover:bg-green-700">
               <i class="fab fa-google-drive mr-2"></i>Import & Preview
             </button>
-            <button type="submit" name="debug_mode" value="1" class="px-6 py-2 bg-orange-600 text-white rounded hover:bg-orange-700">
+            <button type="submit" name="debug_mode" value="1" class="px-6 py-2 bg-orange-600 text-white rounded-sm hover:bg-orange-700">
               <i class="fas fa-bug mr-2"></i>Debug Mode
             </button>
-            <a href="{{ route('pilot-comparison.index') }}" class="px-6 py-2 bg-gray-200 text-gray-700 rounded hover:bg-gray-300">
+            <a href="{{ route('pilot-comparison.index') }}" class="px-6 py-2 bg-gray-200 text-gray-700 rounded-sm hover:bg-gray-300">
               Batal
             </a>
           </div>

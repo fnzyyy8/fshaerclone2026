@@ -42,17 +42,17 @@
     </div>
 
     <!-- Filter & Search -->
-    <div class="bg-white rounded-lg shadow mb-6 p-6">
+    <div class="bg-white rounded-lg shadow-sm mb-6 p-6">
         <form method="GET" class="grid grid-cols-1 md:grid-cols-6 gap-4">
             <div>
                 <label class="block text-sm font-medium text-gray-700 mb-1">Cari</label>
                 <input type="text" name="search" value="{{ request('search') }}" 
                        placeholder="Line number, nama jalan..."
-                       class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-green-500">
+                       class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-hidden focus:ring-2 focus:ring-green-500">
             </div>
             <div>
                 <label class="block text-sm font-medium text-gray-700 mb-1">Cluster</label>
-                <select name="cluster_id" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-green-500">
+                <select name="cluster_id" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-hidden focus:ring-2 focus:ring-green-500">
                     <option value="">Semua Cluster</option>
                     @foreach($clusters as $cluster)
                         <option value="{{ $cluster->id }}" {{ request('cluster_id') == $cluster->id ? 'selected' : '' }}>
@@ -63,7 +63,7 @@
             </div>
             <div>
                 <label class="block text-sm font-medium text-gray-700 mb-1">Line Number</label>
-                <select name="line_number_id" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-green-500">
+                <select name="line_number_id" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-hidden focus:ring-2 focus:ring-green-500">
                     <option value="">Semua Line</option>
                     @foreach($lineNumbers as $lineNumber)
                         <option value="{{ $lineNumber->id }}" {{ request('line_number_id') == $lineNumber->id ? 'selected' : '' }}>
@@ -74,7 +74,7 @@
             </div>
             <div>
                 <label class="block text-sm font-medium text-gray-700 mb-1">Status</label>
-                <select name="status" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-green-500">
+                <select name="status" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-hidden focus:ring-2 focus:ring-green-500">
                     <option value="">Semua Status</option>
                     <option value="draft" {{ request('status') === 'draft' ? 'selected' : '' }}>Draft</option>
                     <option value="acc_tracer" {{ request('status') === 'acc_tracer' ? 'selected' : '' }}>ACC Tracer</option>
@@ -85,7 +85,7 @@
             </div>
             <div>
                 <label class="block text-sm font-medium text-gray-700 mb-1">Jenis Perkerasan</label>
-                <select name="tipe_material" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-green-500">
+                <select name="tipe_material" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-hidden focus:ring-2 focus:ring-green-500">
                     <option value="">Semua Jenis</option>
                     <option value="Aspal" {{ request('tipe_material') === 'Aspal' ? 'selected' : '' }}>Aspal</option>
                     <option value="Tanah" {{ request('tipe_material') === 'Tanah' ? 'selected' : '' }}>Tanah</option>
@@ -106,7 +106,7 @@
     </div>
 
     <!-- Lowering Table -->
-    <div class="bg-white rounded-lg shadow overflow-hidden">
+    <div class="bg-white rounded-lg shadow-sm overflow-hidden">
         <div class="overflow-x-auto">
             <table class="min-w-full divide-y divide-gray-200">
                 <thead class="bg-gray-50">

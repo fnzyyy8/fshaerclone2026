@@ -27,7 +27,7 @@ class GasInExport implements FromCollection, WithHeadings, WithMapping, WithStyl
     /**
      * @return \Illuminate\Support\Collection
      */
-    public function collection()
+    public function collection(): \Illuminate\Support\Enumerable
     {
         $query = GasInData::with([
             'calonPelanggan',
@@ -143,7 +143,7 @@ class GasInExport implements FromCollection, WithHeadings, WithMapping, WithStyl
      * @param Worksheet $sheet
      * @return array
      */
-    public function styles(Worksheet $sheet)
+    public function styles(Worksheet $sheet): ?array
     {
         return [
             // Style header row

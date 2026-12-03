@@ -3,15 +3,15 @@
 @section('content')
 <div class="container mx-auto px-4 py-6" x-data="hseCreate()">
     <!-- Header with Gradient -->
-    <div class="mb-8 bg-gradient-to-r from-orange-500 to-red-500 rounded-2xl shadow-xl p-8 text-white">
+    <div class="mb-8 bg-linear-to-r from-orange-500 to-red-500 rounded-2xl shadow-xl p-8 text-white">
         <div class="flex items-center space-x-4">
             <a href="{{ route('hse.daily-reports.index') }}"
-               class="bg-white bg-opacity-20 hover:bg-opacity-30 p-3 rounded-xl transition-all backdrop-blur-sm">
+               class="bg-white/20 hover:bg-white/30 p-3 rounded-xl transition-all backdrop-blur-xs">
                 <i class="fas fa-arrow-left text-2xl"></i>
             </a>
             <div class="flex-1">
                 <div class="flex items-center space-x-3 mb-2">
-                    <div class="bg-white bg-opacity-20 p-3 rounded-xl backdrop-blur-sm">
+                    <div class="bg-white/20 p-3 rounded-xl backdrop-blur-xs">
                         <i class="fas fa-clipboard-check text-2xl"></i>
                     </div>
                     <h1 class="text-3xl font-bold">Buat Laporan Harian HSE</h1>
@@ -41,9 +41,9 @@
 
         <!-- Informasi Proyek -->
         <div class="bg-white rounded-xl shadow-lg overflow-hidden transform transition-all hover:shadow-xl">
-            <div class="bg-gradient-to-r from-blue-500 to-blue-600 px-6 py-4">
+            <div class="bg-linear-to-r from-blue-500 to-blue-600 px-6 py-4">
                 <h2 class="text-xl font-bold text-white flex items-center">
-                    <div class="bg-white bg-opacity-20 p-2 rounded-lg mr-3">
+                    <div class="bg-white/20 p-2 rounded-lg mr-3">
                         <i class="fas fa-info-circle"></i>
                     </div>
                     📊 Informasi Proyek
@@ -169,10 +169,10 @@
 
         <!-- Pekerjaan Harian -->
         <div class="bg-white rounded-xl shadow-lg overflow-hidden transform transition-all hover:shadow-xl">
-            <div class="bg-gradient-to-r from-green-500 to-green-600 px-6 py-4 flex items-center justify-between">
+            <div class="bg-linear-to-r from-green-500 to-green-600 px-6 py-4 flex items-center justify-between">
                 <div>
                     <h2 class="text-xl font-bold text-white flex items-center">
-                        <div class="bg-white bg-opacity-20 p-2 rounded-lg mr-3">
+                        <div class="bg-white/20 p-2 rounded-lg mr-3">
                             <i class="fas fa-tasks"></i>
                         </div>
                         🏗️ Pekerjaan Harian
@@ -186,7 +186,7 @@
             </div>
             <div class="p-6 space-y-4">
                 <template x-for="(pekerjaan, index) in pekerjaanList" :key="index">
-                    <div class="bg-gradient-to-br from-green-50 to-emerald-50 border-2 border-green-200 rounded-xl p-6 hover:shadow-lg transition-all">
+                    <div class="bg-linear-to-br from-green-50 to-emerald-50 border-2 border-green-200 rounded-xl p-6 hover:shadow-lg transition-all">
                         <div class="flex items-center justify-between mb-4">
                             <div class="flex items-center space-x-3">
                                 <div class="bg-green-500 text-white w-10 h-10 rounded-full flex items-center justify-center font-bold text-lg shadow-md">
@@ -243,7 +243,7 @@
         </div>
 
         <!-- Tenaga Kerja -->
-        <div class="bg-white rounded-lg shadow">
+        <div class="bg-white rounded-lg shadow-sm">
             <div class="px-6 py-4 border-b border-gray-200 flex items-center justify-between">
                 <h2 class="text-lg font-semibold text-gray-900">
                     <i class="fas fa-users text-aergas-orange mr-2"></i>
@@ -270,7 +270,7 @@
                                 <tr>
                                     <td class="px-4 py-3">
                                         <select :name="'tenaga_kerja[' + index + '][kategori_team]'" x-model="tk.kategori_team" required
-                                                class="w-full rounded-lg border-gray-300 focus:border-aergas-orange focus:ring focus:ring-aergas-orange focus:ring-opacity-50">
+                                                class="w-full rounded-lg border-gray-300 focus:border-aergas-orange focus:ring-3 focus:ring-aergas-orange/50">
                                             <option value="KSM">KSM</option>
                                             <option value="PGN-CGP">PGN-CGP</option>
                                             <option value="OMM">OMM</option>
@@ -278,12 +278,12 @@
                                     </td>
                                     <td class="px-4 py-3">
                                         <input type="text" :name="'tenaga_kerja[' + index + '][role_name]'" x-model="tk.role_name" required
-                                               class="w-full rounded-lg border-gray-300 focus:border-aergas-orange focus:ring focus:ring-aergas-orange focus:ring-opacity-50"
+                                               class="w-full rounded-lg border-gray-300 focus:border-aergas-orange focus:ring-3 focus:ring-aergas-orange/50"
                                                placeholder="Contoh: PM, SPV, Teknisi">
                                     </td>
                                     <td class="px-4 py-3">
                                         <input type="number" :name="'tenaga_kerja[' + index + '][jumlah_orang]'" x-model="tk.jumlah_orang" required min="1"
-                                               class="w-full rounded-lg border-gray-300 focus:border-aergas-orange focus:ring focus:ring-aergas-orange focus:ring-opacity-50">
+                                               class="w-full rounded-lg border-gray-300 focus:border-aergas-orange focus:ring-3 focus:ring-aergas-orange/50">
                                     </td>
                                     <td class="px-4 py-3">
                                         <button type="button" @click="removeTenagaKerja(index)"
@@ -300,7 +300,7 @@
         </div>
 
         <!-- Toolbox Meeting (TBM) -->
-        <div class="bg-white rounded-lg shadow">
+        <div class="bg-white rounded-lg shadow-sm">
             <div class="px-6 py-4 border-b border-gray-200">
                 <h2 class="text-lg font-semibold text-gray-900">
                     <i class="fas fa-chalkboard-teacher text-aergas-orange mr-2"></i>
@@ -311,24 +311,24 @@
                 <div>
                     <label class="block text-sm font-medium text-gray-700 mb-1">Waktu Pelaksanaan <span class="text-red-500">*</span></label>
                     <input type="time" name="tbm_waktu" value="{{ old('tbm_waktu', '07:00') }}" required
-                           class="w-full rounded-lg border-gray-300 focus:border-aergas-orange focus:ring focus:ring-aergas-orange focus:ring-opacity-50">
+                           class="w-full rounded-lg border-gray-300 focus:border-aergas-orange focus:ring-3 focus:ring-aergas-orange/50">
                 </div>
                 <div>
                     <label class="block text-sm font-medium text-gray-700 mb-1">Jumlah Peserta <span class="text-red-500">*</span></label>
                     <input type="number" name="tbm_jumlah_peserta" value="{{ old('tbm_jumlah_peserta', 0) }}" required min="0"
-                           class="w-full rounded-lg border-gray-300 focus:border-aergas-orange focus:ring focus:ring-aergas-orange focus:ring-opacity-50">
+                           class="w-full rounded-lg border-gray-300 focus:border-aergas-orange focus:ring-3 focus:ring-aergas-orange/50">
                 </div>
                 <div class="md:col-span-2">
                     <label class="block text-sm font-medium text-gray-700 mb-2">Materi TBM <span class="text-red-500">*</span></label>
                     <div class="space-y-3">
                         @foreach($defaults['tbm_materi'] as $index => $materi)
                         <div class="flex items-start space-x-3 bg-gray-50 p-3 rounded-lg">
-                            <div class="flex-shrink-0 w-8 h-8 bg-aergas-orange text-white rounded-full flex items-center justify-center font-semibold">
+                            <div class="shrink-0 w-8 h-8 bg-aergas-orange text-white rounded-full flex items-center justify-center font-semibold">
                                 {{ $index + 1 }}
                             </div>
                             <div class="flex-1">
                                 <textarea name="tbm_materi[{{ $index }}][materi_pembahasan]" rows="2" required
-                                          class="w-full rounded-lg border-gray-300 focus:border-aergas-orange focus:ring focus:ring-aergas-orange focus:ring-opacity-50"
+                                          class="w-full rounded-lg border-gray-300 focus:border-aergas-orange focus:ring-3 focus:ring-aergas-orange/50"
                                           placeholder="Masukkan materi TBM #{{ $index + 1 }}">{{ old('tbm_materi.'.$index.'.materi_pembahasan', $materi['materi_pembahasan']) }}</textarea>
                                 <input type="hidden" name="tbm_materi[{{ $index }}][urutan]" value="{{ $index + 1 }}">
                             </div>
@@ -340,7 +340,7 @@
         </div>
 
         <!-- Program HSE -->
-        <div class="bg-white rounded-lg shadow">
+        <div class="bg-white rounded-lg shadow-sm">
             <div class="px-6 py-4 border-b border-gray-200 flex items-center justify-between">
                 <h2 class="text-lg font-semibold text-gray-900">
                     <i class="fas fa-clipboard-list text-aergas-orange mr-2"></i>
@@ -356,7 +356,7 @@
                     <div class="flex items-start space-x-3 bg-gray-50 p-3 rounded-lg">
                         <div class="flex-1">
                             <input type="text" :name="'program_hse[' + index + '][nama_program]'" x-model="program.nama_program" required
-                                   class="w-full rounded-lg border-gray-300 focus:border-aergas-orange focus:ring focus:ring-aergas-orange focus:ring-opacity-50"
+                                   class="w-full rounded-lg border-gray-300 focus:border-aergas-orange focus:ring-3 focus:ring-aergas-orange/50"
                                    placeholder="Nama program HSE">
                         </div>
                         <button type="button" @click="removeProgramHse(index)"
@@ -369,7 +369,7 @@
         </div>
 
         <!-- Upload Foto Dokumentasi -->
-        <div class="bg-white rounded-lg shadow" x-data="photoUploader()">
+        <div class="bg-white rounded-lg shadow-sm" x-data="photoUploader()">
             <div class="px-6 py-4 border-b border-gray-200">
                 <h2 class="text-lg font-semibold text-gray-900">
                     <i class="fas fa-camera text-aergas-orange mr-2"></i>
@@ -384,7 +384,7 @@
                         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                             <div>
                                 <label class="block text-sm font-medium text-gray-700 mb-1">Kategori Foto</label>
-                                <select x-model="currentCategory" class="w-full rounded-lg border-gray-300 focus:border-aergas-orange focus:ring focus:ring-aergas-orange focus:ring-opacity-50">
+                                <select x-model="currentCategory" class="w-full rounded-lg border-gray-300 focus:border-aergas-orange focus:ring-3 focus:ring-aergas-orange/50">
                                     <option value="">-- Pilih Kategori --</option>
                                     <option value="pekerjaan">📋 Pekerjaan</option>
                                     <option value="tbm">👷 Toolbox Meeting</option>
@@ -408,7 +408,7 @@
                             <input type="text"
                                    x-model="currentKeterangan"
                                    placeholder="Tambahkan keterangan untuk foto..."
-                                   class="w-full rounded-lg border-gray-300 focus:border-aergas-orange focus:ring focus:ring-aergas-orange focus:ring-opacity-50">
+                                   class="w-full rounded-lg border-gray-300 focus:border-aergas-orange focus:ring-3 focus:ring-aergas-orange/50">
                         </div>
                         <p class="text-xs text-gray-500">
                             <i class="fas fa-info-circle mr-1"></i>
@@ -452,7 +452,7 @@
         </div>
 
         <!-- Action Buttons -->
-        <div class="bg-gradient-to-r from-gray-50 to-gray-100 rounded-xl shadow-lg p-8">
+        <div class="bg-linear-to-r from-gray-50 to-gray-100 rounded-xl shadow-lg p-8">
             <div class="flex items-center justify-between">
                 <div class="text-sm text-gray-600">
                     <i class="fas fa-info-circle mr-2"></i>
@@ -465,7 +465,7 @@
                         Batal
                     </a>
                     <button type="submit"
-                            class="px-8 py-3 bg-gradient-to-r from-orange-500 to-red-500 text-white rounded-xl hover:from-orange-600 hover:to-red-600 transition-all transform hover:scale-105 shadow-lg font-bold">
+                            class="px-8 py-3 bg-linear-to-r from-orange-500 to-red-500 text-white rounded-xl hover:from-orange-600 hover:to-red-600 transition-all transform hover:scale-105 shadow-lg font-bold">
                         <i class="fas fa-save mr-2"></i>
                         Simpan Laporan HSE
                     </button>

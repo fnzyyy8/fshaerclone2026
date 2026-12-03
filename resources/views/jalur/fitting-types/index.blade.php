@@ -19,17 +19,17 @@
     </div>
 
     <!-- Filter & Search -->
-    <div class="bg-white rounded-lg shadow mb-6 p-6">
+    <div class="bg-white rounded-lg shadow-sm mb-6 p-6">
         <form method="GET" class="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div>
                 <label class="block text-sm font-medium text-gray-700 mb-1">Cari</label>
                 <input type="text" name="search" value="{{ request('search') }}" 
                        placeholder="Nama fitting atau code..."
-                       class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-purple-500">
+                       class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-hidden focus:ring-2 focus:ring-purple-500">
             </div>
             <div>
                 <label class="block text-sm font-medium text-gray-700 mb-1">Status</label>
-                <select name="status" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-purple-500">
+                <select name="status" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-hidden focus:ring-2 focus:ring-purple-500">
                     <option value="">Semua Status</option>
                     <option value="active" {{ request('status') === 'active' ? 'selected' : '' }}>Aktif</option>
                     <option value="inactive" {{ request('status') === 'inactive' ? 'selected' : '' }}>Tidak Aktif</option>
@@ -48,7 +48,7 @@
     </div>
 
     <!-- Fitting Types Table -->
-    <div class="bg-white rounded-lg shadow overflow-hidden">
+    <div class="bg-white rounded-lg shadow-sm overflow-hidden">
         <div class="overflow-x-auto">
             <table class="min-w-full divide-y divide-gray-200">
                 <thead class="bg-gray-50">
@@ -79,7 +79,7 @@
                             <td class="px-6 py-4 whitespace-nowrap">
                                 <div>
                                     <div class="text-sm font-medium text-gray-900">{{ $fittingType->nama_fitting }}</div>
-                                    <div class="text-sm font-mono text-purple-600 bg-purple-50 px-2 py-1 rounded inline-block">
+                                    <div class="text-sm font-mono text-purple-600 bg-purple-50 px-2 py-1 rounded-sm inline-block">
                                         {{ $fittingType->code_fitting }}
                                     </div>
                                 </div>

@@ -7,7 +7,7 @@
   <div class="flex items-center justify-between">
     <h1 class="text-2xl font-bold">Import Evidence (SK/SR)</h1>
     <a href="{{ route('imports.evidence.template') }}"
-       class="px-4 py-2 bg-green-600 text-white rounded hover:bg-green-700 transition">
+       class="px-4 py-2 bg-green-600 text-white rounded-sm hover:bg-green-700 transition">
       <i class="fas fa-download mr-2"></i>Download Template Excel
     </a>
   </div>
@@ -19,14 +19,14 @@
     </h3>
     <ul class="text-sm text-blue-800 space-y-1 ml-6 list-disc">
       <li>Download template Excel terlebih dahulu</li>
-      <li>Isi kolom <code class="bg-blue-100 px-1 rounded">reff_id</code> dengan ID pelanggan</li>
-      <li>Isi kolom <code class="bg-blue-100 px-1 rounded">nama_file</code> dengan nama file foto (tanpa ekstensi)</li>
+      <li>Isi kolom <code class="bg-blue-100 px-1 rounded-sm">reff_id</code> dengan ID pelanggan</li>
+      <li>Isi kolom <code class="bg-blue-100 px-1 rounded-sm">nama_file</code> dengan nama file foto (tanpa ekstensi)</li>
       <li><strong>Upload semua foto ke satu folder Google Drive</strong></li>
       <li>Copy link folder Google Drive tersebut</li>
       <li>Pilih <strong>Module</strong> (SK atau SR) sesuai dengan modul yang akan di-import</li>
       <li>Pilih <strong>Tipe Evidence</strong> sesuai dengan jenis foto yang akan di-upload</li>
       <li>Format foto yang didukung: .jpg, .jpeg, .png, .pdf</li>
-      <li>Nama file foto di Drive harus sesuai dengan kolom <code class="bg-blue-100 px-1 rounded">nama_file</code></li>
+      <li>Nama file foto di Drive harus sesuai dengan kolom <code class="bg-blue-100 px-1 rounded-sm">nama_file</code></li>
       <li>Gunakan <strong>Dry-run</strong> terlebih dahulu untuk validasi sebelum commit</li>
       <li class="text-green-700"><strong>💡 Jika SK/SR Data belum ada, sistem akan otomatis membuatnya</strong></li>
     </ul>
@@ -40,11 +40,11 @@
     <div class="text-sm text-amber-800 space-y-2">
       <p><strong>1. Upload foto ke Google Drive:</strong></p>
       <ul class="ml-6 list-disc space-y-1">
-        <li>Buat folder di Google Drive: <code class="bg-amber-100 px-1 rounded">Evidence_Photos</code></li>
-        <li>Upload file: <code class="bg-amber-100 px-1 rounded">442439.jpg, 442432.pdf, 442437.png</code></li>
+        <li>Buat folder di Google Drive: <code class="bg-amber-100 px-1 rounded-sm">Evidence_Photos</code></li>
+        <li>Upload file: <code class="bg-amber-100 px-1 rounded-sm">442439.jpg, 442432.pdf, 442437.png</code></li>
       </ul>
       <p class="mt-2"><strong>2. Copy link folder:</strong></p>
-      <div class="bg-amber-100 p-2 rounded font-mono text-xs">
+      <div class="bg-amber-100 p-2 rounded-sm font-mono text-xs">
         https://drive.google.com/drive/folders/1Abc123XyZ456...
       </div>
       <p class="mt-2"><strong>3. Isi Excel dengan data:</strong></p>
@@ -61,7 +61,7 @@
         method="POST"
         action="{{ route('imports.evidence.import') }}"
         enctype="multipart/form-data"
-        class="bg-white shadow rounded-lg p-6 space-y-4">
+        class="bg-white shadow-sm rounded-lg p-6 space-y-4">
     @csrf
 
     <!-- File Excel -->
@@ -72,7 +72,7 @@
       <input type="file"
              name="file"
              accept=".xlsx,.xls,.csv"
-             class="border rounded px-3 py-2 w-full @error('file') border-red-500 @enderror"
+             class="border rounded-sm px-3 py-2 w-full @error('file') border-red-500 @enderror"
              required>
       @error('file')
         <p class="text-red-500 text-sm mt-1">{{ $message }}</p>
@@ -87,7 +87,7 @@
       <input type="text"
              name="drive_folder_link"
              placeholder="https://drive.google.com/drive/folders/1Abc123XyZ..."
-             class="border rounded px-3 py-2 w-full font-mono text-sm @error('drive_folder_link') border-red-500 @enderror"
+             class="border rounded-sm px-3 py-2 w-full font-mono text-sm @error('drive_folder_link') border-red-500 @enderror"
              value="{{ old('drive_folder_link') }}"
              required>
       <p class="text-xs text-gray-500 mt-1">
@@ -104,7 +104,7 @@
       <label class="block text-sm font-medium mb-2">
         <i class="fas fa-folder text-indigo-600 mr-2"></i>Module <span class="text-red-500">*</span>
       </label>
-      <select name="module" id="moduleSelect" class="border rounded px-3 py-2 w-full" required>
+      <select name="module" id="moduleSelect" class="border rounded-sm px-3 py-2 w-full" required>
         <option value="">Pilih Module</option>
         <option value="SK" selected>SK (Surat Keterangan)</option>
         <option value="SR">SR (Service Request)</option>
@@ -120,7 +120,7 @@
       <label class="block text-sm font-medium mb-2">
         <i class="fas fa-camera text-purple-600 mr-2"></i>Tipe Evidence <span class="text-red-500">*</span>
       </label>
-      <select name="evidence_type" id="evidenceTypeSelect" class="border rounded px-3 py-2 w-full" required>
+      <select name="evidence_type" id="evidenceTypeSelect" class="border rounded-sm px-3 py-2 w-full" required>
         <option value="">Pilih Tipe Evidence</option>
         <!-- Options will be populated by JavaScript based on module selection -->
       </select>
@@ -134,7 +134,7 @@
       <label class="block text-sm font-medium mb-2">
         <i class="fas fa-cog text-gray-600 mr-2"></i>Mode Import
       </label>
-      <select name="mode" class="border rounded px-3 py-2 w-full">
+      <select name="mode" class="border rounded-sm px-3 py-2 w-full">
         <option value="dry-run" selected>🔍 Dry-run (Validasi saja, tidak upload)</option>
         <option value="commit">✅ Commit (Upload ke database)</option>
       </select>
@@ -151,7 +151,7 @@
                id="force_update"
                name="force_update"
                value="1"
-               class="mt-1 rounded">
+               class="mt-1 rounded-sm">
         <label for="force_update" class="text-sm">
           <div class="font-semibold text-yellow-900 mb-1">
             <i class="fas fa-exclamation-triangle mr-1"></i>Force Update (Timpa Evidence yang Sudah Ada)
@@ -174,7 +174,7 @@
              name="heading_row"
              value="1"
              min="1"
-             class="border rounded px-3 py-2 w-32">
+             class="border rounded-sm px-3 py-2 w-32">
       <p class="text-xs text-gray-500 mt-1">Baris ke berapa header dimulai (biasanya baris 1)</p>
     </div>
 
@@ -184,7 +184,7 @@
              id="save_report"
              name="save_report"
              value="1"
-             class="rounded">
+             class="rounded-sm">
       <label for="save_report" class="text-sm">
         <i class="fas fa-save text-gray-600 mr-1"></i>Simpan report detail (JSON)
       </label>
@@ -194,11 +194,11 @@
     <div class="flex gap-3 pt-2">
       <button type="submit"
               id="submitBtn"
-              class="px-6 py-2 bg-blue-600 text-white rounded hover:bg-blue-700 transition">
+              class="px-6 py-2 bg-blue-600 text-white rounded-sm hover:bg-blue-700 transition">
         <i class="fas fa-upload mr-2"></i>Proses Import
       </button>
       <a href="{{ route('dashboard') }}"
-         class="px-6 py-2 bg-gray-200 text-gray-700 rounded hover:bg-gray-300 transition">
+         class="px-6 py-2 bg-gray-200 text-gray-700 rounded-sm hover:bg-gray-300 transition">
         <i class="fas fa-times mr-2"></i>Batal
       </a>
     </div>
@@ -208,14 +208,14 @@
   <div id="resultsContainer" class="hidden"></div>
 
   <!-- Progress Modal -->
-  <div id="progressModal" class="hidden fixed inset-0 bg-gray-900 bg-opacity-50 flex items-center justify-center p-4" style="z-index: 9999999 !important;">
+  <div id="progressModal" class="hidden fixed inset-0 bg-gray-900/50 flex items-center justify-center p-4" style="z-index: 9999999 !important;">
     <div class="bg-white rounded-lg shadow-xl max-w-md w-full p-6" style="position: relative; z-index: 10000000 !important;">
       <!-- Header -->
       <div class="flex items-center gap-3 mb-4">
-        <div class="flex-shrink-0" id="spinnerIcon">
+        <div class="shrink-0" id="spinnerIcon">
           <div class="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
         </div>
-        <div class="flex-shrink-0 hidden" id="successIcon">
+        <div class="shrink-0 hidden" id="successIcon">
           <div class="rounded-full h-8 w-8 bg-green-500 flex items-center justify-center">
             <i class="fas fa-check text-white"></i>
           </div>
@@ -241,15 +241,15 @@
 
       <!-- Stats -->
       <div class="grid grid-cols-3 gap-2 text-center text-xs mb-4">
-        <div class="bg-green-50 rounded p-2">
+        <div class="bg-green-50 rounded-sm p-2">
           <div class="font-semibold text-green-700" id="statsSuccess">0</div>
           <div class="text-green-600">Berhasil</div>
         </div>
-        <div class="bg-yellow-50 rounded p-2">
+        <div class="bg-yellow-50 rounded-sm p-2">
           <div class="font-semibold text-yellow-700" id="statsSkipped">0</div>
           <div class="text-yellow-600">Diskip</div>
         </div>
-        <div class="bg-red-50 rounded p-2">
+        <div class="bg-red-50 rounded-sm p-2">
           <div class="font-semibold text-red-700" id="statsFailed">0</div>
           <div class="text-red-600">Gagal</div>
         </div>
@@ -298,22 +298,22 @@
   <!-- Display Results -->
   @if (session('evidence_import_results'))
     @php($r = session('evidence_import_results'))
-    <div class="bg-white shadow rounded-lg p-6">
+    <div class="bg-white shadow-sm rounded-lg p-6">
       <h2 class="text-xl font-semibold mb-4">
         <i class="fas fa-chart-bar text-blue-600 mr-2"></i>Hasil Import Evidence
       </h2>
 
       <!-- Summary Stats -->
       <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
-        <div class="bg-green-50 border border-green-200 rounded p-4">
+        <div class="bg-green-50 border border-green-200 rounded-sm p-4">
           <div class="text-sm text-green-600 font-medium">Berhasil</div>
           <div class="text-2xl font-bold text-green-700">{{ $r['success'] }}</div>
         </div>
-        <div class="bg-yellow-50 border border-yellow-200 rounded p-4">
+        <div class="bg-yellow-50 border border-yellow-200 rounded-sm p-4">
           <div class="text-sm text-yellow-600 font-medium">Diskip</div>
           <div class="text-2xl font-bold text-yellow-700">{{ $r['skipped'] }}</div>
         </div>
-        <div class="bg-red-50 border border-red-200 rounded p-4">
+        <div class="bg-red-50 border border-red-200 rounded-sm p-4">
           <div class="text-sm text-red-600 font-medium">Gagal</div>
           <div class="text-2xl font-bold text-red-700">{{ count($r['failed']) }}</div>
         </div>
@@ -323,7 +323,7 @@
       @if (!empty($r['details']))
         <div class="mb-4">
           <h3 class="font-medium mb-2">Detail Upload:</h3>
-          <div class="max-h-64 overflow-y-auto border rounded">
+          <div class="max-h-64 overflow-y-auto border rounded-sm">
             <table class="min-w-full divide-y divide-gray-200 text-sm">
               <thead class="bg-gray-50 sticky top-0">
                 <tr>
@@ -343,12 +343,12 @@
                     <td class="px-4 py-2">{{ $detail['nama_file'] ?? '-' }}</td>
                     <td class="px-4 py-2">
                       @if (isset($detail['file_found']) && $detail['file_found'])
-                        <span class="inline-flex items-center px-2 py-1 bg-green-100 text-green-800 rounded text-xs font-medium">
+                        <span class="inline-flex items-center px-2 py-1 bg-green-100 text-green-800 rounded-sm text-xs font-medium">
                           <i class="fas fa-check-circle mr-1"></i>
                           {{ $detail['drive_filename'] ?? 'Found' }}
                         </span>
                       @elseif (isset($detail['file_found']) && !$detail['file_found'])
-                        <span class="inline-flex items-center px-2 py-1 bg-red-100 text-red-800 rounded text-xs font-medium">
+                        <span class="inline-flex items-center px-2 py-1 bg-red-100 text-red-800 rounded-sm text-xs font-medium">
                           <i class="fas fa-times-circle mr-1"></i>
                           Not Found
                         </span>
@@ -358,24 +358,24 @@
                     </td>
                     <td class="px-4 py-2">
                       @if ($detail['status'] === 'uploaded')
-                        <span class="px-2 py-1 bg-green-200 text-green-800 rounded text-xs">Uploaded</span>
+                        <span class="px-2 py-1 bg-green-200 text-green-800 rounded-sm text-xs">Uploaded</span>
                       @elseif ($detail['status'] === 'force_updated')
-                        <span class="px-2 py-1 bg-orange-200 text-orange-800 rounded text-xs">Force Updated</span>
+                        <span class="px-2 py-1 bg-orange-200 text-orange-800 rounded-sm text-xs">Force Updated</span>
                       @elseif ($detail['status'] === 'validated')
-                        <span class="px-2 py-1 bg-blue-200 text-blue-800 rounded text-xs">Validated</span>
+                        <span class="px-2 py-1 bg-blue-200 text-blue-800 rounded-sm text-xs">Validated</span>
                       @else
-                        <span class="px-2 py-1 bg-yellow-200 text-yellow-800 rounded text-xs">Skipped</span>
+                        <span class="px-2 py-1 bg-yellow-200 text-yellow-800 rounded-sm text-xs">Skipped</span>
                       @endif
                     </td>
                     <td class="px-4 py-2 text-xs">
                       {{ $detail['message'] }}
                       @if (isset($detail['module_data_created']) && $detail['module_data_created'])
-                        <span class="inline-block ml-2 px-2 py-0.5 bg-blue-100 text-blue-700 rounded text-xs">
+                        <span class="inline-block ml-2 px-2 py-0.5 bg-blue-100 text-blue-700 rounded-sm text-xs">
                           <i class="fas fa-info-circle"></i> {{ $detail['module'] ?? 'Module' }} Data Auto-Created
                         </span>
                       @endif
                       @if (isset($detail['will_replace']) && $detail['will_replace'])
-                        <span class="inline-block ml-2 px-2 py-0.5 bg-orange-100 text-orange-700 rounded text-xs">
+                        <span class="inline-block ml-2 px-2 py-0.5 bg-orange-100 text-orange-700 rounded-sm text-xs">
                           <i class="fas fa-exclamation-triangle"></i> Will Replace Existing
                         </span>
                       @endif
@@ -394,7 +394,7 @@
           <h3 class="font-medium mb-2 text-red-700">
             <i class="fas fa-exclamation-triangle mr-2"></i>Data Gagal:
           </h3>
-          <div class="max-h-64 overflow-y-auto border border-red-200 rounded">
+          <div class="max-h-64 overflow-y-auto border border-red-200 rounded-sm">
             <table class="min-w-full divide-y divide-red-200 text-sm">
               <thead class="bg-red-50 sticky top-0">
                 <tr>
@@ -428,7 +428,7 @@
       <!-- Download Report -->
       @if (!empty($r['report_path']))
         <div class="mt-4">
-          <a class="px-4 py-2 bg-gray-600 text-white rounded hover:bg-gray-700 transition inline-block"
+          <a class="px-4 py-2 bg-gray-600 text-white rounded-sm hover:bg-gray-700 transition inline-block"
              href="{{ route('imports.report.download', ['path' => $r['report_path']]) }}">
             <i class="fas fa-download mr-2"></i>Download Full Report (JSON)
           </a>
@@ -651,21 +651,21 @@ document.addEventListener('DOMContentLoaded', function() {
     const failedCount = r.failed ? r.failed.length : 0;
 
     let html = `
-      <div class="bg-white shadow rounded-lg p-6">
+      <div class="bg-white shadow-sm rounded-lg p-6">
         <h2 class="text-xl font-semibold mb-4">
           <i class="fas fa-chart-bar text-blue-600 mr-2"></i>Hasil Import Evidence
         </h2>
 
         <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
-          <div class="bg-green-50 border border-green-200 rounded p-4">
+          <div class="bg-green-50 border border-green-200 rounded-sm p-4">
             <div class="text-sm text-green-600 font-medium">Berhasil</div>
             <div class="text-2xl font-bold text-green-700">${r.success || 0}</div>
           </div>
-          <div class="bg-yellow-50 border border-yellow-200 rounded p-4">
+          <div class="bg-yellow-50 border border-yellow-200 rounded-sm p-4">
             <div class="text-sm text-yellow-600 font-medium">Diskip</div>
             <div class="text-2xl font-bold text-yellow-700">${r.skipped || 0}</div>
           </div>
-          <div class="bg-red-50 border border-red-200 rounded p-4">
+          <div class="bg-red-50 border border-red-200 rounded-sm p-4">
             <div class="text-sm text-red-600 font-medium">Gagal</div>
             <div class="text-2xl font-bold text-red-700">${failedCount}</div>
           </div>
@@ -675,7 +675,7 @@ document.addEventListener('DOMContentLoaded', function() {
       html += `
         <div class="mb-4">
           <h3 class="font-medium mb-2">Detail Upload:</h3>
-          <div class="max-h-64 overflow-y-auto border rounded">
+          <div class="max-h-64 overflow-y-auto border rounded-sm">
             <table class="min-w-full divide-y divide-gray-200 text-sm">
               <thead class="bg-gray-50 sticky top-0">
                 <tr>
@@ -693,12 +693,12 @@ document.addEventListener('DOMContentLoaded', function() {
                        detail.status === 'skipped' ? 'bg-yellow-50' : 'bg-blue-50';
 
         const statusBadge = detail.status === 'uploaded' ?
-          '<span class="px-2 py-1 bg-green-200 text-green-800 rounded text-xs">Uploaded</span>' :
+          '<span class="px-2 py-1 bg-green-200 text-green-800 rounded-sm text-xs">Uploaded</span>' :
           detail.status === 'force_updated' ?
-          '<span class="px-2 py-1 bg-orange-200 text-orange-800 rounded text-xs">Force Updated</span>' :
+          '<span class="px-2 py-1 bg-orange-200 text-orange-800 rounded-sm text-xs">Force Updated</span>' :
           detail.status === 'validated' ?
-          '<span class="px-2 py-1 bg-blue-200 text-blue-800 rounded text-xs">Validated</span>' :
-          '<span class="px-2 py-1 bg-yellow-200 text-yellow-800 rounded text-xs">Skipped</span>';
+          '<span class="px-2 py-1 bg-blue-200 text-blue-800 rounded-sm text-xs">Validated</span>' :
+          '<span class="px-2 py-1 bg-yellow-200 text-yellow-800 rounded-sm text-xs">Skipped</span>';
 
         html += `
           <tr class="${bgClass}">
@@ -723,7 +723,7 @@ document.addEventListener('DOMContentLoaded', function() {
           <h3 class="font-medium mb-2 text-red-700">
             <i class="fas fa-exclamation-triangle mr-2"></i>Data Gagal (${r.failed.length} rows)
           </h3>
-          <div class="max-h-64 overflow-y-auto border border-red-200 rounded">
+          <div class="max-h-64 overflow-y-auto border border-red-200 rounded-sm">
             <table class="min-w-full divide-y divide-red-200 text-sm">
               <thead class="bg-red-50 sticky top-0">
                 <tr>

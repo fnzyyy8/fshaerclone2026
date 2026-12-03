@@ -156,7 +156,6 @@ class UserSignatureService
             $transparent = imagecolorallocatealpha($resized, 0, 0, 0, 127);
             imagefilledrectangle($resized, 0, 0, $nw, $nh, $transparent);
             imagecopyresampled($resized, $src, 0, 0, 0, 0, $nw, $nh, $w, $h);
-            imagedestroy($src);
             $src = $resized;
             $w = $nw;
             $h = $nh;
@@ -202,10 +201,8 @@ class UserSignatureService
             }
         }
 
-        imagedestroy($src);
 
         if ($maxX < $minX || $maxY < $minY) {
-            imagedestroy($work);
             throw ValidationException::withMessages([
                 'signature' => ['Tanda tangan tampak kosong. Pastikan gambar memiliki goresan tinta yang jelas.'],
             ]);
@@ -233,12 +230,10 @@ class UserSignatureService
         $outTransparent = imagecolorallocatealpha($out, 0, 0, 0, 127);
         imagefilledrectangle($out, 0, 0, $targetW, $targetH, $outTransparent);
         imagecopyresampled($out, $work, 0, 0, $cropX, $cropY, $targetW, $targetH, $cropW, $cropH);
-        imagedestroy($work);
 
         ob_start();
         imagepng($out, null, 6);
         $pngBytes = ob_get_clean();
-        imagedestroy($out);
 
         if ($pngBytes === false || $pngBytes === '') {
             throw new \RuntimeException('Gagal memproses gambar tanda tangan.');

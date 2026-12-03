@@ -31,7 +31,7 @@
         <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
             <!-- Line Number Info -->
             <div class="lg:col-span-2">
-                <div class="bg-white rounded-lg shadow p-6 mb-8">
+                <div class="bg-white rounded-lg shadow-sm p-6 mb-8">
                     <h2 class="text-lg font-semibold text-gray-900 mb-4">Informasi Line Number</h2>
                     <dl class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div>
@@ -92,7 +92,7 @@
                 </div>
 
                 <!-- Lowering Data -->
-                <div class="bg-white rounded-lg shadow p-6 mb-8">
+                <div class="bg-white rounded-lg shadow-sm p-6 mb-8">
                     <div class="flex justify-between items-center mb-4">
                         <h2 class="text-lg font-semibold text-gray-900">Data Lowering</h2>
                         <a href="{{ route('jalur.lowering.create', ['line_number_id' => $lineNumber->id]) }}" 
@@ -157,7 +157,7 @@
                 </div>
 
                 <!-- Joint Data -->
-                <div class="bg-white rounded-lg shadow p-6">
+                <div class="bg-white rounded-lg shadow-sm p-6">
                     <div class="flex justify-between items-center mb-4">
                         <h2 class="text-lg font-semibold text-gray-900">Data Joint/Sambungan</h2>
                         <a href="{{ route('jalur.joint.create', ['line_number_id' => $lineNumber->id]) }}" 
@@ -224,13 +224,13 @@
 
             <!-- Statistics -->
             <div class="lg:col-span-1">
-                <div class="bg-white rounded-lg shadow p-6">
+                <div class="bg-white rounded-lg shadow-sm p-6">
                     <h2 class="text-lg font-semibold text-gray-900 mb-4">Statistik</h2>
                     
                     <div class="space-y-4">
                         <div class="bg-blue-50 rounded-lg p-4">
                             <div class="flex items-center">
-                                <div class="flex-shrink-0">
+                                <div class="shrink-0">
                                     <svg class="w-8 h-8 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path>
                                     </svg>
@@ -244,7 +244,7 @@
 
                         <div class="bg-purple-50 rounded-lg p-4">
                             <div class="flex items-center">
-                                <div class="flex-shrink-0">
+                                <div class="shrink-0">
                                     <svg class="w-8 h-8 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 9l3 3-3 3m5 0h3M5 20h14a2 2 0 002-2V6a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
                                     </svg>
@@ -258,7 +258,7 @@
 
                         <div class="bg-green-50 rounded-lg p-4">
                             <div class="flex items-center">
-                                <div class="flex-shrink-0">
+                                <div class="shrink-0">
                                     <svg class="w-8 h-8 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path>
                                     </svg>

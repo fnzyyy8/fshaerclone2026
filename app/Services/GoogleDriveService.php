@@ -440,7 +440,7 @@ class GoogleDriveService
 
             // Step 4: Set permissions (anyone can read)
             try {
-                $permission = new \Google_Service_Drive_Permission([
+                $permission = new \Google\Service\Drive\Permission([
                     'type' => 'anyone',
                     'role' => 'reader'
                 ]);
@@ -532,7 +532,7 @@ class GoogleDriveService
 
             // Step 2: Set permissions (anyone can read)
             try {
-                $permission = new \Google_Service_Drive_Permission([
+                $permission = new \Google\Service\Drive\Permission([
                     'type' => 'anyone',
                     'role' => 'reader'
                 ]);
@@ -623,7 +623,7 @@ class GoogleDriveService
 
             return $fileInfo;
 
-        } catch (\Google_Service_Exception $e) {
+        } catch (\Google\Service\Exception $e) {
             Log::error('Google Drive API error while getting file info', [
                 'file_id' => $fileId,
                 'error' => $e->getMessage(),

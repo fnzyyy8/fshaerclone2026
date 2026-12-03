@@ -85,7 +85,7 @@
 
 <div {{ $attributes->merge(['class' => 'flex items-start space-x-3 p-3 hover:bg-gray-50 rounded-lg transition-colors group']) }}>
     <!-- Icon -->
-    <div class="w-8 h-8 {{ $config['bg'] }} rounded-full flex items-center justify-center flex-shrink-0 group-hover:scale-110 transition-transform">
+    <div class="w-8 h-8 {{ $config['bg'] }} rounded-full flex items-center justify-center shrink-0 group-hover:scale-110 transition-transform">
         <i class="{{ $displayIcon }} {{ $config['text'] }} text-sm"></i>
     </div>
 

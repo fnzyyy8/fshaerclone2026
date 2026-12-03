@@ -2,13 +2,13 @@
 <div class="bg-white rounded-xl shadow-lg overflow-hidden border border-gray-100" x-data="mapsComponent()"
     x-init="initMapWithDrawingTools()">
     {{-- Header with Stats and Controls --}}
-    <div class="bg-gradient-to-r from-aergas-navy to-aergas-orange p-6 text-white">
+    <div class="bg-linear-to-r from-aergas-navy to-aergas-orange p-6 text-white">
         <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
             {{-- Title and Main Stats --}}
             <div class="flex-1">
                 <div class="flex items-center mb-4">
                     <div
-                        class="w-12 h-12 bg-white/20 backdrop-blur-sm rounded-xl flex items-center justify-center mr-4">
+                        class="w-12 h-12 bg-white/20 backdrop-blur-xs rounded-xl flex items-center justify-center mr-4">
                         <i class="fas fa-map-marked-alt text-white text-xl"></i>
                     </div>
                     <div>
@@ -19,7 +19,7 @@
 
                 {{-- Main Stats Cards --}}
                 <div class="grid grid-cols-2 lg:grid-cols-6 gap-4">
-                    <div class="bg-white/10 backdrop-blur-sm rounded-lg p-4 border border-white/20">
+                    <div class="bg-white/10 backdrop-blur-xs rounded-lg p-4 border border-white/20">
                         <div class="flex items-center justify-between">
                             <div>
                                 <div class="text-2xl font-bold text-white" x-text="mapsStats.total_customers || 0">0
@@ -32,7 +32,7 @@
                         </div>
                     </div>
 
-                    <div class="bg-white/10 backdrop-blur-sm rounded-lg p-4 border border-white/20">
+                    <div class="bg-white/10 backdrop-blur-xs rounded-lg p-4 border border-white/20">
                         <div class="flex items-center justify-between">
                             <div>
                                 <div class="text-2xl font-bold text-white"
@@ -47,7 +47,7 @@
                         </div>
                     </div>
 
-                    <div class="bg-white/10 backdrop-blur-sm rounded-lg p-4 border border-white/20">
+                    <div class="bg-white/10 backdrop-blur-xs rounded-lg p-4 border border-white/20">
                         <div class="flex items-center justify-between">
                             <div>
                                 <div class="text-2xl font-bold text-white"
@@ -61,7 +61,7 @@
                         </div>
                     </div>
 
-                    <div class="bg-white/10 backdrop-blur-sm rounded-lg p-4 border border-white/20">
+                    <div class="bg-white/10 backdrop-blur-xs rounded-lg p-4 border border-white/20">
                         <div class="flex items-center justify-between">
                             <div>
                                 <div class="text-2xl font-bold text-white" x-text="mapsStats.done || 0">0</div>
@@ -76,7 +76,7 @@
                         </div>
                     </div>
 
-                    <div class="bg-white/10 backdrop-blur-sm rounded-lg p-4 border border-white/20">
+                    <div class="bg-white/10 backdrop-blur-xs rounded-lg p-4 border border-white/20">
                         <div class="flex items-center justify-between">
                             <div>
                                 <div class="text-2xl font-bold text-white" x-text="mapsStats.pending_review || 0">0
@@ -89,7 +89,7 @@
                         </div>
                     </div>
 
-                    <div class="bg-white/10 backdrop-blur-sm rounded-lg p-4 border border-white/20">
+                    <div class="bg-white/10 backdrop-blur-xs rounded-lg p-4 border border-white/20">
                         <div class="flex items-center justify-between">
                             <div>
                                 <div class="text-2xl font-bold text-white" x-text="mapsStats.photo_approved_count || 0">
@@ -116,12 +116,12 @@
             <div class="flex-1 relative">
                 <input type="text" x-model="searchTerm" @input="searchCustomers()"
                     placeholder="Cari berdasarkan Reff ID atau Nama pelanggan..."
-                    class="w-full pl-12 pr-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-aergas-orange focus:border-transparent bg-white shadow-sm">
+                    class="w-full pl-12 pr-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-aergas-orange focus:border-transparent bg-white shadow-xs">
                 <i class="fas fa-search absolute left-4 top-1/2 transform -translate-y-1/2 text-gray-400"></i>
 
                 {{-- Search Results Dropdown --}}
                 <div x-show="showSearchResults && searchResults.length > 0" x-transition
-                    class="absolute top-full left-0 right-0 mt-2 bg-white border border-gray-200 rounded-xl shadow-lg z-[9999] max-h-60 overflow-y-auto">
+                    class="absolute top-full left-0 right-0 mt-2 bg-white border border-gray-200 rounded-xl shadow-lg z-9999 max-h-60 overflow-y-auto">
                     <template x-for="customer in searchResults" :key="customer.id">
                         <div @click="selectCustomer(customer)"
                             class="p-3 hover:bg-gray-50 cursor-pointer border-b border-gray-100 last:border-b-0 transition-colors">
@@ -143,7 +143,7 @@
                 @if(!empty($showProjectFilter))
                     {{-- Project Filter (Super Admin: semua proyek; Multi-proyek: hanya proyek yang di-assign) --}}
                     <select x-model="activeFilters.project_id" @change="onServerFilterChange('project_id')"
-                        class="px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-aergas-orange focus:border-transparent bg-white shadow-sm font-medium text-gray-800">
+                        class="px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-aergas-orange focus:border-transparent bg-white shadow-xs font-medium text-gray-800">
                         <option value="">{{ !empty($isSuperAdmin) ? 'Semua Proyek' : 'Semua Proyek Saya' }}</option>
                         @foreach(($dashboardProjects ?? collect()) as $proj)
                             <option value="{{ $proj->id }}">{{ $proj->nama_proyek }} ({{ $proj->kode_proyek }})</option>
@@ -156,7 +156,7 @@
 
                 {{-- Status Filter --}}
                 <select x-model="activeFilters.status" @change="applyFilters()"
-                    class="px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-aergas-orange focus:border-transparent bg-white shadow-sm">
+                    class="px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-aergas-orange focus:border-transparent bg-white shadow-xs">
                     <option value="">Semua Status</option>
                     <option value="pending">Pending</option>
                     <option value="lanjut">Lanjut</option>
@@ -166,7 +166,7 @@
 
                 {{-- Progress Filter --}}
                 <select x-model="activeFilters.progress" @change="applyFilters()"
-                    class="px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-aergas-orange focus:border-transparent bg-white shadow-sm">
+                    class="px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-aergas-orange focus:border-transparent bg-white shadow-xs">
                     <option value="">Semua Progress</option>
                     <option value="validasi">Validasi</option>
                     <option value="sk">SK</option>
@@ -177,19 +177,19 @@
 
                 {{-- Kecamatan Filter --}}
                 <select x-model="activeFilters.kecamatan" @change="onServerFilterChange('kecamatan')"
-                    class="px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-aergas-orange focus:border-transparent bg-white shadow-sm">
+                    class="px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-aergas-orange focus:border-transparent bg-white shadow-xs">
                     <option value="">Semua Kecamatan</option>
                 </select>
 
                 {{-- Kelurahan Filter --}}
                 <select x-model="activeFilters.kelurahan" @change="onServerFilterChange('kelurahan')"
-                    class="px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-aergas-orange focus:border-transparent bg-white shadow-sm">
+                    class="px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-aergas-orange focus:border-transparent bg-white shadow-xs">
                     <option value="">Semua Kelurahan</option>
                 </select>
 
                 {{-- Padukuhan / Desa Filter --}}
                 <select x-model="activeFilters.padukuhan" @change="onServerFilterChange('padukuhan')"
-                    class="px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-aergas-orange focus:border-transparent bg-white shadow-sm">
+                    class="px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-aergas-orange focus:border-transparent bg-white shadow-xs">
                     <option value="">Semua Padukuhan / Desa</option>
                 </select>
 
@@ -222,7 +222,7 @@
     {{-- Map Container --}}
     <div class="relative">
         {{-- Drawing Manager Panel - Bottom Left with popup upwards --}}
-        <div class="absolute bottom-4 left-4 z-[1000]" x-data="{ expanded: false, activeTab: 'layers' }">
+        <div class="absolute bottom-4 left-4 z-1000" x-data="{ expanded: false, activeTab: 'layers' }">
 
             {{-- Expanded Panel (opens upward) --}}
             <div x-show="expanded" x-transition:enter="transition ease-out duration-200"
@@ -235,13 +235,13 @@
                 style="max-height: calc(100vh - 12rem);">
 
                 {{-- Header --}}
-                <div class="p-3 bg-gradient-to-r from-blue-600 to-purple-600 text-white border-b border-blue-700">
+                <div class="p-3 bg-linear-to-r from-blue-600 to-purple-600 text-white border-b border-blue-700">
                     <div class="flex items-center justify-between">
                         <div class="flex items-center gap-2">
                             <i class="fas fa-layer-group"></i>
                             <span class="font-semibold text-sm">Drawing Manager</span>
                         </div>
-                        <button @click="expanded = false" class="hover:bg-white/20 rounded p-1 transition-colors">
+                        <button @click="expanded = false" class="hover:bg-white/20 rounded-sm p-1 transition-colors">
                             <i class="fas fa-times text-xs"></i>
                         </button>
                     </div>
@@ -267,25 +267,25 @@
                     <div x-show="activeTab === 'layers'" class="p-3 space-y-2">
                         {{-- Customer Markers Toggle --}}
                         <label
-                            class="flex items-center justify-between cursor-pointer hover:bg-gray-50 p-2 rounded transition-colors">
+                            class="flex items-center justify-between cursor-pointer hover:bg-gray-50 p-2 rounded-sm transition-colors">
                             <div class="flex items-center gap-2">
                                 <i class="fas fa-map-marker-alt text-blue-600 w-4"></i>
                                 <span class="text-sm text-gray-700">Customer Markers</span>
                             </div>
                             <input type="checkbox" x-model="layersVisible.markers" @change="toggleMarkersLayer()"
-                                class="w-4 h-4 text-blue-600 rounded focus:ring-blue-500">
+                                class="w-4 h-4 text-blue-600 rounded-sm focus:ring-blue-500">
                         </label>
 
                         {{-- Drawing Mode Toggle --}}
                         <div class="pt-2 border-t border-gray-200">
                             <label
-                                class="flex items-center justify-between cursor-pointer hover:bg-gray-50 p-2 rounded transition-colors">
+                                class="flex items-center justify-between cursor-pointer hover:bg-gray-50 p-2 rounded-sm transition-colors">
                                 <div class="flex items-center gap-2">
                                     <i class="fas fa-pencil-ruler text-green-600 w-4"></i>
                                     <span class="text-sm text-gray-700">Drawing Mode</span>
                                 </div>
                                 <input type="checkbox" x-model="drawingMode" @change="toggleDrawingMode()"
-                                    class="w-4 h-4 text-green-600 rounded focus:ring-green-500">
+                                    class="w-4 h-4 text-green-600 rounded-sm focus:ring-green-500">
                             </label>
                             <p class="text-xs text-gray-500 px-2 mt-1">Dims markers for easier drawing</p>
                         </div>
@@ -296,11 +296,11 @@
                         {{-- Show/Hide All --}}
                         <div class="flex gap-2 mb-3">
                             <button @click="showAllShapes()"
-                                class="flex-1 px-2 py-1 bg-green-100 text-green-700 rounded text-xs hover:bg-green-200 transition-colors">
+                                class="flex-1 px-2 py-1 bg-green-100 text-green-700 rounded-sm text-xs hover:bg-green-200 transition-colors">
                                 <i class="fas fa-eye mr-1"></i> Show All
                             </button>
                             <button @click="hideAllShapes()"
-                                class="flex-1 px-2 py-1 bg-red-100 text-red-700 rounded text-xs hover:bg-red-200 transition-colors">
+                                class="flex-1 px-2 py-1 bg-red-100 text-red-700 rounded-sm text-xs hover:bg-red-200 transition-colors">
                                 <i class="fas fa-eye-slash mr-1"></i> Hide All
                             </button>
                         </div>
@@ -316,10 +316,10 @@
 
                             <template x-for="feature in mapFeatures" :key="feature.id">
                                 <div
-                                    class="flex items-center justify-between p-2 hover:bg-gray-50 rounded border border-gray-100 group">
+                                    class="flex items-center justify-between p-2 hover:bg-gray-50 rounded-sm border border-gray-100 group">
                                     <div class="flex items-center gap-2 flex-1 min-w-0">
                                         {{-- Shape Icon --}}
-                                        <div class="flex-shrink-0">
+                                        <div class="shrink-0">
                                             <i class="fas text-sm" :class="{
                                                'fa-draw-polygon text-purple-600': feature.properties.feature_type === 'polygon' || feature.properties.feature_type === 'circle',
                                                'fa-minus text-blue-600': feature.properties.feature_type === 'line'
@@ -336,10 +336,10 @@
                                     </div>
 
                                     {{-- Action Buttons --}}
-                                    <div class="flex items-center gap-1 flex-shrink-0">
+                                    <div class="flex items-center gap-1 shrink-0">
                                         {{-- Toggle Visibility --}}
                                         <button @click="toggleShapeVisibility(feature.id)"
-                                            class="p-1 rounded hover:bg-gray-200 transition-colors"
+                                            class="p-1 rounded-sm hover:bg-gray-200 transition-colors"
                                             :title="hiddenShapes.includes(feature.id) ? 'Show' : 'Hide'">
                                             <i class="fas text-xs"
                                                 :class="hiddenShapes.includes(feature.id) ? 'fa-eye-slash text-gray-400' : 'fa-eye text-blue-600'"></i>
@@ -347,7 +347,7 @@
 
                                         {{-- Zoom to Shape --}}
                                         <button @click="zoomToShape(feature.id)"
-                                            class="p-1 rounded hover:bg-gray-200 transition-colors"
+                                            class="p-1 rounded-sm hover:bg-gray-200 transition-colors"
                                             title="Zoom to shape">
                                             <i class="fas fa-search-location text-xs text-green-600"></i>
                                         </button>
@@ -361,7 +361,7 @@
 
             {{-- Collapsed Button (always visible at bottom-left) --}}
             <button @click="expanded = !expanded"
-                class="bg-gradient-to-r from-blue-600 to-purple-600 text-white px-4 py-3 rounded-lg shadow-lg hover:shadow-xl transition-all hover:scale-105 flex items-center gap-2 border border-blue-700">
+                class="bg-linear-to-r from-blue-600 to-purple-600 text-white px-4 py-3 rounded-lg shadow-lg hover:shadow-xl transition-all hover:scale-105 flex items-center gap-2 border border-blue-700">
                 <i class="fas fa-layer-group"></i>
                 <span class="font-semibold text-sm">Drawing Manager</span>
                 <i class="fas fa-chevron-up text-xs ml-1"></i>
@@ -371,7 +371,7 @@
         <div id="aergas-map" class="h-96 lg:h-[500px] w-full" style="z-index: 1;"></div>
 
         {{-- Loading Spinner --}}
-        <div x-show="loading" class="absolute inset-0 bg-white bg-opacity-75 flex items-center justify-center">
+        <div x-show="loading" class="absolute inset-0 bg-white/75 flex items-center justify-center">
             <div class="flex items-center">
                 <div class="animate-spin rounded-full h-8 w-8 border-b-2 border-aergas-orange"></div>
                 <span class="ml-2 text-gray-600">Memuat peta...</span>
@@ -381,7 +381,7 @@
         {{-- Drawing Tools Toggle Button --}}
         <button @click="drawingMode = !drawingMode"
             :class="drawingMode ? 'bg-aergas-orange text-white' : 'bg-white text-gray-700'"
-            class="absolute top-4 left-16 z-[1000] px-3 py-2 rounded-lg shadow-lg border border-gray-200 hover:shadow-xl transition-all text-sm">
+            class="absolute top-4 left-16 z-1000 px-3 py-2 rounded-lg shadow-lg border border-gray-200 hover:shadow-xl transition-all text-sm">
             <i class="fas fa-draw-polygon mr-1"></i>
             <span x-text="drawingMode ? 'Exit' : 'Draw'">Draw</span>
         </button>
@@ -421,9 +421,9 @@
             {{-- Tools Tab --}}
             <div x-show="activeTab === 'tools'" class="space-y-2 w-52">
                 {{-- Line Number Integration (for lines only) --}}
-                <div x-show="currentDrawingType === 'line' || !currentDrawingType" class="bg-blue-50 p-2 rounded">
+                <div x-show="currentDrawingType === 'line' || !currentDrawingType" class="bg-blue-50 p-2 rounded-sm">
                     <label class="block text-xs font-medium text-gray-700 mb-1">Link to Line Number</label>
-                    <select x-model="selectedLineNumber" class="w-full p-1 border rounded text-xs">
+                    <select x-model="selectedLineNumber" class="w-full p-1 border rounded-sm text-xs">
                         <option value="">Select Line Number</option>
                         <template x-for="lineNumber in lineNumbers" :key="lineNumber.id">
                             <option :value="lineNumber.id" x-text="lineNumber.display_text"></option>
@@ -433,9 +433,9 @@
 
                 {{-- Cluster Integration (for areas/polygons and circles) --}}
                 <div x-show="currentDrawingType === 'polygon' || currentDrawingType === 'circle'"
-                    class="bg-orange-50 p-2 rounded">
+                    class="bg-orange-50 p-2 rounded-sm">
                     <label class="block text-xs font-medium text-gray-700 mb-1">Link to Cluster</label>
-                    <select x-model="selectedCluster" class="w-full p-1 border rounded text-xs">
+                    <select x-model="selectedCluster" class="w-full p-1 border rounded-sm text-xs">
                         <option value="">Select Cluster</option>
                         <template x-for="cluster in clusters" :key="cluster.id">
                             <option :value="cluster.id" x-text="cluster.display_text"></option>
@@ -446,7 +446,7 @@
                 {{-- Drawing Types --}}
                 <div class="grid grid-cols-1 gap-1">
                     <button @click="startDrawing('polygon')"
-                        class="flex flex-col items-center p-2 bg-orange-500 text-white rounded hover:bg-orange-600 transition-colors">
+                        class="flex flex-col items-center p-2 bg-orange-500 text-white rounded-sm hover:bg-orange-600 transition-colors">
                         <i class="fas fa-draw-polygon text-sm"></i>
                         <span class="text-xs mt-1">Draw Cluster Area</span>
                     </button>
@@ -458,7 +458,7 @@
                     <div class="grid grid-cols-2 gap-1">
                         <div>
                             <label class="block text-xs text-gray-600 mb-1">Color</label>
-                            <input type="color" x-model="currentStyle.color" class="w-full h-6 rounded border">
+                            <input type="color" x-model="currentStyle.color" class="w-full h-6 rounded-sm border">
                         </div>
                         <div>
                             <label class="block text-xs text-gray-600 mb-1">Width</label>
@@ -472,7 +472,7 @@
             {{-- Layers Tab --}}
             <div x-show="activeTab === 'layers'" class="space-y-1 max-h-48 overflow-y-auto w-52">
                 <template x-for="feature in mapFeatures" :key="feature.id">
-                    <div class="flex items-center justify-between p-1 bg-gray-50 rounded">
+                    <div class="flex items-center justify-between p-1 bg-gray-50 rounded-sm">
                         <div class="flex items-center space-x-1">
                             <input type="checkbox" :checked="feature.properties.is_visible"
                                 @change="toggleFeatureVisibility(feature)" class="scale-75">
@@ -522,7 +522,7 @@
                 style="max-height: calc(100vh - 6rem);">
 
                 <!-- Legend Header -->
-                <div class="bg-gradient-to-r from-aergas-navy to-aergas-orange p-3 rounded-t-lg cursor-pointer hover:shadow-lg transition-shadow"
+                <div class="bg-linear-to-r from-aergas-navy to-aergas-orange p-3 rounded-t-lg cursor-pointer hover:shadow-lg transition-shadow"
                     @click="legendExpanded = false">
                     <h4 class="font-semibold text-sm text-white flex items-center justify-between">
                         <span class="flex items-center">
@@ -538,30 +538,30 @@
                     <div>
                         <h5 class="font-medium text-xs text-gray-700 mb-2 uppercase tracking-wide">Customer Status</h5>
                         <div class="text-xs">
-                            <div class="flex items-center justify-between cursor-pointer hover:bg-gray-50 p-1 rounded transition-colors"
+                            <div class="flex items-center justify-between cursor-pointer hover:bg-gray-50 p-1 rounded-sm transition-colors"
                                 @click="toggleLegendStatus('pending')">
                                 <div class="flex items-center">
-                                    <div class="w-3 h-3 rounded-full bg-blue-500 mr-2 flex-shrink-0"></div>
+                                    <div class="w-3 h-3 rounded-full bg-blue-500 mr-2 shrink-0"></div>
                                     <span class="text-gray-700"
                                         :class="legendFilters.hiddenStatuses.includes('pending') ? 'line-through opacity-50' : ''">Pending</span>
                                 </div>
                                 <span class="text-blue-600 font-medium"
                                     x-text="(mapsStats.status_counts && mapsStats.status_counts.pending) || 0">0</span>
                             </div>
-                            <div class="flex items-center justify-between cursor-pointer hover:bg-gray-50 p-1 rounded transition-colors"
+                            <div class="flex items-center justify-between cursor-pointer hover:bg-gray-50 p-1 rounded-sm transition-colors"
                                 @click="toggleLegendStatus('lanjut')">
                                 <div class="flex items-center">
-                                    <div class="w-3 h-3 rounded-full bg-green-500 mr-2 flex-shrink-0"></div>
+                                    <div class="w-3 h-3 rounded-full bg-green-500 mr-2 shrink-0"></div>
                                     <span class="text-gray-700"
                                         :class="legendFilters.hiddenStatuses.includes('lanjut') ? 'line-through opacity-50' : ''">Lanjut</span>
                                 </div>
                                 <span class="text-green-600 font-medium"
                                     x-text="(mapsStats.status_counts && mapsStats.status_counts.lanjut) || 0">0</span>
                             </div>
-                            <div class="flex items-center justify-between cursor-pointer hover:bg-gray-50 p-1 rounded transition-colors"
+                            <div class="flex items-center justify-between cursor-pointer hover:bg-gray-50 p-1 rounded-sm transition-colors"
                                 @click="toggleLegendStatus('in_progress')">
                                 <div class="flex items-center">
-                                    <div class="w-3 h-3 rounded-full bg-yellow-500 mr-2 flex-shrink-0"></div>
+                                    <div class="w-3 h-3 rounded-full bg-yellow-500 mr-2 shrink-0"></div>
                                     <span class="text-gray-700"
                                         :class="legendFilters.hiddenStatuses.includes('in_progress') ? 'line-through opacity-50' : ''">In
                                         Progress</span>
@@ -569,10 +569,10 @@
                                 <span class="text-yellow-600 font-medium"
                                     x-text="(mapsStats.status_counts && mapsStats.status_counts.in_progress) || 0">0</span>
                             </div>
-                            <div class="flex items-center justify-between cursor-pointer hover:bg-gray-50 p-1 rounded transition-colors"
+                            <div class="flex items-center justify-between cursor-pointer hover:bg-gray-50 p-1 rounded-sm transition-colors"
                                 @click="toggleLegendStatus('batal')">
                                 <div class="flex items-center">
-                                    <div class="w-3 h-3 rounded-full bg-red-500 mr-2 flex-shrink-0"></div>
+                                    <div class="w-3 h-3 rounded-full bg-red-500 mr-2 shrink-0"></div>
                                     <span class="text-gray-700"
                                         :class="legendFilters.hiddenStatuses.includes('batal') ? 'line-through opacity-50' : ''">Batal</span>
                                 </div>
@@ -585,49 +585,49 @@
                     <div class="pt-2 border-t border-gray-200">
                         <h5 class="font-medium text-xs text-gray-700 mb-2 uppercase tracking-wide">Progress Icons</h5>
                         <div class="text-xs">
-                            <div class="flex items-center cursor-pointer hover:bg-gray-50 p-1 rounded transition-colors"
+                            <div class="flex items-center cursor-pointer hover:bg-gray-50 p-1 rounded-sm transition-colors"
                                 @click="toggleLegendProgress('validasi')">
                                 <div
-                                    class="w-5 h-5 bg-purple-500 rounded-full mr-2 flex items-center justify-center flex-shrink-0">
+                                    class="w-5 h-5 bg-purple-500 rounded-full mr-2 flex items-center justify-center shrink-0">
                                     <i class="fas fa-user-check text-white text-[8px]"></i>
                                 </div>
                                 <span class="text-gray-700"
                                     :class="legendFilters.hiddenProgress.includes('validasi') ? 'line-through opacity-50' : ''">Validasi</span>
                             </div>
-                            <div class="flex items-center cursor-pointer hover:bg-gray-50 p-1 rounded transition-colors"
+                            <div class="flex items-center cursor-pointer hover:bg-gray-50 p-1 rounded-sm transition-colors"
                                 @click="toggleLegendProgress('sk')">
                                 <div
-                                    class="w-5 h-5 bg-orange-500 rounded-full mr-2 flex items-center justify-center flex-shrink-0">
+                                    class="w-5 h-5 bg-orange-500 rounded-full mr-2 flex items-center justify-center shrink-0">
                                     <i class="fas fa-wrench text-white text-[8px]"></i>
                                 </div>
                                 <span class="text-gray-700"
                                     :class="legendFilters.hiddenProgress.includes('sk') ? 'line-through opacity-50' : ''">SK
                                     (Sambungan Kompor)</span>
                             </div>
-                            <div class="flex items-center cursor-pointer hover:bg-gray-50 p-1 rounded transition-colors"
+                            <div class="flex items-center cursor-pointer hover:bg-gray-50 p-1 rounded-sm transition-colors"
                                 @click="toggleLegendProgress('sr')">
                                 <div
-                                    class="w-5 h-5 bg-blue-500 rounded-full mr-2 flex items-center justify-center flex-shrink-0">
+                                    class="w-5 h-5 bg-blue-500 rounded-full mr-2 flex items-center justify-center shrink-0">
                                     <i class="fas fa-home text-white text-[8px]"></i>
                                 </div>
                                 <span class="text-gray-700"
                                     :class="legendFilters.hiddenProgress.includes('sr') ? 'line-through opacity-50' : ''">SR
                                     (Sambungan Rumah)</span>
                             </div>
-                            <div class="flex items-center cursor-pointer hover:bg-gray-50 p-1 rounded transition-colors"
+                            <div class="flex items-center cursor-pointer hover:bg-gray-50 p-1 rounded-sm transition-colors"
                                 @click="toggleLegendProgress('gas_in')">
                                 <div
-                                    class="w-5 h-5 bg-red-500 rounded-full mr-2 flex items-center justify-center flex-shrink-0">
+                                    class="w-5 h-5 bg-red-500 rounded-full mr-2 flex items-center justify-center shrink-0">
                                     <i class="fas fa-fire text-white text-[8px]"></i>
                                 </div>
                                 <span class="text-gray-700"
                                     :class="legendFilters.hiddenProgress.includes('gas_in') ? 'line-through opacity-50' : ''">Gas
                                     In</span>
                             </div>
-                            <div class="flex items-center cursor-pointer hover:bg-gray-50 p-1 rounded transition-colors"
+                            <div class="flex items-center cursor-pointer hover:bg-gray-50 p-1 rounded-sm transition-colors"
                                 @click="toggleLegendProgress('done')">
                                 <div
-                                    class="w-5 h-5 bg-green-500 rounded-full mr-2 flex items-center justify-center flex-shrink-0">
+                                    class="w-5 h-5 bg-green-500 rounded-full mr-2 flex items-center justify-center shrink-0">
                                     <i class="fas fa-check-circle text-white text-[8px]"></i>
                                 </div>
                                 <span class="text-gray-700"
@@ -1628,7 +1628,7 @@
                                     const label = L.marker(labelData.position, {
                                         icon: L.divIcon({
                                             className: 'feature-label feature-label-' + labelData.type.toLowerCase(),
-                                            html: `<div class="bg-white/95 backdrop-blur-sm px-3 py-1.5 rounded-md shadow-md border border-gray-300 text-xs font-medium text-gray-800 whitespace-nowrap">${feature.properties.name}</div>`,
+                                            html: `<div class="bg-white/95 backdrop-blur-xs px-3 py-1.5 rounded-md shadow-md border border-gray-300 text-xs font-medium text-gray-800 whitespace-nowrap">${feature.properties.name}</div>`,
                                             iconSize: [null, null], // Auto-size based on content
                                             iconAnchor: labelData.anchor
                                         }),

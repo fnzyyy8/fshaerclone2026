@@ -193,8 +193,8 @@ class JalurController extends Controller
 
     public function getReportData(Request $request)
     {
-        $type = $request->get('type', 'summary');
-        $export = $request->get('export', false);
+        $type = $request->input('type', 'summary');
+        $export = $request->input('export', false);
 
         switch ($type) {
             case 'summary':

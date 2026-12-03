@@ -24,9 +24,9 @@
         <div class="grid {{ $gridClass }} gap-4 sm:gap-5">
             @foreach($modules as $module)
                 <a href="{{ $module['url'] }}"
-                   class="group flex flex-col justify-between rounded-xl border border-slate-200 bg-white p-5 sm:p-6 shadow-sm transition-colors duration-150 hover:border-aergas-navy hover:bg-aergas-light-blue/40 active:bg-aergas-light-blue focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-aergas-navy focus-visible:ring-offset-2 min-h-[136px]">
+                   class="group flex flex-col justify-between rounded-xl border border-slate-200 bg-white p-5 sm:p-6 shadow-xs transition-colors duration-150 hover:border-aergas-navy hover:bg-aergas-light-blue/40 active:bg-aergas-light-blue focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-aergas-navy focus-visible:ring-offset-2 min-h-[136px]">
                     <div class="flex items-start gap-4">
-                        <div class="flex h-12 w-12 flex-shrink-0 items-center justify-center rounded-lg bg-aergas-navy/10 text-aergas-navy group-hover:bg-aergas-navy group-hover:text-white transition-colors duration-150">
+                        <div class="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg bg-aergas-navy/10 text-aergas-navy group-hover:bg-aergas-navy group-hover:text-white transition-colors duration-150">
                             <i class="{{ $module['icon'] }} text-xl" aria-hidden="true"></i>
                         </div>
                         <div class="min-w-0 flex-1">
@@ -58,7 +58,7 @@
                 <div class="flex flex-wrap gap-2.5">
                     @foreach($jalurExtras as $extra)
                         <a href="{{ $extra['url'] }}"
-                           class="inline-flex items-center gap-2 min-h-[44px] px-4 py-2 rounded-lg border border-slate-200 bg-slate-50 text-sm font-medium text-slate-700 hover:border-aergas-navy hover:bg-aergas-light-blue/60 hover:text-aergas-navy-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-aergas-navy focus-visible:ring-offset-1 transition-colors">
+                           class="inline-flex items-center gap-2 min-h-[44px] px-4 py-2 rounded-lg border border-slate-200 bg-slate-50 text-sm font-medium text-slate-700 hover:border-aergas-navy hover:bg-aergas-light-blue/60 hover:text-aergas-navy-dark focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-aergas-navy focus-visible:ring-offset-1 transition-colors">
                             <i class="{{ $extra['icon'] }} text-aergas-navy" aria-hidden="true"></i>
                             <span>{{ $extra['label'] }}</span>
                         </a>

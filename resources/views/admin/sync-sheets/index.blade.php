@@ -7,10 +7,10 @@
         <div class="col-12">
 
             <!-- Header Section with Gradient -->
-            <div class="bg-gradient-to-r from-blue-600 to-cyan-600 rounded-xl shadow-lg p-6 text-white mb-6">
+            <div class="bg-linear-to-r from-blue-600 to-cyan-600 rounded-xl shadow-lg p-6 text-white mb-6">
                 <div class="flex items-center justify-between">
                     <div class="flex items-center gap-4">
-                        <div class="bg-white/20 p-3 rounded-lg backdrop-blur-sm">
+                        <div class="bg-white/20 p-3 rounded-lg backdrop-blur-xs">
                             <i class="fas fa-cogs text-2xl"></i>
                         </div>
                         <div>
@@ -22,7 +22,7 @@
             </div>
 
             @if(session('success'))
-                <div class="bg-green-100 border-l-4 border-green-500 text-green-700 p-4 mb-4 rounded shadow-sm" role="alert">
+                <div class="bg-green-100 border-l-4 border-green-500 text-green-700 p-4 mb-4 rounded-sm shadow-xs" role="alert">
                     <div class="flex items-center">
                         <i class="fas fa-check-circle mr-2 text-lg"></i>
                         <p>{{ session('success') }}</p>
@@ -31,7 +31,7 @@
             @endif
 
             @if(session('error'))
-                <div class="bg-red-100 border-l-4 border-red-500 text-red-700 p-4 mb-4 rounded shadow-sm" role="alert">
+                <div class="bg-red-100 border-l-4 border-red-500 text-red-700 p-4 mb-4 rounded-sm shadow-xs" role="alert">
                     <div class="flex items-center">
                         <i class="fas fa-exclamation-triangle mr-2 text-lg"></i>
                         <p>{{ session('error') }}</p>
@@ -57,7 +57,7 @@
                             <div>
                                 <p class="text-sm text-gray-600 mb-4">
                                     Status Sinkronisasi Otomatis Terakhir: <br>
-                                    <span class="font-mono text-xs p-1 bg-gray-100 rounded text-gray-800 mt-1 block">
+                                    <span class="font-mono text-xs p-1 bg-gray-100 rounded-sm text-gray-800 mt-1 block">
                                         <i class="fas fa-clock mr-1 text-gray-400"></i> {{ $settings['status_message'] ?? 'Belum ada data' }}
                                     </span>
                                 </p>
@@ -67,7 +67,7 @@
                                 <form id="syncForm" action="{{ route('admin.sync-sheets.sync') }}" method="POST">
                                     @csrf
                                     <button type="submit"
-                                        class="w-full py-3 bg-gradient-to-r from-emerald-500 to-emerald-600 hover:from-emerald-600 hover:to-emerald-700 text-white font-semibold rounded-lg shadow-md hover:shadow-lg transition-all duration-200 flex items-center justify-center gap-2 transform active:scale-95"
+                                        class="w-full py-3 bg-linear-to-r from-emerald-500 to-emerald-600 hover:from-emerald-600 hover:to-emerald-700 text-white font-semibold rounded-lg shadow-md hover:shadow-lg transition-all duration-200 flex items-center justify-center gap-2 transform active:scale-95"
                                         {{ !$serviceAccountEmail ? 'disabled' : '' }}>
                                         <i class="fas fa-sync {{ !$serviceAccountEmail ? '' : 'fa-spin-hover' }}"></i>
                                         <span>Jalankan Manual Sekarang</span>
@@ -93,11 +93,11 @@
                             <p class="text-sm text-gray-600 mb-3">Pastikan email berikut memiliki akses <strong>Editor</strong> pada Google Sheet target Anda:
                             </p>
                             <div class="flex items-center gap-2">
-                                <div class="flex-1 bg-gray-50 border border-gray-300 rounded px-2 py-2 font-mono text-[11px] text-gray-700 break-all select-all">
+                                <div class="flex-1 bg-gray-50 border border-gray-300 rounded-sm px-2 py-2 font-mono text-[11px] text-gray-700 break-all select-all">
                                     {{ $serviceAccountEmail ?? 'Service Account Error' }}
                                 </div>
                                 <button onclick="navigator.clipboard.writeText('{{ $serviceAccountEmail }}')"
-                                    class="px-3 py-2 bg-gray-200 hover:bg-gray-300 text-gray-700 rounded transition-colors"
+                                    class="px-3 py-2 bg-gray-200 hover:bg-gray-300 text-gray-700 rounded-sm transition-colors"
                                     title="Copy">
                                     <i class="fas fa-copy"></i>
                                 </button>
@@ -187,7 +187,7 @@
                                 </label>
                                 <label class="inline-flex items-center cursor-pointer">
                                     <input type="checkbox" name="auto_sync_enabled" class="sr-only peer" {{ ($settings['auto_sync_enabled'] ?? false) ? 'checked' : '' }}>
-                                    <div class="relative w-11 h-6 bg-gray-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-blue-600"></div>
+                                    <div class="relative w-11 h-6 bg-gray-200 peer-focus:outline-hidden rounded-full peer peer-checked:after:translate-x-full peer-checked:rtl:after:-translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:inset-s-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-blue-600"></div>
                                     <span class="ms-3 text-sm font-semibold text-gray-700 peer-checked:text-blue-600">Scheduler Sistem Aktif</span>
                                 </label>
                             </div>

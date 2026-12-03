@@ -10,7 +10,7 @@
             <p class="text-gray-600">Buat line number baru untuk jalur pipa</p>
         </div>
 
-        <div class="bg-white rounded-lg shadow p-6">
+        <div class="bg-white rounded-lg shadow-sm p-6">
             <form method="POST" action="{{ route('jalur.line-numbers.store') }}" id="lineNumberForm">
                 @csrf
 
@@ -21,7 +21,7 @@
                     <select id="cluster_id" 
                             name="cluster_id" 
                             onchange="updateLineNumberPreview()"
-                            class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 @error('cluster_id') border-red-500 @enderror"
+                            class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-hidden focus:ring-2 focus:ring-blue-500 @error('cluster_id') border-red-500 @enderror"
                             required>
                         <option value="">Pilih Cluster</option>
                         @foreach($clusters as $cluster)
@@ -44,7 +44,7 @@
                     <select id="diameter" 
                             name="diameter" 
                             onchange="updateLineNumberPreview()"
-                            class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 @error('diameter') border-red-500 @enderror"
+                            class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-hidden focus:ring-2 focus:ring-blue-500 @error('diameter') border-red-500 @enderror"
                             required>
                         <option value="">Pilih Diameter</option>
                         <option value="63" {{ old('diameter') == '63' ? 'selected' : '' }}>63mm</option>
@@ -71,7 +71,7 @@
                            maxlength="3"
                            pattern="[0-9]{3}"
                            onchange="updateLineNumberPreview()"
-                           class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 @error('nomor_line') border-red-500 @enderror"
+                           class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-hidden focus:ring-2 focus:ring-blue-500 @error('nomor_line') border-red-500 @enderror"
                            required>
                     @error('nomor_line')
                         <p class="text-red-500 text-sm mt-1">{{ $message }}</p>
@@ -88,7 +88,7 @@
                            name="nama_jalan" 
                            value="{{ old('nama_jalan') }}"
                            placeholder="Contoh: Jl. Raya Karanggayam"
-                           class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 @error('nama_jalan') border-red-500 @enderror"
+                           class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-hidden focus:ring-2 focus:ring-blue-500 @error('nama_jalan') border-red-500 @enderror"
                            required>
                     @error('nama_jalan')
                         <p class="text-red-500 text-sm mt-1">{{ $message }}</p>
@@ -106,7 +106,7 @@
                            step="0.1"
                            min="0"
                            placeholder="Contoh: 100.0"
-                           class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 @error('estimasi_panjang') border-red-500 @enderror"
+                           class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-hidden focus:ring-2 focus:ring-blue-500 @error('estimasi_panjang') border-red-500 @enderror"
                            required>
                     @error('estimasi_panjang')
                         <p class="text-red-500 text-sm mt-1">{{ $message }}</p>
@@ -122,7 +122,7 @@
                               name="keterangan" 
                               rows="4"
                               placeholder="Keterangan atau deskripsi tambahan untuk line number ini..."
-                              class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 @error('keterangan') border-red-500 @enderror">{{ old('keterangan') }}</textarea>
+                              class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-hidden focus:ring-2 focus:ring-blue-500 @error('keterangan') border-red-500 @enderror">{{ old('keterangan') }}</textarea>
                     @error('keterangan')
                         <p class="text-red-500 text-sm mt-1">{{ $message }}</p>
                     @enderror
@@ -145,7 +145,7 @@
         <div class="mt-6 bg-blue-50 border border-blue-200 rounded-lg p-4" id="preview-container" style="display: none;">
             <h3 class="text-sm font-medium text-blue-800 mb-2">Preview Line Number</h3>
             <p class="text-sm text-blue-700 mb-2">Line number yang akan dibuat:</p>
-            <div class="bg-white border border-blue-300 rounded px-3 py-2">
+            <div class="bg-white border border-blue-300 rounded-sm px-3 py-2">
                 <code class="text-lg font-mono text-blue-900" id="line-number-preview">-</code>
             </div>
         </div>

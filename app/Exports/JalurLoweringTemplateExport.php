@@ -76,7 +76,7 @@ class JalurLoweringTemplateExport implements FromArray, WithHeadings, WithStyles
         ];
     }
 
-    public function styles(Worksheet $sheet)
+    public function styles(Worksheet $sheet): ?array
     {
         return [
             // Style untuk header row

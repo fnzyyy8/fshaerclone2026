@@ -4,14 +4,14 @@
         x-transition:enter-start="opacity-0" x-transition:enter-end="opacity-100"
         x-transition:leave="transition-opacity ease-linear duration-300" x-transition:leave-start="opacity-100"
         x-transition:leave-end="opacity-0" @click="sidebarOpen = false"
-        class="fixed inset-0 z-40 bg-gray-600 bg-opacity-75 lg:hidden" x-cloak></div>
+        class="fixed inset-0 z-40 bg-gray-600/75 lg:hidden" x-cloak></div>
 
     <!-- Sidebar -->
     <div class="fixed inset-y-0 left-0 z-50 w-64 bg-white shadow-lg transform lg:translate-x-0 lg:static lg:inset-0 transition-transform duration-300 ease-in-out border-r border-gray-200 flex flex-col"
         :class="{ '-translate-x-full': !sidebarOpen, 'translate-x-0': sidebarOpen }" x-cloak>
 
         <!-- Logo -->
-        <div class="flex items-center justify-between h-[4.8rem] px-6 bg-white border-b border-gray-200 flex-shrink-0">
+        <div class="flex items-center justify-between h-[4.8rem] px-6 bg-white border-b border-gray-200 shrink-0">
             <div class="flex items-center justify-center flex-1">
                 <img src="{{ asset('assets/JARS_ICON_SIDEBAR.png') }}" alt="JARS Logo" class="h-12 w-auto">
             </div>
@@ -24,10 +24,10 @@
         </div>
 
         <!-- User Info -->
-        <div class="p-6 bg-gradient-to-br from-gray-50 to-white border-b border-gray-200 flex-shrink-0">
+        <div class="p-6 bg-linear-to-br from-gray-50 to-white border-b border-gray-200 shrink-0">
             <div class="flex items-center space-x-3">
                 <div
-                    class="w-12 h-12 bg-gradient-to-br from-aergas-navy to-aergas-orange rounded-full flex items-center justify-center text-white font-medium shadow-md">
+                    class="w-12 h-12 bg-linear-to-br from-aergas-navy to-aergas-orange rounded-full flex items-center justify-center text-white font-medium shadow-md">
                     {{ substr(auth()->user()->name, 0, 1) }}
                 </div>
                 <div class="flex-1 min-w-0">
@@ -681,7 +681,7 @@
                 ? app(\App\Services\BaSignatureService::class)->countPendingOfficerTasks(auth()->id())
                 : 0;
         @endphp
-        <div class="px-4 py-4 border-t border-gray-200 flex-shrink-0 space-y-1">
+        <div class="px-4 py-4 border-t border-gray-200 shrink-0 space-y-1">
             <!-- Profile -->
             <a href="{{ route('auth.me') }}"
                 class="flex items-center px-3 py-2.5 text-sm font-medium rounded-lg transition-all duration-200 group {{ request()->routeIs('auth.me') ? 'sidebar-active' : 'text-gray-600 hover:text-gray-900 hover:bg-gray-50' }}">

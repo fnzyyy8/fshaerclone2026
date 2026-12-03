@@ -48,7 +48,7 @@
         <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between mb-6 space-y-4 lg:space-y-0">
             <div class="flex items-center space-x-3">
                 <div
-                    class="w-10 h-10 bg-gradient-to-br from-blue-500 to-blue-600 rounded-lg flex items-center justify-center">
+                    class="w-10 h-10 bg-linear-to-br from-blue-500 to-blue-600 rounded-lg flex items-center justify-center">
                     <i class="fas fa-route text-white"></i>
                 </div>
                 <div>
@@ -61,7 +61,7 @@
             <div class="flex items-center space-x-2">
                 <!-- Import KMZ/KML Button -->
                 <a href="{{ route('jalur.kmz-import.index') }}"
-                    class="flex items-center space-x-2 px-4 py-2 bg-gradient-to-r from-green-500 to-green-600 text-white rounded-lg hover:from-green-600 hover:to-green-700 transition-colors shadow-sm">
+                    class="flex items-center space-x-2 px-4 py-2 bg-linear-to-r from-green-500 to-green-600 text-white rounded-lg hover:from-green-600 hover:to-green-700 transition-colors shadow-xs">
                     <i class="fas fa-file-upload"></i>
                     <span class="text-sm font-medium">Import KMZ/KML</span>
                 </a>
@@ -69,7 +69,7 @@
                 {{-- Satellite View Toggle --}}
                 <button @click="toggleSatelliteView()"
                     :class="satelliteView ? 'bg-blue-600 text-white' : 'bg-white text-gray-700 border border-gray-300'"
-                    class="flex items-center space-x-2 px-4 py-2 rounded-lg hover:opacity-90 transition-all shadow-sm">
+                    class="flex items-center space-x-2 px-4 py-2 rounded-lg hover:opacity-90 transition-all shadow-xs">
                     <i :class="satelliteView ? 'fas fa-satellite' : 'fas fa-map'" class="text-sm"></i>
                     <span class="text-sm font-medium" x-text="satelliteView ? 'Satellite' : 'Map'"></span>
                 </button>
@@ -88,7 +88,7 @@
                         x-transition:enter-start="opacity-0 scale-95" x-transition:enter-end="opacity-100 scale-100"
                         x-transition:leave="transition ease-in duration-100"
                         x-transition:leave-start="opacity-100 scale-100" x-transition:leave-end="opacity-0 scale-95"
-                        class="absolute right-0 mt-2 w-64 bg-white rounded-lg shadow-xl border border-gray-200 z-[35]"
+                        class="absolute right-0 mt-2 w-64 bg-white rounded-lg shadow-xl border border-gray-200 z-35"
                         style="display: none;">
 
                         <div class="p-4 space-y-3">
@@ -102,7 +102,7 @@
                                     <span class="text-sm text-gray-700 group-hover:text-gray-900">Jalur Lines</span>
                                 </div>
                                 <input type="checkbox" x-model="layers.lines" @change="toggleLayer('lines')"
-                                    class="rounded text-blue-600 focus:ring-blue-500">
+                                    class="rounded-sm text-blue-600 focus:ring-blue-500">
                             </label>
 
                             <!-- Cluster Boundaries Layer -->
@@ -113,7 +113,7 @@
                                         Boundaries</span>
                                 </div>
                                 <input type="checkbox" x-model="layers.clusters" @change="toggleLayer('clusters')"
-                                    class="rounded text-purple-600 focus:ring-purple-500">
+                                    class="rounded-sm text-purple-600 focus:ring-purple-500">
                             </label>
 
                             <!-- Additional Features Layer -->
@@ -123,7 +123,7 @@
                                     <span class="text-sm text-gray-700 group-hover:text-gray-900">Other Features</span>
                                 </div>
                                 <input type="checkbox" x-model="layers.others" @change="toggleLayer('others')"
-                                    class="rounded text-orange-600 focus:ring-orange-500">
+                                    class="rounded-sm text-orange-600 focus:ring-orange-500">
                             </label>
                         </div>
                     </div>
@@ -144,7 +144,7 @@
 
             <!-- Loading Overlay -->
             <div x-show="loading"
-                class="absolute inset-0 bg-white bg-opacity-75 flex items-center justify-center z-[30]"
+                class="absolute inset-0 bg-white/75 flex items-center justify-center z-30"
                 style="display: none;">
                 <div class="flex flex-col items-center space-y-3">
                     <div class="w-12 h-12 border-4 border-blue-600 border-t-transparent rounded-full animate-spin">
@@ -156,7 +156,7 @@
 
         <!-- Feature Selection Modal (Line Number or Cluster) -->
         <div x-show="showLineNumberModal"
-            class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-[35]" style="display: none;"
+            class="fixed inset-0 bg-black/50 flex items-center justify-center z-35" style="display: none;"
             @click.self="cancelDrawing()">
             <div class="bg-white rounded-lg shadow-xl max-w-md w-full mx-4 max-h-[90vh] overflow-y-auto" @click.stop>
                 <div class="p-6">
@@ -231,7 +231,7 @@
                         </label>
                         <div class="flex items-center space-x-3">
                             <input type="color" x-model="customColor" @change="updateCustomColor()"
-                                class="w-12 h-10 border border-gray-300 rounded cursor-pointer">
+                                class="w-12 h-10 border border-gray-300 rounded-sm cursor-pointer">
                             <input type="text" x-model="customColor" placeholder="#10B981"
                                 class="flex-1 px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-sm">
                             <button @click="resetToDefaultColor()"
@@ -270,7 +270,7 @@
         </div>
 
         <!-- Map Legend (Simple & Clean) -->
-        <div class="mt-4 bg-white rounded-lg shadow-sm border border-gray-200">
+        <div class="mt-4 bg-white rounded-lg shadow-xs border border-gray-200">
             <!-- Legend Header -->
             <div class="px-4 py-3 border-b border-gray-200">
                 <div class="flex items-center justify-between">
@@ -287,20 +287,20 @@
                 <div class="text-xs font-medium text-gray-600 mb-2">Tipe Pipa</div>
                 <div class="grid grid-cols-3 gap-2">
                     <!-- Pipa 63mm - Blue -->
-                    <div class="flex items-center space-x-2 px-2 py-1.5 bg-white rounded border border-gray-200">
-                        <div class="w-6 h-0.5 rounded" style="background-color: #3B82F6"></div>
+                    <div class="flex items-center space-x-2 px-2 py-1.5 bg-white rounded-sm border border-gray-200">
+                        <div class="w-6 h-0.5 rounded-sm" style="background-color: #3B82F6"></div>
                         <span class="text-xs font-medium text-gray-700">Ø63mm</span>
                     </div>
 
                     <!-- Pipa 90mm - Orange -->
-                    <div class="flex items-center space-x-2 px-2 py-1.5 bg-white rounded border border-gray-200">
-                        <div class="w-6 h-1 rounded" style="background-color: #F59E0B"></div>
+                    <div class="flex items-center space-x-2 px-2 py-1.5 bg-white rounded-sm border border-gray-200">
+                        <div class="w-6 h-1 rounded-sm" style="background-color: #F59E0B"></div>
                         <span class="text-xs font-medium text-gray-700">Ø90mm</span>
                     </div>
 
                     <!-- Pipa 180mm - Red -->
-                    <div class="flex items-center space-x-2 px-2 py-1.5 bg-white rounded border border-gray-200">
-                        <div class="w-6 h-1.5 rounded" style="background-color: #EF4444"></div>
+                    <div class="flex items-center space-x-2 px-2 py-1.5 bg-white rounded-sm border border-gray-200">
+                        <div class="w-6 h-1.5 rounded-sm" style="background-color: #EF4444"></div>
                         <span class="text-xs font-medium text-gray-700">Ø180mm</span>
                     </div>
                 </div>
@@ -308,19 +308,19 @@
                 <!-- Info for each diameter -->
                 <div class="mt-3 grid grid-cols-3 gap-2">
                     <!-- Count for 63mm -->
-                    <div class="text-center px-2 py-1 bg-green-50 rounded">
+                    <div class="text-center px-2 py-1 bg-green-50 rounded-sm">
                         <div class="text-xs text-green-600 font-medium"
                             x-text="legendLines.filter(l => l.diameter == '63').length + ' lines'">0 lines</div>
                     </div>
 
                     <!-- Count for 90mm -->
-                    <div class="text-center px-2 py-1 bg-blue-50 rounded">
+                    <div class="text-center px-2 py-1 bg-blue-50 rounded-sm">
                         <div class="text-xs text-blue-600 font-medium"
                             x-text="legendLines.filter(l => l.diameter == '90').length + ' lines'">0 lines</div>
                     </div>
 
                     <!-- Count for 180mm -->
-                    <div class="text-center px-2 py-1 bg-red-50 rounded">
+                    <div class="text-center px-2 py-1 bg-red-50 rounded-sm">
                         <div class="text-xs text-red-600 font-medium"
                             x-text="legendLines.filter(l => l.diameter == '180').length + ' lines'">0 lines</div>
                     </div>
@@ -341,17 +341,17 @@
                 <div class="space-y-1.5 max-h-[300px] overflow-y-auto custom-scrollbar">
                     <template x-for="line in legendLines" :key="line.id">
                         <div
-                            class="flex items-center justify-between px-2 py-2 rounded hover:bg-gray-50 transition-colors">
+                            class="flex items-center justify-between px-2 py-2 rounded-sm hover:bg-gray-50 transition-colors">
                             <div class="flex items-center space-x-2 flex-1 min-w-0">
                                 <!-- Color bar -->
-                                <div class="w-1 h-8 rounded-full flex-shrink-0"
+                                <div class="w-1 h-8 rounded-full shrink-0"
                                     :style="`background-color: ${line.color}`"></div>
 
                                 <!-- Line info -->
                                 <div class="flex-1 min-w-0">
                                     <div class="flex items-center space-x-1.5">
                                         <span class="text-xs font-bold text-gray-900" x-text="line.line_number"></span>
-                                        <span class="px-1.5 py-0.5 text-[9px] font-medium rounded"
+                                        <span class="px-1.5 py-0.5 text-[9px] font-medium rounded-sm"
                                             :style="`background-color: ${line.color}15; color: ${line.color}`"
                                             x-text="'Ø' + line.diameter + 'mm'"></span>
                                     </div>
@@ -1377,7 +1377,7 @@
                 if (style.color) {
                     html += `
                     <div class="ml-2">
-                        <div class="w-5 h-5 rounded border border-gray-300" style="background-color: ${style.color}"></div>
+                        <div class="w-5 h-5 rounded-sm border border-gray-300" style="background-color: ${style.color}"></div>
                     </div>
                 `;
                 }
@@ -1387,7 +1387,7 @@
                 // For UNASSIGNED Line - Show Assignment UI
                 if (props.feature_type === 'line' && !props.line_number_id) {
                     html += `
-                    <div class="bg-gradient-to-br from-orange-50 to-orange-100 rounded-lg p-3 mb-2 border border-orange-300">
+                    <div class="bg-linear-to-br from-orange-50 to-orange-100 rounded-lg p-3 mb-2 border border-orange-300">
                         <div class="text-xs font-bold text-orange-900 mb-2 flex items-center">
                             <i class="fas fa-exclamation-triangle mr-2 text-orange-600"></i> JALUR BELUM DI-ASSIGN
                         </div>
@@ -1396,18 +1396,18 @@
                         <div class="mb-2">
                             <label class="block text-[10px] font-semibold text-gray-700 mb-1">Pilih Line Number:</label>
                             <select id="assign-line-select-${featureId}"
-                                    class="w-full px-2 py-1.5 text-xs border border-gray-300 rounded focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                                    class="w-full px-2 py-1.5 text-xs border border-gray-300 rounded-sm focus:ring-2 focus:ring-blue-500 focus:border-transparent">
                                 <option value="">-- Pilih Line Number --</option>
                             </select>
                         </div>
 
                         <div class="flex space-x-2">
                             <button onclick="window.jalurMapsData().assignLineFromMap(${featureId})"
-                                    class="flex-1 px-3 py-1.5 bg-blue-600 text-white text-xs font-medium rounded hover:bg-blue-700 transition-colors">
+                                    class="flex-1 px-3 py-1.5 bg-blue-600 text-white text-xs font-medium rounded-sm hover:bg-blue-700 transition-colors">
                                 <i class="fas fa-link mr-1"></i>Assign
                             </button>
                             <button onclick="window.jalurMapsData().deleteUnassignedLine(${featureId})"
-                                    class="px-3 py-1.5 bg-red-500 text-white text-xs font-medium rounded hover:bg-red-600 transition-colors">
+                                    class="px-3 py-1.5 bg-red-500 text-white text-xs font-medium rounded-sm hover:bg-red-600 transition-colors">
                                 <i class="fas fa-trash"></i>
                             </button>
                         </div>
@@ -1430,7 +1430,7 @@
                 // For Pipeline Route (Line Number) - ASSIGNED
                 else if (props.feature_type === 'line' && props.line_number_id) {
                     html += `
-                    <div class="bg-gradient-to-br from-blue-50 to-blue-100 rounded-lg p-2.5 mb-2 border border-blue-200">
+                    <div class="bg-linear-to-br from-blue-50 to-blue-100 rounded-lg p-2.5 mb-2 border border-blue-200">
                         <div class="text-[10px] font-bold text-blue-900 mb-2 flex items-center border-b border-blue-300 pb-1">
                             <i class="fas fa-route mr-1 text-xs"></i> LINE NUMBER DETAIL
                         </div>
@@ -1438,7 +1438,7 @@
 
                     // Lokasi Section
                     html += `
-                    <div class="bg-white rounded-md p-1.5 mb-1.5 shadow-sm">
+                    <div class="bg-white rounded-md p-1.5 mb-1.5 shadow-xs">
                         <div class="text-[10px] font-semibold text-gray-700 mb-1 flex items-center">
                             <i class="fas fa-map-marker-alt mr-1 text-red-500 text-xs"></i> Lokasi
                         </div>
@@ -1466,7 +1466,7 @@
 
                     // Cluster Section
                     html += `
-                    <div class="bg-white rounded-md p-1.5 mb-1.5 shadow-sm">
+                    <div class="bg-white rounded-md p-1.5 mb-1.5 shadow-xs">
                         <div class="text-[10px] font-semibold text-gray-700 mb-1 flex items-center">
                             <i class="fas fa-layer-group mr-1 text-purple-500 text-xs"></i> Cluster
                         </div>
@@ -1496,12 +1496,12 @@
                     if (metadata.diameter) {
                         const diameterColor = this.getDiameterColor(metadata.diameter);
                         html += `
-                        <div class="bg-white rounded-md p-1.5 mb-1.5 shadow-sm">
+                        <div class="bg-white rounded-md p-1.5 mb-1.5 shadow-xs">
                             <div class="text-[10px] font-semibold text-gray-700 mb-1 flex items-center">
                                 <i class="fas fa-circle mr-1 text-xs" style="color: ${diameterColor}"></i> Diameter
                             </div>
                             <div class="flex justify-center">
-                                <span class="font-bold px-3 py-1 rounded text-xs" style="background-color: ${diameterColor}; color: white;">
+                                <span class="font-bold px-3 py-1 rounded-sm text-xs" style="background-color: ${diameterColor}; color: white;">
                                     Ø${metadata.diameter}mm
                                 </span>
                             </div>
@@ -1511,7 +1511,7 @@
 
                     // Measurement Section (MC-0, Actual, MC-100, Variance)
                     html += `
-                    <div class="bg-white rounded-md p-2 mb-2 shadow-sm">
+                    <div class="bg-white rounded-md p-2 mb-2 shadow-xs">
                         <div class="text-xs font-semibold text-gray-700 mb-2 flex items-center">
                             <i class="fas fa-ruler mr-1 text-green-500"></i> Pengukuran Panjang
                         </div>
@@ -1521,7 +1521,7 @@
                     // MC-0 (Estimasi)
                     const mc0 = metadata.estimasi_panjang ? parseFloat(metadata.estimasi_panjang) : 0;
                     html += `
-                    <div class="bg-blue-50 rounded p-1.5">
+                    <div class="bg-blue-50 rounded-sm p-1.5">
                         <div class="text-xs text-gray-600 mb-0.5">MC-0 (m)</div>
                         <div class="font-bold text-blue-700 text-sm">${mc0.toFixed(2)}</div>
                     </div>
@@ -1530,7 +1530,7 @@
                     // Actual Lowering
                     const actual = metadata.total_penggelaran ? parseFloat(metadata.total_penggelaran) : 0;
                     html += `
-                    <div class="bg-orange-50 rounded p-1.5">
+                    <div class="bg-orange-50 rounded-sm p-1.5">
                         <div class="text-xs text-gray-600 mb-0.5">Actual Lowering (m)</div>
                         <div class="font-bold text-orange-700 text-sm">${actual.toFixed(2)}</div>
                     </div>
@@ -1539,7 +1539,7 @@
                     // MC-100
                     const mc100 = metadata.actual_mc100 ? parseFloat(metadata.actual_mc100) : 0;
                     html += `
-                    <div class="bg-green-50 rounded p-1.5">
+                    <div class="bg-green-50 rounded-sm p-1.5">
                         <div class="text-xs text-gray-600 mb-0.5">MC-100 (m)</div>
                         <div class="font-bold text-green-700 text-sm">${mc100.toFixed(2)}</div>
                     </div>
@@ -1550,7 +1550,7 @@
                     const varianceClass = variance >= 0 ? 'text-green-700 bg-green-50' : 'text-red-700 bg-red-50';
                     const varianceIcon = variance >= 0 ? '▲' : '▼';
                     html += `
-                    <div class="${varianceClass} rounded p-1.5">
+                    <div class="${varianceClass} rounded-sm p-1.5">
                         <div class="text-xs text-gray-600 mb-0.5">Variance (m)</div>
                         <div class="font-bold text-sm">${varianceIcon} ${variance.toFixed(2)}</div>
                     </div>
@@ -1566,7 +1566,7 @@
                     const progressColor = progressPercent >= 100 ? '#10B981' : progressPercent >= 75 ? '#3B82F6' : progressPercent >= 50 ? '#F59E0B' : '#EF4444';
 
                     html += `
-                    <div class="bg-white rounded-md p-3 mb-2 shadow-sm">
+                    <div class="bg-white rounded-md p-3 mb-2 shadow-xs">
                         <div class="text-xs font-semibold text-gray-700 mb-3 flex items-center">
                             <i class="fas fa-chart-line mr-1 text-blue-500"></i> Progress Penggelaran
                         </div>
@@ -1602,7 +1602,7 @@
 
                     // Status & Keterangan
                     if (metadata.status || metadata.keterangan) {
-                        html += `<div class="bg-white rounded-md p-2 shadow-sm">`;
+                        html += `<div class="bg-white rounded-md p-2 shadow-xs">`;
 
                         if (metadata.status) {
                             const statusBadge = this.getStatusBadge(metadata.status);
@@ -1706,11 +1706,11 @@
                 html += `
                     <div class="flex gap-2">
                         <button onclick="window.jalurMapsInstance.editFeature(${feature.id})"
-                                class="flex-1 px-3 py-2 bg-blue-500 text-white text-xs font-medium rounded-lg hover:bg-blue-600 transition-colors shadow-sm">
+                                class="flex-1 px-3 py-2 bg-blue-500 text-white text-xs font-medium rounded-lg hover:bg-blue-600 transition-colors shadow-xs">
                             <i class="fas fa-edit mr-1"></i> Edit
                         </button>
                         <button onclick="window.jalurMapsInstance.deleteFeature(${feature.id})"
-                                class="flex-1 px-3 py-2 bg-red-500 text-white text-xs font-medium rounded-lg hover:bg-red-600 transition-colors shadow-sm">
+                                class="flex-1 px-3 py-2 bg-red-500 text-white text-xs font-medium rounded-lg hover:bg-red-600 transition-colors shadow-xs">
                             <i class="fas fa-trash mr-1"></i> Delete
                         </button>
                     </div>
@@ -2089,7 +2089,7 @@
             z-index: 35 !important;
         }
 
-        div.fixed.inset-0.bg-black.bg-opacity-50[x-show="showLineNumberModal"] {
+        div.fixed.inset-0.bg-black\/50[x-show="showLineNumberModal"] {
             z-index: 35 !important;
         }
 

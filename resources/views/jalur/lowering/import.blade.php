@@ -29,7 +29,7 @@
 
     {{-- Flash messages --}}
     @if(session('success'))
-        <div class="bg-green-100 border-l-4 border-green-500 text-green-700 p-4 mb-5 rounded">
+        <div class="bg-green-100 border-l-4 border-green-500 text-green-700 p-4 mb-5 rounded-sm">
             <div class="flex items-center gap-2"><svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg><span>{{ session('success') }}</span></div>
             @if(session('import_summary'))
                 @php $s = session('import_summary'); @endphp
@@ -45,7 +45,7 @@
         </div>
     @endif
     @if(session('error'))
-        <div class="bg-red-100 border-l-4 border-red-500 text-red-700 p-4 mb-5 rounded flex items-center gap-2">
+        <div class="bg-red-100 border-l-4 border-red-500 text-red-700 p-4 mb-5 rounded-sm flex items-center gap-2">
             <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
             <span>{{ session('error') }}</span>
         </div>
@@ -72,14 +72,14 @@
     </div>
 
     {{-- ======================== TAB 1: SHEET SYNC ======================== --}}
-    <div id="tabSheet" class="bg-white rounded-b-lg rounded-tr-lg shadow p-6">
+    <div id="tabSheet" class="bg-white rounded-b-lg rounded-tr-lg shadow-sm p-6">
 
         {{-- Options row --}}
         <div class="flex flex-wrap gap-6 mb-5 pb-5 border-b border-gray-100">
             {{-- Force Update --}}
             <label class="flex items-start gap-2.5 cursor-pointer select-none group" id="syncForceBox">
                 <input type="checkbox" id="sheetForceUpdate" value="1"
-                       class="mt-0.5 w-4 h-4 text-orange-600 border-gray-300 rounded focus:ring-orange-500"
+                       class="mt-0.5 w-4 h-4 text-orange-600 border-gray-300 rounded-sm focus:ring-orange-500"
                        onchange="onOptionChange()">
                 <div>
                     <div class="text-sm font-semibold text-gray-800 flex items-center gap-1.5">
@@ -96,7 +96,7 @@
             {{-- Allow Recall --}}
             <label class="flex items-start gap-2.5 cursor-pointer select-none group" id="syncRecallBox">
                 <input type="checkbox" id="sheetAllowRecall" value="1"
-                       class="mt-0.5 w-4 h-4 text-red-600 border-gray-300 rounded focus:ring-red-500"
+                       class="mt-0.5 w-4 h-4 text-red-600 border-gray-300 rounded-sm focus:ring-red-500"
                        onchange="onOptionChange()">
                 <div>
                     <div class="text-sm font-semibold text-gray-800 flex items-center gap-1.5">
@@ -117,7 +117,7 @@
             <input type="hidden" name="force_update" id="hiddenForceUpdate" value="0">
             <input type="hidden" name="allow_recall" id="hiddenAllowRecall" value="0">
             <button type="submit" id="btnFetch"
-                    class="inline-flex items-center gap-2 bg-green-600 hover:bg-green-700 text-white px-5 py-2.5 rounded-lg font-semibold transition shadow-sm">
+                    class="inline-flex items-center gap-2 bg-green-600 hover:bg-green-700 text-white px-5 py-2.5 rounded-lg font-semibold transition shadow-xs">
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
                 </svg>
@@ -128,7 +128,7 @@
     </div>
 
     {{-- ======================== TAB 2: MANUAL EXCEL ======================== --}}
-    <div id="tabManual" class="hidden bg-white rounded-b-lg rounded-tr-lg shadow">
+    <div id="tabManual" class="hidden bg-white rounded-b-lg rounded-tr-lg shadow-sm">
 
         {{-- Instructions --}}
         <div class="bg-blue-50 border-b border-blue-100 px-6 py-5">
@@ -174,14 +174,14 @@
 
                     <div class="space-y-3 border-t pt-4">
                         <label class="flex items-start gap-3 cursor-pointer group">
-                            <input type="checkbox" name="force_update" value="1" class="mt-1 h-4 w-4 text-orange-600 border-gray-300 rounded">
+                            <input type="checkbox" name="force_update" value="1" class="mt-1 h-4 w-4 text-orange-600 border-gray-300 rounded-sm">
                             <div>
                                 <div class="text-sm font-semibold text-gray-900">Force Update</div>
                                 <p class="text-xs text-gray-500">OFF: hanya isi field kosong. ON: timpa semua field draft dari Excel.</p>
                             </div>
                         </label>
                         <label class="flex items-start gap-3 cursor-pointer group">
-                            <input type="checkbox" name="allow_recall" value="1" class="mt-1 h-4 w-4 text-red-600 border-gray-300 rounded">
+                            <input type="checkbox" name="allow_recall" value="1" class="mt-1 h-4 w-4 text-red-600 border-gray-300 rounded-sm">
                             <div>
                                 <div class="text-sm font-semibold text-gray-900">Allow Recall</div>
                                 <p class="text-xs text-gray-500">Izinkan recall record approved → draft + reset foto.</p>
@@ -202,7 +202,7 @@
 </div>
 
 {{-- Loading Overlay --}}
-<div id="loadingOverlay" class="fixed inset-0 bg-black bg-opacity-50 hidden items-center justify-center" style="z-index:9999">
+<div id="loadingOverlay" class="fixed inset-0 bg-black/50 hidden items-center justify-center" style="z-index:9999">
     <div class="bg-white rounded-xl p-8 max-w-sm mx-4 text-center shadow-2xl">
         <svg class="animate-spin h-14 w-14 mx-auto text-green-600 mb-4" fill="none" viewBox="0 0 24 24">
             <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/>

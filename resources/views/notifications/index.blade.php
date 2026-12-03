@@ -6,7 +6,7 @@
 @section('content')
 <div class="max-w-6xl mx-auto space-y-6">
     <!-- Header with Stats -->
-    <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
+    <div class="bg-white rounded-lg shadow-xs border border-gray-200 p-6">
         <div class="flex items-center justify-between mb-6">
             <h1 class="text-2xl font-bold text-gray-900">Notifications</h1>
             <div class="flex items-center space-x-4">
@@ -78,7 +78,7 @@
     </div>
 
     <!-- Filters -->
-    <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
+    <div class="bg-white rounded-lg shadow-xs border border-gray-200 p-6">
         <form id="filterForm" class="grid grid-cols-1 md:grid-cols-5 gap-4">
             <div>
                 <label class="block text-sm font-medium text-gray-700 mb-2">Search</label>
@@ -128,7 +128,7 @@
     </div>
 
     <!-- Notifications List -->
-    <div class="bg-white rounded-lg shadow-sm border border-gray-200">
+    <div class="bg-white rounded-lg shadow-xs border border-gray-200">
         <div class="p-6 border-b border-gray-200">
             <h2 class="text-lg font-semibold text-gray-900">Your Notifications</h2>
         </div>
@@ -140,7 +140,7 @@
                          data-notification-id="{{ $notification->id }}">
                         <div class="flex items-start space-x-4">
                             <!-- Icon based on priority -->
-                            <div class="flex-shrink-0">
+                            <div class="shrink-0">
                                 @switch($notification->priority)
                                     @case('urgent')
                                         <div class="w-10 h-10 bg-red-500 rounded-full flex items-center justify-center text-white">

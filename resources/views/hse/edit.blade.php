@@ -21,7 +21,7 @@
         @method('PUT')
 
         <!-- Informasi Proyek -->
-        <div class="bg-white rounded-lg shadow">
+        <div class="bg-white rounded-lg shadow-sm">
             <div class="px-6 py-4 border-b border-gray-200">
                 <h2 class="text-lg font-semibold text-gray-900">
                     <i class="fas fa-info-circle text-aergas-orange mr-2"></i>
@@ -34,7 +34,7 @@
                         Tanggal Laporan <span class="text-red-500">*</span>
                     </label>
                     <input type="date" name="tanggal_laporan" value="{{ old('tanggal_laporan', \Carbon\Carbon::parse($report->tanggal_laporan)->format('Y-m-d')) }}" required
-                           class="w-full rounded-lg border-gray-300 focus:border-aergas-orange focus:ring focus:ring-aergas-orange focus:ring-opacity-50">
+                           class="w-full rounded-lg border-gray-300 focus:border-aergas-orange focus:ring-3 focus:ring-aergas-orange/50">
                     @error('tanggal_laporan')
                         <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
                     @enderror
@@ -45,7 +45,7 @@
                         Cuaca <span class="text-red-500">*</span>
                     </label>
                     <select name="cuaca" required
-                            class="w-full rounded-lg border-gray-300 focus:border-aergas-orange focus:ring focus:ring-aergas-orange focus:ring-opacity-50">
+                            class="w-full rounded-lg border-gray-300 focus:border-aergas-orange focus:ring-3 focus:ring-aergas-orange/50">
                         <option value="cerah" {{ old('cuaca', $report->cuaca) == 'cerah' ? 'selected' : '' }}>☀️ Cerah</option>
                         <option value="berawan" {{ old('cuaca', $report->cuaca) == 'berawan' ? 'selected' : '' }}>⛅ Berawan</option>
                         <option value="mendung" {{ old('cuaca', $report->cuaca) == 'mendung' ? 'selected' : '' }}>☁️ Mendung</option>
@@ -62,7 +62,7 @@
                         Nama Proyek <span class="text-red-500">*</span>
                     </label>
                     <input type="text" name="nama_proyek" value="{{ old('nama_proyek', $report->nama_proyek) }}" required
-                           class="w-full rounded-lg border-gray-300 focus:border-aergas-orange focus:ring focus:ring-aergas-orange focus:ring-opacity-50">
+                           class="w-full rounded-lg border-gray-300 focus:border-aergas-orange focus:ring-3 focus:ring-aergas-orange/50">
                     @error('nama_proyek')
                         <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
                     @enderror
@@ -73,7 +73,7 @@
                         Pemberi Pekerjaan <span class="text-red-500">*</span>
                     </label>
                     <input type="text" name="pemberi_pekerjaan" value="{{ old('pemberi_pekerjaan', $report->pemberi_pekerjaan) }}" required
-                           class="w-full rounded-lg border-gray-300 focus:border-aergas-orange focus:ring focus:ring-aergas-orange focus:ring-opacity-50">
+                           class="w-full rounded-lg border-gray-300 focus:border-aergas-orange focus:ring-3 focus:ring-aergas-orange/50">
                     @error('pemberi_pekerjaan')
                         <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
                     @enderror
@@ -84,7 +84,7 @@
                         Kontraktor <span class="text-red-500">*</span>
                     </label>
                     <input type="text" name="kontraktor" value="{{ old('kontraktor', $report->kontraktor) }}" required
-                           class="w-full rounded-lg border-gray-300 focus:border-aergas-orange focus:ring focus:ring-aergas-orange focus:ring-opacity-50">
+                           class="w-full rounded-lg border-gray-300 focus:border-aergas-orange focus:ring-3 focus:ring-aergas-orange/50">
                     @error('kontraktor')
                         <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
                     @enderror
@@ -95,7 +95,7 @@
                         Sub Kontraktor
                     </label>
                     <input type="text" name="sub_kontraktor" value="{{ old('sub_kontraktor', $report->sub_kontraktor) }}"
-                           class="w-full rounded-lg border-gray-300 focus:border-aergas-orange focus:ring focus:ring-aergas-orange focus:ring-opacity-50">
+                           class="w-full rounded-lg border-gray-300 focus:border-aergas-orange focus:ring-3 focus:ring-aergas-orange/50">
                     @error('sub_kontraktor')
                         <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
                     @enderror
@@ -106,7 +106,7 @@
                         Catatan
                     </label>
                     <textarea name="catatan" rows="3"
-                              class="w-full rounded-lg border-gray-300 focus:border-aergas-orange focus:ring focus:ring-aergas-orange focus:ring-opacity-50">{{ old('catatan', $report->catatan) }}</textarea>
+                              class="w-full rounded-lg border-gray-300 focus:border-aergas-orange focus:ring-3 focus:ring-aergas-orange/50">{{ old('catatan', $report->catatan) }}</textarea>
                     @error('catatan')
                         <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
                     @enderror
@@ -115,7 +115,7 @@
         </div>
 
         <!-- Pekerjaan Harian -->
-        <div class="bg-white rounded-lg shadow">
+        <div class="bg-white rounded-lg shadow-sm">
             <div class="px-6 py-4 border-b border-gray-200 flex items-center justify-between">
                 <h2 class="text-lg font-semibold text-gray-900">
                     <i class="fas fa-tasks text-aergas-orange mr-2"></i>
@@ -140,25 +140,25 @@
                             <div>
                                 <label class="block text-sm font-medium text-gray-700 mb-1">Jenis Pekerjaan <span class="text-red-500">*</span></label>
                                 <input type="text" :name="'pekerjaan[' + index + '][jenis_pekerjaan]'" x-model="pekerjaan.jenis_pekerjaan" required
-                                       class="w-full rounded-lg border-gray-300 focus:border-aergas-orange focus:ring focus:ring-aergas-orange focus:ring-opacity-50"
+                                       class="w-full rounded-lg border-gray-300 focus:border-aergas-orange focus:ring-3 focus:ring-aergas-orange/50"
                                        placeholder="Contoh: Penggalian tanah, Pemasangan pipa, dll">
                             </div>
                             <div>
                                 <label class="block text-sm font-medium text-gray-700 mb-1">Deskripsi Pekerjaan <span class="text-red-500">*</span></label>
                                 <textarea :name="'pekerjaan[' + index + '][deskripsi_pekerjaan]'" x-model="pekerjaan.deskripsi_pekerjaan" required rows="2"
-                                          class="w-full rounded-lg border-gray-300 focus:border-aergas-orange focus:ring focus:ring-aergas-orange focus:ring-opacity-50"
+                                          class="w-full rounded-lg border-gray-300 focus:border-aergas-orange focus:ring-3 focus:ring-aergas-orange/50"
                                           placeholder="Deskripsi detail pekerjaan yang dilakukan"></textarea>
                             </div>
                             <div>
                                 <label class="block text-sm font-medium text-gray-700 mb-1">Lokasi Detail <span class="text-red-500">*</span></label>
                                 <input type="text" :name="'pekerjaan[' + index + '][lokasi_detail]'" x-model="pekerjaan.lokasi_detail" required
-                                       class="w-full rounded-lg border-gray-300 focus:border-aergas-orange focus:ring focus:ring-aergas-orange focus:ring-opacity-50"
+                                       class="w-full rounded-lg border-gray-300 focus:border-aergas-orange focus:ring-3 focus:ring-aergas-orange/50"
                                        placeholder="Contoh: Jl. Magelang KM 5">
                             </div>
                             <div>
                                 <label class="block text-sm font-medium text-gray-700 mb-1">Google Maps Link</label>
                                 <input type="url" :name="'pekerjaan[' + index + '][google_maps_link]'" x-model="pekerjaan.google_maps_link"
-                                       class="w-full rounded-lg border-gray-300 focus:border-aergas-orange focus:ring focus:ring-aergas-orange focus:ring-opacity-50"
+                                       class="w-full rounded-lg border-gray-300 focus:border-aergas-orange focus:ring-3 focus:ring-aergas-orange/50"
                                        placeholder="https://maps.google.com/...">
                             </div>
                         </div>
@@ -168,7 +168,7 @@
         </div>
 
         <!-- Tenaga Kerja -->
-        <div class="bg-white rounded-lg shadow">
+        <div class="bg-white rounded-lg shadow-sm">
             <div class="px-6 py-4 border-b border-gray-200 flex items-center justify-between">
                 <h2 class="text-lg font-semibold text-gray-900">
                     <i class="fas fa-users text-aergas-orange mr-2"></i>
@@ -195,7 +195,7 @@
                                 <tr>
                                     <td class="px-4 py-3">
                                         <select :name="'tenaga_kerja[' + index + '][kategori_team]'" x-model="tk.kategori_team" required
-                                                class="w-full rounded-lg border-gray-300 focus:border-aergas-orange focus:ring focus:ring-aergas-orange focus:ring-opacity-50">
+                                                class="w-full rounded-lg border-gray-300 focus:border-aergas-orange focus:ring-3 focus:ring-aergas-orange/50">
                                             <option value="KSM">KSM</option>
                                             <option value="PGN-CGP">PGN-CGP</option>
                                             <option value="OMM">OMM</option>
@@ -203,12 +203,12 @@
                                     </td>
                                     <td class="px-4 py-3">
                                         <input type="text" :name="'tenaga_kerja[' + index + '][role_name]'" x-model="tk.role_name" required
-                                               class="w-full rounded-lg border-gray-300 focus:border-aergas-orange focus:ring focus:ring-aergas-orange focus:ring-opacity-50"
+                                               class="w-full rounded-lg border-gray-300 focus:border-aergas-orange focus:ring-3 focus:ring-aergas-orange/50"
                                                placeholder="Contoh: PM, SPV, Teknisi">
                                     </td>
                                     <td class="px-4 py-3">
                                         <input type="number" :name="'tenaga_kerja[' + index + '][jumlah_orang]'" x-model="tk.jumlah_orang" required min="1"
-                                               class="w-full rounded-lg border-gray-300 focus:border-aergas-orange focus:ring focus:ring-aergas-orange focus:ring-opacity-50">
+                                               class="w-full rounded-lg border-gray-300 focus:border-aergas-orange focus:ring-3 focus:ring-aergas-orange/50">
                                     </td>
                                     <td class="px-4 py-3">
                                         <button type="button" @click="removeTenagaKerja(index)"
@@ -225,7 +225,7 @@
         </div>
 
         <!-- Toolbox Meeting (TBM) -->
-        <div class="bg-white rounded-lg shadow">
+        <div class="bg-white rounded-lg shadow-sm">
             <div class="px-6 py-4 border-b border-gray-200">
                 <h2 class="text-lg font-semibold text-gray-900">
                     <i class="fas fa-chalkboard-teacher text-aergas-orange mr-2"></i>
@@ -236,12 +236,12 @@
                 <div>
                     <label class="block text-sm font-medium text-gray-700 mb-1">Waktu Pelaksanaan <span class="text-red-500">*</span></label>
                     <input type="time" name="tbm_waktu" value="{{ old('tbm_waktu', $report->toolboxMeeting ? \Carbon\Carbon::parse($report->toolboxMeeting->waktu_mulai)->format('H:i') : '07:00') }}" required
-                           class="w-full rounded-lg border-gray-300 focus:border-aergas-orange focus:ring focus:ring-aergas-orange focus:ring-opacity-50">
+                           class="w-full rounded-lg border-gray-300 focus:border-aergas-orange focus:ring-3 focus:ring-aergas-orange/50">
                 </div>
                 <div>
                     <label class="block text-sm font-medium text-gray-700 mb-1">Jumlah Peserta <span class="text-red-500">*</span></label>
                     <input type="number" name="tbm_jumlah_peserta" value="{{ old('tbm_jumlah_peserta', $report->toolboxMeeting->jumlah_peserta ?? 0) }}" required min="0"
-                           class="w-full rounded-lg border-gray-300 focus:border-aergas-orange focus:ring focus:ring-aergas-orange focus:ring-opacity-50">
+                           class="w-full rounded-lg border-gray-300 focus:border-aergas-orange focus:ring-3 focus:ring-aergas-orange/50">
                 </div>
                 <div class="md:col-span-2">
                     <label class="block text-sm font-medium text-gray-700 mb-2">Materi TBM <span class="text-red-500">*</span></label>
@@ -251,12 +251,12 @@
                         @endphp
                         @foreach($tbmMateri as $index => $materi)
                         <div class="flex items-start space-x-3 bg-gray-50 p-3 rounded-lg">
-                            <div class="flex-shrink-0 w-8 h-8 bg-aergas-orange text-white rounded-full flex items-center justify-center font-semibold">
+                            <div class="shrink-0 w-8 h-8 bg-aergas-orange text-white rounded-full flex items-center justify-center font-semibold">
                                 {{ $index + 1 }}
                             </div>
                             <div class="flex-1">
                                 <textarea name="tbm_materi[{{ $index }}][materi_pembahasan]" rows="2" required
-                                          class="w-full rounded-lg border-gray-300 focus:border-aergas-orange focus:ring focus:ring-aergas-orange focus:ring-opacity-50"
+                                          class="w-full rounded-lg border-gray-300 focus:border-aergas-orange focus:ring-3 focus:ring-aergas-orange/50"
                                           placeholder="Masukkan materi TBM #{{ $index + 1 }}">{{ old('tbm_materi.'.$index.'.materi_pembahasan', is_array($materi) ? $materi['materi_pembahasan'] : $materi->materi_pembahasan) }}</textarea>
                                 <input type="hidden" name="tbm_materi[{{ $index }}][urutan]" value="{{ $index + 1 }}">
                             </div>
@@ -268,7 +268,7 @@
         </div>
 
         <!-- Program HSE -->
-        <div class="bg-white rounded-lg shadow">
+        <div class="bg-white rounded-lg shadow-sm">
             <div class="px-6 py-4 border-b border-gray-200 flex items-center justify-between">
                 <h2 class="text-lg font-semibold text-gray-900">
                     <i class="fas fa-clipboard-list text-aergas-orange mr-2"></i>
@@ -284,7 +284,7 @@
                     <div class="flex items-start space-x-3 bg-gray-50 p-3 rounded-lg">
                         <div class="flex-1">
                             <input type="text" :name="'program_hse[' + index + '][nama_program]'" x-model="program.nama_program" required
-                                   class="w-full rounded-lg border-gray-300 focus:border-aergas-orange focus:ring focus:ring-aergas-orange focus:ring-opacity-50"
+                                   class="w-full rounded-lg border-gray-300 focus:border-aergas-orange focus:ring-3 focus:ring-aergas-orange/50"
                                    placeholder="Nama program HSE">
                         </div>
                         <button type="button" @click="removeProgramHse(index)"
@@ -297,7 +297,7 @@
         </div>
 
         <!-- Upload Foto Dokumentasi -->
-        <div class="bg-white rounded-lg shadow" x-data="photoUploader()">
+        <div class="bg-white rounded-lg shadow-sm" x-data="photoUploader()">
             <div class="px-6 py-4 border-b border-gray-200">
                 <h2 class="text-lg font-semibold text-gray-900">
                     <i class="fas fa-camera text-aergas-orange mr-2"></i>
@@ -323,7 +323,7 @@
                                 <input type="checkbox"
                                        name="delete_photos[]"
                                        value="{{ $photo->id }}"
-                                       class="w-5 h-5 text-red-500 rounded focus:ring-red-500"
+                                       class="w-5 h-5 text-red-500 rounded-sm focus:ring-red-500"
                                        title="Centang untuk hapus">
                             </div>
                             <div class="p-2 bg-white">
@@ -352,7 +352,7 @@
                         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                             <div>
                                 <label class="block text-sm font-medium text-gray-700 mb-1">Kategori Foto</label>
-                                <select x-model="currentCategory" class="w-full rounded-lg border-gray-300 focus:border-aergas-orange focus:ring focus:ring-aergas-orange focus:ring-opacity-50">
+                                <select x-model="currentCategory" class="w-full rounded-lg border-gray-300 focus:border-aergas-orange focus:ring-3 focus:ring-aergas-orange/50">
                                     <option value="">-- Pilih Kategori --</option>
                                     <option value="pekerjaan">📋 Pekerjaan</option>
                                     <option value="tbm">👷 Toolbox Meeting</option>
@@ -376,7 +376,7 @@
                             <input type="text"
                                    x-model="currentKeterangan"
                                    placeholder="Tambahkan keterangan untuk foto..."
-                                   class="w-full rounded-lg border-gray-300 focus:border-aergas-orange focus:ring focus:ring-aergas-orange focus:ring-opacity-50">
+                                   class="w-full rounded-lg border-gray-300 focus:border-aergas-orange focus:ring-3 focus:ring-aergas-orange/50">
                         </div>
                         <p class="text-xs text-gray-500">
                             <i class="fas fa-info-circle mr-1"></i>
@@ -420,7 +420,7 @@
         </div>
 
         <!-- Action Buttons -->
-        <div class="bg-white rounded-lg shadow p-6">
+        <div class="bg-white rounded-lg shadow-sm p-6">
             <div class="flex items-center justify-end space-x-3">
                 <a href="{{ route('hse.daily-reports.index') }}"
                    class="px-6 py-2 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50 transition-colors">

@@ -110,10 +110,10 @@
     @endif
 
     <!-- SK Information -->
-    <div class="bg-gradient-to-br from-green-50 to-emerald-50 rounded-xl shadow-lg p-6 border border-green-200">
+    <div class="bg-linear-to-br from-green-50 to-emerald-50 rounded-xl shadow-lg p-6 border border-green-200">
       <div class="flex items-center gap-3 mb-6">
         <div
-          class="w-12 h-12 bg-gradient-to-br from-green-500 to-emerald-600 rounded-xl flex items-center justify-center shadow-lg">
+          class="w-12 h-12 bg-linear-to-br from-green-500 to-emerald-600 rounded-xl flex items-center justify-center shadow-lg">
           <i class="fas fa-wrench text-white text-lg"></i>
         </div>
         <div>
@@ -128,7 +128,7 @@
           @if($sk->createdBy)
             <div class="flex items-center">
               <div
-                class="w-8 h-8 bg-gradient-to-br from-green-500 to-emerald-600 rounded-lg flex items-center justify-center mr-3 shadow">
+                class="w-8 h-8 bg-linear-to-br from-green-500 to-emerald-600 rounded-lg flex items-center justify-center mr-3 shadow-sm">
                 <span class="text-xs font-semibold text-white">
                   {{ strtoupper(substr($sk->createdBy->name, 0, 1)) }}
                 </span>
@@ -287,7 +287,7 @@
         <div class="space-y-4">
           @if($sk->tracer_approved_at)
             <div class="flex items-start space-x-4 p-4 bg-purple-50 rounded-lg border border-purple-200">
-              <div class="w-10 h-10 bg-purple-100 rounded-full flex items-center justify-center flex-shrink-0">
+              <div class="w-10 h-10 bg-purple-100 rounded-full flex items-center justify-center shrink-0">
                 <i class="fas fa-search text-purple-600"></i>
               </div>
               <div class="flex-1 min-w-0">
@@ -309,7 +309,7 @@
 
           @if($sk->cgp_approved_at)
             <div class="flex items-start space-x-4 p-4 bg-green-50 rounded-lg border border-green-200">
-              <div class="w-10 h-10 bg-green-100 rounded-full flex items-center justify-center flex-shrink-0">
+              <div class="w-10 h-10 bg-green-100 rounded-full flex items-center justify-center shrink-0">
                 <i class="fas fa-check-circle text-green-600"></i>
               </div>
               <div class="flex-1 min-w-0">
@@ -335,7 +335,7 @@
           @endphp
           @if($tracerRejection)
             <div class="flex items-start space-x-4 p-4 bg-red-50 rounded-lg border border-red-200">
-              <div class="w-10 h-10 bg-red-100 rounded-full flex items-center justify-center flex-shrink-0">
+              <div class="w-10 h-10 bg-red-100 rounded-full flex items-center justify-center shrink-0">
                 <i class="fas fa-exclamation-triangle text-red-600"></i>
               </div>
               <div class="flex-1 min-w-0">
@@ -361,7 +361,7 @@
           @endphp
           @if($cgpRejection)
             <div class="flex items-start space-x-4 p-4 bg-orange-50 rounded-lg border border-orange-200">
-              <div class="w-10 h-10 bg-orange-100 rounded-full flex items-center justify-center flex-shrink-0">
+              <div class="w-10 h-10 bg-orange-100 rounded-full flex items-center justify-center shrink-0">
                 <i class="fas fa-exclamation-triangle text-orange-600"></i>
               </div>
               <div class="flex-1 min-w-0">
@@ -388,7 +388,7 @@
       <div class="bg-white rounded-xl shadow-lg p-6 border border-gray-100">
         <div class="flex items-center gap-3 mb-4">
           <div
-            class="w-10 h-10 bg-gradient-to-br from-green-500 to-emerald-600 rounded-xl flex items-center justify-center">
+            class="w-10 h-10 bg-linear-to-br from-green-500 to-emerald-600 rounded-xl flex items-center justify-center">
             <i class="fas fa-user text-white"></i>
           </div>
           <h2 class="text-xl font-semibold text-gray-800">Informasi Pelanggan</h2>
@@ -512,7 +512,7 @@
     <div class="bg-white rounded-xl shadow-lg p-6 border border-gray-200">
       <div class="flex items-center gap-3 mb-6">
         <div
-          class="w-10 h-10 bg-gradient-to-br from-green-500 to-emerald-600 rounded-lg flex items-center justify-center shadow">
+          class="w-10 h-10 bg-linear-to-br from-green-500 to-emerald-600 rounded-lg flex items-center justify-center shadow-sm">
           <i class="fas fa-clipboard-list text-white"></i>
         </div>
         <div>
@@ -579,7 +579,7 @@
         </div>
 
         @if($sk->panjang_pipa_gl_medium_m)
-          <div class="mt-6 p-4 bg-gradient-to-r from-green-50 to-emerald-50 rounded-lg border border-green-200">
+          <div class="mt-6 p-4 bg-linear-to-r from-green-50 to-emerald-50 rounded-lg border border-green-200">
             <div class="flex justify-between items-center">
               <span class="font-medium text-green-800">Total Panjang Pipa:</span>
               <span class="font-bold text-green-900 text-lg">{{ $sk->panjang_pipa_gl_medium_m }} meter</span>
@@ -594,7 +594,7 @@
       <div class="bg-white rounded-xl shadow-lg p-6 border border-gray-100">
         <div class="flex items-center gap-3 mb-6">
           <div
-            class="w-10 h-10 bg-gradient-to-br from-green-500 to-emerald-600 rounded-xl flex items-center justify-center">
+            class="w-10 h-10 bg-linear-to-br from-green-500 to-emerald-600 rounded-xl flex items-center justify-center">
             <i class="fas fa-tasks text-white"></i>
           </div>
           <div>
@@ -607,14 +607,14 @@
 
           @if($sk->canApproveTracer() && auth()->user()->hasAnyRole(['tracer', 'super_admin']))
             <button @click="approveTracer()"
-              class="group flex flex-col items-center p-4 bg-gradient-to-br from-green-500 to-green-600 text-white rounded-xl hover:from-green-600 hover:to-green-700 transition-all duration-200 transform hover:scale-105 shadow-lg">
+              class="group flex flex-col items-center p-4 bg-linear-to-br from-green-500 to-green-600 text-white rounded-xl hover:from-green-600 hover:to-green-700 transition-all duration-200 transform hover:scale-105 shadow-lg">
               <i class="fas fa-check text-2xl mb-2"></i>
               <span class="font-semibold">Approve Tracer</span>
               <span class="text-xs opacity-80 text-center">Validate and approve as tracer</span>
             </button>
 
             <button @click="rejectTracer()"
-              class="group flex flex-col items-center p-4 bg-gradient-to-br from-red-500 to-red-600 text-white rounded-xl hover:from-red-600 hover:to-red-700 transition-all duration-200 transform hover:scale-105 shadow-lg">
+              class="group flex flex-col items-center p-4 bg-linear-to-br from-red-500 to-red-600 text-white rounded-xl hover:from-red-600 hover:to-red-700 transition-all duration-200 transform hover:scale-105 shadow-lg">
               <i class="fas fa-times text-2xl mb-2"></i>
               <span class="font-semibold">Reject Tracer</span>
               <span class="text-xs opacity-80 text-center">Reject with comments</span>
@@ -623,14 +623,14 @@
 
           @if($sk->canApproveCgp() && auth()->user()->hasAnyRole(['admin', 'super_admin']))
             <button @click="approveCgp()"
-              class="group flex flex-col items-center p-4 bg-gradient-to-br from-green-500 to-green-600 text-white rounded-xl hover:from-green-600 hover:to-green-700 transition-all duration-200 transform hover:scale-105 shadow-lg">
+              class="group flex flex-col items-center p-4 bg-linear-to-br from-green-500 to-green-600 text-white rounded-xl hover:from-green-600 hover:to-green-700 transition-all duration-200 transform hover:scale-105 shadow-lg">
               <i class="fas fa-check-double text-2xl mb-2"></i>
               <span class="font-semibold">Approve CGP</span>
               <span class="text-xs opacity-80 text-center">Final CGP approval</span>
             </button>
 
             <button @click="rejectCgp()"
-              class="group flex flex-col items-center p-4 bg-gradient-to-br from-red-500 to-red-600 text-white rounded-xl hover:from-red-600 hover:to-red-700 transition-all duration-200 transform hover:scale-105 shadow-lg">
+              class="group flex flex-col items-center p-4 bg-linear-to-br from-red-500 to-red-600 text-white rounded-xl hover:from-red-600 hover:to-red-700 transition-all duration-200 transform hover:scale-105 shadow-lg">
               <i class="fas fa-times-circle text-2xl mb-2"></i>
               <span class="font-semibold">Reject CGP</span>
               <span class="text-xs opacity-80 text-center">Reject with comments</span>
@@ -639,7 +639,7 @@
 
           @if($sk->canSchedule())
             <button @click="scheduleSk()"
-              class="group flex flex-col items-center p-4 bg-gradient-to-br from-blue-500 to-blue-600 text-white rounded-xl hover:from-blue-600 hover:to-blue-700 transition-all duration-200 transform hover:scale-105 shadow-lg">
+              class="group flex flex-col items-center p-4 bg-linear-to-br from-blue-500 to-blue-600 text-white rounded-xl hover:from-blue-600 hover:to-blue-700 transition-all duration-200 transform hover:scale-105 shadow-lg">
               <i class="fas fa-calendar-alt text-2xl mb-2"></i>
               <span class="font-semibold">Schedule SK</span>
               <span class="text-xs opacity-80 text-center">Set installation date</span>
@@ -648,7 +648,7 @@
 
           @if($sk->canComplete())
             <button @click="completeSk()"
-              class="group flex flex-col items-center p-4 bg-gradient-to-br from-green-500 to-emerald-600 text-white rounded-xl hover:from-green-600 hover:to-green-700 transition-all duration-200 transform hover:scale-105 shadow-lg">
+              class="group flex flex-col items-center p-4 bg-linear-to-br from-green-500 to-emerald-600 text-white rounded-xl hover:from-green-600 hover:to-green-700 transition-all duration-200 transform hover:scale-105 shadow-lg">
               <i class="fas fa-check-circle text-2xl mb-2"></i>
               <span class="font-semibold">Complete SK</span>
               <span class="text-xs opacity-80 text-center">Mark as completed</span>
@@ -661,7 +661,7 @@
     <div class="bg-white rounded-xl card-shadow p-6 space-y-4">
       <div class="flex items-center gap-3">
         <div
-          class="w-10 h-10 bg-gradient-to-br from-green-500 to-emerald-600 rounded-xl flex items-center justify-center">
+          class="w-10 h-10 bg-linear-to-br from-green-500 to-emerald-600 rounded-xl flex items-center justify-center">
           <i class="fas fa-images text-white"></i>
         </div>
         <h2 class="font-semibold text-gray-800">Dokumentasi Foto</h2>
@@ -678,7 +678,7 @@
           <i class="fas fa-camera text-gray-300 text-4xl mb-3"></i>
           <p class="text-gray-500 text-sm mb-4">Belum ada foto yang diupload</p>
           @if($sk->status === 'draft')
-            <a href="{{ route('sk.edit', $sk->id) }}" class="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700">
+            <a href="{{ route('sk.edit', $sk->id) }}" class="px-4 py-2 bg-blue-600 text-white rounded-sm hover:bg-blue-700">
               Upload Foto
             </a>
           @endif
@@ -696,9 +696,9 @@
                   <div class="text-xs text-gray-500">Slot</div>
                   <div class="font-medium">{{ $slotInfo['label'] }}</div>
                   @if($slotInfo['required'])
-                    <span class="inline-block px-2 py-0.5 text-xs bg-red-100 text-red-700 rounded mt-1">Required</span>
+                    <span class="inline-block px-2 py-0.5 text-xs bg-red-100 text-red-700 rounded-sm mt-1">Required</span>
                   @else
-                    <span class="inline-block px-2 py-0.5 text-xs bg-gray-100 text-gray-600 rounded mt-1">Optional</span>
+                    <span class="inline-block px-2 py-0.5 text-xs bg-gray-100 text-gray-600 rounded-sm mt-1">Optional</span>
                   @endif
                 </div>
                 <div class="text-xs text-gray-500">
@@ -721,17 +721,17 @@
                 @if(!$isPdf)
                   <div class="relative group photo-clickable" style="cursor: zoom-in;" data-photo-url="{{ $photoUrl }}"
                     data-photo-title="{{ $slotLabels[$pa->photo_field_name] ?? $pa->photo_field_name }}">
-                    <img src="{{ $photoUrl }}" class="w-full h-48 object-cover rounded border hover:opacity-90 transition-opacity"
+                    <img src="{{ $photoUrl }}" class="w-full h-48 object-cover rounded-sm border hover:opacity-90 transition-opacity"
                       alt="Photo {{ $pa->photo_field_name }}" loading="lazy" referrerpolicy="no-referrer"
                       onerror="this.onerror=null; this.src='{{ $originalUrl }}'; if(this.onerror) this.style.display='none'; this.nextElementSibling.style.display='block';">
 
                     <div
-                      class="absolute inset-0 bg-black bg-opacity-0 group-hover:bg-opacity-20 transition-all duration-200 rounded flex items-center justify-center opacity-0 group-hover:opacity-100 pointer-events-none">
+                      class="absolute inset-0 bg-black/0 group-hover:bg-black/20 transition-all duration-200 rounded-sm flex items-center justify-center opacity-0 group-hover:opacity-100 pointer-events-none">
                       <i class="fas fa-search-plus text-white text-xl"></i>
                     </div>
 
                     <div
-                      class="w-full h-48 bg-gray-100 rounded border-2 border-dashed border-gray-300 flex-col items-center justify-center text-gray-500 hidden">
+                      class="w-full h-48 bg-gray-100 rounded-sm border-2 border-dashed border-gray-300 flex-col items-center justify-center text-gray-500 hidden">
                       <i class="fas fa-image text-3xl mb-2"></i>
                       <p class="text-xs text-center mb-2">Foto tidak dapat dimuat</p>
                       <a href="{{ $originalUrl }}" target="_blank" class="text-xs text-blue-600 hover:underline">
@@ -751,21 +751,21 @@
                   <div class="relative group photo-clickable" style="cursor: zoom-in;" data-photo-url="{{ $pdfEmbedUrl }}"
                     data-photo-is-pdf="true" data-photo-title="{{ $slotLabels[$pa->photo_field_name] ?? $pa->photo_field_name }}">
                     <img src="{{ $pdfThumbnailUrl ?: $photoUrl }}"
-                      class="w-full h-48 object-cover rounded border hover:opacity-90 transition-opacity"
+                      class="w-full h-48 object-cover rounded-sm border hover:opacity-90 transition-opacity"
                       alt="PDF {{ $pa->photo_field_name }}" loading="lazy"
                       onerror="this.onerror=null; this.style.display='none'; this.parentElement.querySelector('.pdf-error-fallback').style.display='flex';">
 
-                    <span class="absolute top-2 left-2 bg-red-600 text-white text-xs px-2 py-1 rounded shadow z-10">
+                    <span class="absolute top-2 left-2 bg-red-600 text-white text-xs px-2 py-1 rounded-sm shadow-sm z-10">
                       <i class="fas fa-file-pdf mr-1"></i>PDF
                     </span>
 
                     <div
-                      class="absolute inset-0 bg-black bg-opacity-0 group-hover:bg-opacity-20 transition-all duration-200 rounded flex items-center justify-center opacity-0 group-hover:opacity-100 pointer-events-none">
+                      class="absolute inset-0 bg-black/0 group-hover:bg-black/20 transition-all duration-200 rounded-sm flex items-center justify-center opacity-0 group-hover:opacity-100 pointer-events-none">
                       <i class="fas fa-search-plus text-white text-xl"></i>
                     </div>
 
                     <div
-                      class="pdf-error-fallback w-full h-48 bg-gray-100 rounded border-2 border-dashed border-gray-300 flex-col items-center justify-center text-gray-500 hidden">
+                      class="pdf-error-fallback w-full h-48 bg-gray-100 rounded-sm border-2 border-dashed border-gray-300 flex-col items-center justify-center text-gray-500 hidden">
                       <i class="fas fa-file-pdf text-3xl mb-2 text-red-400"></i>
                       <p class="text-xs text-center mb-2">PDF tidak dapat dimuat</p>
                       <a href="{{ $originalUrl }}" target="_blank" class="text-xs text-blue-600 hover:underline">
@@ -777,7 +777,7 @@
               @elseif(!$isUploaded)
                 {{-- Placeholder for photo not uploaded --}}
                 <div
-                  class="w-full h-48 flex items-center justify-center bg-gray-100 rounded border-2 border-dashed border-gray-300">
+                  class="w-full h-48 flex items-center justify-center bg-gray-100 rounded-sm border-2 border-dashed border-gray-300">
                   <div class="text-center text-gray-400">
                     <i class="fas fa-image text-4xl mb-2"></i>
                     <div class="text-sm font-medium text-gray-600">Photo Not Uploaded</div>
@@ -785,7 +785,7 @@
                   </div>
                 </div>
               @else
-                <div class="w-full h-48 flex items-center justify-center bg-gray-50 rounded border">
+                <div class="w-full h-48 flex items-center justify-center bg-gray-50 rounded-sm border">
                   <div class="text-center text-gray-400">
                     <i class="fas fa-image text-3xl mb-2"></i>
                     <div class="text-xs">Foto tidak tersedia</div>

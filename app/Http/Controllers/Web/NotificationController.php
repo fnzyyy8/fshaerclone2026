@@ -67,8 +67,8 @@ class NotificationController extends Controller implements HasMiddleware
             }
 
             // Sorting (sanitasi)
-            $sortBy = $request->get('sort_by', 'created_at');
-            $sortDirection = strtolower($request->get('sort_direction', 'desc'));
+            $sortBy = $request->input('sort_by', 'created_at');
+            $sortDirection = strtolower($request->input('sort_direction', 'desc'));
             $sortDirection = in_array($sortDirection, ['asc','desc'], true) ? $sortDirection : 'desc';
             $allowedSortFields = ['created_at', 'updated_at', 'priority', 'type', 'is_read'];
 
@@ -79,7 +79,7 @@ class NotificationController extends Controller implements HasMiddleware
             }
 
             // Pagination (cast integer)
-            $perPage = (int) min((int) $request->get('per_page', 20), 50);
+            $perPage = (int) min((int) $request->input('per_page', 20), 50);
             $notifications = $query->paginate($perPage);
 
             // Human-readable timestamps
@@ -350,8 +350,8 @@ class NotificationController extends Controller implements HasMiddleware
                 'type' => $request->type,
                 'title' => $request->title,
                 'message' => $request->message,
-                'priority' => $request->get('priority', 'medium'),
-                'data' => $request->get('data', [])
+                'priority' => $request->input('priority', 'medium'),
+                'data' => $request->input('data', [])
             ]);
 
             return response()->json([

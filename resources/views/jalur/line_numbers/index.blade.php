@@ -18,17 +18,17 @@
     </div>
 
     <!-- Filter & Search -->
-    <div class="bg-white rounded-lg shadow mb-6 p-6">
+    <div class="bg-white rounded-lg shadow-sm mb-6 p-6">
         <form method="GET" class="grid grid-cols-1 md:grid-cols-5 gap-4">
             <div>
                 <label class="block text-sm font-medium text-gray-700 mb-1">Cari</label>
                 <input type="text" name="search" value="{{ request('search') }}" 
                        placeholder="Line number, nama jalan..."
-                       class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+                       class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-hidden focus:ring-2 focus:ring-blue-500">
             </div>
             <div>
                 <label class="block text-sm font-medium text-gray-700 mb-1">Cluster</label>
-                <select name="cluster_id" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+                <select name="cluster_id" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-hidden focus:ring-2 focus:ring-blue-500">
                     <option value="">Semua Cluster</option>
                     @foreach($clusters as $cluster)
                         <option value="{{ $cluster->id }}" {{ request('cluster_id') == $cluster->id ? 'selected' : '' }}>
@@ -39,7 +39,7 @@
             </div>
             <div>
                 <label class="block text-sm font-medium text-gray-700 mb-1">Diameter</label>
-                <select name="diameter" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+                <select name="diameter" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-hidden focus:ring-2 focus:ring-blue-500">
                     <option value="">Semua Diameter</option>
                     <option value="63" {{ request('diameter') == '63' ? 'selected' : '' }}>63mm</option>
                     <option value="90" {{ request('diameter') == '90' ? 'selected' : '' }}>90mm</option>
@@ -63,7 +63,7 @@
     </div>
 
     <!-- Line Numbers Table -->
-    <div class="bg-white rounded-lg shadow overflow-hidden">
+    <div class="bg-white rounded-lg shadow-sm overflow-hidden">
         <div class="overflow-x-auto">
             <table class="min-w-full divide-y divide-gray-200">
                 <thead class="bg-gray-50">

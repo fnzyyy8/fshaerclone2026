@@ -23,9 +23,9 @@ class PilotComparisonExport implements FromCollection, WithHeadings, WithMapping
     /**
      * @return \Illuminate\Support\Collection
      */
-    public function collection()
+    public function collection(): \Illuminate\Support\Enumerable
     {
-        return $this->comparisons;
+        return collect($this->comparisons);
     }
 
     /**
@@ -94,7 +94,7 @@ class PilotComparisonExport implements FromCollection, WithHeadings, WithMapping
     /**
      * Apply styles to the worksheet
      */
-    public function styles(Worksheet $sheet)
+    public function styles(Worksheet $sheet): ?array
     {
         return [
             1 => [

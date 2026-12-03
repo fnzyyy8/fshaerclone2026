@@ -83,7 +83,7 @@ class EvidenceImport implements ToCollection, WithHeadingRow
         return $this->headingRow;
     }
 
-    public function collection(Collection $rows)
+    public function collection(Collection $rows): void
     {
         $this->totalRows = $rows->count();
         $nonEmptyRows = $rows->filter(fn($row) => !empty(array_filter($row->toArray(), fn($v) => $v !== null && $v !== '')));

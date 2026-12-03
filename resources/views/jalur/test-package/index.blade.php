@@ -24,9 +24,9 @@
         <!-- Summary Cards -->
         <div class="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
             <!-- Total -->
-            <div class="bg-white rounded-lg shadow p-5 border-l-4 border-gray-500">
+            <div class="bg-white rounded-lg shadow-sm p-5 border-l-4 border-gray-500">
                 <div class="flex items-center">
-                    <div class="flex-shrink-0 bg-gray-100 p-3 rounded-md">
+                    <div class="shrink-0 bg-gray-100 p-3 rounded-md">
                         <svg class="h-6 w-6 text-gray-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                 d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2">
@@ -41,9 +41,9 @@
             </div>
 
             <!-- Flushing -->
-            <div class="bg-white rounded-lg shadow p-5 border-l-4 border-yellow-500">
+            <div class="bg-white rounded-lg shadow-sm p-5 border-l-4 border-yellow-500">
                 <div class="flex items-center">
-                    <div class="flex-shrink-0 bg-yellow-100 p-3 rounded-md">
+                    <div class="shrink-0 bg-yellow-100 p-3 rounded-md">
                         <svg class="h-6 w-6 text-yellow-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                 d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z">
@@ -58,9 +58,9 @@
             </div>
 
             <!-- Pneumatic -->
-            <div class="bg-white rounded-lg shadow p-5 border-l-4 border-blue-500">
+            <div class="bg-white rounded-lg shadow-sm p-5 border-l-4 border-blue-500">
                 <div class="flex items-center">
-                    <div class="flex-shrink-0 bg-blue-100 p-3 rounded-md">
+                    <div class="shrink-0 bg-blue-100 p-3 rounded-md">
                         <svg class="h-6 w-6 text-blue-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                 d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
@@ -74,9 +74,9 @@
             </div>
 
             <!-- Completed/Gas In -->
-            <div class="bg-white rounded-lg shadow p-5 border-l-4 border-green-500">
+            <div class="bg-white rounded-lg shadow-sm p-5 border-l-4 border-green-500">
                 <div class="flex items-center">
-                    <div class="flex-shrink-0 bg-green-100 p-3 rounded-md">
+                    <div class="shrink-0 bg-green-100 p-3 rounded-md">
                         <svg class="h-6 w-6 text-green-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
                         </svg>
@@ -99,7 +99,7 @@
         @endif
 
         <!-- Data Table -->
-        <div class="bg-white rounded-lg shadow overflow-hidden">
+        <div class="bg-white rounded-lg shadow-sm overflow-hidden">
             <div class="overflow-x-auto">
                 <table class="min-w-full divide-y divide-gray-200">
                     <thead class="bg-gray-50">
@@ -183,7 +183,7 @@
 
                                 <td class="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
                                     <a href="{{ route('jalur.test-package.show', $package) }}"
-                                        class="text-blue-600 hover:text-blue-900 bg-blue-50 hover:bg-blue-100 px-3 py-1 rounded transition">
+                                        class="text-blue-600 hover:text-blue-900 bg-blue-50 hover:bg-blue-100 px-3 py-1 rounded-sm transition">
                                         Manage
                                     </a>
                                 </td>

@@ -28,7 +28,7 @@
            </div>
            <button @click="refreshData()"
                    :disabled="loading"
-                   class="flex items-center space-x-2 px-4 py-2 bg-gradient-to-r from-aergas-navy to-aergas-orange text-white rounded-lg hover:shadow-lg transition-all duration-300 disabled:opacity-50">
+                   class="flex items-center space-x-2 px-4 py-2 bg-linear-to-r from-aergas-navy to-aergas-orange text-white rounded-lg hover:shadow-lg transition-all duration-300 disabled:opacity-50">
                <i class="fas fa-sync-alt" :class="{ 'animate-spin': loading }"></i>
                <span x-text="loading ? 'Refreshing...' : 'Refresh'">Refresh</span>
            </button>
@@ -73,7 +73,7 @@
 
         <div class="relative h-80">
             <canvas id="installationChart" class="w-full h-full"></canvas>
-            <div x-show="chartLoading" class="absolute inset-0 flex items-center justify-center bg-white bg-opacity-75">
+            <div x-show="chartLoading" class="absolute inset-0 flex items-center justify-center bg-white/75">
                 <div class="flex items-center space-x-2 text-gray-600">
                     <i class="fas fa-spinner animate-spin"></i>
                     <span>Loading chart...</span>
@@ -83,10 +83,10 @@
     </div>
 
    <!-- Pipe Length Statistics Card -->
-   <div class="bg-gradient-to-br from-blue-50 to-indigo-50 rounded-xl shadow-lg p-6 border-2 border-blue-200">
+   <div class="bg-linear-to-br from-blue-50 to-indigo-50 rounded-xl shadow-lg p-6 border-2 border-blue-200">
        <div class="flex items-center justify-between mb-4">
            <div class="flex items-center space-x-3">
-               <div class="w-12 h-12 bg-gradient-to-br from-blue-500 to-indigo-600 rounded-lg flex items-center justify-center shadow-md">
+               <div class="w-12 h-12 bg-linear-to-br from-blue-500 to-indigo-600 rounded-lg flex items-center justify-center shadow-md">
                    <i class="fas fa-ruler-horizontal text-white text-xl"></i>
                </div>
                <div>
@@ -98,7 +98,7 @@
 
        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mt-4">
            <!-- Average Length -->
-           <div class="bg-white rounded-lg p-5 shadow-sm">
+           <div class="bg-white rounded-lg p-5 shadow-xs">
                <div class="flex items-center justify-between">
                    <div>
                        <p class="text-sm font-medium text-gray-600 mb-1">Rata-rata Panjang</p>
@@ -114,7 +114,7 @@
            </div>
 
            <!-- Total Length -->
-           <div class="bg-white rounded-lg p-5 shadow-sm">
+           <div class="bg-white rounded-lg p-5 shadow-xs">
                <div class="flex items-center justify-between">
                    <div>
                        <p class="text-sm font-medium text-gray-600 mb-1">Total Panjang Pipa</p>
@@ -130,7 +130,7 @@
            </div>
 
            <!-- Total SK -->
-           <div class="bg-white rounded-lg p-5 shadow-sm" x-data="{ showTooltip: false }">
+           <div class="bg-white rounded-lg p-5 shadow-xs" x-data="{ showTooltip: false }">
                <div class="flex items-center justify-between">
                    <div class="flex-1">
                        <div class="flex items-center space-x-2 mb-1">
@@ -160,7 +160,7 @@
            </div>
 
            <!-- Exceed Threshold -->
-           <div class="bg-white rounded-lg p-5 shadow-sm cursor-pointer hover:shadow-md transition-shadow"
+           <div class="bg-white rounded-lg p-5 shadow-xs cursor-pointer hover:shadow-md transition-shadow"
                 :class="(data.pipe_stats?.exceed_threshold || 0) > 0 ? 'ring-2 ring-orange-400' : ''"
                 @click="(data.pipe_stats?.exceed_threshold || 0) > 0 ? showPipeExceedModal() : null">
                <div class="flex items-center justify-between">
@@ -199,7 +199,7 @@
        <div class="bg-white rounded-xl shadow-lg p-6 border border-gray-100 hover:shadow-xl transition-all duration-300">
            <div class="flex items-center justify-between mb-4">
                <div class="flex items-center space-x-2">
-                   <div class="w-8 h-8 bg-gradient-to-br from-purple-500 to-purple-600 rounded-lg flex items-center justify-center">
+                   <div class="w-8 h-8 bg-linear-to-br from-purple-500 to-purple-600 rounded-lg flex items-center justify-center">
                        <i class="fas fa-camera text-white text-sm"></i>
                    </div>
                    <div>
@@ -211,7 +211,7 @@
            </div>
            <div class="relative h-64">
                <canvas id="photoApprovalChart" class="w-full h-full"></canvas>
-               <div x-show="chartLoading" class="absolute inset-0 flex items-center justify-center bg-white bg-opacity-75 rounded-lg">
+               <div x-show="chartLoading" class="absolute inset-0 flex items-center justify-center bg-white/75 rounded-lg">
                    <div class="flex items-center space-x-2 text-gray-600">
                        <i class="fas fa-spinner animate-spin text-sm"></i>
                        <span class="text-xs">Loading...</span>
@@ -224,7 +224,7 @@
        <div class="bg-white rounded-xl shadow-lg p-6 border border-gray-100 hover:shadow-xl transition-all duration-300">
            <div class="flex items-center justify-between mb-4">
                <div class="flex items-center space-x-2">
-                   <div class="w-8 h-8 bg-gradient-to-br from-blue-500 to-blue-600 rounded-lg flex items-center justify-center">
+                   <div class="w-8 h-8 bg-linear-to-br from-blue-500 to-blue-600 rounded-lg flex items-center justify-center">
                        <i class="fas fa-users text-white text-sm"></i>
                    </div>
                    <div>
@@ -236,7 +236,7 @@
            </div>
            <div class="relative h-64">
                <canvas id="customerTypesChart" class="w-full h-full"></canvas>
-               <div x-show="chartLoading" class="absolute inset-0 flex items-center justify-center bg-white bg-opacity-75 rounded-lg">
+               <div x-show="chartLoading" class="absolute inset-0 flex items-center justify-center bg-white/75 rounded-lg">
                    <div class="flex items-center space-x-2 text-gray-600">
                        <i class="fas fa-spinner animate-spin text-sm"></i>
                        <span class="text-xs">Loading...</span>
@@ -249,7 +249,7 @@
        <div class="bg-white rounded-xl shadow-lg p-6 border border-gray-100 hover:shadow-xl transition-all duration-300">
            <div class="flex items-center justify-between mb-4">
                <div class="flex items-center space-x-2">
-                   <div class="w-8 h-8 bg-gradient-to-br from-green-500 to-green-600 rounded-lg flex items-center justify-center">
+                   <div class="w-8 h-8 bg-linear-to-br from-green-500 to-green-600 rounded-lg flex items-center justify-center">
                        <i class="fas fa-tasks text-white text-sm"></i>
                    </div>
                    <div>
@@ -261,7 +261,7 @@
            </div>
            <div class="relative h-64">
                <canvas id="moduleStatusChart" class="w-full h-full"></canvas>
-               <div x-show="chartLoading" class="absolute inset-0 flex items-center justify-center bg-white bg-opacity-75 rounded-lg">
+               <div x-show="chartLoading" class="absolute inset-0 flex items-center justify-center bg-white/75 rounded-lg">
                    <div class="flex items-center space-x-2 text-gray-600">
                        <i class="fas fa-spinner animate-spin text-sm"></i>
                        <span class="text-xs">Loading...</span>
@@ -277,7 +277,7 @@
        <div class="lg:col-span-1 bg-white rounded-xl shadow-lg p-6 border border-gray-100 hover:shadow-xl transition-all duration-300">
            <div class="flex items-center justify-between mb-4">
                <div class="flex items-center space-x-2">
-                   <div class="w-8 h-8 bg-gradient-to-br from-indigo-500 to-indigo-600 rounded-lg flex items-center justify-center">
+                   <div class="w-8 h-8 bg-linear-to-br from-indigo-500 to-indigo-600 rounded-lg flex items-center justify-center">
                        <i class="fas fa-chart-pie text-white text-sm"></i>
                    </div>
                    <div>
@@ -289,7 +289,7 @@
            </div>
            <div class="relative h-80">
                <canvas id="totalModuleChart" class="w-full h-full"></canvas>
-               <div x-show="chartLoading" class="absolute inset-0 flex items-center justify-center bg-white bg-opacity-75 rounded-lg">
+               <div x-show="chartLoading" class="absolute inset-0 flex items-center justify-center bg-white/75 rounded-lg">
                    <div class="flex items-center space-x-2 text-gray-600">
                        <i class="fas fa-spinner animate-spin text-sm"></i>
                        <span class="text-xs">Loading...</span>
@@ -302,7 +302,7 @@
        <div class="lg:col-span-2 bg-white rounded-xl shadow-lg p-6 border border-gray-100 hover:shadow-xl transition-all duration-300">
            <div class="flex items-center justify-between mb-4">
                <div class="flex items-center space-x-2">
-                   <div class="w-8 h-8 bg-gradient-to-br from-indigo-500 to-indigo-600 rounded-lg flex items-center justify-center">
+                   <div class="w-8 h-8 bg-linear-to-br from-indigo-500 to-indigo-600 rounded-lg flex items-center justify-center">
                        <i class="fas fa-layer-group text-white text-sm"></i>
                    </div>
                    <div>
@@ -313,7 +313,7 @@
            </div>
            <div class="relative h-80">
                <canvas id="combinedModuleChart" class="w-full h-full"></canvas>
-               <div x-show="chartLoading" class="absolute inset-0 flex items-center justify-center bg-white bg-opacity-75 rounded-lg">
+               <div x-show="chartLoading" class="absolute inset-0 flex items-center justify-center bg-white/75 rounded-lg">
                    <div class="flex items-center space-x-2 text-gray-600">
                        <i class="fas fa-spinner animate-spin"></i>
                        <span class="text-xs">Loading...</span>
@@ -327,10 +327,10 @@
    <div x-show="pipeExceedModalOpen"
         x-cloak
         @keydown.escape.window="pipeExceedModalOpen = false"
-        class="fixed inset-0 z-[1200] overflow-y-auto"
+        class="fixed inset-0 z-1200 overflow-y-auto"
         style="display: none;">
        <!-- Backdrop -->
-       <div class="fixed inset-0 bg-black bg-opacity-50 transition-opacity"
+       <div class="fixed inset-0 bg-black/50 transition-opacity"
             @click="pipeExceedModalOpen = false"></div>
 
        <!-- Modal Content -->
@@ -338,9 +338,9 @@
            <div class="relative bg-white rounded-xl shadow-2xl max-w-6xl w-full max-h-[90vh] overflow-hidden"
                 @click.stop>
                <!-- Header -->
-               <div class="bg-gradient-to-r from-orange-500 to-red-600 px-6 py-4 flex items-center justify-between">
+               <div class="bg-linear-to-r from-orange-500 to-red-600 px-6 py-4 flex items-center justify-between">
                    <div class="flex items-center space-x-3">
-                       <div class="w-10 h-10 bg-white bg-opacity-20 rounded-lg flex items-center justify-center">
+                       <div class="w-10 h-10 bg-white/20 rounded-lg flex items-center justify-center">
                            <i class="fas fa-exclamation-triangle text-white text-xl"></i>
                        </div>
                        <div>
@@ -349,7 +349,7 @@
                        </div>
                    </div>
                    <button @click="pipeExceedModalOpen = false"
-                           class="text-white hover:bg-white hover:bg-opacity-20 rounded-lg p-2 transition-colors">
+                           class="text-white hover:bg-white/20 rounded-lg p-2 transition-colors">
                        <i class="fas fa-times text-xl"></i>
                    </button>
                </div>
@@ -436,7 +436,7 @@
    </div>
 
    <!-- Quick Actions Overlay -->
-   {{-- <div x-data="{ quickActionsOpen: false }" class="fixed bottom-6 right-6 z-[1100]">
+   {{-- <div x-data="{ quickActionsOpen: false }" class="fixed bottom-6 right-6 z-1100">
        <!-- Quick Actions Menu -->
        <div x-show="quickActionsOpen"
             x-transition:enter="transition ease-out duration-300 transform"
@@ -453,7 +453,7 @@
                <div @click="window.location.href='{{ route('customers.create') }}'"
                     class="flex items-center justify-end space-x-3 cursor-pointer transition-all duration-200 group">
                    <span class="text-sm font-medium text-gray-800 bg-white/90 px-4 py-2 rounded-lg shadow-lg whitespace-nowrap group-hover:bg-blue-50">Add Customer</span>
-                   <div class="w-12 h-12 bg-gradient-to-br from-blue-500 to-blue-600 rounded-full flex items-center justify-center shadow-lg group-hover:shadow-xl transition-all group-hover:scale-110">
+                   <div class="w-12 h-12 bg-linear-to-br from-blue-500 to-blue-600 rounded-full flex items-center justify-center shadow-lg group-hover:shadow-xl transition-all group-hover:scale-110">
                        <i class="fas fa-user-plus text-white text-base"></i>
                    </div>
                </div>
@@ -462,7 +462,7 @@
                <div @click="window.location.href='{{ route('customers.index') }}'"
                     class="flex items-center justify-end space-x-3 cursor-pointer transition-all duration-200 group">
                    <span class="text-sm font-medium text-gray-800 bg-white/90 px-4 py-2 rounded-lg shadow-lg whitespace-nowrap group-hover:bg-gray-50">View Customers</span>
-                   <div class="w-12 h-12 bg-gradient-to-br from-gray-500 to-gray-600 rounded-full flex items-center justify-center shadow-lg group-hover:shadow-xl transition-all group-hover:scale-110">
+                   <div class="w-12 h-12 bg-linear-to-br from-gray-500 to-gray-600 rounded-full flex items-center justify-center shadow-lg group-hover:shadow-xl transition-all group-hover:scale-110">
                        <i class="fas fa-list text-white text-base"></i>
                    </div>
                </div>
@@ -471,7 +471,7 @@
                <div @click="window.location.href='{{ route('sk.create') }}'"
                     class="flex items-center justify-end space-x-3 cursor-pointer transition-all duration-200 group">
                    <span class="text-sm font-medium text-gray-800 bg-white/90 px-4 py-2 rounded-lg shadow-lg whitespace-nowrap group-hover:bg-green-50">Create SK</span>
-                   <div class="w-12 h-12 bg-gradient-to-br from-green-500 to-green-600 rounded-full flex items-center justify-center shadow-lg group-hover:shadow-xl transition-all group-hover:scale-110">
+                   <div class="w-12 h-12 bg-linear-to-br from-green-500 to-green-600 rounded-full flex items-center justify-center shadow-lg group-hover:shadow-xl transition-all group-hover:scale-110">
                        <i class="fas fa-fire text-white text-base"></i>
                    </div>
                </div>
@@ -479,7 +479,7 @@
                <div @click="window.location.href='{{ route('sk.index') }}'"
                     class="flex items-center justify-end space-x-3 cursor-pointer transition-all duration-200 group">
                    <span class="text-sm font-medium text-gray-800 bg-white/90 px-4 py-2 rounded-lg shadow-lg whitespace-nowrap group-hover:bg-green-50">SK Module</span>
-                   <div class="w-12 h-12 bg-gradient-to-br from-green-500 to-green-600 rounded-full flex items-center justify-center shadow-lg group-hover:shadow-xl transition-all group-hover:scale-110">
+                   <div class="w-12 h-12 bg-linear-to-br from-green-500 to-green-600 rounded-full flex items-center justify-center shadow-lg group-hover:shadow-xl transition-all group-hover:scale-110">
                        <i class="fas fa-tasks text-white text-base"></i>
                    </div>
                </div>
@@ -489,7 +489,7 @@
                <div @click="window.location.href='{{ route('sr.create') }}'"
                     class="flex items-center justify-end space-x-3 cursor-pointer transition-all duration-200 group">
                    <span class="text-sm font-medium text-gray-800 bg-white/90 px-4 py-2 rounded-lg shadow-lg whitespace-nowrap group-hover:bg-yellow-50">Create SR</span>
-                   <div class="w-12 h-12 bg-gradient-to-br from-yellow-500 to-yellow-600 rounded-full flex items-center justify-center shadow-lg group-hover:shadow-xl transition-all group-hover:scale-110">
+                   <div class="w-12 h-12 bg-linear-to-br from-yellow-500 to-yellow-600 rounded-full flex items-center justify-center shadow-lg group-hover:shadow-xl transition-all group-hover:scale-110">
                        <i class="fas fa-plus text-white text-base"></i>
                    </div>
                </div>
@@ -497,7 +497,7 @@
                <div @click="window.location.href='{{ route('sr.index') }}'"
                     class="flex items-center justify-end space-x-3 cursor-pointer transition-all duration-200 group">
                    <span class="text-sm font-medium text-gray-800 bg-white/90 px-4 py-2 rounded-lg shadow-lg whitespace-nowrap group-hover:bg-yellow-50">SR Module</span>
-                   <div class="w-12 h-12 bg-gradient-to-br from-yellow-500 to-yellow-600 rounded-full flex items-center justify-center shadow-lg group-hover:shadow-xl transition-all group-hover:scale-110">
+                   <div class="w-12 h-12 bg-linear-to-br from-yellow-500 to-yellow-600 rounded-full flex items-center justify-center shadow-lg group-hover:shadow-xl transition-all group-hover:scale-110">
                        <i class="fas fa-route text-white text-base"></i>
                    </div>
                </div>
@@ -507,7 +507,7 @@
                <div @click="window.location.href='{{ route('gas-in.create') }}'"
                     class="flex items-center justify-end space-x-3 cursor-pointer transition-all duration-200 group">
                    <span class="text-sm font-medium text-gray-800 bg-white/90 px-4 py-2 rounded-lg shadow-lg whitespace-nowrap group-hover:bg-orange-50">Create Gas In</span>
-                   <div class="w-12 h-12 bg-gradient-to-br from-orange-500 to-orange-600 rounded-full flex items-center justify-center shadow-lg group-hover:shadow-xl transition-all group-hover:scale-110">
+                   <div class="w-12 h-12 bg-linear-to-br from-orange-500 to-orange-600 rounded-full flex items-center justify-center shadow-lg group-hover:shadow-xl transition-all group-hover:scale-110">
                        <i class="fas fa-plus text-white text-base"></i>
                    </div>
                </div>
@@ -515,7 +515,7 @@
                <div @click="window.location.href='{{ route('gas-in.index') }}'"
                     class="flex items-center justify-end space-x-3 cursor-pointer transition-all duration-200 group">
                    <span class="text-sm font-medium text-gray-800 bg-white/90 px-4 py-2 rounded-lg shadow-lg whitespace-nowrap group-hover:bg-orange-50">Gas In Module</span>
-                   <div class="w-12 h-12 bg-gradient-to-br from-orange-500 to-orange-600 rounded-full flex items-center justify-center shadow-lg group-hover:shadow-xl transition-all group-hover:scale-110">
+                   <div class="w-12 h-12 bg-linear-to-br from-orange-500 to-orange-600 rounded-full flex items-center justify-center shadow-lg group-hover:shadow-xl transition-all group-hover:scale-110">
                        <i class="fas fa-gas-pump text-white text-base"></i>
                    </div>
                </div>
@@ -525,7 +525,7 @@
                <div @click="window.location.href='{{ route('photos.index') }}'"
                     class="flex items-center justify-end space-x-3 cursor-pointer transition-all duration-200 group">
                    <span class="text-sm font-medium text-gray-800 bg-white/90 px-4 py-2 rounded-lg shadow-lg whitespace-nowrap group-hover:bg-purple-50">Photo Review</span>
-                   <div class="w-12 h-12 bg-gradient-to-br from-purple-500 to-purple-600 rounded-full flex items-center justify-center shadow-lg group-hover:shadow-xl transition-all group-hover:scale-110">
+                   <div class="w-12 h-12 bg-linear-to-br from-purple-500 to-purple-600 rounded-full flex items-center justify-center shadow-lg group-hover:shadow-xl transition-all group-hover:scale-110">
                        <i class="fas fa-clipboard-check text-white text-base"></i>
                    </div>
                </div>
@@ -535,7 +535,7 @@
 
        <!-- Floating Action Button -->
        <button @click="quickActionsOpen = !quickActionsOpen"
-               class="w-16 h-16 bg-gradient-to-br from-aergas-navy to-aergas-orange rounded-full shadow-2xl hover:shadow-3xl flex items-center justify-center transition-all duration-300 transform hover:scale-110 active:scale-95">
+               class="w-16 h-16 bg-linear-to-br from-aergas-navy to-aergas-orange rounded-full shadow-2xl hover:shadow-3xl flex items-center justify-center transition-all duration-300 transform hover:scale-110 active:scale-95">
            <i class="fas fa-bolt text-white text-2xl" x-show="!quickActionsOpen"></i>
            <i class="fas fa-times text-white text-2xl" x-show="quickActionsOpen" style="display: none;"></i>
        </button>
@@ -543,7 +543,7 @@
    {{-- Smart FAB akan ditampilkan otomatis oleh layout --}}
 
    @if(auth()->user()->hasAnyRole(['tracer', 'super_admin']))
-   <div class="bg-gradient-to-r from-aergas-navy/5 to-aergas-orange/5 rounded-xl p-6 border border-aergas-orange/20">
+   <div class="bg-linear-to-r from-aergas-navy/5 to-aergas-orange/5 rounded-xl p-6 border border-aergas-orange/20">
        <h3 class="text-lg font-semibold text-gray-900 mb-4">Tracer Dashboard</h3>
        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
            <div class="text-center">
@@ -563,7 +563,7 @@
    @endif
 
    @if(auth()->user()->hasAnyRole(['admin', 'super_admin']))
-   <div class="bg-gradient-to-r from-aergas-navy/5 to-aergas-orange/5 rounded-xl p-6 border border-aergas-orange/20">
+   <div class="bg-linear-to-r from-aergas-navy/5 to-aergas-orange/5 rounded-xl p-6 border border-aergas-orange/20">
        <h3 class="text-lg font-semibold text-gray-900 mb-4">Admin Dashboard</h3>
        <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
            <div class="text-center">

@@ -10,10 +10,10 @@
             <p class="text-gray-600">Input data lowering harian untuk jalur pipa</p>
         </div>
 
-        <div class="bg-white rounded-lg shadow p-6">
+        <div class="bg-white rounded-lg shadow-sm p-6">
             <!-- Display All Validation Errors -->
             @if ($errors->any())
-                <div class="mb-6 bg-red-50 border-l-4 border-red-500 p-4 rounded">
+                <div class="mb-6 bg-red-50 border-l-4 border-red-500 p-4 rounded-sm">
                     <div class="flex items-center mb-2">
                         <svg class="w-5 h-5 text-red-500 mr-2" fill="currentColor" viewBox="0 0 20 20">
                             <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clip-rule="evenodd"/>
@@ -43,7 +43,7 @@
                                 Diameter Pipa <span class="text-red-500">*</span>
                             </label>
                             <select id="diameter" name="diameter"
-                                    class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-green-500 @error('diameter') border-red-500 @enderror"
+                                    class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-hidden focus:ring-2 focus:ring-green-500 @error('diameter') border-red-500 @enderror"
                                     required
                                     onchange="updateLineNumberPreview()">
                                 <option value="">Pilih Diameter</option>
@@ -61,7 +61,7 @@
                                 Cluster <span class="text-red-500">*</span>
                             </label>
                             <select id="cluster_id" name="cluster_id"
-                                    class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-green-500 @error('cluster_id') border-red-500 @enderror"
+                                    class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-hidden focus:ring-2 focus:ring-green-500 @error('cluster_id') border-red-500 @enderror"
                                     required
                                     onchange="updateLineNumberPreview()">
                                 <option value="">Pilih Cluster</option>
@@ -90,7 +90,7 @@
                                    maxlength="10"
                                    required
                                    oninput="updateLineNumberPreview()"
-                                   class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-green-500 @error('line_number_suffix') border-red-500 @enderror">
+                                   class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-hidden focus:ring-2 focus:ring-green-500 @error('line_number_suffix') border-red-500 @enderror">
                             @error('line_number_suffix')
                                 <p class="text-red-500 text-sm mt-1">{{ $message }}</p>
                             @enderror
@@ -128,7 +128,7 @@
                            id="tanggal_jalur"
                            name="tanggal_jalur"
                            value="{{ old('tanggal_jalur', date('Y-m-d')) }}"
-                           class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-green-500 @error('tanggal_jalur') border-red-500 @enderror"
+                           class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-hidden focus:ring-2 focus:ring-green-500 @error('tanggal_jalur') border-red-500 @enderror"
                            required>
                     @error('tanggal_jalur')
                         <p class="text-red-500 text-sm mt-1">{{ $message }}</p>
@@ -142,7 +142,7 @@
                         Tipe Pekerjaan <span class="text-red-500">*</span>
                     </label>
                     <select id="tipe_bongkaran" name="tipe_bongkaran"
-                            class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-green-500 @error('tipe_bongkaran') border-red-500 @enderror"
+                            class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-hidden focus:ring-2 focus:ring-green-500 @error('tipe_bongkaran') border-red-500 @enderror"
                             required onchange="updateAksesoris()">
                         <option value="">Pilih Tipe Bongkaran</option>
                         <option value="Manual Boring" {{ old('tipe_bongkaran') === 'Manual Boring' ? 'selected' : '' }}>Manual Boring</option>
@@ -164,7 +164,7 @@
                         Jenis Perkerasan
                     </label>
                     <select id="tipe_material" name="tipe_material"
-                            class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-green-500 @error('tipe_material') border-red-500 @enderror">
+                            class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-hidden focus:ring-2 focus:ring-green-500 @error('tipe_material') border-red-500 @enderror">
                         <option value="">Pilih Tipe Material</option>
                         <option value="Aspal" {{ old('tipe_material') === 'Aspal' ? 'selected' : '' }}>Aspal</option>
                         <option value="Tanah" {{ old('tipe_material') === 'Tanah' ? 'selected' : '' }}>Tanah</option>
@@ -193,7 +193,7 @@
                                        value="1"
                                        onchange="toggleQuantityField('marker_tape')"
                                        {{ old('aksesoris_marker_tape') ? 'checked' : '' }}
-                                       class="w-4 h-4 text-green-600 bg-gray-100 border-gray-300 rounded focus:ring-green-500">
+                                       class="w-4 h-4 text-green-600 bg-gray-100 border-gray-300 rounded-sm focus:ring-green-500">
                                 <label for="aksesoris_marker_tape" class="ml-2 text-sm font-medium text-gray-700">
                                     Marker Tape
                                 </label>
@@ -208,7 +208,7 @@
                                         <button type="button"
                                                 id="marker_tape_toggle_btn"
                                                 onclick="toggleMarkerTapeMode()"
-                                                class="px-2 py-1 text-xs bg-blue-500 text-white rounded hover:bg-blue-600">
+                                                class="px-2 py-1 text-xs bg-blue-500 text-white rounded-sm hover:bg-blue-600">
                                             Manual
                                         </button>
                                     </div>
@@ -220,7 +220,7 @@
                                        step="0.1"
                                        min="0.1"
                                        placeholder="0.0"
-                                       class="w-48 px-3 py-2 text-sm border border-gray-300 bg-gray-100 rounded focus:outline-none focus:ring-1 focus:ring-green-500"
+                                       class="w-48 px-3 py-2 text-sm border border-gray-300 bg-gray-100 rounded-sm focus:outline-hidden focus:ring-1 focus:ring-green-500"
                                        readonly>
                             </div>
                         </div>
@@ -234,7 +234,7 @@
                                        value="1"
                                        onchange="toggleQuantityField('concrete_slab')"
                                        {{ old('aksesoris_concrete_slab') ? 'checked' : '' }}
-                                       class="w-4 h-4 text-green-600 bg-gray-100 border-gray-300 rounded focus:ring-green-500">
+                                       class="w-4 h-4 text-green-600 bg-gray-100 border-gray-300 rounded-sm focus:ring-green-500">
                                 <label for="aksesoris_concrete_slab" class="ml-2 text-sm font-medium text-gray-700">
                                     Concrete Slab
                                 </label>
@@ -249,7 +249,7 @@
                                         <button type="button"
                                                 id="concrete_slab_toggle_btn"
                                                 onclick="toggleConcreteSlabMode()"
-                                                class="px-2 py-1 text-xs bg-blue-500 text-white rounded hover:bg-blue-600">
+                                                class="px-2 py-1 text-xs bg-blue-500 text-white rounded-sm hover:bg-blue-600">
                                             Manual
                                         </button>
                                     </div>
@@ -260,7 +260,7 @@
                                        value="{{ old('concrete_slab_quantity') }}"
                                        min="1"
                                        placeholder="0"
-                                       class="w-48 px-3 py-2 text-sm border border-gray-300 bg-gray-100 rounded focus:outline-none focus:ring-1 focus:ring-green-500"
+                                       class="w-48 px-3 py-2 text-sm border border-gray-300 bg-gray-100 rounded-sm focus:outline-hidden focus:ring-1 focus:ring-green-500"
                                        readonly>
                             </div>
                         </div>
@@ -274,7 +274,7 @@
                                        value="1"
                                        onchange="toggleQuantityField('cassing')"
                                        {{ old('aksesoris_cassing') ? 'checked' : '' }}
-                                       class="w-4 h-4 text-green-600 bg-gray-100 border-gray-300 rounded focus:ring-green-500">
+                                       class="w-4 h-4 text-green-600 bg-gray-100 border-gray-300 rounded-sm focus:ring-green-500">
                                 <label for="aksesoris_cassing" class="ml-2 text-sm font-medium text-gray-700">
                                     Cassing
                                 </label>
@@ -292,7 +292,7 @@
                                                step="0.1"
                                                min="0.1"
                                                placeholder="0.0"
-                                               class="w-full px-3 py-2 text-sm border border-gray-300 rounded focus:outline-none focus:ring-1 focus:ring-green-500">
+                                               class="w-full px-3 py-2 text-sm border border-gray-300 rounded-sm focus:outline-hidden focus:ring-1 focus:ring-green-500">
                                     </div>
                                     <div>
                                         <label for="cassing_type" class="block text-xs text-gray-600 mb-1">
@@ -300,7 +300,7 @@
                                         </label>
                                         <select id="cassing_type"
                                                 name="cassing_type"
-                                                class="w-full px-3 py-2 text-sm border border-gray-300 rounded focus:outline-none focus:ring-1 focus:ring-green-500">
+                                                class="w-full px-3 py-2 text-sm border border-gray-300 rounded-sm focus:outline-hidden focus:ring-1 focus:ring-green-500">
                                             <option value="">Pilih Diameter</option>
                                             <option value="4_inch" {{ old('cassing_type') === '4_inch' ? 'selected' : '' }}>4 inch</option>
                                             <option value="8_inch" {{ old('cassing_type') === '8_inch' ? 'selected' : '' }}>8 inch</option>
@@ -319,7 +319,7 @@
                                        value="1"
                                        onchange="toggleQuantityField('landasan')"
                                        {{ old('aksesoris_landasan') ? 'checked' : '' }}
-                                       class="w-4 h-4 text-green-600 bg-gray-100 border-gray-300 rounded focus:ring-green-500">
+                                       class="w-4 h-4 text-green-600 bg-gray-100 border-gray-300 rounded-sm focus:ring-green-500">
                                 <label for="aksesoris_landasan" class="ml-2 text-sm font-medium text-gray-700">
                                     Tipe Landasan
                                 </label>
@@ -336,7 +336,7 @@
                                            step="0.1"
                                            min="0.1"
                                            placeholder="0.0"
-                                           class="w-48 px-3 py-2 text-sm border border-gray-300 rounded focus:outline-none focus:ring-1 focus:ring-green-500">
+                                           class="w-48 px-3 py-2 text-sm border border-gray-300 rounded-sm focus:outline-hidden focus:ring-1 focus:ring-green-500">
                                 </div>
                             </div>
                         </div>
@@ -357,7 +357,7 @@
                                min="0.1"
                                placeholder="0.0"
                                onchange="updateBongkaran()"
-                               class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-green-500 @error('penggelaran') border-red-500 @enderror"
+                               class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-hidden focus:ring-2 focus:ring-green-500 @error('penggelaran') border-red-500 @enderror"
                                required>
                         @error('penggelaran')
                             <p class="text-red-500 text-sm mt-1">{{ $message }}</p>
@@ -375,7 +375,7 @@
                                step="0.1"
                                min="0.1"
                                placeholder="0.0"
-                               class="w-full px-3 py-2 border border-gray-300 rounded-md bg-gray-100 focus:outline-none focus:ring-2 focus:ring-green-500 @error('bongkaran') border-red-500 @enderror"
+                               class="w-full px-3 py-2 border border-gray-300 rounded-md bg-gray-100 focus:outline-hidden focus:ring-2 focus:ring-green-500 @error('bongkaran') border-red-500 @enderror"
                                readonly>
                         @error('bongkaran')
                             <p class="text-red-500 text-sm mt-1">{{ $message }}</p>
@@ -394,7 +394,7 @@
                                step="1"
                                min="1"
                                placeholder="0"
-                               class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-green-500 @error('kedalaman_lowering') border-red-500 @enderror"
+                               class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-hidden focus:ring-2 focus:ring-green-500 @error('kedalaman_lowering') border-red-500 @enderror"
                                required>
                         @error('kedalaman_lowering')
                             <p class="text-red-500 text-sm mt-1">{{ $message }}</p>
@@ -411,7 +411,7 @@
                               name="keterangan" 
                               rows="3"
                               placeholder="Keterangan tambahan..."
-                              class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-green-500 @error('keterangan') border-red-500 @enderror">{{ old('keterangan') }}</textarea>
+                              class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-hidden focus:ring-2 focus:ring-green-500 @error('keterangan') border-red-500 @enderror">{{ old('keterangan') }}</textarea>
                     @error('keterangan')
                         <p class="text-red-500 text-sm mt-1">{{ $message }}</p>
                     @enderror
@@ -425,7 +425,7 @@
                         <span class="text-red-500">*</span>
                     </div>
                     
-                    <div class="bg-blue-50 border border-blue-200 p-3 rounded text-sm mb-4">
+                    <div class="bg-blue-50 border border-blue-200 p-3 rounded-sm text-sm mb-4">
                         <div class="flex items-start">
                             <i class="fas fa-info-circle text-blue-600 mr-2 mt-0.5"></i>
                             <div>
@@ -472,10 +472,10 @@
                         <!-- File Upload Section -->
                         <div id="file_upload_section">
                             <div id="photo-preview" class="hidden mb-3">
-                                <img id="preview-image" src="" alt="Preview" class="h-32 w-full object-cover rounded">
+                                <img id="preview-image" src="" alt="Preview" class="h-32 w-full object-cover rounded-sm">
                             </div>
                             
-                            <div id="photo-placeholder" class="h-32 flex items-center justify-center bg-gray-50 rounded border-dashed border text-gray-400 mb-3">
+                            <div id="photo-placeholder" class="h-32 flex items-center justify-center bg-gray-50 rounded-sm border-dashed border text-gray-400 mb-3">
                                 Tidak ada file
                             </div>
                             
@@ -504,7 +504,7 @@
                                    name="foto_evidence_penggelaran_bongkaran_link" 
                                    value="{{ old('foto_evidence_penggelaran_bongkaran_link') }}"
                                    placeholder="https://drive.google.com/file/d/..."
-                                   class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-green-500 @error('foto_evidence_penggelaran_bongkaran_link') border-red-500 @enderror">
+                                   class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-hidden focus:ring-2 focus:ring-green-500 @error('foto_evidence_penggelaran_bongkaran_link') border-red-500 @enderror">
                             @error('foto_evidence_penggelaran_bongkaran_link')
                                 <p class="text-red-500 text-sm mt-1">{{ $message }}</p>
                             @enderror
@@ -551,7 +551,7 @@
                                        id="foto_evidence_marker_tape_link"
                                        name="foto_evidence_marker_tape_link"
                                        placeholder="https://drive.google.com/file/d/..."
-                                       class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-yellow-500">
+                                       class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-hidden focus:ring-2 focus:ring-yellow-500">
                                 <p class="text-xs text-gray-500 mt-1">Paste link Google Drive untuk foto marker tape.</p>
                             </div>
                         </div>
@@ -589,7 +589,7 @@
                                        id="foto_evidence_concrete_slab_link"
                                        name="foto_evidence_concrete_slab_link"
                                        placeholder="https://drive.google.com/file/d/..."
-                                       class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-gray-500">
+                                       class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-hidden focus:ring-2 focus:ring-gray-500">
                                 <p class="text-xs text-gray-500 mt-1">Paste link Google Drive untuk foto concrete slab.</p>
                             </div>
                         </div>
@@ -637,7 +637,7 @@
                                        id="foto_evidence_cassing_link"
                                        name="foto_evidence_cassing_link"
                                        placeholder="https://drive.google.com/file/d/..."
-                                       class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-green-500">
+                                       class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-hidden focus:ring-2 focus:ring-green-500">
                                 <p class="text-xs text-gray-500 mt-1">
                                     Paste link Google Drive foto cassing. Pastikan link sudah di-share "Anyone with the link can view".
                                 </p>
@@ -677,7 +677,7 @@
                                        id="foto_evidence_landasan_link"
                                        name="foto_evidence_landasan_link"
                                        placeholder="https://drive.google.com/file/d/..."
-                                       class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-green-500">
+                                       class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-hidden focus:ring-2 focus:ring-green-500">
                                 <p class="text-xs text-gray-500 mt-1">Paste link Google Drive untuk foto landasan.</p>
                             </div>
                         </div>
@@ -771,10 +771,10 @@ async function checkLineNumberAvailability(lineNumber, clusterId) {
 
         // Update status message with appropriate styling and icon
         if (data.status_class === 'success') {
-            statusMessage.className = 'p-3 rounded-lg text-sm bg-green-50 border-2 border-green-500 text-green-900 shadow-sm';
+            statusMessage.className = 'p-3 rounded-lg text-sm bg-green-50 border-2 border-green-500 text-green-900 shadow-xs';
             statusMessage.innerHTML = `
                 <div class="flex items-center">
-                    <div class="flex-shrink-0">
+                    <div class="shrink-0">
                         <svg class="w-5 h-5 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
                         </svg>
@@ -790,10 +790,10 @@ async function checkLineNumberAvailability(lineNumber, clusterId) {
                 submitButton.classList.remove('opacity-50', 'cursor-not-allowed');
             }
         } else if (data.status_class === 'info') {
-            statusMessage.className = 'p-3 rounded-lg text-sm bg-blue-50 border-2 border-blue-500 text-blue-900 shadow-sm';
+            statusMessage.className = 'p-3 rounded-lg text-sm bg-blue-50 border-2 border-blue-500 text-blue-900 shadow-xs';
             statusMessage.innerHTML = `
                 <div class="flex items-center">
-                    <div class="flex-shrink-0">
+                    <div class="shrink-0">
                         <svg class="w-5 h-5 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
                         </svg>
@@ -809,10 +809,10 @@ async function checkLineNumberAvailability(lineNumber, clusterId) {
                 submitButton.classList.remove('opacity-50', 'cursor-not-allowed');
             }
         } else if (data.status_class === 'error') {
-            statusMessage.className = 'p-3 rounded-lg text-sm bg-red-50 border-2 border-red-500 text-red-900 shadow-sm';
+            statusMessage.className = 'p-3 rounded-lg text-sm bg-red-50 border-2 border-red-500 text-red-900 shadow-xs';
             let message = `
                 <div class="flex items-start">
-                    <div class="flex-shrink-0">
+                    <div class="shrink-0">
                         <svg class="w-5 h-5 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
                         </svg>
@@ -840,10 +840,10 @@ async function checkLineNumberAvailability(lineNumber, clusterId) {
                 submitButton.classList.add('opacity-50', 'cursor-not-allowed');
             }
         } else if (data.status_class === 'warning') {
-            statusMessage.className = 'p-3 rounded-lg text-sm bg-yellow-50 border-2 border-yellow-500 text-yellow-900 shadow-sm';
+            statusMessage.className = 'p-3 rounded-lg text-sm bg-yellow-50 border-2 border-yellow-500 text-yellow-900 shadow-xs';
             statusMessage.innerHTML = `
                 <div class="flex items-center">
-                    <div class="flex-shrink-0">
+                    <div class="shrink-0">
                         <svg class="w-5 h-5 text-yellow-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.964-.833-2.732 0L4.082 15.5c-.77.833.192 2.5 1.732 2.5z"></path>
                         </svg>
@@ -861,10 +861,10 @@ async function checkLineNumberAvailability(lineNumber, clusterId) {
         }
     } catch (error) {
         console.error('Error checking line number availability:', error);
-        statusMessage.className = 'p-3 rounded-lg text-sm bg-red-50 border-2 border-red-400 text-red-900 shadow-sm';
+        statusMessage.className = 'p-3 rounded-lg text-sm bg-red-50 border-2 border-red-400 text-red-900 shadow-xs';
         statusMessage.innerHTML = `
             <div class="flex items-center">
-                <div class="flex-shrink-0">
+                <div class="shrink-0">
                     <svg class="w-5 h-5 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
                     </svg>

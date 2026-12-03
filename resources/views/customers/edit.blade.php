@@ -8,7 +8,7 @@
 
     <div class="flex items-center justify-between">
         <div class="flex items-center space-x-4">
-            <div class="w-12 h-12 bg-gradient-to-br from-aergas-navy to-aergas-orange rounded-xl flex items-center justify-center text-white text-lg font-bold">
+            <div class="w-12 h-12 bg-linear-to-br from-aergas-navy to-aergas-orange rounded-xl flex items-center justify-center text-white text-lg font-bold">
                 {{ substr($customer->nama_pelanggan, 0, 1) }}
             </div>
             <div>
@@ -32,7 +32,7 @@
         </div>
     </div>
 
-    <div class="bg-gradient-to-r from-blue-50 to-blue-100 border border-blue-200 rounded-xl p-4">
+    <div class="bg-linear-to-r from-blue-50 to-blue-100 border border-blue-200 rounded-xl p-4">
         <div class="flex items-center space-x-3">
             <i class="fas fa-info-circle text-blue-600"></i>
             <div>
@@ -49,9 +49,9 @@
         @csrf
         @method('PUT')
 
-        <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
+        <div class="bg-white rounded-xl shadow-xs border border-gray-200 p-6">
             <div class="flex items-center mb-6">
-                <div class="w-10 h-10 bg-gradient-to-br from-aergas-navy to-aergas-orange rounded-lg flex items-center justify-center mr-3">
+                <div class="w-10 h-10 bg-linear-to-br from-aergas-navy to-aergas-orange rounded-lg flex items-center justify-center mr-3">
                     <i class="fas fa-user text-white"></i>
                 </div>
                 <div>
@@ -291,9 +291,9 @@
             </div>
         </div>
 
-        <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
+        <div class="bg-white rounded-xl shadow-xs border border-gray-200 p-6">
             <div class="flex items-center mb-6">
-                <div class="w-10 h-10 bg-gradient-to-br from-aergas-navy to-aergas-orange rounded-lg flex items-center justify-center mr-3">
+                <div class="w-10 h-10 bg-linear-to-br from-aergas-navy to-aergas-orange rounded-lg flex items-center justify-center mr-3">
                     <i class="fas fa-map-marker-alt text-white"></i>
                 </div>
                 <div>
@@ -378,7 +378,7 @@
         </div>
 
         @if(auth()->user()->hasAnyRole(['admin', 'tracer', 'super_admin']))
-        <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
+        <div class="bg-white rounded-xl shadow-xs border border-gray-200 p-6">
             <div class="flex items-center mb-6">
                 <div class="w-10 h-10 bg-yellow-500 rounded-lg flex items-center justify-center mr-3">
                     <i class="fas fa-cog text-white"></i>
@@ -430,7 +430,7 @@
         </div>
         @endif
 
-        <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
+        <div class="bg-white rounded-xl shadow-xs border border-gray-200 p-6">
             <div class="flex items-center mb-4">
                 <div class="w-10 h-10 bg-gray-500 rounded-lg flex items-center justify-center mr-3">
                     <i class="fas fa-history text-white"></i>
@@ -466,7 +466,7 @@
             <div class="flex items-center space-x-3">
                 <button type="submit"
                         :disabled="submitting || !hasChanges"
-                        :class="hasChanges ? 'bg-gradient-to-r from-aergas-navy to-aergas-orange hover:shadow-lg' : 'bg-gray-400 cursor-not-allowed'"
+                        :class="hasChanges ? 'bg-linear-to-r from-aergas-navy to-aergas-orange hover:shadow-lg' : 'bg-gray-400 cursor-not-allowed'"
                         class="px-6 py-2 text-white rounded-lg transition-all duration-300 disabled:opacity-50">
                     <span x-show="!submitting">Update Calon Pelanggan</span>
                     <span x-show="submitting">

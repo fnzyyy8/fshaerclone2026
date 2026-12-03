@@ -21,7 +21,7 @@
 
         {{-- Success/Error Messages --}}
         @if(session('success'))
-            <div class="bg-green-100 border-l-4 border-green-500 text-green-700 p-4 mb-6 rounded">
+            <div class="bg-green-100 border-l-4 border-green-500 text-green-700 p-4 mb-6 rounded-sm">
                 <div class="flex items-center">
                     <svg class="w-6 h-6 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
@@ -51,7 +51,7 @@
                         </ul>
 
                         @if(!empty($results['failed']))
-                            <div class="mt-4 bg-white border border-red-300 rounded p-4">
+                            <div class="mt-4 bg-white border border-red-300 rounded-sm p-4">
                                 <p class="font-semibold text-red-700 mb-2">Detail Error:</p>
                                 <div class="max-h-64 overflow-y-auto">
                                     @foreach($results['failed'] as $failure)
@@ -73,7 +73,7 @@
         @endif
 
         @if(session('error'))
-            <div class="bg-red-100 border-l-4 border-red-500 text-red-700 p-4 mb-6 rounded">
+            <div class="bg-red-100 border-l-4 border-red-500 text-red-700 p-4 mb-6 rounded-sm">
                 <div class="flex items-center">
                     <svg class="w-6 h-6 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
@@ -112,7 +112,7 @@
         </div>
 
         {{-- Download Template Button --}}
-        <div class="bg-white rounded-lg shadow p-6 mb-6">
+        <div class="bg-white rounded-lg shadow-sm p-6 mb-6">
             <h3 class="text-lg font-semibold text-gray-800 mb-4">1. Download Template Excel</h3>
             <a href="{{ route('jalur.mc0.import.template') }}"
                 class="inline-flex items-center bg-blue-600 hover:bg-blue-700 text-white px-6 py-3 rounded-md">
@@ -127,7 +127,7 @@
         </div>
 
         {{-- Upload Form --}}
-        <div class="bg-white rounded-lg shadow p-6">
+        <div class="bg-white rounded-lg shadow-sm p-6">
             <h3 class="text-lg font-semibold text-gray-800 mb-4">2. Upload File Excel</h3>
 
             <form action="{{ route('jalur.mc0.import.execute') }}" method="POST" enctype="multipart/form-data"
@@ -187,7 +187,7 @@
     </div>
 
     <!-- Loading Overlay -->
-    <div id="loadingOverlay" class="fixed inset-0 bg-black bg-opacity-50 hidden items-center justify-center"
+    <div id="loadingOverlay" class="fixed inset-0 bg-black/50 hidden items-center justify-center"
         style="z-index: 9999;">
         <div class="bg-white rounded-lg p-8 max-w-md mx-4 text-center">
             <div class="mb-4">

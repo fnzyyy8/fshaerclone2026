@@ -10,12 +10,12 @@
             <p class="text-gray-600">{{ $joint->nomor_joint }} - {{ $joint->fittingType?->nama_fitting ?? '-' }}</p>
             <p class="text-sm text-gray-500">Line Connections: {{ $joint->formatted_joint_line }}
                 @if($joint->joint_line_optional && $joint->isEqualTee())
-                    <span class="text-xs bg-blue-100 text-blue-800 px-2 py-1 rounded ml-2">3-Way</span>
+                    <span class="text-xs bg-blue-100 text-blue-800 px-2 py-1 rounded-sm ml-2">3-Way</span>
                 @endif
             </p>
         </div>
 
-        <div class="bg-white rounded-lg shadow p-6">
+        <div class="bg-white rounded-lg shadow-sm p-6">
             <form method="POST" action="{{ route('jalur.joint.update', $joint) }}" enctype="multipart/form-data">
                 @csrf
                 @method('PUT')
@@ -30,7 +30,7 @@
                             <select id="cluster_id" 
                                     name="cluster_id" 
                                     onchange="loadLineNumbers()"
-                                    class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-purple-500"
+                                    class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-hidden focus:ring-2 focus:ring-purple-500"
                                     required>
                                 <option value="">Pilih Cluster</option>
                                 @foreach($clusters as $cluster)
@@ -48,7 +48,7 @@
                             </label>
                             <select id="line_number_id" 
                                     name="line_number_id" 
-                                    class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-purple-500 @error('line_number_id') border-red-500 @enderror">
+                                    class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-hidden focus:ring-2 focus:ring-purple-500 @error('line_number_id') border-red-500 @enderror">
                                 <option value="">Loading...</option>
                                 @foreach($lineNumbers as $lineNumber)
                                     <option value="{{ $lineNumber->id }}" 
@@ -74,7 +74,7 @@
                             </label>
                             <select id="fitting_type_id" 
                                     name="fitting_type_id" 
-                                    class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-purple-500 @error('fitting_type_id') border-red-500 @enderror">
+                                    class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-hidden focus:ring-2 focus:ring-purple-500 @error('fitting_type_id') border-red-500 @enderror">
                                 <option value="">Pilih Tipe Fitting</option>
                                 @foreach($fittingTypes as $fittingType)
                                     <option value="{{ $fittingType->id }}" 
@@ -105,7 +105,7 @@
                                    id="tanggal_joint" 
                                    name="tanggal_joint" 
                                    value="{{ old('tanggal_joint', $joint->tanggal_joint->format('Y-m-d')) }}"
-                                   class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-purple-500 @error('tanggal_joint') border-red-500 @enderror"
+                                   class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-hidden focus:ring-2 focus:ring-purple-500 @error('tanggal_joint') border-red-500 @enderror"
                                    required>
                             @error('tanggal_joint')
                                 <p class="text-red-500 text-sm mt-1">{{ $message }}</p>
@@ -119,7 +119,7 @@
                                 </label>
                                 <select id="joint_line_from" 
                                         name="joint_line_from" 
-                                        class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-purple-500 @error('joint_line_from') border-red-500 @enderror"
+                                        class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-hidden focus:ring-2 focus:ring-purple-500 @error('joint_line_from') border-red-500 @enderror"
                                         required>
                                     <option value="">Pilih Line From</option>
                                     <option value="EXISTING" 
@@ -145,7 +145,7 @@
                                 </label>
                                 <select id="joint_line_to" 
                                         name="joint_line_to" 
-                                        class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-purple-500 @error('joint_line_to') border-red-500 @enderror"
+                                        class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-hidden focus:ring-2 focus:ring-purple-500 @error('joint_line_to') border-red-500 @enderror"
                                         required>
                                     <option value="">Pilih Line To</option>
                                     <option value="EXISTING" 
@@ -173,7 +173,7 @@
                             </label>
                             <select id="joint_line_optional" 
                                     name="joint_line_optional" 
-                                    class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-purple-500 @error('joint_line_optional') border-red-500 @enderror">
+                                    class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-hidden focus:ring-2 focus:ring-purple-500 @error('joint_line_optional') border-red-500 @enderror">
                                 <option value="">Pilih Line Optional</option>
                                 <option value="EXISTING" 
                                         {{ old('joint_line_optional', $joint->joint_line_optional) == 'EXISTING' ? 'selected' : '' }}
@@ -199,7 +199,7 @@
                             </label>
                             <select id="tipe_penyambungan" 
                                     name="tipe_penyambungan" 
-                                    class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-purple-500 @error('tipe_penyambungan') border-red-500 @enderror"
+                                    class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-hidden focus:ring-2 focus:ring-purple-500 @error('tipe_penyambungan') border-red-500 @enderror"
                                     required>
                                 <option value="">Pilih Tipe Penyambungan</option>
                                 <option value="EF" {{ old('tipe_penyambungan', $joint->tipe_penyambungan) == 'EF' ? 'selected' : '' }}>EF</option>
@@ -219,7 +219,7 @@
                                    name="lokasi_joint" 
                                    value="{{ old('lokasi_joint', $joint->lokasi_joint) }}"
                                    placeholder="Contoh: Depan Warung Pak Budi"
-                                   class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-purple-500 @error('lokasi_joint') border-red-500 @enderror"
+                                   class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-hidden focus:ring-2 focus:ring-purple-500 @error('lokasi_joint') border-red-500 @enderror"
                                    required>
                             @error('lokasi_joint')
                                 <p class="text-red-500 text-sm mt-1">{{ $message }}</p>
@@ -234,7 +234,7 @@
                                       name="keterangan" 
                                       rows="4"
                                       placeholder="Keterangan atau catatan tambahan..."
-                                      class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-purple-500 @error('keterangan') border-red-500 @enderror">{{ old('keterangan', $joint->keterangan) }}</textarea>
+                                      class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-hidden focus:ring-2 focus:ring-purple-500 @error('keterangan') border-red-500 @enderror">{{ old('keterangan', $joint->keterangan) }}</textarea>
                             @error('keterangan')
                                 <p class="text-red-500 text-sm mt-1">{{ $message }}</p>
                             @enderror
@@ -304,7 +304,7 @@
                                                 </div>
                                             @endif
 
-                                            <div class="absolute top-1 left-1 bg-black bg-opacity-75 text-white text-xs px-2 py-1 rounded">
+                                            <div class="absolute top-1 left-1 bg-black/75 text-white text-xs px-2 py-1 rounded-sm">
                                                 {{ str_replace(['foto_evidence_', '_'], ['', ' '], $photo->photo_field_name) }}
                                             </div>
                                             <div class="absolute top-1 right-1">
@@ -333,7 +333,7 @@
                                        name="foto_evidence_joint[]" 
                                        accept="image/*,application/pdf"
                                        multiple
-                                       class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-purple-500 @error('foto_evidence_joint.*') border-red-500 @enderror">
+                                       class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-hidden focus:ring-2 focus:ring-purple-500 @error('foto_evidence_joint.*') border-red-500 @enderror">
                                 @error('foto_evidence_joint.*')
                                     <p class="text-red-500 text-sm mt-1">{{ $message }}</p>
                                 @enderror
@@ -376,7 +376,7 @@
                 </div>
             </div>
             @if($joint->tracer_approved_at || $joint->cgp_approved_at)
-                <div class="mt-3 text-xs text-yellow-700 bg-yellow-50 p-2 rounded">
+                <div class="mt-3 text-xs text-yellow-700 bg-yellow-50 p-2 rounded-sm">
                     <svg class="w-4 h-4 inline mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.98-.833-2.75 0L3.732 16.5c-.77.833.192 2.5 1.732 2.5z"></path>
                     </svg>

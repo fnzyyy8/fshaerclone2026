@@ -218,7 +218,7 @@ class AuthController extends Controller
                     'user_id' => $user->id,
                     'username' => $user->username,
                     'session_duration' => $user->last_login ?
-                        $user->last_login->diffInMinutes(now()) . ' minutes' : 'unknown'
+                        (int) $user->last_login->diffInMinutes(now()) . ' minutes' : 'unknown'
                 ]);
             }
 

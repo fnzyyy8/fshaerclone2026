@@ -45,8 +45,8 @@ class PhotoApprovalController extends Controller implements HasMiddleware
             $this->applyFilters($query, $request);
 
             // Sorting (sanitasi)
-            $sortBy = $request->get('sort_by', 'created_at');
-            $sortDir = strtolower($request->get('sort_direction', 'desc'));
+            $sortBy = $request->input('sort_by', 'created_at');
+            $sortDir = strtolower($request->input('sort_direction', 'desc'));
             $sortDir = in_array($sortDir, ['asc','desc'], true) ? $sortDir : 'desc';
 
             $allowedSort = [
@@ -56,7 +56,7 @@ class PhotoApprovalController extends Controller implements HasMiddleware
             $query->orderBy(in_array($sortBy, $allowedSort, true) ? $sortBy : 'created_at', $sortDir);
 
             // Pagination
-            $perPage = (int) min((int) $request->get('per_page', 15), 50);
+            $perPage = (int) min((int) $request->input('per_page', 15), 50);
             $photoApprovals = $query->paginate($perPage);
 
             // Computed fields (pakai $auth yg sudah dipastikan)
@@ -517,7 +517,7 @@ class PhotoApprovalController extends Controller implements HasMiddleware
 
     private function applyRoleBasedFilters($query, User $user, Request $request): void
     {
-        $filterType = $request->get('type', 'all');
+        $filterType = $request->input('type', 'all');
 
         if ($user->isTracer()) {
             switch ($filterType) {
@@ -576,7 +576,7 @@ class PhotoApprovalController extends Controller implements HasMiddleware
             $startTime = $photoApproval->tracer_approved_at;
         }
 
-        return $startTime ? $startTime->diffInHours(now()) : null;
+        return $startTime ? (int) $startTime->diffInHours(now()) : null;
     }
 
     private function getSlaStatus(PhotoApproval $photoApproval): string

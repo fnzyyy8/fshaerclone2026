@@ -12,7 +12,7 @@
             <p class="text-gray-500 text-sm">
                 Ditemukan <strong>{{ $totalGroups }} grup duplikat</strong>
                 ({{ $totalRecords }} record total) berdasarkan kombinasi:
-                <code class="bg-gray-100 px-1 rounded text-xs">joint_number + tanggal + line_from + line_to</code>
+                <code class="bg-gray-100 px-1 rounded-sm text-xs">joint_number + tanggal + line_from + line_to</code>
             </p>
         </div>
         <a href="{{ route('jalur.joint.import.index') }}"
@@ -26,7 +26,7 @@
 
     {{-- Flash messages --}}
     @if(session('success'))
-        <div class="bg-green-100 border-l-4 border-green-500 text-green-700 p-4 mb-6 rounded flex items-center">
+        <div class="bg-green-100 border-l-4 border-green-500 text-green-700 p-4 mb-6 rounded-sm flex items-center">
             <svg class="w-5 h-5 mr-2 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
             </svg>
@@ -34,7 +34,7 @@
         </div>
     @endif
     @if($errors->any())
-        <div class="bg-red-100 border-l-4 border-red-500 text-red-700 p-4 mb-6 rounded">
+        <div class="bg-red-100 border-l-4 border-red-500 text-red-700 p-4 mb-6 rounded-sm">
             @foreach($errors->all() as $e) <p>{{ $e }}</p> @endforeach
         </div>
     @endif
@@ -64,7 +64,7 @@
 
         {{-- Duplicate Groups --}}
         @foreach($duplicateGroups as $groupIdx => $group)
-        <div class="bg-white rounded-lg shadow mb-6 overflow-hidden border border-red-200">
+        <div class="bg-white rounded-lg shadow-sm mb-6 overflow-hidden border border-red-200">
 
             {{-- Group header --}}
             <div class="bg-red-50 border-b border-red-200 px-5 py-3 flex items-center justify-between">

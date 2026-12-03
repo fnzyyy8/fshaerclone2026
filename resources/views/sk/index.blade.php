@@ -38,11 +38,11 @@
         <div class="md:col-span-4">
           <input type="text" x-model="filters.q" @input.debounce.500ms="fetchData(true)"
             placeholder="Cari Reff ID, Customer, atau Status..."
-            class="w-full px-3 py-2 border rounded focus:ring-2 focus:ring-blue-500">
+            class="w-full px-3 py-2 border rounded-sm focus:ring-2 focus:ring-blue-500">
         </div>
         <div>
           <select x-model="filters.module_status" @change="fetchData(true)"
-            class="w-full px-3 py-2 border rounded focus:ring-2 focus:ring-blue-500">
+            class="w-full px-3 py-2 border rounded-sm focus:ring-2 focus:ring-blue-500">
             <option value="">Semua Status</option>
             <option value="draft">Draft</option>
             <option value="ai_validation">AI Validation</option>
@@ -53,7 +53,7 @@
           </select>
         </div>
         <div>
-          <button @click="resetFilters()" class="w-full px-4 py-2 bg-gray-100 rounded hover:bg-gray-200">
+          <button @click="resetFilters()" class="w-full px-4 py-2 bg-gray-100 rounded-sm hover:bg-gray-200">
             <i class="fas fa-times mr-1"></i>Reset
           </button>
         </div>
@@ -62,16 +62,16 @@
         <div>
           <label class="block text-xs text-gray-600 mb-1">Tanggal Instalasi Dari</label>
           <input type="date" x-model="filters.tanggal_dari" @change="fetchData(true)"
-            class="w-full px-3 py-2 border rounded focus:ring-2 focus:ring-blue-500">
+            class="w-full px-3 py-2 border rounded-sm focus:ring-2 focus:ring-blue-500">
         </div>
         <div>
           <label class="block text-xs text-gray-600 mb-1">Tanggal Instalasi Sampai</label>
           <input type="date" x-model="filters.tanggal_sampai" @change="fetchData(true)"
-            class="w-full px-3 py-2 border rounded focus:ring-2 focus:ring-blue-500">
+            class="w-full px-3 py-2 border rounded-sm focus:ring-2 focus:ring-blue-500">
         </div>
         <div class="flex items-end">
           <button @click="resetDateFilter()" x-show="filters.tanggal_dari || filters.tanggal_sampai"
-            class="w-full px-4 py-2 bg-red-100 text-red-700 rounded hover:bg-red-200">
+            class="w-full px-4 py-2 bg-red-100 text-red-700 rounded-sm hover:bg-red-200">
             <i class="fas fa-times mr-1"></i>Reset Filter Tanggal
           </button>
         </div>
@@ -168,7 +168,7 @@
                 <div class="space-y-0.5">
                   <template x-if="row.photo_status_details && row.photo_status_details.length > 0">
                     <template x-for="photo in row.photo_status_details" :key="photo.field">
-                      <div class="flex items-center gap-1.5 text-xs" :class="photo.bg + ' rounded px-2 py-0.5'">
+                      <div class="flex items-center gap-1.5 text-xs" :class="photo.bg + ' rounded-sm px-2 py-0.5'">
                         <i class="fas" :class="[photo.icon, photo.color]"></i>
                         <span class="font-medium" :class="photo.color" x-text="photo.label"></span>
                         <template x-if="photo.status === 'missing'">
@@ -188,18 +188,18 @@
               <td class="px-4 py-3 text-right">
                 <div class="flex justify-end gap-1">
                   <a :href="`/sk/${row.id}`" @click="savePageState()"
-                    class="px-3 py-1.5 text-xs bg-gray-100 text-gray-700 rounded hover:bg-gray-200" title="Lihat Detail">
+                    class="px-3 py-1.5 text-xs bg-gray-100 text-gray-700 rounded-sm hover:bg-gray-200" title="Lihat Detail">
                     <i class="fas fa-eye mr-1"></i>Detail
                   </a>
                   <template x-if="canEdit(row)">
                     <a :href="`/sk/${row.id}/edit`" @click="savePageState()"
-                      class="px-3 py-1.5 text-xs bg-blue-100 text-blue-700 rounded hover:bg-blue-200" title="Edit SK">
+                      class="px-3 py-1.5 text-xs bg-blue-100 text-blue-700 rounded-sm hover:bg-blue-200" title="Edit SK">
                       <i class="fas fa-edit mr-1"></i>Edit
                     </a>
                   </template>
                   <template x-if="canEdit(row)">
                     <button @click="confirmDelete(row.id, row.reff_id_pelanggan)"
-                      class="px-3 py-1.5 text-xs bg-red-100 text-red-700 rounded hover:bg-red-200" title="Hapus SK">
+                      class="px-3 py-1.5 text-xs bg-red-100 text-red-700 rounded-sm hover:bg-red-200" title="Hapus SK">
                       <i class="fas fa-trash mr-1"></i>Hapus
                     </button>
                   </template>
@@ -216,7 +216,7 @@
                 <p class="text-lg font-medium mb-1">Belum ada data SK</p>
                 <p class="text-sm">Silakan buat SK baru untuk memulai</p>
                 <a href="{{ route('sk.create') }}"
-                  class="mt-3 px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700">
+                  class="mt-3 px-4 py-2 bg-blue-600 text-white rounded-sm hover:bg-blue-700">
                   <i class="fas fa-plus mr-2"></i>Buat SK Pertama
                 </a>
               </div>
@@ -234,7 +234,7 @@
 
   {{-- Rejection Popup Container (Fixed Position) --}}
   <div id="rejection-popup-container"
-    class="hidden fixed w-96 bg-white border border-red-200 rounded-lg shadow-xl z-[9999] max-h-96 overflow-y-auto"
+    class="hidden fixed w-96 bg-white border border-red-200 rounded-lg shadow-xl z-9999 max-h-96 overflow-y-auto"
     onmouseenter="keepPopupOpen(window.currentSkId, 'rejection')" onmouseleave="hideRejectionPopup(window.currentSkId)">
     <div class="p-3 bg-red-50 border-b border-red-200 flex items-center gap-2">
       <i class="fas fa-exclamation-circle text-red-600"></i>
@@ -250,7 +250,7 @@
   {{-- COMMENTED: Incomplete Popup Container - Replaced with Status Foto column --}}
   {{--
   <div id="incomplete-popup-container"
-    class="hidden fixed w-96 bg-white border border-yellow-200 rounded-lg shadow-xl z-[9999] max-h-96 overflow-y-auto"
+    class="hidden fixed w-96 bg-white border border-yellow-200 rounded-lg shadow-xl z-9999 max-h-96 overflow-y-auto"
     onmouseenter="keepIncompletePopupOpen(window.currentIncompleteSkId)"
     onmouseleave="hideIncompletePopup(window.currentIncompleteSkId)">
     <div class="p-3 bg-yellow-50 border-b border-yellow-200 flex items-center gap-2">
@@ -267,7 +267,7 @@
 
   {{-- Delete Modal (unchanged, kept for consistency) --}}
   <div id="deleteModal"
-    class="fixed inset-0 bg-black bg-opacity-50 hidden z-50 flex items-center justify-center transition-opacity duration-300">
+    class="fixed inset-0 bg-black/50 hidden z-50 flex items-center justify-center transition-opacity duration-300">
     <div id="deleteModalContent"
       class="bg-white rounded-xl p-6 max-w-md w-full mx-4 shadow-2xl transform transition-all duration-300 scale-95 opacity-0">
       <div class="flex items-center mb-4">
@@ -713,7 +713,7 @@
               <div class="border-l-2 ${rejection.rejected_by_type === 'tracer' ? 'border-blue-400' : 'border-orange-400'} pl-2 py-2">
                 <div class="flex items-start justify-between mb-1">
                   <div class="font-medium text-xs text-gray-900">${rejection.slot_label || rejection.photo_field}</div>
-                  <span class="px-1.5 py-0.5 rounded text-xs font-medium ${badgeColor}">${rejectedBy}</span>
+                  <span class="px-1.5 py-0.5 rounded-sm text-xs font-medium ${badgeColor}">${rejectedBy}</span>
                 </div>
                 <div class="text-xs text-gray-600 mb-1">${rejection.reason || 'No reason provided'}</div>
                 <div class="flex items-center justify-between text-xs text-gray-500">
@@ -852,7 +852,7 @@
                 <div class="border-l-2 border-yellow-400 pl-2 py-2">
                   <div class="flex items-start justify-between mb-1">
                     <div class="font-medium text-xs text-gray-900">${item.slot_label}</div>
-                    <span class="px-1.5 py-0.5 rounded text-xs font-medium ${statusBadgeColor}">${statusLabel}</span>
+                    <span class="px-1.5 py-0.5 rounded-sm text-xs font-medium ${statusBadgeColor}">${statusLabel}</span>
                   </div>
                   <div class="text-xs text-gray-600 mb-1">${item.reason}</div>
                   ${item.uploaded_at ? `<div class="text-xs text-gray-500">Uploaded: ${item.uploaded_at}</div>` : ''}

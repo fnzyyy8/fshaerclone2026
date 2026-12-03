@@ -9,7 +9,7 @@
     $notes = $testPackage->$notesField;
 @endphp
 
-<div class="bg-white rounded-lg shadow border-l-4 border-{{ $color }}-500 overflow-hidden" id="step-{{ $step }}">
+<div class="bg-white rounded-lg shadow-sm border-l-4 border-{{ $color }}-500 overflow-hidden" id="step-{{ $step }}">
     <div class="p-6">
         <div class="flex items-start justify-between">
             <div class="flex items-center">
@@ -24,14 +24,14 @@
                 </div>
             </div>
             @if($isDone)
-                <span class="bg-green-100 text-green-800 text-xs font-semibold px-2.5 py-0.5 rounded flex items-center">
+                <span class="bg-green-100 text-green-800 text-xs font-semibold px-2.5 py-0.5 rounded-sm flex items-center">
                     <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
                     </svg>
                     Selesai
                 </span>
             @else
-                <span class="bg-gray-100 text-gray-800 text-xs font-semibold px-2.5 py-0.5 rounded">Pending</span>
+                <span class="bg-gray-100 text-gray-800 text-xs font-semibold px-2.5 py-0.5 rounded-sm">Pending</span>
             @endif
         </div>
 
@@ -97,7 +97,7 @@
                                 class="text-red-500">*</span></label>
                         <input type="date" name="{{ $step }}_date"
                             value="{{ $currentDate ? $currentDate->format('Y-m-d') : '' }}"
-                            class="w-full rounded-md border-gray-300 shadow-sm focus:border-{{ $color }}-500 focus:ring focus:ring-{{ $color }}-200"
+                            class="w-full rounded-md border-gray-300 shadow-xs focus:border-{{ $color }}-500 focus:ring-3 focus:ring-{{ $color }}-200"
                             required>
                     </div>
                     <div>
@@ -109,13 +109,13 @@
                     <div class="col-span-2">
                         <label class="block text-sm font-medium text-gray-700 mb-1">Catatan (Opsional)</label>
                         <textarea name="{{ $step }}_notes" rows="2"
-                            class="w-full rounded-md border-gray-300 shadow-sm focus:border-{{ $color }}-500 focus:ring focus:ring-{{ $color }}-200">{{ $notes }}</textarea>
+                            class="w-full rounded-md border-gray-300 shadow-xs focus:border-{{ $color }}-500 focus:ring-3 focus:ring-{{ $color }}-200">{{ $notes }}</textarea>
                     </div>
                 </div>
 
                 <div class="flex justify-end">
                     <button type="submit"
-                        class="bg-{{ $color }}-600 hover:bg-{{ $color }}-700 text-white font-bold py-2 px-4 rounded shadow-md transition duration-300 text-sm">
+                        class="bg-{{ $color }}-600 hover:bg-{{ $color }}-700 text-white font-bold py-2 px-4 rounded-sm shadow-md transition duration-300 text-sm">
                         {{ $isDone ? 'Update Data' : 'Simpan & Selesai' }}
                     </button>
                 </div>

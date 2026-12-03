@@ -90,7 +90,7 @@
 
     <!-- Slot Completion Status -->
     @if(isset($completionStatus) && !empty($completionStatus))
-    <div class="bg-white rounded-lg shadow mb-6">
+    <div class="bg-white rounded-lg shadow-sm mb-6">
         <div class="p-6">
             <h2 class="text-lg font-semibold text-gray-900 mb-4">📋 Slot Completion Status</h2>
             
@@ -128,14 +128,14 @@
                             
                             <!-- Missing Required Slots -->
                             @if(!empty($status['missing_required']))
-                                <div class="bg-red-50 border border-red-200 rounded p-2 mb-3">
+                                <div class="bg-red-50 border border-red-200 rounded-sm p-2 mb-3">
                                     <p class="text-xs font-medium text-red-800 mb-1">Missing Required:</p>
                                     @foreach($status['missing_required'] as $missingSlot)
                                         @php 
                                             $slotConfig = config("aergas_photos.modules.".strtoupper($moduleKey).".slots.{$missingSlot}");
                                             $slotLabel = $slotConfig['label'] ?? $missingSlot;
                                         @endphp
-                                        <span class="inline-block px-2 py-1 bg-red-100 text-red-700 rounded text-xs mr-1 mb-1">
+                                        <span class="inline-block px-2 py-1 bg-red-100 text-red-700 rounded-sm text-xs mr-1 mb-1">
                                             {{ $slotLabel }}
                                         </span>
                                     @endforeach
@@ -158,16 +158,16 @@
                                             </span>
                                             @if($slotInfo['uploaded'])
                                                 @if($slotInfo['approved_by_cgp'])
-                                                    <span class="px-1.5 py-0.5 bg-green-100 text-green-700 rounded">✅ CGP</span>
+                                                    <span class="px-1.5 py-0.5 bg-green-100 text-green-700 rounded-sm">✅ CGP</span>
                                                 @elseif($slotInfo['approved_by_tracer'])
-                                                    <span class="px-1.5 py-0.5 bg-blue-100 text-blue-700 rounded">👤 Tracer</span>
+                                                    <span class="px-1.5 py-0.5 bg-blue-100 text-blue-700 rounded-sm">👤 Tracer</span>
                                                 @elseif($slotInfo['status'] === 'draft')
-                                                    <span class="px-1.5 py-0.5 bg-gray-100 text-gray-700 rounded">📝 Draft</span>
+                                                    <span class="px-1.5 py-0.5 bg-gray-100 text-gray-700 rounded-sm">📝 Draft</span>
                                                 @else
-                                                    <span class="px-1.5 py-0.5 bg-yellow-100 text-yellow-700 rounded">🔄 Process</span>
+                                                    <span class="px-1.5 py-0.5 bg-yellow-100 text-yellow-700 rounded-sm">🔄 Process</span>
                                                 @endif
                                             @else
-                                                <span class="px-1.5 py-0.5 bg-red-100 text-red-700 rounded">❌ Missing</span>
+                                                <span class="px-1.5 py-0.5 bg-red-100 text-red-700 rounded-sm">❌ Missing</span>
                                             @endif
                                         </div>
                                     @endforeach
@@ -182,7 +182,7 @@
     @endif
 
     <!-- CGP Progress Bar -->
-    <div class="bg-white rounded-lg shadow mb-6">
+    <div class="bg-white rounded-lg shadow-sm mb-6">
         <div class="p-6">
             <h2 class="text-lg font-semibold text-gray-900 mb-4">CGP Approval Progress</h2>
             <div class="flex items-center justify-between">
@@ -225,7 +225,7 @@
                 </div>
 
                 <!-- Arrow -->
-                <div class="flex-shrink-0 mx-4">
+                <div class="shrink-0 mx-4">
                     <svg class="w-6 h-6 {{ $cgpStatus['sk_completed'] ? 'text-green-400' : 'text-gray-300' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path>
                     </svg>
@@ -270,7 +270,7 @@
                 </div>
 
                 <!-- Arrow -->
-                <div class="flex-shrink-0 mx-4">
+                <div class="shrink-0 mx-4">
                     <svg class="w-6 h-6 {{ $cgpStatus['sr_completed'] ? 'text-green-400' : 'text-gray-300' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path>
                     </svg>
@@ -318,9 +318,9 @@
     </div>
 
     @if($customer)
-    <div class="bg-white rounded-xl p-6 border shadow border-gray-100 mb-6">
+    <div class="bg-white rounded-xl p-6 border shadow-sm border-gray-100 mb-6">
     <div class="flex items-center gap-3 mb-4">
-        <div class="w-10 h-10 bg-gradient-to-br from-blue-500 to-indigo-600 rounded-xl flex items-center justify-center">
+        <div class="w-10 h-10 bg-linear-to-br from-blue-500 to-indigo-600 rounded-xl flex items-center justify-center">
         <i class="fas fa-user text-white"></i>
         </div>
         <h2 class="text-xl font-semibold text-gray-800">Customer Information</h2>
@@ -567,12 +567,12 @@
     @endphp
 
     @if($shouldRenderCard)
-        <div class="bg-white rounded-lg shadow mb-6 border border-gray-200 {{ $isLocked ? 'opacity-60' : '' }}">
+        <div class="bg-white rounded-lg shadow-sm mb-6 border border-gray-200 {{ $isLocked ? 'opacity-60' : '' }}">
             {{-- HEADER CARD: Judul modul + status + approve all (kalau perlu) --}}
             <div class="p-6 border-b border-gray-200">
                 <div class="flex justify-between items-center">
                     <div class="flex items-center gap-3">
-                        <div class="w-10 h-10 bg-gradient-to-br {{ $materialAccent ?: 'from-slate-400 to-slate-500' }} rounded-lg flex items-center justify-center shadow {{ $isLocked ? 'grayscale' : '' }}">
+                        <div class="w-10 h-10 bg-linear-to-br {{ $materialAccent ?: 'from-slate-400 to-slate-500' }} rounded-lg flex items-center justify-center shadow-sm {{ $isLocked ? 'grayscale' : '' }}">
                             <i class="fas {{ $isLocked ? 'fa-lock' : 'fa-layer-group' }} text-white"></i>
                         </div>
                         <div>
@@ -653,7 +653,7 @@
                 @endphp
                 <div class="p-6 border-b border-gray-200">
                     <div class="flex items-center gap-3 mb-4">
-                        <div class="w-9 h-9 bg-gradient-to-br from-green-500 to-emerald-600 rounded-lg flex items-center justify-center shadow">
+                        <div class="w-9 h-9 bg-linear-to-br from-green-500 to-emerald-600 rounded-lg flex items-center justify-center shadow-sm">
                             <i class="fas fa-info-circle text-white text-sm"></i>
                         </div>
                         <div>
@@ -747,7 +747,7 @@
                 @endphp
                 <div class="p-6 border-b border-gray-200">
                     <div class="flex items-center gap-3 mb-4">
-                        <div class="w-9 h-9 bg-gradient-to-br from-yellow-500 to-amber-600 rounded-lg flex items-center justify-center shadow">
+                        <div class="w-9 h-9 bg-linear-to-br from-yellow-500 to-amber-600 rounded-lg flex items-center justify-center shadow-sm">
                             <i class="fas fa-info-circle text-white text-sm"></i>
                         </div>
                         <div>
@@ -841,7 +841,7 @@
                 @endphp
                 <div class="p-6 border-b border-gray-200">
                     <div class="flex items-center gap-3 mb-4">
-                        <div class="w-9 h-9 bg-gradient-to-br from-orange-500 to-amber-600 rounded-lg flex items-center justify-center shadow">
+                        <div class="w-9 h-9 bg-linear-to-br from-orange-500 to-amber-600 rounded-lg flex items-center justify-center shadow-sm">
                             <i class="fas fa-info-circle text-white text-sm"></i>
                         </div>
                         <div>
@@ -932,7 +932,7 @@
             @if($showMaterial)
                 <div class="p-6">
                     <div class="flex items-center gap-3 mb-4">
-                        <div class="w-9 h-9 bg-gradient-to-br {{ $materialAccent }} rounded-lg flex items-center justify-center shadow">
+                        <div class="w-9 h-9 bg-linear-to-br {{ $materialAccent }} rounded-lg flex items-center justify-center shadow-sm">
                             <i class="fas fa-clipboard-list text-white text-sm"></i>
                         </div>
                         <div>
@@ -962,7 +962,7 @@
 
                         {{-- Total Panjang Pipa untuk SK --}}
                         @if($module === 'sk' && !empty($materialTotals['total_pipa']) && $materialTotals['total_pipa'] > 0)
-                            <div class="mt-6 p-4 bg-gradient-to-r from-green-50 to-emerald-50 rounded-lg border border-green-200">
+                            <div class="mt-6 p-4 bg-linear-to-r from-green-50 to-emerald-50 rounded-lg border border-green-200">
                                 <div class="flex justify-between items-center">
                                     <span class="font-medium text-green-800">Total Panjang Pipa:</span>
                                     <span class="font-bold text-green-900 text-lg">{{ $materialTotals['total_pipa'] }} meter</span>
@@ -972,7 +972,7 @@
 
                         {{-- Total Panjang Pipa untuk SR --}}
                         @if($module === 'sr' && isset($materialTotals['total_lengths']))
-                            <div class="mt-6 p-4 bg-gradient-to-r from-yellow-50 to-amber-50 rounded-lg border border-yellow-200">
+                            <div class="mt-6 p-4 bg-linear-to-r from-yellow-50 to-amber-50 rounded-lg border border-yellow-200">
                                 <div class="flex justify-between items-center">
                                     <span class="font-medium text-yellow-800">Total Panjang Pipa PE:</span>
                                     <span class="font-bold text-yellow-900 text-lg">{{ number_format($materialTotals['total_lengths'], 2) }} meter</span>
@@ -993,7 +993,7 @@
                 <div class="p-6">
                     <div class="flex items-center justify-between mb-4">
                         <div class="flex items-center gap-3">
-                            <div class="w-9 h-9 bg-gradient-to-br {{ $materialAccent ?: 'from-slate-400 to-slate-500' }} rounded-lg flex items-center justify-center shadow">
+                            <div class="w-9 h-9 bg-linear-to-br {{ $materialAccent ?: 'from-slate-400 to-slate-500' }} rounded-lg flex items-center justify-center shadow-sm">
                                 <i class="fas fa-images text-white text-sm"></i>
                             </div>
                             <div>
@@ -1079,11 +1079,11 @@
                                                          onerror="this.onerror=null; this.style.display='none'; this.parentElement.querySelector('.pdf-error-fallback').style.display='flex';"
                                                          loading="lazy">
 
-                                                    <span class="absolute top-2 left-2 bg-red-600 text-white text-xs px-2 py-1 rounded shadow z-10">
+                                                    <span class="absolute top-2 left-2 bg-red-600 text-white text-xs px-2 py-1 rounded-sm shadow-sm z-10">
                                                         <i class="fas fa-file-pdf mr-1"></i>PDF
                                                     </span>
 
-                                                    <div class="pdf-error-fallback w-full h-48 bg-gray-100 rounded border-2 border-dashed border-gray-300 flex-col items-center justify-center text-gray-500 hidden">
+                                                    <div class="pdf-error-fallback w-full h-48 bg-gray-100 rounded-sm border-2 border-dashed border-gray-300 flex-col items-center justify-center text-gray-500 hidden">
                                                         <i class="fas fa-file-pdf text-3xl mb-2 text-red-400"></i>
                                                         <p class="text-xs text-center mb-2">PDF tidak dapat dimuat</p>
                                                         <a href="{{ $photo->photo_url }}" target="_blank" class="text-xs text-blue-600 hover:underline">
@@ -1120,7 +1120,7 @@
                                                     {{ $isPlaceholder ? $photo->slot_label : $photo->photo_field_name }}
                                                 </h4>
                                                 @if($isPlaceholder && $photo->is_required)
-                                                    <span class="inline-block px-2 py-0.5 text-xs bg-red-100 text-red-700 rounded mt-1">Required</span>
+                                                    <span class="inline-block px-2 py-0.5 text-xs bg-red-100 text-red-700 rounded-sm mt-1">Required</span>
                                                 @endif
                                             </div>
                                         </div>
@@ -1157,7 +1157,7 @@
                                                         @if($photo->tracer_notes)
                                                             <div class="mt-2 pt-2 border-t border-green-200">
                                                                 <p class="text-xs text-gray-600 mb-1 font-medium">Notes:</p>
-                                                                <p class="text-xs text-green-700 bg-white p-2 rounded">{{ $photo->tracer_notes }}</p>
+                                                                <p class="text-xs text-green-700 bg-white p-2 rounded-sm">{{ $photo->tracer_notes }}</p>
                                                             </div>
                                                         @else
                                                             <p class="text-xs text-gray-500 italic">No notes</p>
@@ -1189,7 +1189,7 @@
                                                         @if($photo->cgp_notes)
                                                             <div class="mt-2 pt-2 border-t border-green-200">
                                                                 <p class="text-xs text-gray-600 mb-1 font-medium">Notes:</p>
-                                                                <p class="text-xs text-green-700 bg-white p-2 rounded">{{ $photo->cgp_notes }}</p>
+                                                                <p class="text-xs text-green-700 bg-white p-2 rounded-sm">{{ $photo->cgp_notes }}</p>
                                                             </div>
                                                         @else
                                                             <p class="text-xs text-gray-500 italic">No notes</p>
@@ -1199,7 +1199,7 @@
                                                         <div class="mt-3 pt-3 border-t border-green-200">
                                                             <button onclick='revertApproval({{ $photo->id }}, {{ json_encode($photo->photo_url) }})'
                                                                     id="revertBtn_{{ $photo->id }}"
-                                                                    class="w-full bg-orange-600 hover:bg-orange-700 text-white px-3 py-2 rounded text-xs font-medium transition-all duration-200 flex items-center justify-center gap-2">
+                                                                    class="w-full bg-orange-600 hover:bg-orange-700 text-white px-3 py-2 rounded-sm text-xs font-medium transition-all duration-200 flex items-center justify-center gap-2">
                                                                 <i class="fas fa-undo"></i>
                                                                 <span class="revert-text">Batalkan Approval</span>
                                                                 <span class="revert-loading hidden">
@@ -1250,7 +1250,7 @@
                                                         @if($photo->tracer_notes)
                                                             <div class="mt-2 pt-2 border-t border-blue-200">
                                                                 <p class="text-xs text-gray-600 mb-1 font-medium">Reason:</p>
-                                                                <p class="text-xs text-blue-700 bg-white p-2 rounded">{{ $photo->tracer_notes }}</p>
+                                                                <p class="text-xs text-blue-700 bg-white p-2 rounded-sm">{{ $photo->tracer_notes }}</p>
                                                             </div>
                                                         @else
                                                             <p class="text-xs text-gray-500 italic">No reason provided</p>
@@ -1285,7 +1285,7 @@
                                                         @if($photo->cgp_notes)
                                                             <div class="mt-2 pt-2 border-t border-red-200">
                                                                 <p class="text-xs text-gray-600 mb-1 font-medium">Reason:</p>
-                                                                <p class="text-xs text-red-700 bg-white p-2 rounded">{{ $photo->cgp_notes }}</p>
+                                                                <p class="text-xs text-red-700 bg-white p-2 rounded-sm">{{ $photo->cgp_notes }}</p>
                                                             </div>
                                                         @else
                                                             <p class="text-xs text-gray-500 italic">No reason provided</p>
@@ -1304,7 +1304,7 @@
                                                     <div class="flex space-x-2">
                                                         <button onclick="approvePhoto({{ $photo->id }})"
                                                                 id="approveBtn_{{ $photo->id }}"
-                                                                class="flex-1 bg-green-600 hover:bg-green-700 text-white px-3 py-1 rounded text-sm transition-all duration-200">
+                                                                class="flex-1 bg-green-600 hover:bg-green-700 text-white px-3 py-1 rounded-sm text-sm transition-all duration-200">
                                                             <span class="approve-text">✅ Approve</span>
                                                             <span class="approve-loading hidden">
                                                                 <svg class="animate-spin h-3 w-3 text-white inline" fill="none" viewBox="0 0 24 24">
@@ -1315,7 +1315,7 @@
                                                         </button>
                                                         <button onclick="rejectPhoto({{ $photo->id }})"
                                                                 id="rejectBtn_{{ $photo->id }}"
-                                                                class="flex-1 bg-red-600 hover:bg-red-700 text-white px-3 py-1 rounded text-sm transition-all duration-200">
+                                                                class="flex-1 bg-red-600 hover:bg-red-700 text-white px-3 py-1 rounded-sm text-sm transition-all duration-200">
                                                             <span class="reject-text">❌ Reject</span>
                                                             <span class="reject-loading hidden">
                                                                 <svg class="animate-spin h-3 w-3 text-white inline" fill="none" viewBox="0 0 24 24">
@@ -1371,14 +1371,14 @@
 </div>
 
 <!-- Notes Modal -->
-<div id="notesModal" class="fixed inset-0 bg-gray-600 bg-opacity-50 overflow-y-auto h-full w-full hidden z-50">
+<div id="notesModal" class="fixed inset-0 bg-gray-600/50 overflow-y-auto h-full w-full hidden z-50">
     <div class="relative top-20 mx-auto p-5 border w-96 shadow-lg rounded-md bg-white">
         <h3 id="notesModalTitle" class="text-lg font-medium text-gray-900 mb-4"></h3>
         <form id="notesForm">
             <div class="mb-4">
                 <label for="reviewNotes" class="block text-sm font-medium text-gray-700 mb-2">Notes (Optional)</label>
                 <textarea id="reviewNotes" rows="3" 
-                          class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                          class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-hidden focus:ring-2 focus:ring-blue-500"
                           placeholder="Add your review notes here..."></textarea>
             </div>
             <div class="flex justify-end space-x-3">
@@ -1686,7 +1686,7 @@ function revertApproval(photoId, photoUrl) {
                     <div class="flex justify-center items-center">
                         <img id="revertPhotoPreview"
                              src="${imageUrl}"
-                             class="photo-preview w-full object-cover rounded-lg shadow-sm"
+                             class="photo-preview w-full object-cover rounded-lg shadow-xs"
                              alt="Photo Preview"
                              style="display: block; height: 192px;"
                              onclick="openPhotoModal('${imageUrl}')"
@@ -1697,9 +1697,9 @@ function revertApproval(photoId, photoUrl) {
                     </p>
                 </div>
 
-                <div class="bg-yellow-50 border-l-4 border-yellow-400 p-2 rounded">
+                <div class="bg-yellow-50 border-l-4 border-yellow-400 p-2 rounded-sm">
                     <div class="flex">
-                        <div class="flex-shrink-0">
+                        <div class="shrink-0">
                             <svg class="h-4 w-4 text-yellow-400 mt-0.5" fill="currentColor" viewBox="0 0 20 20">
                                 <path fill-rule="evenodd" d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z" clip-rule="evenodd"/>
                             </svg>
@@ -2036,7 +2036,7 @@ function showToast(type, message) {
     toast.className += ` ${bgClass}`;
     toast.innerHTML = `
         <div class="flex items-start">
-            <div class="flex-shrink-0">
+            <div class="shrink-0">
                 ${iconSvg}
             </div>
             <div class="ml-3">

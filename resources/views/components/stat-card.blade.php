@@ -54,19 +54,19 @@
         <!-- Loading State -->
         <div class="animate-pulse flex-1 flex flex-col">
             <div class="flex items-center space-x-3 mb-3">
-                <div class="w-12 h-12 bg-gray-200 rounded-xl flex-shrink-0"></div>
+                <div class="w-12 h-12 bg-gray-200 rounded-xl shrink-0"></div>
                 <div class="flex-1 min-w-0">
-                    <div class="h-4 bg-gray-200 rounded w-3/4 mb-2"></div>
-                    <div class="h-6 bg-gray-200 rounded w-1/2"></div>
+                    <div class="h-4 bg-gray-200 rounded-sm w-3/4 mb-2"></div>
+                    <div class="h-6 bg-gray-200 rounded-sm w-1/2"></div>
                 </div>
             </div>
-            <div class="h-3 bg-gray-200 rounded w-1/3 mt-auto"></div>
+            <div class="h-3 bg-gray-200 rounded-sm w-1/3 mt-auto"></div>
         </div>
     @else
         <div class="flex flex-col h-full">
             <!-- Icon and Stats Section - Fixed Height -->
             <div class="flex items-center space-x-3 mb-3">
-                <div class="w-12 h-12 min-w-[3rem] min-h-[3rem] bg-gradient-to-br {{ $colors['bg'] }} rounded-xl flex items-center justify-center shadow-lg flex-shrink-0">
+                <div class="w-12 h-12 min-w-12 min-h-12 bg-linear-to-br {{ $colors['bg'] }} rounded-xl flex items-center justify-center shadow-lg shrink-0">
                     <i class="{{ $icon }} text-white text-lg"></i>
                 </div>
                 <div class="flex-1 min-w-0">

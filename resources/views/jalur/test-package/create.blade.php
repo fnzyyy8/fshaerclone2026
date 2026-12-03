@@ -12,7 +12,7 @@
                 </a>
             </div>
 
-            <div class="bg-white rounded-lg shadow p-8">
+            <div class="bg-white rounded-lg shadow-sm p-8">
                 <form action="{{ route('jalur.test-package.store') }}" method="POST">
                     @csrf
 
@@ -22,7 +22,7 @@
                             <label for="cluster_id" class="block text-sm font-medium text-gray-700 mb-2">Cluster <span
                                     class="text-red-500">*</span></label>
                             <select id="cluster_id" name="cluster_id"
-                                class="w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring focus:ring-blue-200"
+                                class="w-full rounded-md border-gray-300 shadow-xs focus:border-blue-500 focus:ring-3 focus:ring-blue-200"
                                 required onchange="loadLines(this.value)">
                                 <option value="">Pilih Cluster</option>
                                 @foreach($clusters as $cluster)
@@ -35,7 +35,7 @@
                             <label for="test_package_code" class="block text-sm font-medium text-gray-700 mb-2">Kode Test
                                 Package <span class="text-red-500">*</span></label>
                             <input type="text" id="test_package_code" name="test_package_code"
-                                class="w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring focus:ring-blue-200"
+                                class="w-full rounded-md border-gray-300 shadow-xs focus:border-blue-500 focus:ring-3 focus:ring-blue-200"
                                 placeholder="Contoh: TP-KRG-001" required>
                         </div>
                     </div>
@@ -98,7 +98,7 @@
                 const headerDiv = document.createElement('div');
                 headerDiv.className = 'flex items-center mb-3 pb-2 border-b';
                 headerDiv.innerHTML = `
-                <input type="checkbox" id="check-all" onchange="toggleAll(this)" class="rounded border-gray-300 text-blue-600 focus:ring-blue-500 h-4 w-4">
+                <input type="checkbox" id="check-all" onchange="toggleAll(this)" class="rounded-sm border-gray-300 text-blue-600 focus:ring-blue-500 h-4 w-4">
                 <label for="check-all" class="ml-2 text-sm font-semibold text-gray-700 cursor-pointer">Pilih Semua (${lines.length} Lines)</label>
             `;
                 container.appendChild(headerDiv);
@@ -108,9 +108,9 @@
 
                 lines.forEach(line => {
             const wrapper = document.createElement('div');
-            wrapper.className = 'flex items-start p-2 hover:bg-white rounded border border-transparent hover:border-gray-200';
+            wrapper.className = 'flex items-start p-2 hover:bg-white rounded-sm border border-transparent hover:border-gray-200';
             wrapper.innerHTML = `
-                <input type="checkbox" name="line_number_ids[]" value="${line.id}" class="line-checkbox rounded border-gray-300 text-blue-600 focus:ring-blue-500 h-4 w-4 mt-1">
+                <input type="checkbox" name="line_number_ids[]" value="${line.id}" class="line-checkbox rounded-sm border-gray-300 text-blue-600 focus:ring-blue-500 h-4 w-4 mt-1">
                 <div class="ml-2 flex flex-col">
                     <label class="text-sm font-medium text-gray-700 cursor-pointer">${line.line_number}</label>
                     <span class="text-xs text-gray-500">

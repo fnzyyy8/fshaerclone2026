@@ -169,7 +169,7 @@
 
 @if(count($actions) > 0)
 <!-- Smart FAB - Role & Context Aware (Vertical Right Side) -->
-<div x-data="{ quickActionsOpen: false, isExpanded: false }" class="fixed right-0 z-[1100]" style="top: 75vh; transform: translateY(-50%);">
+<div x-data="{ quickActionsOpen: false, isExpanded: false }" class="fixed right-0 z-1100" style="top: 75vh; transform: translateY(-50%);">
     <!-- Quick Actions Menu (starts from button position, goes up) -->
     <div x-show="quickActionsOpen"
          x-transition:enter="transition ease-out duration-300 transform"
@@ -188,7 +188,7 @@
                 <span class="text-sm font-medium text-gray-800 bg-white/90 px-4 py-2 rounded-lg shadow-lg whitespace-nowrap {{ $hoverClasses[$action['color']] }}">
                     {{ $action['label'] }}
                 </span>
-                <div class="w-12 h-12 bg-gradient-to-br {{ $colorClasses[$action['color']] }} rounded-full flex items-center justify-center shadow-lg group-hover:shadow-xl transition-all group-hover:scale-110">
+                <div class="w-12 h-12 bg-linear-to-br {{ $colorClasses[$action['color']] }} rounded-full flex items-center justify-center shadow-lg group-hover:shadow-xl transition-all group-hover:scale-110">
                     <i class="fas {{ $action['icon'] }} text-white text-base"></i>
                 </div>
             </div>
@@ -199,7 +199,7 @@
     <!-- Quick Action Button (Collapsed by default, expands on hover) -->
     <div @mouseenter="isExpanded = true"
          @mouseleave="isExpanded = false"
-         class="bg-gradient-to-br from-aergas-navy to-aergas-orange shadow-lg hover:shadow-xl transition-all duration-300 rounded-l-lg cursor-pointer overflow-hidden"
+         class="bg-linear-to-br from-aergas-navy to-aergas-orange shadow-lg hover:shadow-xl transition-all duration-300 rounded-l-lg cursor-pointer overflow-hidden"
          @click="quickActionsOpen = !quickActionsOpen"
          :style="'width: ' + (isExpanded ? '2.5rem' : '0.5rem') + '; transition: width 0.3s ease;'">
 

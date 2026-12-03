@@ -271,7 +271,7 @@
                     @if($isInternalPath)
                       {{-- Google Drive internal path - show nice placeholder --}}
                       <div
-                        class="w-full h-48 bg-gradient-to-br from-blue-50 to-blue-100 flex flex-col items-center justify-center p-4">
+                        class="w-full h-48 bg-linear-to-br from-blue-50 to-blue-100 flex flex-col items-center justify-center p-4">
                         <i class="fas fa-cloud text-blue-500 text-3xl mb-3"></i>
                         <span class="text-blue-800 font-medium mb-1">Foto Google Drive</span>
                         <span class="text-xs text-blue-600 mb-2 text-center break-all">{{ $fileName }}</span>
@@ -280,7 +280,7 @@
                     @else
                       {{-- General unavailable image placeholder --}}
                       <div
-                        class="w-full h-48 bg-gradient-to-br from-gray-50 to-gray-100 flex flex-col items-center justify-center p-4">
+                        class="w-full h-48 bg-linear-to-br from-gray-50 to-gray-100 flex flex-col items-center justify-center p-4">
                         <i class="fas fa-image text-gray-400 text-3xl mb-3"></i>
                         <span class="text-gray-700 font-medium mb-1">Foto Evidence</span>
                         <span class="text-xs text-gray-600 mb-2 text-center break-all">{{ $fileName }}</span>
@@ -361,7 +361,7 @@
   </div>
 
   <!-- Image Modal -->
-  <div id="imageModal" class="fixed inset-0 bg-black bg-opacity-90 hidden items-center justify-center p-4"
+  <div id="imageModal" class="fixed inset-0 bg-black/90 hidden items-center justify-center p-4"
     style="z-index: 9999;" onclick="closeImageModal(event)">
     <div class="photo-modal-controls">
       <button onclick="zoomIn(event)" title="Zoom In (+)">
@@ -379,9 +379,9 @@
     </div>
     <div class="relative flex items-center justify-center" style="width: 90vw; height: 90vh;"
       onclick="event.stopPropagation()">
-      <img id="modalImage" src="" alt="" class="max-w-full max-h-full object-contain rounded" style="cursor: zoom-in;">
+      <img id="modalImage" src="" alt="" class="max-w-full max-h-full object-contain rounded-sm" style="cursor: zoom-in;">
       <div id="modalTitle"
-        class="absolute bottom-4 left-4 right-4 text-white text-center text-lg font-medium bg-black bg-opacity-50 rounded p-2">
+        class="absolute bottom-4 left-4 right-4 text-white text-center text-lg font-medium bg-black/50 rounded-sm p-2">
       </div>
     </div>
   </div>
@@ -675,7 +675,7 @@
 
       // All fallback URLs failed, show placeholder
       imgElement.parentElement.innerHTML = `
-          <div class="w-full h-48 bg-gradient-to-br from-gray-50 to-gray-100 flex flex-col items-center justify-center p-4">
+          <div class="w-full h-48 bg-linear-to-br from-gray-50 to-gray-100 flex flex-col items-center justify-center p-4">
               <i class="fas fa-image text-gray-400 text-3xl mb-3"></i>
               <span class="text-gray-700 font-medium mb-1">Foto Evidence</span>
               <span class="text-xs text-gray-600 mb-2 text-center break-all">${filename}</span>
@@ -709,7 +709,7 @@
       } else {
         // All alternatives failed, show fallback with link to open in Drive
         console.log('All alternative URLs failed, showing fallback UI');
-        imgElement.parentElement.innerHTML = '<div class="flex flex-col items-center justify-center h-48 text-orange-400"><svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg><p class="text-xs mt-2">Foto Google Drive</p><button onclick="viewGoogleDrivePhoto(\'' + imgElement.dataset.originalUrl + '\')" class="text-xs text-blue-500 hover:text-blue-700 mt-1 px-2 py-1 border border-blue-300 rounded">📁 Buka di Drive</button></div>';
+        imgElement.parentElement.innerHTML = '<div class="flex flex-col items-center justify-center h-48 text-orange-400"><svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg><p class="text-xs mt-2">Foto Google Drive</p><button onclick="viewGoogleDrivePhoto(\'' + imgElement.dataset.originalUrl + '\')" class="text-xs text-blue-500 hover:text-blue-700 mt-1 px-2 py-1 border border-blue-300 rounded-sm">📁 Buka di Drive</button></div>';
       }
     }
 
@@ -722,7 +722,7 @@
     function viewGoogleDrivePhoto(path) {
       // Tampilkan info dan buka Google Drive folder
       const modal = document.createElement('div');
-      modal.className = 'fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50';
+      modal.className = 'fixed inset-0 bg-black/50 flex items-center justify-center z-50';
       modal.innerHTML = `
           <div class="bg-white rounded-lg p-6 max-w-md mx-4">
               <div class="text-center">
@@ -732,11 +732,11 @@
                   <p class="text-sm text-gray-500 mb-6">Foto tersimpan di Google Drive. Klik tombol di bawah untuk membuka folder Drive.</p>
                   <div class="flex gap-2 justify-center">
                       <button onclick="this.parentElement.parentElement.parentElement.parentElement.remove()" 
-                              class="px-4 py-2 bg-gray-300 text-gray-700 rounded hover:bg-gray-400">
+                              class="px-4 py-2 bg-gray-300 text-gray-700 rounded-sm hover:bg-gray-400">
                           Tutup
                       </button>
                       <button onclick="window.open('https://drive.google.com/drive/folders/{{ config('services.google_drive.folder_id') }}', '_blank'); this.parentElement.parentElement.parentElement.parentElement.remove();" 
-                              class="px-4 py-2 bg-blue-500 text-white rounded hover:bg-blue-600">
+                              class="px-4 py-2 bg-blue-500 text-white rounded-sm hover:bg-blue-600">
                           <i class="fas fa-external-link-alt mr-1"></i> Buka Drive
                       </button>
                   </div>

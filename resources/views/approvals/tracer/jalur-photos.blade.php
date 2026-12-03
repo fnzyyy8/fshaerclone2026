@@ -92,11 +92,11 @@
     </div>
 
     <!-- Filters -->
-    <div class="bg-white rounded-lg shadow p-6 mb-6">
+    <div class="bg-white rounded-lg shadow-sm p-6 mb-6">
         <form method="GET" class="grid grid-cols-1 md:grid-cols-4 gap-4">
             <div>
                 <label class="block text-sm font-medium text-gray-700 mb-2">Status</label>
-                <select name="status_filter" x-model="filterStatus" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-purple-500">
+                <select name="status_filter" x-model="filterStatus" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-hidden focus:ring-2 focus:ring-purple-500">
                     <option value="">Semua Status</option>
                     <option value="tracer_pending">Pending Review</option>
                     <option value="tracer_rejected">Rejected</option>
@@ -106,7 +106,7 @@
             </div>
             <div>
                 <label class="block text-sm font-medium text-gray-700 mb-2">Module Type</label>
-                <select name="module_type" x-model="filterModuleType" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-purple-500">
+                <select name="module_type" x-model="filterModuleType" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-hidden focus:ring-2 focus:ring-purple-500">
                     <option value="">Semua Module</option>
                     <option value="jalur_lowering">Jalur Lowering</option>
                     <option value="jalur_joint">Jalur Joint</option>
@@ -116,7 +116,7 @@
                 <label class="block text-sm font-medium text-gray-700 mb-2">Search</label>
                 <input type="text" name="search" x-model="filterSearch"
                        placeholder="Cari line number, nomor joint..."
-                       class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-purple-500">
+                       class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-hidden focus:ring-2 focus:ring-purple-500">
             </div>
             <div class="flex items-end space-x-2">
                 <button type="submit" class="bg-purple-600 hover:bg-purple-700 text-white px-4 py-2 rounded-lg font-medium">
@@ -134,7 +134,7 @@
         @forelse($photos as $photo)
             <div class="bg-white rounded-lg shadow-lg overflow-hidden">
                 <!-- Header -->
-                <div class="bg-gradient-to-r from-purple-500 to-purple-600 text-white p-4">
+                <div class="bg-linear-to-r from-purple-500 to-purple-600 text-white p-4">
                     <div class="flex justify-between items-start">
                         <div>
                             <h3 class="font-semibold text-lg">
@@ -171,7 +171,7 @@
                                     'cgp_approved' => 'Final Approved'
                                 ];
                             @endphp
-                            <span class="px-2 py-1 rounded text-xs font-medium {{ $statusClass[$photo->photo_status] ?? 'bg-gray-400 text-gray-900' }}">
+                            <span class="px-2 py-1 rounded-sm text-xs font-medium {{ $statusClass[$photo->photo_status] ?? 'bg-gray-400 text-gray-900' }}">
                                 {{ $statusLabel[$photo->photo_status] ?? $photo->photo_status }}
                             </span>
                         </div>
@@ -243,7 +243,7 @@
                         @if($photo->photo_status === 'tracer_rejected' && $photo->tracer_notes)
                         <div class="pt-1 border-t border-gray-100">
                             <span class="text-red-600 text-xs font-medium">Alasan Rejection:</span>
-                            <p class="text-gray-800 text-xs mt-1 bg-red-50 p-1 rounded">{{ $photo->tracer_notes }}</p>
+                            <p class="text-gray-800 text-xs mt-1 bg-red-50 p-1 rounded-sm">{{ $photo->tracer_notes }}</p>
                         </div>
                         @endif
                     </div>
@@ -253,7 +253,7 @@
                         <!-- Replace Photo Button (Admin/Super Admin Only) -->
                         @if(auth()->user()->hasAnyRole(['admin', 'super_admin']))
                         <button type="button" onclick="openReplacePhotoModal({{ $photo->id }}, '{{ addslashes($photo->photo_field_name) }}', '{{ addslashes($photo->module_name) }}')"
-                                class="w-full bg-blue-600 hover:bg-blue-700 text-white px-2 py-1.5 rounded text-xs font-medium transition-colors flex items-center justify-center space-x-1">
+                                class="w-full bg-blue-600 hover:bg-blue-700 text-white px-2 py-1.5 rounded-sm text-xs font-medium transition-colors flex items-center justify-center space-x-1">
                             <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"></path>
                             </svg>
@@ -271,16 +271,16 @@
                                 <label class="block text-xs font-medium text-gray-700 mb-1">Catatan</label>
                                 <textarea name="notes" rows="2"
                                           placeholder="Catatan opsional..."
-                                          class="w-full px-2 py-1 border border-gray-300 rounded text-xs focus:outline-none focus:ring-1 focus:ring-purple-500"></textarea>
+                                          class="w-full px-2 py-1 border border-gray-300 rounded-sm text-xs focus:outline-hidden focus:ring-1 focus:ring-purple-500"></textarea>
                             </div>
 
                             <div class="flex space-x-1">
                                 <button type="submit" name="action" value="approve"
-                                        class="flex-1 bg-green-600 hover:bg-green-700 text-white px-2 py-1.5 rounded text-xs font-medium transition-colors">
+                                        class="flex-1 bg-green-600 hover:bg-green-700 text-white px-2 py-1.5 rounded-sm text-xs font-medium transition-colors">
                                     ✓ Approve
                                 </button>
                                 <button type="submit" name="action" value="reject"
-                                        class="flex-1 bg-red-600 hover:bg-red-700 text-white px-2 py-1.5 rounded text-xs font-medium transition-colors">
+                                        class="flex-1 bg-red-600 hover:bg-red-700 text-white px-2 py-1.5 rounded-sm text-xs font-medium transition-colors">
                                     ✗ Reject
                                 </button>
                             </div>
@@ -328,10 +328,10 @@
 </div>
 
 <!-- Replace Photo Modal -->
-<div id="replacePhotoModal" class="fixed inset-0 bg-black bg-opacity-50 z-[1000] hidden items-center justify-center">
+<div id="replacePhotoModal" class="fixed inset-0 bg-black/50 z-1000 hidden items-center justify-center">
     <div class="bg-white rounded-lg shadow-xl max-w-md w-full mx-4" onclick="event.stopPropagation()">
         <!-- Modal Header -->
-        <div class="bg-gradient-to-r from-blue-500 to-blue-600 text-white px-6 py-4 rounded-t-lg">
+        <div class="bg-linear-to-r from-blue-500 to-blue-600 text-white px-6 py-4 rounded-t-lg">
             <h3 class="text-lg font-semibold">Replace Photo</h3>
             <p class="text-blue-100 text-sm mt-1" id="replacePhotoFieldName"></p>
         </div>
@@ -345,7 +345,7 @@
             <!-- Warning Notice -->
             <div class="bg-yellow-50 border border-yellow-200 rounded-lg p-4 mb-4">
                 <div class="flex items-start">
-                    <svg class="w-5 h-5 text-yellow-600 mr-2 flex-shrink-0 mt-0.5" fill="currentColor" viewBox="0 0 20 20">
+                    <svg class="w-5 h-5 text-yellow-600 mr-2 shrink-0 mt-0.5" fill="currentColor" viewBox="0 0 20 20">
                         <path fill-rule="evenodd" d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z" clip-rule="evenodd"/>
                     </svg>
                     <div>
@@ -377,7 +377,7 @@
             <!-- AI Precheck Option -->
             <div class="mb-4">
                 <label class="flex items-center">
-                    <input type="checkbox" name="ai_precheck" value="1" class="rounded border-gray-300 text-blue-600 focus:ring-blue-500">
+                    <input type="checkbox" name="ai_precheck" value="1" class="rounded-sm border-gray-300 text-blue-600 focus:ring-blue-500">
                     <span class="ml-2 text-sm text-gray-700">Jalankan AI Precheck setelah upload</span>
                 </label>
                 <p class="text-xs text-gray-500 mt-1 ml-6">AI akan otomatis mengecek kualitas foto yang diupload</p>
@@ -388,7 +388,7 @@
                 <label class="block text-sm font-medium text-gray-700 mb-2">Catatan Penggantian</label>
                 <textarea name="replacement_notes" rows="3"
                           placeholder="Alasan penggantian foto..."
-                          class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"></textarea>
+                          class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-hidden focus:ring-2 focus:ring-blue-500"></textarea>
             </div>
 
             <!-- Action Buttons -->

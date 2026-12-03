@@ -80,12 +80,12 @@ class AdminController extends Controller
             }
 
             $allowedSort = ['created_at','updated_at','name','username','email','last_login'];
-            $sortBy = in_array($request->get('sort_by'), $allowedSort, true) ? $request->get('sort_by') : 'created_at';
-            $sortDir = $request->get('sort_direction', 'desc');
+            $sortBy = in_array($request->input('sort_by'), $allowedSort, true) ? $request->input('sort_by') : 'created_at';
+            $sortDir = $request->input('sort_direction', 'desc');
 
             $query->orderBy($sortBy, $sortDir);
 
-            $perPage = min((int) $request->get('per_page', 15), 100);
+            $perPage = min((int) $request->input('per_page', 15), 100);
             $users = $query->paginate($perPage);
 
             $users->getCollection()->transform(function ($user) {
@@ -1170,7 +1170,7 @@ class AdminController extends Controller
             }
 
             $users = $query->orderBy('full_name')
-                          ->paginate((int) $request->get('per_page', 15));
+                          ->paginate((int) $request->input('per_page', 15));
 
             $users->getCollection()->transform(function ($user) {
                 $user->last_login_human = $user->last_login ? $user->last_login->diffForHumans() : 'Never';

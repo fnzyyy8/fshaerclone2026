@@ -15,7 +15,7 @@
                 <span>Refresh</span>
             </button>
             <button @click="openCreateModal()"
-                    class="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium bg-gradient-to-r from-aergas-navy to-aergas-orange text-white rounded-lg hover:shadow-lg transition-all duration-300">
+                    class="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium bg-linear-to-r from-aergas-navy to-aergas-orange text-white rounded-lg hover:shadow-lg transition-all duration-300">
                 <i class="fas fa-plus"></i>
                 <span>Add User</span>
             </button>
@@ -155,7 +155,7 @@
                         <tr class="hover:bg-gray-50">
                             <td class="px-6 py-4 whitespace-nowrap">
                                 <div class="flex items-center">
-                                    <div class="w-10 h-10 bg-gradient-to-br from-aergas-navy to-aergas-orange rounded-full flex items-center justify-center text-white font-medium text-sm"
+                                    <div class="w-10 h-10 bg-linear-to-br from-aergas-navy to-aergas-orange rounded-full flex items-center justify-center text-white font-medium text-sm"
                                          x-text="user.name ? user.name.charAt(0).toUpperCase() : 'U'">
                                     </div>
                                     <div class="ml-4">
@@ -214,24 +214,24 @@
                             <td class="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
                                 <div class="flex items-center justify-end space-x-2">
                                     <button @click="manageUserRoles(user)"
-                                            class="text-purple-600 hover:text-purple-900 p-1 rounded"
+                                            class="text-purple-600 hover:text-purple-900 p-1 rounded-sm"
                                             title="Manage Roles">
                                         <i class="fas fa-users-cog"></i>
                                     </button>
                                     <button @click="editUser(user)"
-                                            class="text-blue-600 hover:text-blue-900 p-1 rounded"
+                                            class="text-blue-600 hover:text-blue-900 p-1 rounded-sm"
                                             title="Edit User">
                                         <i class="fas fa-edit"></i>
                                     </button>
                                     <button @click="toggleUserStatus(user)"
                                             :class="user.is_active ? 'text-red-600 hover:text-red-900' : 'text-green-600 hover:text-green-900'"
-                                            class="p-1 rounded"
+                                            class="p-1 rounded-sm"
                                             :title="user.is_active ? 'Deactivate User' : 'Activate User'">
                                         <i :class="user.is_active ? 'fas fa-ban' : 'fas fa-check'"></i>
                                     </button>
                                     <button @click="deleteUser(user)"
                                             x-show="user.role !== 'super_admin' && user.id !== {{ auth()->id() }}"
-                                            class="text-red-600 hover:text-red-900 p-1 rounded"
+                                            class="text-red-600 hover:text-red-900 p-1 rounded-sm"
                                             title="Delete User">
                                         <i class="fas fa-trash"></i>
                                     </button>
@@ -297,7 +297,7 @@
          class="fixed inset-0 z-50 overflow-y-auto"
          style="display: none;">
         <div class="flex items-center justify-center min-h-screen pt-4 px-4 pb-20 text-center sm:block sm:p-0">
-            <div class="fixed inset-0 bg-gray-500 bg-opacity-75 transition-opacity"></div>
+            <div class="fixed inset-0 bg-gray-500/75 transition-opacity"></div>
 
             <div class="inline-block align-bottom bg-white rounded-lg text-left overflow-hidden shadow-xl transform transition-all sm:my-8 sm:align-middle sm:max-w-lg sm:w-full">
                 <form @submit.prevent="saveUser()">
@@ -366,7 +366,7 @@
                                                     <input type="checkbox"
                                                         :value="role"
                                                         x-model="form.roles"
-                                                        class="h-4 w-4 text-aergas-orange focus:ring-aergas-orange border-gray-300 rounded">
+                                                        class="h-4 w-4 text-aergas-orange focus:ring-aergas-orange border-gray-300 rounded-sm">
                                                     <span class="text-sm text-gray-800" x-text="role.replace('_', ' ').toUpperCase()"></span>
                                                 </label>
                                             </template>
@@ -391,10 +391,10 @@
                                                        :value="proj.id"
                                                        x-model.number="form.project_ids"
                                                        @change="clearFieldError('project_ids')"
-                                                       class="h-4 w-4 text-aergas-orange focus:ring-aergas-orange border-gray-300 rounded flex-shrink-0">
+                                                       class="h-4 w-4 text-aergas-orange focus:ring-aergas-orange border-gray-300 rounded-sm shrink-0">
                                                 <span class="text-sm text-gray-800 truncate" x-text="proj.nama_proyek"></span>
                                             </span>
-                                            <span class="text-[11px] font-mono px-2 py-0.5 rounded bg-blue-50 text-blue-700 flex-shrink-0" x-text="proj.kode_proyek"></span>
+                                            <span class="text-[11px] font-mono px-2 py-0.5 rounded-sm bg-blue-50 text-blue-700 shrink-0" x-text="proj.kode_proyek"></span>
                                         </label>
                                     </template>
                                     <template x-if="!availableProjects || availableProjects.length === 0">
@@ -469,7 +469,7 @@
                             <div class="flex items-center">
                                 <input type="checkbox"
                                        x-model="form.is_active"
-                                       class="h-4 w-4 text-aergas-orange focus:ring-aergas-orange border-gray-300 rounded">
+                                       class="h-4 w-4 text-aergas-orange focus:ring-aergas-orange border-gray-300 rounded-sm">
                                 <label class="ml-2 block text-sm text-gray-700">Active User</label>
                             </div>
                         </div>
@@ -478,13 +478,13 @@
                     <div class="bg-gray-50 px-4 py-3 sm:px-6 sm:flex sm:flex-row-reverse">
                         <button type="submit"
                                 :disabled="submitting || !canSubmitForm()"
-                                class="w-full inline-flex justify-center rounded-md border border-transparent shadow-sm px-4 py-2 bg-aergas-orange text-base font-medium text-white hover:bg-aergas-orange-dark focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-aergas-orange sm:ml-3 sm:w-auto sm:text-sm disabled:opacity-50">
+                                class="w-full inline-flex justify-center rounded-md border border-transparent shadow-xs px-4 py-2 bg-aergas-orange text-base font-medium text-white hover:bg-aergas-orange-dark focus:outline-hidden focus:ring-2 focus:ring-offset-2 focus:ring-aergas-orange sm:ml-3 sm:w-auto sm:text-sm disabled:opacity-50">
                             <i class="fas fa-spinner animate-spin mr-2" x-show="submitting"></i>
                             <span x-text="submitting ? 'Saving...' : (editingUser ? 'Update' : 'Create')"></span>
                         </button>
                         <button type="button"
                                 @click="closeModal()"
-                                class="mt-3 w-full inline-flex justify-center rounded-md border border-gray-300 shadow-sm px-4 py-2 bg-white text-base font-medium text-gray-700 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 sm:mt-0 sm:ml-3 sm:w-auto sm:text-sm">
+                                class="mt-3 w-full inline-flex justify-center rounded-md border border-gray-300 shadow-xs px-4 py-2 bg-white text-base font-medium text-gray-700 hover:bg-gray-50 focus:outline-hidden focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 sm:mt-0 sm:ml-3 sm:w-auto sm:text-sm">
                             Cancel
                         </button>
                     </div>
@@ -504,7 +504,7 @@
          class="fixed inset-0 z-50 overflow-y-auto"
          style="display: none;">
         <div class="flex items-center justify-center min-h-screen pt-4 px-4 pb-20 text-center sm:block sm:p-0">
-            <div class="fixed inset-0 bg-gray-500 bg-opacity-75 transition-opacity"></div>
+            <div class="fixed inset-0 bg-gray-500/75 transition-opacity"></div>
 
             <div class="inline-block align-bottom bg-white rounded-lg text-left overflow-hidden shadow-xl transform transition-all sm:my-8 sm:align-middle sm:max-w-2xl sm:w-full">
                 <div class="bg-white px-4 pt-5 pb-4 sm:p-6 sm:pb-4">
@@ -565,12 +565,12 @@
                             <h4 class="text-md font-medium text-gray-900 mb-3">Quick Multi-Role Assignments</h4>
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                                 <button @click="assignMultipleRoles(['sr', 'gas_in'])"
-                                        class="flex items-center justify-center px-4 py-2 bg-gradient-to-r from-yellow-100 to-orange-100 border border-yellow-300 rounded-lg hover:from-yellow-200 hover:to-orange-200 transition-colors">
+                                        class="flex items-center justify-center px-4 py-2 bg-linear-to-r from-yellow-100 to-orange-100 border border-yellow-300 rounded-lg hover:from-yellow-200 hover:to-orange-200 transition-colors">
                                     <i class="fas fa-fire text-orange-600 mr-2"></i>
                                     <span class="text-sm font-medium text-gray-700">SR + GasIn</span>
                                 </button>
                                 <button @click="assignMultipleRoles(['sk', 'sr'])"
-                                        class="flex items-center justify-center px-4 py-2 bg-gradient-to-r from-green-100 to-yellow-100 border border-green-300 rounded-lg hover:from-green-200 hover:to-yellow-200 transition-colors">
+                                        class="flex items-center justify-center px-4 py-2 bg-linear-to-r from-green-100 to-yellow-100 border border-green-300 rounded-lg hover:from-green-200 hover:to-yellow-200 transition-colors">
                                     <i class="fas fa-tools text-green-600 mr-2"></i>
                                     <span class="text-sm font-medium text-gray-700">SK + SR</span>
                                 </button>
@@ -596,7 +596,7 @@
                 <div class="bg-gray-50 px-4 py-3 sm:px-6 sm:flex sm:flex-row-reverse">
                     <button type="button"
                             @click="closeRoleModal()"
-                            class="w-full inline-flex justify-center rounded-md border border-gray-300 shadow-sm px-4 py-2 bg-white text-base font-medium text-gray-700 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 sm:mt-0 sm:w-auto sm:text-sm">
+                            class="w-full inline-flex justify-center rounded-md border border-gray-300 shadow-xs px-4 py-2 bg-white text-base font-medium text-gray-700 hover:bg-gray-50 focus:outline-hidden focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 sm:mt-0 sm:w-auto sm:text-sm">
                         Close
                     </button>
                 </div>

@@ -37,7 +37,7 @@ class SkDataController extends Controller
             ->latest('id');
 
         if ($r->filled('q')) {
-            $term = trim((string) $r->get('q'));
+            $term = trim((string) $r->input('q'));
             $q->where(function ($w) use ($term) {
                 $w->where('reff_id_pelanggan', 'like', "%{$term}%")
                     ->orWhere('status', 'like', "%{$term}%")
@@ -46,18 +46,18 @@ class SkDataController extends Controller
         }
 
         if ($r->filled('module_status')) {
-            $q->where('module_status', $r->get('module_status'));
+            $q->where('module_status', $r->input('module_status'));
         }
 
         if ($r->filled('tanggal_dari')) {
-            $q->whereDate('tanggal_instalasi', '>=', $r->get('tanggal_dari'));
+            $q->whereDate('tanggal_instalasi', '>=', $r->input('tanggal_dari'));
         }
 
         if ($r->filled('tanggal_sampai')) {
-            $q->whereDate('tanggal_instalasi', '<=', $r->get('tanggal_sampai'));
+            $q->whereDate('tanggal_instalasi', '<=', $r->input('tanggal_sampai'));
         }
 
-        $sk = $q->paginate((int) $r->get('per_page', 15))->withQueryString();
+        $sk = $q->paginate((int) $r->input('per_page', 15))->withQueryString();
 
         // Load related data for each SK including photoApprovals
         $sk->load('createdBy:id,name', 'photoApprovals');

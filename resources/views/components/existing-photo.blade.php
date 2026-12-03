@@ -37,28 +37,28 @@
     @if ($existingIsPdf)
       <a href="{{ $existingFull }}" target="_blank" rel="noopener" class="block" title="Buka PDF">
         <img src="{{ $existingThumb }}" alt="{{ $label }}" loading="lazy" referrerpolicy="no-referrer"
-          class="h-32 w-full object-cover rounded border bg-gray-50"
-          onerror="this.replaceWith(Object.assign(document.createElement('div'), {className: 'h-32 flex items-center justify-center bg-gray-50 rounded border text-gray-500 text-sm', innerHTML: '<i class=\'fas fa-file-pdf text-red-600 mr-2\'></i>PDF tersimpan'}))">
+          class="h-32 w-full object-cover rounded-sm border bg-gray-50"
+          onerror="this.replaceWith(Object.assign(document.createElement('div'), {className: 'h-32 flex items-center justify-center bg-gray-50 rounded-sm border text-gray-500 text-sm', innerHTML: '<i class=\'fas fa-file-pdf text-red-600 mr-2\'></i>PDF tersimpan'}))">
       </a>
     @else
       <img src="{{ $existingThumb }}" alt="{{ $label }}" loading="lazy" referrerpolicy="no-referrer"
-        class="h-32 w-full object-cover rounded border cursor-zoom-in"
+        class="h-32 w-full object-cover rounded-sm border cursor-zoom-in"
         @click="Alpine.store('previewModal').open(@js($existingFull), @js($label))"
         onerror="this.onerror=null; this.src=@js($existingUrl);">
     @endif
 
-    <span class="absolute top-1 left-1 bg-black/60 text-white text-[11px] px-2 py-0.5 rounded">
+    <span class="absolute top-1 left-1 bg-black/60 text-white text-[11px] px-2 py-0.5 rounded-sm">
       <i class="fas fa-image mr-1"></i>Foto saat ini
     </span>
-    <span class="absolute bottom-1 left-1 {{ $statusClass }} text-white text-[11px] px-2 py-0.5 rounded shadow">
+    <span class="absolute bottom-1 left-1 {{ $statusClass }} text-white text-[11px] px-2 py-0.5 rounded-sm shadow-sm">
       {{ $statusText }}
     </span>
     @if ($photo->created_at)
-      <span class="absolute bottom-1 right-1 bg-black/60 text-white text-[11px] px-2 py-0.5 rounded">
+      <span class="absolute bottom-1 right-1 bg-black/60 text-white text-[11px] px-2 py-0.5 rounded-sm">
         {{ $photo->created_at->format('d/m/Y H:i') }}
       </span>
     @endif
   </div>
 @else
-  <div class="h-32 flex items-center justify-center bg-gray-50 rounded border-dashed border text-gray-400">Tidak ada file</div>
+  <div class="h-32 flex items-center justify-center bg-gray-50 rounded-sm border-dashed border text-gray-400">Tidak ada file</div>
 @endif

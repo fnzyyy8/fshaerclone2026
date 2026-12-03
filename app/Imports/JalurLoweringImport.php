@@ -185,7 +185,7 @@ class JalurLoweringImport implements ToCollection, WithHeadingRow, WithEvents, W
         return $this->hyperlinks[$excelRow][$letter] ?? null;
     }
 
-    public function collection(Collection $rows)
+    public function collection(Collection $rows): void
     {
         foreach ($rows as $index => $row) {
             $rowArr = $row->toArray();

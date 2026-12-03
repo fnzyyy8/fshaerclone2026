@@ -43,7 +43,7 @@
             <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
                 <!-- Joint Information -->
                 <div class="lg:col-span-2">
-                    <div class="bg-white rounded-lg shadow p-6 mb-8">
+                    <div class="bg-white rounded-lg shadow-sm p-6 mb-8">
                         <h2 class="text-lg font-semibold text-gray-900 mb-4">Informasi Joint</h2>
                         <dl class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                             <div>
@@ -55,7 +55,7 @@
                                 <dd class="mt-1 text-sm text-gray-900">
                                     {{ $joint->formatted_joint_line }}
                                     @if($joint->joint_line_optional && $joint->isEqualTee())
-                                        <span class="text-xs bg-blue-100 text-blue-800 px-2 py-1 rounded ml-2">3-Way
+                                        <span class="text-xs bg-blue-100 text-blue-800 px-2 py-1 rounded-sm ml-2">3-Way
                                             Connection</span>
                                     @endif
                                 </dd>
@@ -90,7 +90,7 @@
 
 
                     <!-- Photos -->
-                    <div class="bg-white rounded-lg shadow p-6">
+                    <div class="bg-white rounded-lg shadow-sm p-6">
                         <h2 class="text-lg font-semibold text-gray-900 mb-4">Foto Evidence</h2>
 
                         @if($joint->photoApprovals && $joint->photoApprovals->count() > 0)
@@ -191,7 +191,7 @@
 
                 <!-- Status & Actions -->
                 <div class="lg:col-span-1">
-                    <div class="bg-white rounded-lg shadow p-6 mb-6">
+                    <div class="bg-white rounded-lg shadow-sm p-6 mb-6">
                         <h2 class="text-lg font-semibold text-gray-900 mb-4">Status Laporan</h2>
 
                         <div class="mb-4">
@@ -208,7 +208,7 @@
                         <!-- Approval Timeline -->
                         <div class="space-y-4">
                             <div class="flex items-center">
-                                <div class="flex-shrink-0">
+                                <div class="shrink-0">
                                     @if($joint->tracer_approved_at)
                                         <svg class="w-5 h-5 text-green-500" fill="currentColor" viewBox="0 0 20 20">
                                             <path fill-rule="evenodd"
@@ -238,7 +238,7 @@
                             </div>
 
                             <div class="flex items-center">
-                                <div class="flex-shrink-0">
+                                <div class="shrink-0">
                                     @if($joint->cgp_approved_at)
                                         <svg class="w-5 h-5 text-green-500" fill="currentColor" viewBox="0 0 20 20">
                                             <path fill-rule="evenodd"
@@ -310,7 +310,7 @@
                     </div>
 
                     <!-- Related Data -->
-                    <div class="bg-white rounded-lg shadow p-6">
+                    <div class="bg-white rounded-lg shadow-sm p-6">
                         <h2 class="text-lg font-semibold text-gray-900 mb-4">Data Terkait</h2>
 
                         <div class="space-y-4">
@@ -344,7 +344,7 @@
     </div>
 
     <!-- Image Modal -->
-    <div id="imageModal" class="fixed inset-0 bg-black bg-opacity-90 hidden items-center justify-center p-4"
+    <div id="imageModal" class="fixed inset-0 bg-black/90 hidden items-center justify-center p-4"
         style="z-index: 9999;" onclick="closeImageModal(event)">
         <div class="photo-modal-controls">
             <button onclick="zoomIn(event)" title="Zoom In (+)">
@@ -362,10 +362,10 @@
         </div>
         <div class="relative flex items-center justify-center" style="width: 90vw; height: 90vh;"
             onclick="event.stopPropagation()">
-            <img id="modalImage" src="" alt="" class="max-w-full max-h-full object-contain rounded"
+            <img id="modalImage" src="" alt="" class="max-w-full max-h-full object-contain rounded-sm"
                 style="cursor: zoom-in;">
             <div id="modalTitle"
-                class="absolute bottom-4 left-4 right-4 text-white text-center text-lg font-medium bg-black bg-opacity-50 rounded p-2">
+                class="absolute bottom-4 left-4 right-4 text-white text-center text-lg font-medium bg-black/50 rounded-sm p-2">
             </div>
         </div>
     </div>
@@ -443,14 +443,14 @@
             }
 
             // If all alternatives fail, show Google Drive placeholder
-            imgElement.parentElement.innerHTML = '<div class="flex flex-col items-center justify-center h-48 text-orange-400"><svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg><p class="text-xs mt-2">Foto Google Drive</p><button onclick="viewGoogleDrivePhoto(\'' + originalUrl + '\')" class="text-xs text-blue-500 hover:text-blue-700 mt-1 px-2 py-1 border border-blue-300 rounded">📁 Buka di Drive</button></div>';
+            imgElement.parentElement.innerHTML = '<div class="flex flex-col items-center justify-center h-48 text-orange-400"><svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg><p class="text-xs mt-2">Foto Google Drive</p><button onclick="viewGoogleDrivePhoto(\'' + originalUrl + '\')" class="text-xs text-blue-500 hover:text-blue-700 mt-1 px-2 py-1 border border-blue-300 rounded-sm">📁 Buka di Drive</button></div>';
         }
 
         // ... existing code ...
 
         function viewGoogleDrivePhoto(path) {
             const modal = document.createElement('div');
-            modal.className = 'fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50';
+            modal.className = 'fixed inset-0 bg-black/50 flex items-center justify-center z-50';
             modal.innerHTML = `
             <div class="bg-white rounded-lg p-6 max-w-md mx-4">
                 <div class="flex justify-between items-center mb-4">
@@ -459,8 +459,8 @@
                 </div>
                 <p class="text-sm text-gray-500 mb-6">Foto tersimpan di Google Drive. Klik tombol di bawah untuk membuka folder Drive.</p>
                 <div class="flex space-x-3">
-                    <button onclick="this.closest('.fixed').remove()" class="flex-1 px-4 py-2 bg-gray-200 text-gray-800 rounded hover:bg-gray-300">Tutup</button>
-                    <a href="${path}" target="_blank" class="flex-1 px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700 text-center">📁 Buka Drive</a>
+                    <button onclick="this.closest('.fixed').remove()" class="flex-1 px-4 py-2 bg-gray-200 text-gray-800 rounded-sm hover:bg-gray-300">Tutup</button>
+                    <a href="${path}" target="_blank" class="flex-1 px-4 py-2 bg-blue-600 text-white rounded-sm hover:bg-blue-700 text-center">📁 Buka Drive</a>
                 </div>
             </div>
         `;

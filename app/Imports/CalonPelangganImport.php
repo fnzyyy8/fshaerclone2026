@@ -38,7 +38,7 @@ class CalonPelangganImport implements ToCollection, WithHeadingRow
 
     public function headingRow(): int { return $this->headingRow; }
 
-    public function collection(Collection $rows)
+    public function collection(Collection $rows): void
     {
         foreach ($rows as $i => $row) {
             if (empty(array_filter($row->toArray(), fn($v) => $v !== null && $v !== ''))) {

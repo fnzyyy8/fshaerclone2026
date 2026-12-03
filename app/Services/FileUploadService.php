@@ -244,8 +244,8 @@ class FileUploadService
         $maxBytes = (int) (
             data_get($cfgAergas, 'limits.max_bytes') ?:
             data_get($cfgSvc,   'photo_max_size_bytes') ?:
-            // ENV fallback: PHOTO_MAX_SIZE_BYTES (langsung bytes) atau MAX_FILE_SIZE (KB)
-            env('PHOTO_MAX_SIZE_BYTES', env('MAX_FILE_SIZE', 10240) * 1024)
+            // Default 10MB (env() tidak dibaca di sini agar aman dengan config:cache)
+            10 * 1024 * 1024
         );
 
         $allowedMimes = (array) (

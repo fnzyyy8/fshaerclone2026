@@ -5,12 +5,12 @@
 @section('content')
 <div class="min-h-screen bg-gray-50" x-data="comprehensiveReport()">
     <!-- Header -->
-    <div class="bg-gradient-to-r from-aergas-navy to-blue-800 shadow-xl">
+    <div class="bg-linear-to-r from-aergas-navy to-blue-800 shadow-xl">
         <div class="max-w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
             <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between space-y-4 lg:space-y-0">
                 <div class="text-white">
                     <div class="flex items-center space-x-3 mb-2">
-                        <div class="w-12 h-12 bg-white/20 rounded-xl flex items-center justify-center backdrop-blur-sm">
+                        <div class="w-12 h-12 bg-white/20 rounded-xl flex items-center justify-center backdrop-blur-xs">
                             <i class="fas fa-table text-white text-xl"></i>
                         </div>
                         <div>
@@ -21,13 +21,13 @@
                 </div>
 
                 <div class="flex items-center space-x-3">
-                    <div class="bg-white/10 backdrop-blur-sm rounded-lg px-4 py-2">
+                    <div class="bg-white/10 backdrop-blur-xs rounded-lg px-4 py-2">
                         <div class="text-white text-center">
                             <div class="text-2xl font-bold" x-text="stats.total_completed">{{ $stats['total_completed'] }}</div>
                             <div class="text-xs text-blue-100">Pelanggan Selesai</div>
                         </div>
                     </div>
-                    <div class="bg-white/10 backdrop-blur-sm rounded-lg px-4 py-2">
+                    <div class="bg-white/10 backdrop-blur-xs rounded-lg px-4 py-2">
                         <div class="text-white text-center">
                             <div class="text-2xl font-bold" x-text="stats.completion_rate + '%'">{{ $stats['completion_rate'] }}%</div>
                             <div class="text-xs text-blue-100">Tingkat Selesai</div>
@@ -44,7 +44,7 @@
 
     <!-- Filters -->
     <div class="max-w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
-        <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6 mb-6">
+        <div class="bg-white rounded-xl shadow-xs border border-gray-200 p-6 mb-6">
             <div class="grid grid-cols-1 md:grid-cols-6 gap-4">
                 <div class="md:col-span-2">
                     <label class="block text-sm font-medium text-gray-700 mb-2">Cari Pelanggan</label>
@@ -100,7 +100,7 @@
         </div>
 
         <!-- Table Container with Horizontal Scroll -->
-        <div class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
+        <div class="bg-white rounded-xl shadow-xs border border-gray-200 overflow-hidden">
             <div class="px-6 py-4 border-b border-gray-200 bg-gray-50">
                 <h3 class="text-lg font-semibold text-gray-900">
                     Data Pelanggan Lengkap
@@ -185,7 +185,7 @@
                                     <div class="flex flex-wrap gap-1 max-w-md">
                                         <template x-if="Array.isArray(formatMaterial(customer.sk_data?.material_summary))">
                                             <template x-for="item in formatMaterial(customer.sk_data?.material_summary)" :key="item.label">
-                                                <div class="inline-flex items-center px-2 py-1 bg-green-50 text-green-800 rounded text-xs whitespace-nowrap">
+                                                <div class="inline-flex items-center px-2 py-1 bg-green-50 text-green-800 rounded-sm text-xs whitespace-nowrap">
                                                     <span class="font-medium" x-text="formatMaterialLabel(item.label) + ':'"></span>
                                                     <span class="ml-1 font-semibold" x-text="formatMaterialValue(item.value, item.unit)"></span>
                                                 </div>
@@ -210,7 +210,7 @@
                                     <div class="flex flex-wrap gap-1">
                                         <template x-for="photo in (customer.sk_data?.photo_approvals || [])" :key="photo.id">
                                             <a :href="getEvidenceUrl(photo)" target="_blank"
-                                               class="inline-flex items-center px-2 py-1 text-xs bg-blue-100 text-blue-800 rounded hover:bg-blue-200">
+                                               class="inline-flex items-center px-2 py-1 text-xs bg-blue-100 text-blue-800 rounded-sm hover:bg-blue-200">
                                                 <i class="fas fa-image mr-1"></i>
                                                 <span x-text="photo.photo_field_name"></span>
                                             </a>
@@ -224,7 +224,7 @@
                                     <div class="flex flex-wrap gap-1 max-w-md">
                                         <template x-if="Array.isArray(formatMaterial(customer.sr_data?.material_summary))">
                                             <template x-for="item in formatMaterial(customer.sr_data?.material_summary)" :key="item.label">
-                                                <div class="inline-flex items-center px-2 py-1 bg-yellow-50 text-yellow-800 rounded text-xs whitespace-nowrap">
+                                                <div class="inline-flex items-center px-2 py-1 bg-yellow-50 text-yellow-800 rounded-sm text-xs whitespace-nowrap">
                                                     <span class="font-medium" x-text="formatMaterialLabel(item.label) + ':'"></span>
                                                     <span class="ml-1 font-semibold" x-text="formatMaterialValue(item.value, item.unit)"></span>
                                                 </div>
@@ -251,7 +251,7 @@
                                     <div class="flex flex-wrap gap-1">
                                         <template x-for="photo in (customer.sr_data?.photo_approvals || [])" :key="photo.id">
                                             <a :href="getEvidenceUrl(photo)" target="_blank"
-                                               class="inline-flex items-center px-2 py-1 text-xs bg-blue-100 text-blue-800 rounded hover:bg-blue-200">
+                                               class="inline-flex items-center px-2 py-1 text-xs bg-blue-100 text-blue-800 rounded-sm hover:bg-blue-200">
                                                 <i class="fas fa-image mr-1"></i>
                                                 <span x-text="photo.photo_field_name"></span>
                                             </a>
@@ -269,7 +269,7 @@
                                     <div class="flex flex-wrap gap-1">
                                         <template x-for="photo in (customer.gas_in_data?.photo_approvals || [])" :key="photo.id">
                                             <a :href="getEvidenceUrl(photo)" target="_blank"
-                                               class="inline-flex items-center px-2 py-1 text-xs bg-blue-100 text-blue-800 rounded hover:bg-blue-200">
+                                               class="inline-flex items-center px-2 py-1 text-xs bg-blue-100 text-blue-800 rounded-sm hover:bg-blue-200">
                                                 <i class="fas fa-image mr-1"></i>
                                                 <span x-text="photo.photo_field_name"></span>
                                             </a>
@@ -333,7 +333,7 @@
     </div>
 
     <!-- Loading Overlay -->
-    <div x-show="loading" x-transition class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+    <div x-show="loading" x-transition class="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
         <div class="bg-white rounded-lg p-6 flex items-center space-x-3">
             <svg class="animate-spin h-6 w-6 text-aergas-orange" fill="none" viewBox="0 0 24 24">
                 <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>

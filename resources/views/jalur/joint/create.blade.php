@@ -14,7 +14,7 @@
         @if(session('error'))
             <div class="mb-6 bg-red-100 border border-red-200 text-red-800 px-4 py-3 rounded-lg">
                 <div class="flex items-start">
-                    <svg class="w-5 h-5 mr-2 mt-0.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <svg class="w-5 h-5 mr-2 mt-0.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.964-.833-2.732 0L4.082 15.5c-.77.833.192 2.5 1.732 2.5z"></path>
                     </svg>
                     <div>
@@ -35,7 +35,7 @@
             </div>
         @endif
 
-        <div class="bg-white rounded-lg shadow p-6">
+        <div class="bg-white rounded-lg shadow-sm p-6">
             <form method="POST" action="{{ route('jalur.joint.store') }}" id="jointForm" enctype="multipart/form-data">
                 @csrf
 
@@ -49,7 +49,7 @@
                             <select id="cluster_id" 
                                     name="cluster_id" 
                                     onchange=""
-                                    class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-purple-500 @error('cluster_id') border-red-500 @enderror"
+                                    class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-hidden focus:ring-2 focus:ring-purple-500 @error('cluster_id') border-red-500 @enderror"
                                     required>
                                 <option value="">Pilih Cluster</option>
                                 @foreach($clusters as $cluster)
@@ -71,7 +71,7 @@
                             <select id="fitting_type_id" 
                                     name="fitting_type_id" 
                                     onchange="updateFittingTypeBehavior();"
-                                    class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-purple-500 @error('fitting_type_id') border-red-500 @enderror">
+                                    class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-hidden focus:ring-2 focus:ring-purple-500 @error('fitting_type_id') border-red-500 @enderror">
                                 <option value="" data-code="">Pilih Tipe Fitting</option>
                                 @foreach($fittingTypes as $fittingType)
                                     <option value="{{ $fittingType->id }}" 
@@ -136,7 +136,7 @@
                                                    maxlength="10"
                                                    onchange="updateJointPreview(); checkJointNumberAvailability()"
                                                    oninput="updateJointPreview(); checkJointNumberAvailability()"
-                                                   class="flex-1 px-3 py-2 border border-gray-300 rounded-r-md focus:outline-none focus:ring-2 focus:ring-purple-500 @error('nomor_joint_suffix') border-red-500 @enderror">
+                                                   class="flex-1 px-3 py-2 border border-gray-300 rounded-r-md focus:outline-hidden focus:ring-2 focus:ring-purple-500 @error('nomor_joint_suffix') border-red-500 @enderror">
                                         </div>
                                         @error('nomor_joint_suffix')
                                             <p class="text-red-500 text-sm mt-1">{{ $message }}</p>
@@ -157,7 +157,7 @@
                                 <div>
                                     <select id="available_joint_numbers" 
                                             name="selected_joint_number_id"
-                                            class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-purple-500 @error('selected_joint_number_id') border-red-500 @enderror">
+                                            class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-hidden focus:ring-2 focus:ring-purple-500 @error('selected_joint_number_id') border-red-500 @enderror">
                                         <option value="">Pilih cluster dan fitting type terlebih dahulu</option>
                                     </select>
                                     @error('selected_joint_number_id')
@@ -176,7 +176,7 @@
                                    id="tanggal_joint" 
                                    name="tanggal_joint" 
                                    value="{{ old('tanggal_joint', date('Y-m-d')) }}"
-                                   class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-purple-500 @error('tanggal_joint') border-red-500 @enderror"
+                                   class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-hidden focus:ring-2 focus:ring-purple-500 @error('tanggal_joint') border-red-500 @enderror"
                                    required>
                             @error('tanggal_joint')
                                 <p class="text-red-500 text-sm mt-1">{{ $message }}</p>
@@ -190,7 +190,7 @@
                             <select id="diameter_filter" 
                                     name="diameter_filter" 
                                     onchange="filterLineNumbersByDiameter()"
-                                    class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-purple-500 @error('diameter_filter') border-red-500 @enderror"
+                                    class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-hidden focus:ring-2 focus:ring-purple-500 @error('diameter_filter') border-red-500 @enderror"
                                     required>
                                 <option value="">Pilih Diameter</option>
                                 @foreach($diameters as $diameter)
@@ -204,7 +204,7 @@
                                 <p class="text-red-500 text-sm mt-1">{{ $message }}</p>
                             @enderror
                             <div class="mt-2 flex items-center">
-                                <input type="checkbox" id="show_all_diameters" onchange="filterLineNumbersByDiameter()" class="rounded text-purple-600 focus:ring-purple-500 h-4 w-4 border-gray-300">
+                                <input type="checkbox" id="show_all_diameters" onchange="filterLineNumbersByDiameter()" class="rounded-sm text-purple-600 focus:ring-purple-500 h-4 w-4 border-gray-300">
                                 <label for="show_all_diameters" class="ml-2 text-xs text-gray-700 select-none">Tampilkan semua diameter (untuk Reducer/Lintas Diameter)</label>
                             </div>
                         </div>
@@ -216,7 +216,7 @@
                                 </label>
                                 <select id="joint_line_from" 
                                         name="joint_line_from" 
-                                        class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-purple-500 @error('joint_line_from') border-red-500 @enderror"
+                                        class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-hidden focus:ring-2 focus:ring-purple-500 @error('joint_line_from') border-red-500 @enderror"
                                         required disabled>
                                     <option value="">Pilih Line From</option>
                                 </select>
@@ -231,7 +231,7 @@
                                 </label>
                                 <select id="joint_line_to" 
                                         name="joint_line_to" 
-                                        class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-purple-500 @error('joint_line_to') border-red-500 @enderror"
+                                        class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-hidden focus:ring-2 focus:ring-purple-500 @error('joint_line_to') border-red-500 @enderror"
                                         required disabled>
                                     <option value="">Pilih Line To</option>
                                 </select>
@@ -248,7 +248,7 @@
                             </label>
                             <select id="joint_line_optional" 
                                     name="joint_line_optional" 
-                                    class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-purple-500 @error('joint_line_optional') border-red-500 @enderror"
+                                    class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-hidden focus:ring-2 focus:ring-purple-500 @error('joint_line_optional') border-red-500 @enderror"
                                     disabled>
                                 <option value="">Pilih Line Optional</option>
                             </select>
@@ -264,7 +264,7 @@
                             </label>
                             <select id="tipe_penyambungan" 
                                     name="tipe_penyambungan" 
-                                    class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-purple-500 @error('tipe_penyambungan') border-red-500 @enderror"
+                                    class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-hidden focus:ring-2 focus:ring-purple-500 @error('tipe_penyambungan') border-red-500 @enderror"
                                     required>
                                 <option value="">Pilih Tipe Penyambungan</option>
                                 <option value="EF" {{ old('tipe_penyambungan') == 'EF' ? 'selected' : '' }}>EF</option>
@@ -283,7 +283,7 @@
                                       name="keterangan" 
                                       rows="4"
                                       placeholder="Keterangan atau catatan tambahan..."
-                                      class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-purple-500 @error('keterangan') border-red-500 @enderror">{{ old('keterangan') }}</textarea>
+                                      class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-hidden focus:ring-2 focus:ring-purple-500 @error('keterangan') border-red-500 @enderror">{{ old('keterangan') }}</textarea>
                             @error('keterangan')
                                 <p class="text-red-500 text-sm mt-1">{{ $message }}</p>
                             @enderror
@@ -296,7 +296,7 @@
                         <div class="bg-purple-50 border border-purple-200 rounded-lg p-4">
                             <h3 class="text-sm font-medium text-purple-800 mb-2">Preview Nomor Joint</h3>
                             <p class="text-sm text-purple-700 mb-2">Nomor joint yang akan dibuat:</p>
-                            <div class="bg-white border border-purple-300 rounded px-3 py-2">
+                            <div class="bg-white border border-purple-300 rounded-sm px-3 py-2">
                                 <code class="text-lg font-mono text-purple-900" id="joint-code-preview">-</code>
                             </div>
                             <p class="text-xs text-purple-600 mt-2">
@@ -308,7 +308,7 @@
                         <!-- Joint Line to Line Preview -->
                         <div class="bg-blue-50 border border-blue-200 rounded-lg p-4">
                             <h3 class="text-sm font-medium text-blue-800 mb-2">Joint Line to Line</h3>
-                            <div class="bg-white border border-blue-300 rounded px-3 py-2">
+                            <div class="bg-white border border-blue-300 rounded-sm px-3 py-2">
                                 <code class="text-sm font-mono text-blue-900" id="joint-line-preview">
                                     <span id="line-from-preview">-</span> → <span id="line-to-preview">-</span>
                                 </code>
@@ -348,7 +348,7 @@
                                        id="foto_evidence_joint" 
                                        name="foto_evidence_joint" 
                                        accept="image/*"
-                                       class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-purple-500 @error('foto_evidence_joint') border-red-500 @enderror">
+                                       class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-hidden focus:ring-2 focus:ring-purple-500 @error('foto_evidence_joint') border-red-500 @enderror">
                                 @error('foto_evidence_joint')
                                     <p class="text-red-500 text-sm mt-1">{{ $message }}</p>
                                 @enderror
@@ -364,7 +364,7 @@
                                        id="foto_evidence_joint_link" 
                                        name="foto_evidence_joint_link" 
                                        placeholder="https://drive.google.com/file/d/xyz/view"
-                                       class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-purple-500 @error('foto_evidence_joint_link') border-red-500 @enderror">
+                                       class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-hidden focus:ring-2 focus:ring-purple-500 @error('foto_evidence_joint_link') border-red-500 @enderror">
                                 @error('foto_evidence_joint_link')
                                     <p class="text-red-500 text-sm mt-1">{{ $message }}</p>
                                 @enderror
@@ -537,7 +537,7 @@ async function checkJointNumberAvailability() {
                 statusMessage.className = 'p-3 rounded-md text-sm bg-red-100 border border-red-200 text-red-800';
                 let message = `
                     <div class="flex items-start">
-                        <svg class="w-4 h-4 mr-2 mt-0.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <svg class="w-4 h-4 mr-2 mt-0.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.964-.833-2.732 0L4.082 15.5c-.77.833.192 2.5 1.732 2.5z"></path>
                         </svg>
                         <div>

@@ -486,8 +486,8 @@ class DashboardController extends Controller implements HasMiddleware
 
     private function resolveFilters(Request $request): array
     {
-        $from = $request->filled('from') ? Carbon::parse($request->get('from'))->startOfDay() : null;
-        $to = $request->filled('to') ? Carbon::parse($request->get('to'))->endOfDay() : null;
+        $from = $request->filled('from') ? Carbon::parse($request->input('from'))->startOfDay() : null;
+        $to = $request->filled('to') ? Carbon::parse($request->input('to'))->endOfDay() : null;
         $kelurahan = $request->filled('kelurahan') ? $request->string('kelurahan')->toString() : null;
         $padukuhan = $request->filled('padukuhan') ? $request->string('padukuhan')->toString() : null;
         $kecamatan = $request->filled('kecamatan') ? $request->string('kecamatan')->toString() : null;
@@ -529,9 +529,9 @@ class DashboardController extends Controller implements HasMiddleware
    public function getInstallationTrend(Request $request): JsonResponse
     {
         try {
-            $period = $request->get('period', 'daily');
-            $days = (int) $request->get('days', 30);
-            $module = $request->get('module', 'all');
+            $period = $request->input('period', 'daily');
+            $days = (int) $request->input('days', 30);
+            $module = $request->input('module', 'all');
 
             $endDate = now();
             $startDate = now()->subDays($days);
@@ -717,8 +717,8 @@ private function generateDateLabels(Carbon $startDate, Carbon $endDate, string $
     public function getActivityMetrics(Request $request): JsonResponse
     {
         try {
-            $period = $request->get('period', 'daily');
-            $days = (int) $request->get('days', 7);
+            $period = $request->input('period', 'daily');
+            $days = (int) $request->input('days', 7);
 
             $cacheKey = "activity.metrics:{$period}:{$days}";
 

@@ -940,7 +940,7 @@ class JalurLoweringController extends Controller
     // API endpoints
     public function getLineNumbers(Request $request)
     {
-        $clusterId = $request->get('cluster_id');
+        $clusterId = $request->input('cluster_id');
 
         if (!$clusterId) {
             return response()->json([]);
@@ -1132,8 +1132,8 @@ class JalurLoweringController extends Controller
      */
     public function checkLineNumberAvailability(Request $request)
     {
-        $lineNumber = $request->get('line_number');
-        $clusterId = $request->get('cluster_id');
+        $lineNumber = $request->input('line_number');
+        $clusterId = $request->input('cluster_id');
 
         if (empty($lineNumber)) {
             return response()->json([

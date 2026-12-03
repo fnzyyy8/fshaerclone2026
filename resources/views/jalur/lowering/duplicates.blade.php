@@ -17,13 +17,13 @@
     </div>
 
     @if(session('success'))
-        <div class="bg-green-100 border-l-4 border-green-500 text-green-800 p-4 mb-6 rounded">
+        <div class="bg-green-100 border-l-4 border-green-500 text-green-800 p-4 mb-6 rounded-sm">
             {{ session('success') }}
         </div>
     @endif
 
     @if(session('error'))
-        <div class="bg-red-100 border-l-4 border-red-500 text-red-800 p-4 mb-6 rounded">
+        <div class="bg-red-100 border-l-4 border-red-500 text-red-800 p-4 mb-6 rounded-sm">
             {{ session('error') }}
         </div>
     @endif
@@ -44,7 +44,7 @@
     @else
         <div class="bg-yellow-50 border-l-4 border-yellow-400 p-4 mb-6">
             <div class="flex items-start gap-3">
-                <svg class="w-6 h-6 text-yellow-600 flex-shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <svg class="w-6 h-6 text-yellow-600 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/>
                 </svg>
                 <div class="text-sm text-yellow-900">
@@ -52,7 +52,7 @@
                     <ul class="list-disc list-inside mt-2 text-xs text-yellow-800">
                         <li>Pilih satu record untuk <strong>dipertahankan</strong> per grup (default: record approved / paling banyak foto / terbaru).</li>
                         <li>Record yang tidak dipilih akan di-<strong>soft-delete</strong> (masih bisa di-restore via DB).</li>
-                        <li>Record <span class="px-1 bg-green-200 rounded">acc_cgp</span> / <span class="px-1 bg-blue-200 rounded">acc_tracer</span> sebaiknya dipertahankan karena sudah melewati approval.</li>
+                        <li>Record <span class="px-1 bg-green-200 rounded-sm">acc_cgp</span> / <span class="px-1 bg-blue-200 rounded-sm">acc_tracer</span> sebaiknya dipertahankan karena sudah melewati approval.</li>
                     </ul>
                 </div>
             </div>
@@ -72,7 +72,7 @@
                     }
                 @endphp
 
-                <div class="bg-white rounded-lg shadow-sm border-2 border-gray-300 mb-4 overflow-hidden">
+                <div class="bg-white rounded-lg shadow-xs border-2 border-gray-300 mb-4 overflow-hidden">
                     <div class="bg-gray-50 px-4 py-3 border-b border-gray-200">
                         <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
                             <span class="font-mono font-semibold text-gray-900">{{ $group['line_number'] }}</span>
@@ -88,7 +88,7 @@
                             <span class="text-gray-700">Bongkaran: <strong>{{ $group['records'][0]['bongkaran'] ?? '—' }}</strong></span>
                             <span class="text-gray-500">·</span>
                             <span class="text-gray-700">Kedalaman: <strong>{{ $group['records'][0]['kedalaman_lowering'] ?? '—' }}</strong></span>
-                            <span class="ml-auto px-2 py-0.5 bg-red-100 text-red-700 rounded text-xs font-semibold">
+                            <span class="ml-auto px-2 py-0.5 bg-red-100 text-red-700 rounded-sm text-xs font-semibold">
                                 {{ $group['total'] }} record duplikat
                             </span>
                         </div>
@@ -129,9 +129,9 @@
                                         <td class="px-2 py-2 font-mono">{{ $rec['id'] }}</td>
                                         <td class="px-2 py-2">
                                             @if($rec['is_approved'])
-                                                <span class="px-2 py-0.5 bg-green-200 text-green-900 rounded font-semibold">{{ $rec['status_laporan'] }}</span>
+                                                <span class="px-2 py-0.5 bg-green-200 text-green-900 rounded-sm font-semibold">{{ $rec['status_laporan'] }}</span>
                                             @else
-                                                <span class="px-2 py-0.5 bg-gray-200 text-gray-700 rounded">{{ $rec['status_laporan'] }}</span>
+                                                <span class="px-2 py-0.5 bg-gray-200 text-gray-700 rounded-sm">{{ $rec['status_laporan'] }}</span>
                                             @endif
                                         </td>
                                         <td class="px-2 py-2">{{ $rec['nama_jalan'] ?? '—' }}</td>
@@ -144,7 +144,7 @@
                                         <td class="px-2 py-2 text-right">{{ $rec['landasan_quantity'] ?? '—' }}</td>
                                         <td class="px-2 py-2 text-center">
                                             @if($rec['photo_count'] > 0)
-                                                <span class="px-1.5 py-0.5 bg-blue-100 text-blue-800 rounded">{{ $rec['photo_count'] }}</span>
+                                                <span class="px-1.5 py-0.5 bg-blue-100 text-blue-800 rounded-sm">{{ $rec['photo_count'] }}</span>
                                             @else
                                                 <span class="text-gray-400">0</span>
                                             @endif
@@ -166,8 +166,8 @@
                 </div>
             @endforeach
 
-            <div class="bg-white rounded-lg shadow p-6 mt-6 sticky bottom-0 border-2 border-red-300">
-                <label class="flex items-start gap-3 mb-4 p-3 bg-red-50 border border-red-300 rounded cursor-pointer">
+            <div class="bg-white rounded-lg shadow-sm p-6 mt-6 sticky bottom-0 border-2 border-red-300">
+                <label class="flex items-start gap-3 mb-4 p-3 bg-red-50 border border-red-300 rounded-sm cursor-pointer">
                     <input type="checkbox" id="confirmDelete" class="mt-1 h-4 w-4 text-red-600">
                     <div class="text-sm">
                         <div class="font-semibold text-red-900">Saya paham konsekuensinya</div>

@@ -546,8 +546,8 @@ class CgpJalurApprovalController extends Controller implements HasMiddleware
         ]);
 
         try {
-            $photoApproval = PhotoApproval::findOrFail($request->get('photo_id'));
-            $notes = $request->get('notes');
+            $photoApproval = PhotoApproval::findOrFail($request->input('photo_id'));
+            $notes = $request->input('notes');
 
             // approveByCgp has its own transaction
             $result = $this->photoApprovalService->approveByCgp(
@@ -603,8 +603,8 @@ class CgpJalurApprovalController extends Controller implements HasMiddleware
         ]);
 
         try {
-            $photoApproval = PhotoApproval::findOrFail($request->get('photo_id'));
-            $notes = $request->get('notes');
+            $photoApproval = PhotoApproval::findOrFail($request->input('photo_id'));
+            $notes = $request->input('notes');
 
             // rejectByCgp has its own transaction
             $result = $this->photoApprovalService->rejectByCgp(
@@ -739,9 +739,9 @@ class CgpJalurApprovalController extends Controller implements HasMiddleware
         ]);
 
         try {
-            $lineId = $request->get('line_id');
-            $date = $request->get('date');
-            $notes = $request->get('notes');
+            $lineId = $request->input('line_id');
+            $date = $request->input('date');
+            $notes = $request->input('notes');
 
             // Get all pending photos for this line and date (ready for CGP review)
             $loweringRecords = JalurLoweringData::where('line_number_id', $lineId)
@@ -826,9 +826,9 @@ class CgpJalurApprovalController extends Controller implements HasMiddleware
         ]);
 
         try {
-            $lineNumber = $request->get('line_number');
-            $date = $request->get('date');
-            $notes = $request->get('notes');
+            $lineNumber = $request->input('line_number');
+            $date = $request->input('date');
+            $notes = $request->input('notes');
 
             // Get all joint records that involve this line number on this date
             $jointRecords = JalurJointData::where(function ($query) use ($lineNumber) {
@@ -924,8 +924,8 @@ class CgpJalurApprovalController extends Controller implements HasMiddleware
         ]);
 
         try {
-            $lineNumber = $request->get('line_number');
-            $notes = $request->get('notes');
+            $lineNumber = $request->input('line_number');
+            $notes = $request->input('notes');
 
             // Get all joint records that involve this line number
             $jointRecords = JalurJointData::where(function ($query) use ($lineNumber) {
@@ -1684,7 +1684,7 @@ class CgpJalurApprovalController extends Controller implements HasMiddleware
         try {
             DB::beginTransaction();
 
-            $photoApproval = PhotoApproval::findOrFail($request->get('photo_id'));
+            $photoApproval = PhotoApproval::findOrFail($request->input('photo_id'));
             $oldStatus = $photoApproval->photo_status;
 
             // Get module data
