@@ -364,9 +364,10 @@ function isometricEditor(cfg) {
     const DIM_OFFSET_MAX = 160;
 
     // Automatic joint fittings.
-    // SK: +1 Sockdraft at every 6 m mark of a STRAIGHT run (6 m = 1, 12 m = 2,
-    //     8 m = 1); lengths in different directions are not added together. The
-    //     run's dimension restarts at each joint (8 m -> 6000 + 2000).
+    // SK: +1 Sockdraft at every 6 m mark INSIDE a straight run (7 m = 1, 12 m = 1,
+    //     13 m = 2); a mark that lands on the bend/end of the run is not a joint, so
+    //     exactly 6 m = 0. Lengths in different directions are not added together.
+    //     The run's dimension restarts at each joint (7 m -> 6000 + 1000).
     // SR: unchanged (Seal Tape per 12 m of total pipe length).
     const JOINT_RULES = {
         sk: { field: 'qty_sockdraft_galvanis_1_2', every: 6, perStraightRun: true },
@@ -632,7 +633,10 @@ function isometricEditor(cfg) {
         jointMarks() {
             const rule = JOINT_RULES[this.module] || JOINT_RULES.sk;
             const marks = [];
-            const place = (run, limit) => {
+            // insideOnly: a mark that falls exactly on the end of the run (the bend / pipe
+            // end) is not a joint, so a straight run of exactly 6 m gets no Sockdraft.
+            const place = (run, limit, insideOnly) => {
+                const runLen = run.reduce((sum, s) => sum + Number(s.length_m || 0), 0);
                 let cum = 0;
                 let next = rule.every;
                 for (const seg of run) {
@@ -640,7 +644,8 @@ function isometricEditor(cfg) {
                     if (len <= 0) continue;
                     const start = cum;
                     cum = +(cum + len).toFixed(4);
-                    while (marks.length < limit && cum + 1e-9 >= next) {
+                    while (marks.length < limit && cum + 1e-9 >= next
+                        && (!insideOnly || next < runLen - 1e-6)) {
                         marks.push({ seg, at: +(next - start).toFixed(4), mark: next });
                         next += rule.every;
                     }
@@ -648,10 +653,10 @@ function isometricEditor(cfg) {
             };
 
             if (rule.perStraightRun) {
-                for (const run of this.straightRuns()) place(run, Infinity);
+                for (const run of this.straightRuns()) place(run, Infinity, true);
             } else {
                 const total = this.segments.reduce((sum, s) => sum + Number(s.length_m || 0), 0);
-                place(this.segments, rule.count(total));
+                place(this.segments, rule.count(total), false);
             }
             return marks;
         },
