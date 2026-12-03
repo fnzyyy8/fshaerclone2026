@@ -5,217 +5,69 @@ namespace Database\Seeders;
 use App\Models\User;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
 
+/**
+ * Seeds generic demo accounts for development and testing.
+ *
+ * No real people, personal emails or real passwords belong here: this file
+ * is committed to git. All accounts share one password taken from
+ * SEED_USER_PASSWORD in .env; when it is empty a random password is
+ * generated and printed once. Existing users are never modified.
+ */
 class UserSeeder extends Seeder
 {
-    public function run()
+    public function run(): void
     {
+        $plainPassword = env('SEED_USER_PASSWORD') ?: Str::password(16, symbols: false);
+        $password = Hash::make($plainPassword);
+
         $users = [
-            [
-                'username' => 'superadmin',
-                'email' => 'superadmin@aergas.local',
-                'password' => Hash::make('password'),
-                'name' => 'Super Administrator',
-                'full_name' => 'Super Administrator Aergas',
-                'roles' => ['super_admin'],
-                'is_active' => true,
-            ],
-            [
-                'username' => 'Rendra',
-                'email' => 'rendrabtuharea@gmail.com',
-                'password' => Hash::make('Rennn123!#'),
-                'name' => 'Rendra',
-                'full_name' => 'Rendra Tuharea',
-                'roles' => ['super_admin'], // Changed to array for multi-role
-                'is_active' => true,
-            ],
-            [
-                'username' => 'admin',
-                'email' => 'admin@aergas.com',
-                'password' => Hash::make('password'),
-                'name' => 'Admin CGP',
-                'full_name' => 'Administrator CGP Reviewer',
-                'roles' => ['admin'],
-                'is_active' => true,
-            ],
-            [
-                'username' => 'tracer001',
-                'email' => 'tracer@aergas.com',
-                'password' => Hash::make('password'),
-                'name' => 'Tracer Field',
-                'full_name' => 'Tracer Field Inspector',
-                'roles' => ['tracer'],
-                'is_active' => true,
-            ],
+            ['username' => 'superadmin', 'email' => 'superadmin@jars.local', 'name' => 'Super Administrator', 'full_name' => 'Super Administrator', 'roles' => ['super_admin']],
+            ['username' => 'admin', 'email' => 'admin@jars.local', 'name' => 'Admin CGP', 'full_name' => 'Administrator CGP Reviewer', 'roles' => ['admin']],
+            ['username' => 'tracer001', 'email' => 'tracer001@jars.local', 'name' => 'Tracer Field', 'full_name' => 'Tracer Field Inspector', 'roles' => ['tracer']],
 
-            // SK Personnel
-            [
-                'username' => 'sk001',
-                'email' => 'sk001@aergas.com',
-                'password' => Hash::make('password'),
-                'name' => 'Petugas SK 1',
-                'full_name' => 'Petugas Sambungan Kompor 1',
-                'roles' => ['sk'],
-                'is_active' => true,
-            ],
-            [
-                'username' => 'sk002',
-                'email' => 'sk002@aergas.com',
-                'password' => Hash::make('password'),
-                'name' => 'Petugas SK 2',
-                'full_name' => 'Petugas Sambungan Kompor 2',
-                'roles' => ['sk'],
-                'is_active' => true,
-            ],
-            // New SK Personnel
-            [
-                'username' => 'selamet',
-                'email' => 'selamet@aergas.com',
-                'password' => Hash::make('aergas_selamet'),
-                'name' => 'Selamet',
-                'full_name' => 'Selamet',
-                'roles' => ['sk'],
-                'is_active' => true,
-            ],
-            [
-                'username' => 'jaya',
-                'email' => 'jaya@aergas.com',
-                'password' => Hash::make('aergas_jaya'),
-                'name' => 'Jaya',
-                'full_name' => 'Jaya',
-                'roles' => ['sk'],
-                'is_active' => true,
-            ],
-            [
-                'username' => 'aya',
-                'email' => 'aya@aergas.com',
-                'password' => Hash::make('aergas_aya'),
-                'name' => 'Aya',
-                'full_name' => 'Aya',
-                'roles' => ['sk'],
-                'is_active' => true,
-            ],
-            [
-                'username' => 'sugi',
-                'email' => 'sugi@aergas.com',
-                'password' => Hash::make('aergas_sugi'),
-                'name' => 'Sugi',
-                'full_name' => 'Sugi',
-                'roles' => ['sk'],
-                'is_active' => true,
-            ],
-            [
-                'username' => 'buyung',
-                'email' => 'buyung@aergas.com',
-                'password' => Hash::make('aergas_buyung'),
-                'name' => 'Buyung',
-                'full_name' => 'Buyung',
-                'roles' => ['sk'],
-                'is_active' => true,
-            ],
+            // SK
+            ['username' => 'sk001', 'email' => 'sk001@jars.local', 'name' => 'Petugas SK 1', 'full_name' => 'Petugas Sambungan Kompor 1', 'roles' => ['sk']],
+            ['username' => 'sk002', 'email' => 'sk002@jars.local', 'name' => 'Petugas SK 2', 'full_name' => 'Petugas Sambungan Kompor 2', 'roles' => ['sk']],
 
-            // SR Personnel
-            [
-                'username' => 'sr001',
-                'email' => 'sr001@aergas.com',
-                'password' => Hash::make('password'),
-                'name' => 'Petugas SR 1',
-                'full_name' => 'Petugas Sambungan Rumah 1',
-                'roles' => ['sr'],
-                'is_active' => true,
-            ],
-            [
-                'username' => 'sr002',
-                'email' => 'sr002@aergas.com',
-                'password' => Hash::make('password'),
-                'name' => 'Petugas SR 2',
-                'full_name' => 'Petugas Sambungan Rumah 2',
-                'roles' => ['sr'],
-                'is_active' => true,
-            ],
-            // New SR Personnel
-            [
-                'username' => 'lepek',
-                'email' => 'lepek@aergas.com',
-                'password' => Hash::make('aergas_lepek'),
-                'name' => 'Lepek',
-                'full_name' => 'Lepek',
-                'roles' => ['sr'],
-                'is_active' => true,
-            ],
+            // SR
+            ['username' => 'sr001', 'email' => 'sr001@jars.local', 'name' => 'Petugas SR 1', 'full_name' => 'Petugas Sambungan Rumah 1', 'roles' => ['sr']],
+            ['username' => 'sr002', 'email' => 'sr002@jars.local', 'name' => 'Petugas SR 2', 'full_name' => 'Petugas Sambungan Rumah 2', 'roles' => ['sr']],
 
-            [
-                'username' => 'mgrt001',
-                'email' => 'mgrt001@aergas.com',
-                'password' => Hash::make('password'),
-                'name' => 'Petugas MGRT 1',
-                'full_name' => 'Petugas MGRT dan Pondasi 1',
-                'roles' => ['mgrt'],
-                'is_active' => true,
-            ],
+            // MGRT
+            ['username' => 'mgrt001', 'email' => 'mgrt001@jars.local', 'name' => 'Petugas MGRT 1', 'full_name' => 'Petugas MGRT dan Pondasi 1', 'roles' => ['mgrt']],
 
-            // Gas In Personnel
-            [
-                'username' => 'gasin001',
-                'email' => 'gasin001@aergas.com',
-                'password' => Hash::make('password'),
-                'name' => 'Petugas Gas In 1',
-                'full_name' => 'Petugas Gas In 1',
-                'roles' => ['gas_in'],
-                'is_active' => true,
-            ],
-            // New Gas In Personnel
-            [
-                'username' => 'jidan',
-                'email' => 'jidan@aergas.com',
-                'password' => Hash::make('aergas_jidan'),
-                'name' => 'Jidan',
-                'full_name' => 'Jidan',
-                'roles' => ['gas_in'],
-                'is_active' => true,
-            ],
+            // Gas In
+            ['username' => 'gasin001', 'email' => 'gasin001@jars.local', 'name' => 'Petugas Gas In 1', 'full_name' => 'Petugas Gas In 1', 'roles' => ['gas_in']],
 
-            [
-                'username' => 'cgp001',
-                'email' => 'cgp001@aergas.com',
-                'password' => Hash::make('password'),
-                'name' => 'CGP Pipa 1',
-                'full_name' => 'CGP Jalur Pipa dan Penyambungan 1',
-                'roles' => ['cgp'],
-                'is_active' => true,
-            ],
+            // CGP
+            ['username' => 'cgp001', 'email' => 'cgp001@jars.local', 'name' => 'CGP Pipa 1', 'full_name' => 'CGP Jalur Pipa dan Penyambungan 1', 'roles' => ['cgp']],
 
             // Customer Inputer (hanya lihat + tambah calon pelanggan)
-            [
-                'username' => 'inputer001',
-                'email' => 'inputer001@aergas.com',
-                'password' => Hash::make('password'),
-                'name' => 'Inputer 1',
-                'full_name' => 'Customer Inputer 1',
-                'roles' => ['customer_inputer'],
-                'is_active' => true,
-            ],
+            ['username' => 'inputer001', 'email' => 'inputer001@jars.local', 'name' => 'Inputer 1', 'full_name' => 'Customer Inputer 1', 'roles' => ['customer_inputer']],
         ];
 
         foreach ($users as $userData) {
-            // Extract roles before creating user
             $roles = $userData['roles'];
             unset($userData['roles']);
 
-            // Create or find user without role column
             $user = User::firstOrCreate(
                 ['username' => $userData['username']],
-                $userData
+                $userData + ['password' => $password, 'is_active' => true]
             );
 
-            // Assign roles using the multi-role system
             foreach ($roles as $role) {
                 $user->assignRole($role);
             }
 
-            $this->command->info("Created user: {$user->username} with roles: " . implode(', ', $roles));
+            $this->command->info("User ready: {$user->username} (".implode(', ', $roles).')');
         }
 
-        $this->command->info('Created ' . count($users) . ' users successfully.');
+        $this->command->info('Seeded '.count($users).' demo users. Existing users were left unchanged.');
+
+        if (! env('SEED_USER_PASSWORD')) {
+            $this->command->warn("SEED_USER_PASSWORD is empty; new users got this generated password: {$plainPassword}");
+        }
     }
 }

@@ -1,6 +1,8 @@
 # Shared settings for every container that runs the app image.
 x-app-base: &app-base
-  image: ghcr.io/fnzyyy8/fshaerclone2026:latest
+  # IMAGE_TAG is the deployed commit SHA, set by scripts/deploy/remote-deploy.sh
+  # (and kept in .env for manual `docker compose` runs).
+  image: ghcr.io/fnzyyy8/fshaerclone2026:${IMAGE_TAG:-latest}
   restart: unless-stopped
   env_file: .env
   environment:
