@@ -158,5 +158,8 @@ jobs:
             docker compose -f docker-compose.prod.yml exec -T app php artisan migrate --force
             docker compose -f docker-compose.prod.yml exec -T app php artisan optimize
 
+            # 6. Restart scheduler & queue worker so they pick up the migrated schema
+            docker compose -f docker-compose.prod.yml restart scheduler queue
+
             docker image prune -f >/dev/null 2>&1 || true
             echo "DEPLOY_AERGAS_SUCCESS"

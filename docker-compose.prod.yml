@@ -1,21 +1,47 @@
+# Shared settings for every container that runs the app image.
+x-app-base: &app-base
+  image: ghcr.io/fnzyyy8/fshaerclone2026:latest
+  restart: unless-stopped
+  env_file: .env
+  environment:
+    DB_SOCKET: /var/run/mysqld/mysqld.sock
+  volumes:
+    - ./storage/app/public:/var/www/html/storage/app/public
+    - ./storage/logs:/var/www/html/storage/logs
+    - ./.env:/var/www/html/.env:ro
+    - /var/run/mysqld:/var/run/mysqld
+  extra_hosts:
+    - "host.docker.internal:host-gateway"
+
 services:
   app:
-    image: ghcr.io/fnzyyy8/fshaerclone2026:latest
+    <<: *app-base
     build:
       context: .
       dockerfile: Dockerfile.prod
     container_name: aergas-prod-app
     hostname: aergas-vps
-    restart: unless-stopped
     ports:
       - "127.0.0.1:8091:80"
-    env_file: .env
-    environment:
-      DB_SOCKET: /var/run/mysqld/mysqld.sock
-    volumes:
-      - ./storage/app/public:/var/www/html/storage/app/public
-      - ./storage/logs:/var/www/html/storage/logs
-      - ./.env:/var/www/html/.env:ro
-      - /var/run/mysqld:/var/run/mysqld
-    extra_hosts:
-      - "host.docker.internal:host-gateway"
+
+  # Runs routes/console.php schedules every minute (replaces a host crontab).
+  # Runs as www-data so files it writes in storage/ stay writable by php-fpm.
+  scheduler:
+    <<: *app-base
+    container_name: aergas-prod-scheduler
+    hostname: aergas-vps-scheduler
+    depends_on:
+      - app
+    command: ["runuser", "-u", "www-data", "--", "php", "artisan", "schedule:work"]
+    stop_grace_period: 60s
+
+  # Processes queued jobs (Google Sheets sync, jalur imports, folder reorganisation).
+  # Exits after an hour or 500 jobs to release memory; Docker restarts it.
+  queue:
+    <<: *app-base
+    container_name: aergas-prod-queue
+    hostname: aergas-vps-queue
+    depends_on:
+      - app
+    command: ["runuser", "-u", "www-data", "--", "php", "artisan", "queue:work", "--sleep=3", "--tries=3", "--max-time=3600", "--max-jobs=500"]
+    stop_grace_period: 60s
