@@ -89,6 +89,12 @@ jobs:
           php artisan view:cache
           php artisan view:clear
 
+      # Before the tests: pages using @vite need public/build/manifest.json.
+      - name: Install Node Dependencies & Build Frontend Assets
+        run: |
+          npm ci --no-audit --no-fund
+          npm run build
+
       # Only files changed by the pull request: the existing code base is not
       # Pint-formatted yet, and reformatting it all at once is a separate change.
       - name: Code style (Pint, changed files)
@@ -109,11 +115,7 @@ jobs:
       - name: Dependency audit (Composer & npm)
         run: |
           composer audit --no-interaction
-          npm ci --no-audit --no-fund
           npm audit --audit-level=high
-
-      - name: Build Frontend Assets
-        run: npm run build
 
   # Builds the production image once. Pull requests build and scan it too, so a
   # broken Dockerfile or a critical vulnerability is caught before merge; only
