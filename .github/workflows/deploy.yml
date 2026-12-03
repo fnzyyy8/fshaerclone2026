@@ -46,8 +46,10 @@ jobs:
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           persist-credentials: false
-          # Pint compares a pull request with its base branch.
-          fetch-depth: ${{ github.event_name == 'pull_request' && 0 || 1 }}
+          # Full history: Pint compares a pull request with its base branch
+          # (origin/main). A conditional "&& 0 || 1" would always give 1 here,
+          # because 0 is falsy in Actions expressions.
+          fetch-depth: 0
 
       - name: Setup PHP 8.4
         uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
