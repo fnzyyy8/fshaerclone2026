@@ -45,3 +45,6 @@ PAGINATION-STATUS.md
 
 # Local SQL scripts / ad-hoc test queries (jangan di-deploy)
 /database/sql/
+
+# Database backups made by scripts/deploy/remote-deploy.sh on the VPS
+/backups

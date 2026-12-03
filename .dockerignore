@@ -17,3 +17,28 @@ public/storage
 public/hot
 public/build
 bootstrap/cache/*.php
+
+# Not needed at runtime: keep tooling, maintenance scripts, tests and docs
+# out of the production image.
+.claude
+.editorconfig
+docs
+tests
+scripts
+backups
+phpunit.xml
+*.md
+*.sql
+deploy.ps1
+check_timeouts.sh
+debug_upload.sh
+fix_upload_limits.sh
+fix_*.php
+production_*.php
+nginx-upload-config.txt
+/dashboard.blade.php
+/status
+/next_available_module
+Dockerfile
+Dockerfile.prod
+docker-compose.prod.yml

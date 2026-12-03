@@ -23,18 +23,34 @@ env:
 
 jobs:
   quality-gate:
-    name: Quality Gate (PHP 8.4, Vite Build & Blade Check)
+    name: Quality Gate (lint, tests, audit, Blade & Vite build)
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 20
+
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: root
+          MYSQL_DATABASE: aergas_testing
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -uroot -proot --silent"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=20
 
     steps:
       - name: Checkout code
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           persist-credentials: false
+          # Pint compares a pull request with its base branch.
+          fetch-depth: ${{ github.event_name == 'pull_request' && 0 || 1 }}
 
       - name: Setup PHP 8.4
-        uses: shivammathur/setup-php@v2
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
         with:
           php-version: '8.4'
           extensions: pdo_sqlite, sqlite3, pdo_mysql, bcmath, intl, zip, gd
@@ -42,21 +58,24 @@ jobs:
           coverage: none
 
       - name: Setup Node.js 22
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: '22'
           cache: 'npm'
 
       - name: Get Composer Cache Directory
         id: composer-cache
-        run: echo "dir=$(composer config cache-files-dir)" >> $GITHUB_OUTPUT
+        run: echo "dir=$(composer config cache-files-dir)" >> "$GITHUB_OUTPUT"
 
       - name: Cache Composer Dependencies
-        uses: actions/cache@v4
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: ${{ steps.composer-cache.outputs.dir }}
           key: ${{ runner.os }}-composer-${{ hashFiles('**/composer.lock') }}
           restore-keys: ${{ runner.os }}-composer-
+
+      - name: Validate composer.json
+        run: composer validate --no-check-publish
 
       - name: Install PHP Dependencies & Verify Views
         run: |
@@ -68,121 +87,172 @@ jobs:
           php artisan view:cache
           php artisan view:clear
 
-      - name: Install Node Dependencies & Build Assets
+      # Only files changed by the pull request: the existing code base is not
+      # Pint-formatted yet, and reformatting it all at once is a separate change.
+      - name: Code style (Pint, changed files)
+        if: github.event_name == 'pull_request'
+        run: vendor/bin/pint --test --diff="origin/${{ github.base_ref }}"
+
+      - name: Tests (PHPUnit, MySQL 8.4)
+        env:
+          DB_HOST: 127.0.0.1
+          DB_PORT: 3306
+          DB_USERNAME: root
+          DB_PASSWORD: root
+        run: php artisan test
+
+      - name: Deploy script tests
+        run: bash scripts/deploy/tests/remote-deploy.test.sh
+
+      - name: Dependency audit (Composer & npm)
         run: |
+          composer audit --no-interaction
           npm ci --no-audit --no-fund
-          npm run build
+          npm audit --audit-level=high
 
-      - name: Upload Built Frontend Assets
-        uses: actions/upload-artifact@v4
-        with:
-          name: 'frontend-build'
-          path: public/build/
-          retention-days: 1
+      - name: Build Frontend Assets
+        run: npm run build
 
-  deploy:
-    name: Build Docker Image & Deploy to VPS (aer.jargas-pgas.my.id)
+  # Builds the production image once. Pull requests build and scan it too, so a
+  # broken Dockerfile or a critical vulnerability is caught before merge; only
+  # main pushes it to the registry, tagged with the commit SHA.
+  image:
+    name: Build & Scan Docker Image
     needs: quality-gate
-    if: (github.event_name == 'push' && (github.ref == 'refs/heads/master' || github.ref == 'refs/heads/main')) || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
+    timeout-minutes: 30
     permissions:
       contents: read
       packages: write
+    env:
+      IMAGE: ghcr.io/${{ github.repository }}
+      PUSH: ${{ github.ref == 'refs/heads/main' && github.event_name != 'pull_request' }}
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3.12.0
+
+      - name: Build image for scanning
+        uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6.19.2
+        with:
+          context: .
+          file: ./Dockerfile.prod
+          load: true
+          push: false
+          provenance: false
+          tags: jars-app:scan
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      # Fails on CRITICAL vulnerabilities that already have a fix available.
+      - name: Vulnerability scan (Trivy)
+        run: |
+          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock \
+            aquasec/trivy:0.77.0 image --no-progress --scanners vuln \
+            --severity CRITICAL --ignore-unfixed --exit-code 1 jars-app:scan
+
+      - name: Log in to GitHub Container Registry
+        if: env.PUSH == 'true'
+        uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3.7.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      # Same Dockerfile and cache as the scanned build, so the layers are reused.
+      - name: Push image (with SBOM & provenance)
+        if: env.PUSH == 'true'
+        uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6.19.2
+        with:
+          context: .
+          file: ./Dockerfile.prod
+          push: true
+          provenance: mode=max
+          sbom: true
+          tags: |
+            ${{ env.IMAGE }}:${{ github.sha }}
+            ${{ env.IMAGE }}:latest
+          cache-from: type=gha
+
+  deploy:
+    name: Deploy to VPS (aer.jargas-pgas.my.id)
+    needs: image
+    # Production is deployed from main only (a push, or a manual run on main).
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    # Protection rules (required reviewers, allowed branches) are set on this
+    # environment in GitHub: Settings -> Environments -> production.
+    environment:
+      name: production
+      url: https://aer.jargas-pgas.my.id
+    # One production deploy at a time; a newer push waits instead of cancelling.
+    concurrency:
+      group: production-deploy
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      packages: read
 
     env:
-      REGISTRY: ghcr.io
-      IMAGE_NAME: ${{ github.repository }}
       VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
-      VPS_HOST: ${{ secrets.VPS_HOST }}
-      VPS_USER: ${{ secrets.VPS_USER }}
+      # Secret first; a repository variable also works (the IP is not secret).
+      VPS_HOST: ${{ secrets.VPS_HOST || vars.VPS_HOST }}
+      VPS_USER: ${{ secrets.VPS_USER || vars.VPS_USER || 'deployer' }}
       # Written into the VPS .env on every deploy (skipped when a secret is empty)
       MONITORING_TELEGRAM_BOT_TOKEN: ${{ secrets.MONITORING_TELEGRAM_BOT_TOKEN }}
       MONITORING_TELEGRAM_CHAT_ID: ${{ secrets.MONITORING_TELEGRAM_CHAT_ID }}
 
     steps:
-      - name: Checkout Code
-        uses: actions/checkout@v4
+      - name: Check deploy settings
+        run: |
+          missing=""
+          [ -n "$VPS_HOST" ] || missing="$missing VPS_HOST"
+          [ -n "$VPS_SSH_KEY" ] || missing="$missing VPS_SSH_KEY"
+          if [ -n "$missing" ]; then
+            echo "::error::Missing deploy settings:$missing (Settings -> Secrets and variables -> Actions)"
+            exit 1
+          fi
 
-      - name: Download Built Frontend Assets
-        uses: actions/download-artifact@v4
+      - name: Deploy to VPS via SSH
+        uses: appleboy/ssh-action@0ff4204d59e8e51228ff73bce53f80d53301dee2 # v1.2.5
+        env:
+          DEPLOY_SHA: ${{ github.sha }}
+          GHCR_USER: ${{ github.actor }}
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
-          name: frontend-build
-          path: public/build
-
-      - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v3
-
-      - name: Log in to GitHub Container Registry
-        uses: docker/login-action@v3
-        with:
-          registry: ${{ env.REGISTRY }}
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
-
-      - name: Build and Push Docker Image
-        uses: docker/build-push-action@v5
-        with:
-          context: .
-          file: ./Dockerfile.prod
-          push: true
-          tags: |
-            ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:latest
-            ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:${{ github.sha }}
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
-
-      - name: Deploy to VPS via SSH (Pull Image & Restart)
-        uses: appleboy/ssh-action@v1.2.5
-        with:
-          host: ${{ env.VPS_HOST != '' && env.VPS_HOST || '103.150.196.63' }}
-          username: ${{ env.VPS_USER != '' && env.VPS_USER || 'deployer' }}
+          host: ${{ env.VPS_HOST }}
+          username: ${{ env.VPS_USER }}
           key: ${{ env.VPS_SSH_KEY }}
           # Passed as environment variables, never interpolated into the script
-          envs: MONITORING_TELEGRAM_BOT_TOKEN,MONITORING_TELEGRAM_CHAT_ID
+          envs: DEPLOY_SHA,GHCR_USER,GHCR_TOKEN,MONITORING_TELEGRAM_BOT_TOKEN,MONITORING_TELEGRAM_CHAT_ID
+          command_timeout: 15m
           script: |
             set -e
             cd /var/www/aergas
-
-            # 1. Pastikan file docker-compose.prod.yml di VPS sinkron dengan main
             git config core.fileMode false
-            git fetch origin main
-            git reset --hard origin/main
+            git fetch --quiet origin main
+            git reset --hard "$DEPLOY_SHA"
+            bash scripts/deploy/remote-deploy.sh
 
-            # 1b. Sinkronkan secret GitHub ke .env (secret kosong = nilai lama dibiarkan).
-            #     Ditulis lewat `cat >` agar inode .env tetap sama (file di-bind mount ke container).
-            upsert_env() {
-              [ -n "$2" ] || return 0
-              if grep -q "^$1=" .env; then
-                tmp=$(mktemp)
-                K="$1" V="$2" awk 'index($0, ENVIRON["K"] "=") == 1 { print ENVIRON["K"] "=" ENVIRON["V"]; next } { print }' .env > "$tmp"
-                cat "$tmp" > .env
-                rm -f "$tmp"
-              else
-                printf '%s=%s\n' "$1" "$2" >> .env
-              fi
-              echo "env: $1 updated"
-            }
-            upsert_env MONITORING_TELEGRAM_BOT_TOKEN "$MONITORING_TELEGRAM_BOT_TOKEN"
-            upsert_env MONITORING_TELEGRAM_CHAT_ID "$MONITORING_TELEGRAM_CHAT_ID"
-
-            # 2. Login ke GitHub Container Registry
-            echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
-
-            # 3. Pull image resmi dari GHCR
-            docker compose -f docker-compose.prod.yml pull
-
-            # 4. Jalankan container aergas-prod-app (terpisah dari jargas-app)
-            docker compose -f docker-compose.prod.yml up -d --no-build --remove-orphans
-
-            # 5. Eksekusi maintenance di dalam container
-            docker compose -f docker-compose.prod.yml exec -T app php artisan optimize:clear
-            docker compose -f docker-compose.prod.yml exec -T app php artisan migrate --force
-            docker compose -f docker-compose.prod.yml exec -T app php artisan schedule-monitor:sync
-            docker compose -f docker-compose.prod.yml exec -T app php artisan optimize
-
-            # 6. Restart scheduler, queue worker & pulse so they pick up the migrated schema
-            docker compose -f docker-compose.prod.yml restart scheduler queue pulse
-
-            docker image prune -f >/dev/null 2>&1 || true
-            echo "DEPLOY_AERGAS_SUCCESS"
+      - name: Notify Telegram
+        if: always() && env.MONITORING_TELEGRAM_BOT_TOKEN != '' && env.MONITORING_TELEGRAM_CHAT_ID != ''
+        env:
+          STATUS: ${{ job.status }}
+          SHA: ${{ github.sha }}
+          ACTOR: ${{ github.actor }}
+          COMMIT_MSG: ${{ github.event.head_commit.message }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          case "$STATUS" in success) icon="✅" ;; cancelled) icon="⚪" ;; *) icon="❌" ;; esac
+          text=$(printf '%s Deploy JARS: %s\nCommit: %s\n%s\nBy: %s\n%s' \
+            "$icon" "$STATUS" "${SHA:0:7}" "$(printf '%s' "$COMMIT_MSG" | head -n 1)" "$ACTOR" "$RUN_URL")
+          curl -fsS -o /dev/null "https://api.telegram.org/bot${MONITORING_TELEGRAM_BOT_TOKEN}/sendMessage" \
+            --data-urlencode "chat_id=${MONITORING_TELEGRAM_CHAT_ID}" \
+            --data-urlencode "text=${text}" \
+            || echo "::warning::Telegram notification failed"
