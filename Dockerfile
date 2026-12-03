@@ -1,4 +1,4 @@
-FROM php:8.4-cli-bookworm
+FROM php:8.6-cli-bookworm
 
 ENV DEBIAN_FRONTEND=noninteractive
 
