@@ -96,6 +96,9 @@ jobs:
       VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
       VPS_HOST: ${{ secrets.VPS_HOST }}
       VPS_USER: ${{ secrets.VPS_USER }}
+      # Written into the VPS .env on every deploy (skipped when a secret is empty)
+      MONITORING_TELEGRAM_BOT_TOKEN: ${{ secrets.MONITORING_TELEGRAM_BOT_TOKEN }}
+      MONITORING_TELEGRAM_CHAT_ID: ${{ secrets.MONITORING_TELEGRAM_CHAT_ID }}
 
     steps:
       - name: Checkout Code
@@ -135,6 +138,8 @@ jobs:
           host: ${{ env.VPS_HOST != '' && env.VPS_HOST || '103.150.196.63' }}
           username: ${{ env.VPS_USER != '' && env.VPS_USER || 'deployer' }}
           key: ${{ env.VPS_SSH_KEY }}
+          # Passed as environment variables, never interpolated into the script
+          envs: MONITORING_TELEGRAM_BOT_TOKEN,MONITORING_TELEGRAM_CHAT_ID
           script: |
             set -e
             cd /var/www/aergas
@@ -143,6 +148,23 @@ jobs:
             git config core.fileMode false
             git fetch origin main
             git reset --hard origin/main
+
+            # 1b. Sinkronkan secret GitHub ke .env (secret kosong = nilai lama dibiarkan).
+            #     Ditulis lewat `cat >` agar inode .env tetap sama (file di-bind mount ke container).
+            upsert_env() {
+              [ -n "$2" ] || return 0
+              if grep -q "^$1=" .env; then
+                tmp=$(mktemp)
+                K="$1" V="$2" awk 'index($0, ENVIRON["K"] "=") == 1 { print ENVIRON["K"] "=" ENVIRON["V"]; next } { print }' .env > "$tmp"
+                cat "$tmp" > .env
+                rm -f "$tmp"
+              else
+                printf '%s=%s\n' "$1" "$2" >> .env
+              fi
+              echo "env: $1 updated"
+            }
+            upsert_env MONITORING_TELEGRAM_BOT_TOKEN "$MONITORING_TELEGRAM_BOT_TOKEN"
+            upsert_env MONITORING_TELEGRAM_CHAT_ID "$MONITORING_TELEGRAM_CHAT_ID"
 
             # 2. Login ke GitHub Container Registry
             echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
