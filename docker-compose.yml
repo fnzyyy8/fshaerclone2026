@@ -1,46 +1,54 @@
 services:
-  aergas:
+  jars-app:
     build:
       context: .
       dockerfile: Dockerfile
-    container_name: aergas-app
+    container_name: jars-app
     working_dir: /var/www/html
     ports:
       - "8000:8000"
+      - "5173:5173"   # Vite dev server (hot reload)
     environment:
       APP_ENV: local
       APP_DEBUG: "true"
       APP_URL: http://localhost:8000
       DB_CONNECTION: mysql
-      DB_HOST: aergas-db
+      DB_HOST: jars-db
       DB_PORT: "3306"
-      DB_DATABASE: aergas
-      DB_USERNAME: aergas
-      DB_PASSWORD: aergas_local_password
+      DB_DATABASE: jars
+      DB_USERNAME: jars
+      DB_PASSWORD: jars_local_password
       SESSION_DRIVER: file
       CACHE_STORE: file
       QUEUE_CONNECTION: sync
+      # Hot reload: run the Vite dev server instead of a one-off build.
+      VITE_DEV_SERVER: "true"
+      VITE_DOCKER_DEV: "true"
+      # Local-only superadmin, created automatically on startup (APP_ENV=local).
+      LOCAL_SUPERADMIN_USERNAME: superadmin
+      LOCAL_SUPERADMIN_EMAIL: superadmin@jars.local
+      LOCAL_SUPERADMIN_PASSWORD: password123
     depends_on:
-      aergas-db:
+      jars-db:
         condition: service_healthy
     volumes:
       - ./:/var/www/html
-      - aergas_vendor:/var/www/html/vendor
-      - aergas_node_modules:/var/www/html/node_modules
+      - jars_vendor:/var/www/html/vendor
+      - jars_node_modules:/var/www/html/node_modules
     restart: unless-stopped
 
-  aergas-db:
+  jars-db:
     image: mysql:8.4
-    container_name: aergas-mysql
+    container_name: jars-db
     environment:
-      MYSQL_DATABASE: aergas
-      MYSQL_USER: aergas
-      MYSQL_PASSWORD: aergas_local_password
-      MYSQL_ROOT_PASSWORD: aergas_root_local_password
+      MYSQL_DATABASE: jars
+      MYSQL_USER: jars
+      MYSQL_PASSWORD: jars_local_password
+      MYSQL_ROOT_PASSWORD: jars_root_local_password
     ports:
       - "3307:3306"
     volumes:
-      - aergas_mysql_data:/var/lib/mysql
+      - jars_mysql_data:/var/lib/mysql
     healthcheck:
       test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p\"$$MYSQL_ROOT_PASSWORD\" --silent"]
       interval: 5s
@@ -50,6 +58,6 @@ services:
     restart: unless-stopped
 
 volumes:
-  aergas_vendor:
-  aergas_node_modules:
-  aergas_mysql_data:
+  jars_vendor:
+  jars_node_modules:
+  jars_mysql_data:

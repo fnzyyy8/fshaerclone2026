@@ -5,7 +5,7 @@ cd /var/www/html
 
 if [ ! -f artisan ]; then
     echo "ERROR: Laravel project files were not found in /var/www/html."
-    echo "Place this Docker setup in the root of the aergas repository."
+    echo "Place this Docker setup in the root of the JARS repository."
     exit 1
 fi
 
@@ -38,8 +38,15 @@ if ! grep -q '^APP_KEY=base64:' .env; then
     php artisan key:generate --force
 fi
 
-echo "==> Building frontend assets:"
-npm run build
+# A leftover public/hot would point Laravel at a dev server that is not running.
+rm -f public/hot
+
+if [ "${APP_ENV:-}" = "local" ] && [ "${VITE_DEV_SERVER:-false}" = "true" ]; then
+    echo "==> Hot reload on: Vite dev server will start on port 5173 (no build)."
+else
+    echo "==> Building frontend assets:"
+    npm run build
+fi
 
 echo "==> Waiting for MySQL to become ready:"
 attempt=0
@@ -57,7 +64,7 @@ try {
 '; do
     attempt=$((attempt + 1))
     if [ "$attempt" -ge 30 ]; then
-        echo "ERROR: Could not connect to MySQL. Check docker compose logs aergas-db."
+        echo "ERROR: Could not connect to MySQL. Check docker compose logs jars-db."
         exit 1
     fi
     sleep 2
@@ -66,12 +73,22 @@ done
 echo "==> Running database migrations:"
 php artisan migrate --force
 
+if [ "${APP_ENV:-}" = "local" ] && [ -n "${LOCAL_SUPERADMIN_PASSWORD:-}" ]; then
+    echo "==> Ensuring local superadmin account:"
+    php artisan db:seed --class=LocalSuperAdminSeeder --force
+fi
+
 echo "==> Clearing Laravel caches:"
 php artisan optimize:clear
 
 if [ ! -L public/storage ]; then
     echo "==> Creating storage symlink:"
     php artisan storage:link --force || true
+fi
+
+if [ "${APP_ENV:-}" = "local" ] && [ "${VITE_DEV_SERVER:-false}" = "true" ]; then
+    echo "==> Starting Vite dev server (hot reload) on http://localhost:5173:"
+    npm run dev &
 fi
 
 echo "==> Starting Laravel:"

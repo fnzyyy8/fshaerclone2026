@@ -23,10 +23,10 @@ COPY --from=composer:2 /usr/bin/composer /usr/local/bin/composer
 
 WORKDIR /var/www/html
 
-COPY docker/entrypoint.sh /usr/local/bin/aergas-entrypoint
-RUN chmod +x /usr/local/bin/aergas-entrypoint
+COPY docker/entrypoint.sh /usr/local/bin/jars-entrypoint
+RUN chmod +x /usr/local/bin/jars-entrypoint
 
 EXPOSE 8000
 
-ENTRYPOINT ["aergas-entrypoint"]
+ENTRYPOINT ["jars-entrypoint"]
 CMD ["php", "artisan", "serve", "--host=0.0.0.0", "--port=8000"]
