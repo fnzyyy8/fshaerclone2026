@@ -2,11 +2,15 @@
 
 namespace App\Models;
 
-use Illuminate\Foundation\Auth\User as Authenticatable;
+use App\Support\ProjectScope;
+use Carbon\Carbon;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
-use Illuminate\Notifications\Notifiable;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
-use Illuminate\Database\Eloquent\Relations\HasManyThrough;
+use Illuminate\Foundation\Auth\User as Authenticatable;
+use Illuminate\Notifications\Notifiable;
+use Laravel\Sanctum\HasApiTokens;
 
 /**
  * Class User
@@ -15,35 +19,35 @@ use Illuminate\Database\Eloquent\Relations\HasManyThrough;
  * @property string $name
  * @property string $full_name
  * @property string $email
- * @property \Carbon\Carbon|null $email_verified_at
+ * @property Carbon|null $email_verified_at
  * @property string $password
  * @property string $role
  * @property bool $is_active
- * @property \Carbon\Carbon|null $last_login
+ * @property Carbon|null $last_login
  * @property string|null $remember_token
- * @property \Carbon\Carbon|null $created_at
- * @property \Carbon\Carbon|null $updated_at
- *
- * @property-read \Illuminate\Database\Eloquent\Collection|\App\Models\PhotoApproval[] $tracerApprovedPhotos
- * @property-read \Illuminate\Database\Eloquent\Collection|\App\Models\PhotoApproval[] $cgpApprovedPhotos
- * @property-read \Illuminate\Database\Eloquent\Collection|\App\Models\UserRole[] $userRoles
- * @property-read \Illuminate\Database\Eloquent\Collection|\App\Models\UserRole[] $activeRoles
+ * @property Carbon|null $created_at
+ * @property Carbon|null $updated_at
+ * @property-read Collection|PhotoApproval[] $tracerApprovedPhotos
+ * @property-read Collection|PhotoApproval[] $cgpApprovedPhotos
+ * @property-read Collection|UserRole[] $userRoles
+ * @property-read Collection|UserRole[] $activeRoles
  */
 class User extends Authenticatable
 {
-    use HasFactory, Notifiable;
+    use HasApiTokens, HasFactory, Notifiable;
 
     protected $table = 'users';
+
     protected $guarded = []; // pertimbangkan ganti ke $fillable untuk produksi
 
     protected $hidden = ['password', 'remember_token'];
 
     protected $casts = [
-        'email_verified_at'    => 'datetime',
-        'last_login'           => 'datetime',
+        'email_verified_at' => 'datetime',
+        'last_login' => 'datetime',
         'signature_updated_at' => 'datetime',
-        'is_active'            => 'boolean',
-        'password'             => 'hashed', // Laravel 10+
+        'is_active' => 'boolean',
+        'password' => 'hashed', // Laravel 10+
         // 'role'              => 'string', // super_admin, admin, sk, sr, gas_in, cgp, tracer, jalur
     ];
 
@@ -65,7 +69,7 @@ class User extends Authenticatable
         return $this->hasMany(UserRole::class);
     }
 
-    public function projects(): \Illuminate\Database\Eloquent\Relations\BelongsToMany
+    public function projects(): BelongsToMany
     {
         return $this->belongsToMany(Project::class, 'project_user', 'user_id', 'project_id')
             ->withTimestamps();
@@ -78,7 +82,7 @@ class User extends Authenticatable
      */
     public function getProjectIds(): array
     {
-        if (!\App\Support\ProjectScope::tablesReady()) {
+        if (! ProjectScope::tablesReady()) {
             return [];
         }
 
@@ -102,7 +106,7 @@ class User extends Authenticatable
      */
     public function accessibleProjects()
     {
-        if (!\App\Support\ProjectScope::tablesReady()) {
+        if (! ProjectScope::tablesReady()) {
             return collect();
         }
 
@@ -119,7 +123,7 @@ class User extends Authenticatable
             return true;
         }
 
-        if (!$projectId) {
+        if (! $projectId) {
             return false;
         }
 
@@ -152,7 +156,7 @@ class User extends Authenticatable
     {
         return $this->userRoles()->where('role', $role)->exists();
     }
-    
+
     public function isSuperAdmin(): bool
     {
         return $this->hasRoleInDatabase('super_admin');
@@ -188,8 +192,10 @@ class User extends Authenticatable
     public function hasRole(string $role): bool
     {
         // Super admin selalu lolos
-        if ($this->isSuperAdmin()) return true;
-        
+        if ($this->isSuperAdmin()) {
+            return true;
+        }
+
         // Langsung cek ke relasi, tidak ada fallback
         return $this->hasRoleInDatabase($role);
     }
@@ -200,7 +206,9 @@ class User extends Authenticatable
             $roles = array_map('trim', preg_split('/[,\|;]+/', $roles));
         }
 
-        if ($this->isSuperAdmin()) return true;
+        if ($this->isSuperAdmin()) {
+            return true;
+        }
 
         // Langsung cek ke relasi, tidak ada fallback
         return $this->userRoles()->whereIn('role', $roles)->exists();
@@ -217,9 +225,9 @@ class User extends Authenticatable
         return $this->userRoles()->firstOrCreate(
             ['role' => $role],
             [
-                'user_id'     => $this->id,
+                'user_id' => $this->id,
                 'assigned_by' => $assignedBy,
-                'assigned_at' => now()
+                'assigned_at' => now(),
             ]
         );
     }
@@ -235,8 +243,8 @@ class User extends Authenticatable
 
         foreach ($roles as $role) {
             UserRole::create([
-                'user_id'     => $this->id,
-                'role'        => $role,
+                'user_id' => $this->id,
+                'role' => $role,
                 'assigned_by' => $assignedBy,
                 'assigned_at' => now(),
             ]);
@@ -247,7 +255,7 @@ class User extends Authenticatable
      * Document types (BA / isometrik) this user may generate for calon pelanggan.
      * admin, tracer, super_admin: all types; module roles: only their own module's documents.
      *
-     * @return array<int, string>  subset of gas_in, mgrt, ba_sk, isometrik_sk, isometrik_sr
+     * @return array<int, string> subset of gas_in, mgrt, ba_sk, isometrik_sk, isometrik_sr
      */
     public function allowedDocumentTypes(): array
     {
@@ -265,32 +273,35 @@ class User extends Authenticatable
     // Akses modul (dipakai di Blade: canAccessModule('sk'), dll)
     public function canAccessModule(string $module): bool
     {
-        if ($this->isSuperAdmin()) return true;
+        if ($this->isSuperAdmin()) {
+            return true;
+        }
 
         $map = [
             // Data Pelanggan boleh untuk SK, SR, Gas In, CGP, Admin, Tracer
-            'customers'    => ['admin', 'tracer', 'sk', 'sr', 'gas_in', 'cgp', 'customer_inputer'],
+            'customers' => ['admin', 'tracer', 'sk', 'sr', 'gas_in', 'cgp', 'customer_inputer'],
 
             // Modul masing-masing
-            'sk'           => ['admin', 'sk', 'tracer'],    
-            'sr'           => ['admin', 'sr', 'tracer'],
-            'gas_in'       => ['admin', 'gas_in', 'tracer'],
+            'sk' => ['admin', 'sk', 'tracer'],
+            'sr' => ['admin', 'sr', 'tracer'],
+            'gas_in' => ['admin', 'gas_in', 'tracer'],
 
             // Jalur management
-            'jalur'        => ['admin', 'jalur'],            // super_admin bypass di awal
+            'jalur' => ['admin', 'jalur'],            // super_admin bypass di awal
 
             // Validasi/approval internal (tetap seperti sebelumnya bila dipakai)
-            'validasi'     => ['admin', 'tracer'],
+            'validasi' => ['admin', 'tracer'],
 
             // CGP review: HANYA CGP (admin tidak boleh)
-            'cgp_review'   => ['cgp'],
+            'cgp_review' => ['cgp'],
         ];
 
         $allowedRoles = $map[$module] ?? [];
 
         // hormati multi-role
         $userRoles = $this->getAllActiveRoles();
-        return !empty(array_intersect($userRoles, $allowedRoles));
+
+        return ! empty(array_intersect($userRoles, $allowedRoles));
     }
 
     // --------- Personal Signature helpers ---------
@@ -301,18 +312,19 @@ class User extends Authenticatable
             return null;
         }
 
-        return storage_path('app/' . ltrim($this->signature_path, '/'));
+        return storage_path('app/'.ltrim($this->signature_path, '/'));
     }
 
     public function hasSignature(): bool
     {
         $path = $this->getSignatureAbsolutePath();
+
         return $path !== null && is_file($path) && filesize($path) > 0;
     }
 
     public function getSignatureDataUri(): ?string
     {
-        if (!$this->hasSignature()) {
+        if (! $this->hasSignature()) {
             return null;
         }
 
@@ -321,17 +333,17 @@ class User extends Authenticatable
             return null;
         }
 
-        return 'data:image/png;base64,' . base64_encode($bytes);
+        return 'data:image/png;base64,'.base64_encode($bytes);
     }
 
     public function getSignatureImageUrl(): ?string
     {
-        if (!$this->hasSignature()) {
+        if (! $this->hasSignature()) {
             return null;
         }
 
         $version = ($this->signature_updated_at?->timestamp ?? $this->updated_at?->timestamp ?? time())
-            . '_' . substr(md5((string) $this->signature_path), 0, 8);
+            .'_'.substr(md5((string) $this->signature_path), 0, 8);
 
         return route('profile.signature.image', ['v' => $version]);
     }
