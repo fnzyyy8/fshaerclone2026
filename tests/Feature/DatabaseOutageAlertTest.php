@@ -38,7 +38,7 @@ class DatabaseOutageAlertTest extends TestCase
             'services.monitoring_telegram.bot_token' => 'test-token',
             'services.monitoring_telegram.chat_id' => '-100123',
             'health.notifications.enabled' => true,
-            'health.notifications.throttle_cache_store' => 'array',
+            'health.notifications.throttle_cache_stores' => ['array'],
         ]);
 
         Http::fake(['api.telegram.org/*' => Http::response(['ok' => true])]);
@@ -96,9 +96,22 @@ class DatabaseOutageAlertTest extends TestCase
         $this->assertTrue($diskAndDb->shouldSend(new Notifiable, 'telegram'));
     }
 
+    public function test_the_fallback_store_throttles_while_the_database_is_down(): void
+    {
+        config(['health.notifications.throttle_cache_stores' => ['database', 'array']]);
+        $this->cutTheDatabase();
+
+        $outage = new HealthCheckFailedNotification([
+            Result::make()->failed('Could not connect to the database')->check(DatabaseCheck::new()),
+        ]);
+
+        $this->assertTrue($outage->shouldSend(new Notifiable, 'telegram'));
+        $this->assertFalse($outage->shouldSend(new Notifiable, 'telegram'));
+    }
+
     public function test_the_alert_is_sent_even_if_the_throttle_store_fails(): void
     {
-        config(['health.notifications.throttle_cache_store' => 'database']);
+        config(['health.notifications.throttle_cache_stores' => ['database']]);
         $this->cutTheDatabase();
 
         $notification = new HealthCheckFailedNotification([

@@ -158,9 +158,13 @@ class AppServiceProvider extends ServiceProvider
                 ->failWhenUsedSpaceIsAbovePercentage(90),
             // Heartbeat lives in the database cache so every container (app,
             // scheduler) sees the same value; the file cache is per-container.
+            // health:check runs before the heartbeat task in the same minute, and a
+            // deploy recreates the scheduler, so the heartbeat can be 2-3 minutes
+            // old for a moment. 5 minutes avoids an alert on every deploy and
+            // still catches a scheduler that stopped.
             Checks\ScheduleCheck::new()
                 ->useCacheStore('database')
-                ->heartbeatMaxAgeInMinutes(2),
+                ->heartbeatMaxAgeInMinutes(5),
             ScheduledTasksCheck::new()->name('ScheduledTasks')->label('Scheduled tasks'),
         ];
 
