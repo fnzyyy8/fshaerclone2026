@@ -1,8 +1,8 @@
 <?php
 
 use App\Notifications\Channels\MonitoringTelegramChannel;
+use App\Notifications\HealthCheckFailedNotification;
 use Spatie\Health\Models\HealthCheckResultHistoryItem;
-use Spatie\Health\Notifications\CheckFailedNotification;
 use Spatie\Health\Notifications\Notifiable;
 use Spatie\Health\ResultStores\EloquentHealthResultStore;
 
@@ -12,6 +12,10 @@ return [
      * `EloquentHealthResultStore` will save results in the database. You
      * can use multiple stores at the same time.
      */
+    // The first store is what /health reads. It stays in MySQL: /health needs a
+    // signed-in super admin, so it cannot be shown while MySQL is down anyway.
+    // Saving is best effort (App\Console\Commands\RunHealthChecksCommand), so a
+    // MySQL outage no longer stops the alert from going out.
     'result_stores' => [
         EloquentHealthResultStore::class => [
             'connection' => env('HEALTH_DB_CONNECTION', env('DB_CONNECTION')),
@@ -46,7 +50,8 @@ return [
         'enabled' => env('HEALTH_NOTIFICATIONS_ENABLED', (bool) env('MONITORING_TELEGRAM_CHAT_ID')),
 
         'notifications' => [
-            CheckFailedNotification::class => [MonitoringTelegramChannel::class],
+            // Subclass of CheckFailedNotification whose throttle does not use MySQL.
+            HealthCheckFailedNotification::class => [MonitoringTelegramChannel::class],
         ],
 
         /*
@@ -64,6 +69,13 @@ return [
          */
         'throttle_notifications_for_minutes' => 60,
         'throttle_notifications_key' => 'health:latestNotificationSentAt:',
+
+        /*
+         * Cache store for the throttle above (read by HealthCheckFailedNotification).
+         * Not the default store: that is MySQL in production, and the alert that
+         * MySQL is down must not depend on MySQL.
+         */
+        'throttle_cache_store' => env('HEALTH_THROTTLE_CACHE_STORE', 'file'),
 
         /*
          * When set to true, notifications will only be sent when at least one

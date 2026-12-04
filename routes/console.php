@@ -23,6 +23,14 @@ Artisan::command('inspire', function () {
 | so every schedule must be registered here.
 */
 
+// schedule:run reads its pause/interrupt flags and withoutOverlapping() locks
+// from the default cache store, which is MySQL in production, and outside its
+// per-task try/catch: with MySQL down every run crashed before health:check
+// could report it. schedule:pause/interrupt are not used here, and only the
+// scheduler container runs schedules, so its own file cache holds the locks.
+Schedule::withoutInterruptionPolling();
+Schedule::useCache('file');
+
 // Essential cleanup tasks
 Schedule::command('sanctum:prune-expired --hours=24')->daily();
 
