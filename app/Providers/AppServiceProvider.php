@@ -21,6 +21,9 @@ use App\Services\NotificationService;
 use App\Services\OpenAIService;
 use App\Services\PhotoApprovalService;
 use App\Services\TelegramService;
+use Illuminate\Foundation\Events\DiagnosingHealth;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Validator;
@@ -95,6 +98,13 @@ class AppServiceProvider extends ServiceProvider
         Gate::define('viewMonitoring', fn (User $user) => $user->isSuperAdmin());
         Gate::define('viewPulse', fn (User $user) => $user->isSuperAdmin());
         LogViewer::auth(fn ($request) => (bool) $request->user()?->isSuperAdmin());
+
+        // /up must fail when the database is unreachable, so the deploy health
+        // check rolls back and outside uptime monitors alert. Without this /up
+        // stayed 200 during the 2026-12-04 outage while every page returned 500.
+        Event::listen(DiagnosingHealth::class, function (): void {
+            DB::select('select 1');
+        });
 
         $this->registerHealthChecks();
 
