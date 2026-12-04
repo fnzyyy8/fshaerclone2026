@@ -44,19 +44,23 @@ Schedule::call(function () {
     Notification::where('created_at', '<', now()->subDays(30))->delete();
 })->name('cleanup-notifications')->monitorName('cleanup-notifications')->daily()->at('03:30');
 
-// Refresh Google Drive token every 6 hours
-Schedule::command('google-drive:keep-alive')
-    ->everySixHours()
-    ->withoutOverlapping()
-    ->onFailure(function () {
-        Log::emergency('Google Drive token refresh failed in scheduler');
-    });
+// Google Drive token upkeep, only where Drive is set up: without a folder id
+// both commands fail on every run and keep the health check red.
+if (config('services.google_drive.enabled') && filled(config('services.google_drive.folder_id'))) {
+    // Refresh Google Drive token every 6 hours
+    Schedule::command('google-drive:keep-alive')
+        ->everySixHours()
+        ->withoutOverlapping()
+        ->onFailure(function () {
+            Log::emergency('Google Drive token refresh failed in scheduler');
+        });
 
-// Daily backup token refresh
-Schedule::command('google-drive:refresh-token')
-    ->daily()
-    ->at('01:00')
-    ->withoutOverlapping();
+    // Daily backup token refresh
+    Schedule::command('google-drive:refresh-token')
+        ->daily()
+        ->at('01:00')
+        ->withoutOverlapping();
+}
 
 // Delete finished broadcasts (expired or seen by everyone) and their image files
 Schedule::command('broadcasts:prune')->hourly()->withoutOverlapping();
