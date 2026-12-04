@@ -110,7 +110,9 @@ jobs:
         run: php artisan test
 
       - name: Deploy script tests
-        run: bash scripts/deploy/tests/remote-deploy.test.sh
+        run: |
+          bash scripts/deploy/tests/remote-deploy.test.sh
+          bash scripts/deploy/tests/uptime-check.test.sh
 
       - name: Dependency audit (Composer & npm)
         run: |

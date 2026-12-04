@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Notifications\Channels\MonitoringTelegramChannel;
+use App\Notifications\HealthCheckFailedNotification;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
 use Spatie\Health\Checks\Checks\DatabaseCheck;
@@ -64,8 +65,9 @@ class MonitoringTelegramAlertTest extends TestCase
     {
         $this->assertSame(
             [MonitoringTelegramChannel::class],
-            config('health.notifications.notifications.'.CheckFailedNotification::class),
+            config('health.notifications.notifications.'.HealthCheckFailedNotification::class),
         );
+        $this->assertTrue(is_subclass_of(HealthCheckFailedNotification::class, CheckFailedNotification::class));
         $this->assertSame(Status::failed()->value, Result::make()->failed()->status->value);
     }
 }

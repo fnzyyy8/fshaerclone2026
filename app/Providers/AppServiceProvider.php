@@ -30,6 +30,7 @@ use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\ServiceProvider;
 use Opcodes\LogViewer\Facades\LogViewer;
 use Spatie\Health\Checks\Checks;
+use Spatie\Health\Commands\RunHealthChecksCommand;
 use Spatie\Health\Facades\Health;
 
 class AppServiceProvider extends ServiceProvider
@@ -39,6 +40,12 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
+        // health:check that still alerts when MySQL is down (see the class).
+        $this->app->bind(
+            RunHealthChecksCommand::class,
+            \App\Console\Commands\RunHealthChecksCommand::class,
+        );
+
         // Register AERGAS services as singletons
         $this->app->singleton(TelegramService::class, function ($app) {
             return new TelegramService;
