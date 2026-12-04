@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Health\QueueCheck;
 use App\Health\ScheduledTasksCheck;
 use App\Models\GasInData;
 use App\Models\JalurJointData;
@@ -166,6 +167,7 @@ class AppServiceProvider extends ServiceProvider
                 ->useCacheStore('database')
                 ->heartbeatMaxAgeInMinutes(5),
             ScheduledTasksCheck::new()->name('ScheduledTasks')->label('Scheduled tasks'),
+            QueueCheck::new()->name('Queue')->label('Queue'),
         ];
 
         if ($this->app->environment('production')) {
