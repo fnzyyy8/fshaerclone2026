@@ -69,8 +69,19 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && apt-get clean && rm -rf /var/lib/apt/lists/*
 
 # Konfigurasi PHP-FPM Production
+# Worker pool: the default 5 workers let a few slow requests (imports, exports)
+# block every other user. A worker uses about 55-60 MB, so 12 fit in the RAM
+# the VPS shares with another app. Workers restart after 500 requests to keep
+# leaks in check.
 RUN sed -i 's|^listen = .*|listen = 127.0.0.1:9000|g' /etc/php/8.4/fpm/pool.d/www.conf \
     && sed -i 's|^;clear_env = no|clear_env = no|g' /etc/php/8.4/fpm/pool.d/www.conf \
+    && sed -i 's|^pm.max_children = .*|pm.max_children = 12|g' /etc/php/8.4/fpm/pool.d/www.conf \
+    && sed -i 's|^pm.start_servers = .*|pm.start_servers = 3|g' /etc/php/8.4/fpm/pool.d/www.conf \
+    && sed -i 's|^pm.min_spare_servers = .*|pm.min_spare_servers = 2|g' /etc/php/8.4/fpm/pool.d/www.conf \
+    && sed -i 's|^pm.max_spare_servers = .*|pm.max_spare_servers = 5|g' /etc/php/8.4/fpm/pool.d/www.conf \
+    && sed -i 's|^;pm.max_requests = .*|pm.max_requests = 500|g' /etc/php/8.4/fpm/pool.d/www.conf \
+    && grep -q '^pm.max_children = 12$' /etc/php/8.4/fpm/pool.d/www.conf \
+    && grep -q '^pm.max_requests = 500$' /etc/php/8.4/fpm/pool.d/www.conf \
     && sed -i 's|^upload_max_filesize = .*|upload_max_filesize = 50M|g' /etc/php/8.4/fpm/php.ini \
     && sed -i 's|^post_max_size = .*|post_max_size = 50M|g' /etc/php/8.4/fpm/php.ini \
     && sed -i 's|^memory_limit = .*|memory_limit = 512M|g' /etc/php/8.4/fpm/php.ini \
