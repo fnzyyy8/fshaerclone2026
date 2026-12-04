@@ -1,6 +1,7 @@
 <?php
 
 use Illuminate\Support\Str;
+use Pdo\Mysql;
 
 return [
 
@@ -45,10 +46,10 @@ return [
         'mysql' => [
             'driver' => 'mysql',
             'url' => env('DB_URL'),
-            'host' => (env('DB_HOST', '127.0.0.1') === 'aergas-db' && !file_exists('/.dockerenv'))
+            'host' => (env('DB_HOST', '127.0.0.1') === 'aergas-db' && ! file_exists('/.dockerenv'))
                 ? '127.0.0.1'
                 : env('DB_HOST', '127.0.0.1'),
-            'port' => (env('DB_HOST', '127.0.0.1') === 'aergas-db' && !file_exists('/.dockerenv'))
+            'port' => (env('DB_HOST', '127.0.0.1') === 'aergas-db' && ! file_exists('/.dockerenv'))
                 ? env('DB_EXTERNAL_PORT', '3307')
                 : env('DB_PORT', '3306'),
             'database' => env('DB_DATABASE', 'laravel'),
@@ -62,17 +63,24 @@ return [
             'strict' => true,
             'engine' => null,
             'options' => extension_loaded('pdo_mysql') ? array_filter([
-                (defined('Pdo\\Mysql::ATTR_SSL_CA') ? \Pdo\Mysql::ATTR_SSL_CA : PDO::MYSQL_ATTR_SSL_CA) => env('MYSQL_ATTR_SSL_CA'),
-            ]) : [],
+                (defined('Pdo\\Mysql::ATTR_SSL_CA') ? Mysql::ATTR_SSL_CA : PDO::MYSQL_ATTR_SSL_CA) => env('MYSQL_ATTR_SSL_CA'),
+            ]) + (env('DB_SSL', false) ? [
+                // Encrypt the connection without checking the certificate
+                // (MySQL's own self-signed one). Over TCP, MySQL 8's first
+                // login after a restart (caching_sha2_password full auth)
+                // fails without TLS. See docker-compose.prod.yml.
+                (defined('Pdo\\Mysql::ATTR_SSL_CIPHER') ? Mysql::ATTR_SSL_CIPHER : PDO::MYSQL_ATTR_SSL_CIPHER) => 'DEFAULT',
+                (defined('Pdo\\Mysql::ATTR_SSL_VERIFY_SERVER_CERT') ? Mysql::ATTR_SSL_VERIFY_SERVER_CERT : PDO::MYSQL_ATTR_SSL_VERIFY_SERVER_CERT) => false,
+            ] : []) : [],
         ],
 
         'mariadb' => [
             'driver' => 'mariadb',
             'url' => env('DB_URL'),
-            'host' => (env('DB_HOST', '127.0.0.1') === 'aergas-db' && !file_exists('/.dockerenv'))
+            'host' => (env('DB_HOST', '127.0.0.1') === 'aergas-db' && ! file_exists('/.dockerenv'))
                 ? '127.0.0.1'
                 : env('DB_HOST', '127.0.0.1'),
-            'port' => (env('DB_HOST', '127.0.0.1') === 'aergas-db' && !file_exists('/.dockerenv'))
+            'port' => (env('DB_HOST', '127.0.0.1') === 'aergas-db' && ! file_exists('/.dockerenv'))
                 ? env('DB_EXTERNAL_PORT', '3307')
                 : env('DB_PORT', '3306'),
             'database' => env('DB_DATABASE', 'laravel'),
@@ -86,7 +94,7 @@ return [
             'strict' => true,
             'engine' => null,
             'options' => extension_loaded('pdo_mysql') ? array_filter([
-                (defined('Pdo\\Mysql::ATTR_SSL_CA') ? \Pdo\Mysql::ATTR_SSL_CA : PDO::MYSQL_ATTR_SSL_CA) => env('MYSQL_ATTR_SSL_CA'),
+                (defined('Pdo\\Mysql::ATTR_SSL_CA') ? Mysql::ATTR_SSL_CA : PDO::MYSQL_ATTR_SSL_CA) => env('MYSQL_ATTR_SSL_CA'),
             ]) : [],
         ],
 

@@ -1,0 +1,12 @@
+[Unit]
+Description=MySQL proxy for Docker containers
+Requires=mysql-docker-proxy.socket
+After=mysql-docker-proxy.socket mysql.service
+
+[Service]
+ExecStart=/usr/lib/systemd/systemd-socket-proxyd --connections-max=300 /run/mysqld/mysqld.sock
+DynamicUser=yes
+PrivateTmp=yes
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes

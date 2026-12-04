@@ -12,13 +12,21 @@ x-app-base: &app-base
       max-size: "10m"
       max-file: "5"
   env_file: .env
+  # MySQL runs on the host. Containers reach it over TCP through the
+  # mysql-docker-proxy systemd socket on docker0 (host.docker.internal:3306),
+  # not through a bind mount of /var/run/mysqld: that mount went stale every
+  # time MySQL restarted and every page returned 500 (2026-12-04).
+  # TLS is needed for MySQL 8's first login over TCP (caching_sha2_password).
+  # These win over .env. Setup: scripts/deploy/mysql-docker-proxy/README.md
   environment:
-    DB_SOCKET: /var/run/mysqld/mysqld.sock
+    DB_HOST: host.docker.internal
+    DB_PORT: "3306"
+    DB_SOCKET: ""
+    DB_SSL: "true"
   volumes:
     - ./storage/app/public:/var/www/html/storage/app/public
     - ./storage/logs:/var/www/html/storage/logs
     - ./.env:/var/www/html/.env:ro
-    - /var/run/mysqld:/var/run/mysqld
   extra_hosts:
     - "host.docker.internal:host-gateway"
 
