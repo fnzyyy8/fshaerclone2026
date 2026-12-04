@@ -21,6 +21,12 @@ php /var/www/html/artisan optimize > /dev/null 2>&1 \
 chown -R www-data:www-data /var/www/html/storage /var/www/html/bootstrap/cache || true
 chmod -R 775 /var/www/html/storage /var/www/html/bootstrap/cache || true
 
+# A log file is created by whichever process writes first that day. When that
+# is a root `artisan` call (deploy, `docker exec`), php-fpm (www-data) could not
+# write to it for the rest of the day. setgid makes new files in storage/logs
+# group www-data, and config/logging.php creates them 0664.
+chgrp www-data /var/www/html/storage/logs && chmod g+s /var/www/html/storage/logs || true
+
 if [ $# -gt 0 ]; then
     exec "$@"
 fi
