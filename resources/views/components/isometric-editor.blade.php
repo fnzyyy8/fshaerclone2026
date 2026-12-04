@@ -292,8 +292,10 @@
                     <div class="flex flex-wrap gap-1.5">
                         <template x-for="comp in componentPalette" :key="comp.field">
                             <button type="button" @click="addComponent(comp)"
-                                    class="px-2.5 py-1.5 text-xs font-medium bg-white hover:bg-blue-50 text-gray-800 border border-gray-300 hover:border-blue-400 rounded-lg transition active:scale-95">
-                                + <span x-text="comp.btn"></span>
+                                    :title="'Simbol isometrik: ' + comp.btn"
+                                class="inline-flex items-center gap-1 pl-1 pr-2.5 py-1 text-xs font-medium bg-white hover:bg-blue-50 text-gray-800 border border-gray-300 hover:border-blue-400 rounded-lg transition active:scale-95">
+                                <span class="inline-flex shrink-0" x-html="symbolIcon(comp.field)"></span>
+                                <span x-text="comp.btn"></span>
                             </button>
                         </template>
                     </div>
@@ -312,6 +314,7 @@
                             <div class="flex items-center justify-between bg-white px-2.5 py-1 rounded-sm border border-slate-200">
                                 <span class="truncate pr-2 text-gray-800">
                                     <span class="inline-flex items-center justify-center w-4 h-4 mr-1 text-[10px] font-bold border border-slate-700 text-slate-900" x-text="item.no"></span>
+                                    <span class="inline-flex align-middle mr-1" x-html="symbolIcon(item.field, 20)"></span>
                                     <span x-text="item.label"></span>
                                 </span>
                                 <span class="font-semibold text-slate-900 whitespace-nowrap" x-text="item.qty + ' ' + item.unit"></span>
@@ -329,6 +332,7 @@
 
 @once
 @push('scripts')
+<script src="{{ asset('js/isometric-symbols.js') }}?v={{ @filemtime(public_path('js/isometric-symbols.js')) }}"></script>
 <script>
 function isometricEditor(cfg) {
     const COS30 = 0.8660254;
@@ -485,6 +489,19 @@ function isometricEditor(cfg) {
         onWheel(e) {
             const delta = e.deltaY < 0 ? 0.15 : -0.15;
             this.zoomBy(delta);
+        },
+
+        /** Isometric symbol icon (inline SVG) for a material field — palette & BOM list. */
+        symbolIcon(field, size = 22) {
+            return window.IsoSymbols ? window.IsoSymbols.icon(field, size) : '';
+        },
+
+        /** World direction of the flow at a node: along the outgoing pipe, else the incoming one. */
+        flowWorldAt(nodeId) {
+            const out = this.segments.find(s => s.from === nodeId);
+            const inc = this.segments.find(s => s.to === nodeId);
+            const seg = out || inc;
+            return seg && DIR_VECTORS[seg.dir] ? DIR_VECTORS[seg.dir] : DIR_VECTORS.E;
         },
 
         setReffId(newReff) {
@@ -697,13 +714,16 @@ function isometricEditor(cfg) {
          * - Thick black pipe centerlines with weld/tangent dots at elbows/tees
          * - Offset dimension lines with extension lines, filled arrowheads & aligned mm values
          * - Square numbered item balloons [1], [2], [10] matching official BOM row numbers
-         * - CAD symbols for Ball Valve (bow-tie), MGRT, Regulator, Seal Tape, etc.
+         * - Isometric symbols from public/js/isometric-symbols.js (ISO 6412 / ISO 10628-2 / ISA-5.1),
+         *   drawn in the 30° plane of the pipe: valves, regulator, MGRT, couplings, clamps, ...
+         *   Joints on elbows / tees: dot = electrofused PE (permanent), stroke = threaded steel.
          */
         buildCadSvgMarkup(interactive = true) {
             const parts = [];
             const bomIndex = this.getOfficialBomNumbers();
             const jointRule = JOINT_RULES[this.module] || JOINT_RULES.sk;
             const jointMarks = this.jointMarks();
+            const SYM = window.IsoSymbols;
 
             const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
@@ -716,8 +736,9 @@ function isometricEditor(cfg) {
                 const dx = b.sx - a.sx;
                 const dy = b.sy - a.sy;
                 const dist = Math.hypot(dx, dy) || 1;
-                adj[seg.from]?.push({ seg, ux: dx / dist, uy: dy / dist, dist });
-                adj[seg.to]?.push({ seg, ux: -dx / dist, uy: -dy / dist, dist });
+                const w = DIR_VECTORS[seg.dir] || DIR_VECTORS.E;
+                adj[seg.from]?.push({ seg, ux: dx / dist, uy: dy / dist, dist, world: w });
+                adj[seg.to]?.push({ seg, ux: -dx / dist, uy: -dy / dist, dist, world: [-w[0], -w[1], -w[2]] });
             }
 
             // Helper: draw filled CAD arrowhead pointing from (x1,y1) -> (x2,y2) at tip (x2,y2)
@@ -848,40 +869,56 @@ function isometricEditor(cfg) {
                 const links = adj[n.id] || [];
                 const isCornerOrTee = links.length >= 2;
 
-                // Draw weld/tangent dots inset along each leg at corners/tees (classic Spoolyard/ASME look)
-                if (isCornerOrTee) {
-                    for (const l of links) {
-                        const inset = Math.min(11, l.dist * 0.28);
-                        const wx = n.sx + l.ux * inset;
-                        const wy = n.sy + l.uy * inset;
-                        parts.push(`<circle cx="${wx.toFixed(1)}" cy="${wy.toFixed(1)}" r="2.6" fill="#111827"/>`);
+                const fits = n.fittings || [];
+                const symDefs = SYM ? fits.map(f => SYM.forField(f.field)).filter(Boolean) : [];
+
+                // Joint marks on every leg of an elbow / tee / in-line joint: a dot for an
+                // electrofused PE joint (ISO 6412-1 permanent junction), a stroke across the
+                // pipe for a threaded steel joint. A clamp alone does not cut the pipe.
+                const passThroughOnly = fits.length > 0 && fits.every(f => PASS_THROUGH_FITTINGS.includes(f.field));
+                if (isCornerOrTee && !passThroughOnly) {
+                    const inset = Math.min(11, ...links.map(l => l.dist * 0.28));
+                    if (SYM) {
+                        const cornerDef = symDefs.find(d => d.kind === 'corner');
+                        const legs = links.map(l => ({ world: l.world, pipeField: l.seg.pipe_field }));
+                        parts.push(SYM.corner(cornerDef ? cornerDef.key : 'elbow_thread', n.sx, n.sy, legs, inset));
+                    } else {
+                        for (const l of links) {
+                            parts.push(`<circle cx="${(n.sx + l.ux * inset).toFixed(1)}" cy="${(n.sy + l.uy * inset).toFixed(1)}" r="2.6" fill="#111827"/>`);
+                        }
                     }
                 }
 
-                // Draw CAD Valve / Equipment symbols if attached
-                const fits = n.fittings || [];
-                const hasValve = fits.some(f => f.field.includes('ball_valve'));
-                const hasMgrt = fits.some(f => f.field.includes('meter_gas'));
-                const hasReg = fits.some(f => f.field.includes('regulator'));
-
-                if (hasValve) {
-                    // Classic Isometric Bow-Tie Valve symbol
-                    const ref = links[0] || { ux: COS30, uy: SIN30 };
-                    const ang = Math.atan2(ref.uy, ref.ux) * 180 / Math.PI;
-                    parts.push(`<g transform="translate(${n.sx}, ${n.sy}) rotate(${ang.toFixed(1)})">
-                        <polygon points="-9,-5 0,0 -9,5" fill="#ffffff" stroke="#111827" stroke-width="1.3"/>
-                        <polygon points="9,-5 0,0 9,5" fill="#ffffff" stroke="#111827" stroke-width="1.3"/>
-                        <line x1="0" y1="0" x2="0" y2="-11" stroke="#111827" stroke-width="1.3"/>
-                        <line x1="-5" y1="-11" x2="6" y2="-11" stroke="#111827" stroke-width="1.6"/>
-                    </g>`);
-                }
-
-                if (hasMgrt || hasReg) {
-                    const tag = hasMgrt ? 'MGRT' : 'REG';
-                    parts.push(`<g transform="translate(${n.sx}, ${n.sy})">
-                        <rect x="-14" y="-10" width="28" height="20" rx="2" fill="#ffffff" stroke="#111827" stroke-width="1.4"/>
-                        <text x="0" y="3" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="7.5" font-weight="bold" fill="#111827">${tag}</text>
-                    </g>`);
+                // Component symbols in the isometric plane of the pipe, oriented with the flow
+                if (SYM && symDefs.length > 0) {
+                    const flow = this.flowWorldAt(n.id);
+                    const seen = new Set();
+                    const inline = [];
+                    for (const d of symDefs) {
+                        if (seen.has(d.key)) continue;
+                        seen.add(d.key);
+                        if (d.kind === 'inline') {
+                            inline.push(d);
+                        } else if (d.kind === 'end' || d.kind === 'start') {
+                            parts.push(SYM.body(d.key, n.sx, n.sy, SYM.plane(flow, d.mode || 'up')));
+                        } else if (d.kind === 'corner' && links.length < 2) {
+                            // Elbow placed on a pipe end before the next leg exists: show its joint
+                            parts.push(SYM.corner(d.key, n.sx, n.sy, links.map(l => ({ world: l.world, pipeField: l.seg.pipe_field })), 10));
+                        }
+                    }
+                    // Several in-line items on one node sit side by side along the pipe. On an
+                    // elbow / tee they move onto the outgoing pipe so they do not cover the joint.
+                    const p = SYM.plane(flow);
+                    const outLink = links.find(l => l.seg.from === n.id);
+                    const bendsHere = isCornerOrTee && links.some(l => l !== outLink && Math.abs(l.ux * (outLink?.ux ?? 0) + l.uy * (outLink?.uy ?? 0)) < 0.99);
+                    const step = 24;
+                    const base = bendsHere && outLink && outLink.dist > step * inline.length + 16
+                        ? step * (inline.length + 1) / 2
+                        : 0;
+                    inline.forEach((d, i) => {
+                        const shift = base + (i - (inline.length - 1) / 2) * step;
+                        parts.push(SYM.body(d.key, n.sx + p.u[0] * shift, n.sy + p.u[1] * shift, p));
+                    });
                 }
 
                 // Fitting / Component Item Callout Balloons
@@ -951,10 +988,15 @@ function isometricEditor(cfg) {
                     const jx = a.sx + dx * t;
                     const jy = a.sy + dy * t;
 
-                    // Crisp joint tick mark + dot right at the pipe joint
-                    const tick = 4.5;
-                    parts.push(`<line x1="${(jx - nx * tick).toFixed(1)}" y1="${(jy - ny * tick).toFixed(1)}" x2="${(jx + nx * tick).toFixed(1)}" y2="${(jy + ny * tick).toFixed(1)}" stroke="#111827" stroke-width="1.3"/>`);
-                    parts.push(`<circle cx="${jx.toFixed(1)}" cy="${jy.toFixed(1)}" r="2.4" fill="#111827"/>`);
+                    if (SYM && jointRule.perStraightRun) {
+                        // SK: threaded Sockdraft symbol in the isometric plane of the pipe
+                        parts.push(SYM.socketBody(jx, jy, SYM.plane(DIR_VECTORS[seg.dir] || DIR_VECTORS.E)));
+                    } else {
+                        // Crisp joint tick mark + dot right at the pipe joint
+                        const tick = 4.5;
+                        parts.push(`<line x1="${(jx - nx * tick).toFixed(1)}" y1="${(jy - ny * tick).toFixed(1)}" x2="${(jx + nx * tick).toFixed(1)}" y2="${(jy + ny * tick).toFixed(1)}" stroke="#111827" stroke-width="1.3"/>`);
+                        parts.push(`<circle cx="${jx.toFixed(1)}" cy="${jy.toFixed(1)}" r="2.4" fill="#111827"/>`);
+                    }
 
                     // Leader line + joint BOM balloon on the side away from the dimension line
                     const dimSide = Number.isFinite(seg.dim_off) && seg.dim_off < 0 ? -1 : 1;
