@@ -71,11 +71,13 @@ return [
         'throttle_notifications_key' => 'health:latestNotificationSentAt:',
 
         /*
-         * Cache store for the throttle above (read by HealthCheckFailedNotification).
-         * Not the default store: that is MySQL in production, and the alert that
-         * MySQL is down must not depend on MySQL.
+         * Cache stores for the throttle above, tried in order (read by
+         * HealthCheckFailedNotification). The database comes first because it
+         * survives container recreates, so a deploy does not reset the window.
+         * The file store takes over while MySQL is down: the alert that MySQL is
+         * down must not depend on MySQL.
          */
-        'throttle_cache_store' => env('HEALTH_THROTTLE_CACHE_STORE', 'file'),
+        'throttle_cache_stores' => array_filter(array_map('trim', explode(',', (string) env('HEALTH_THROTTLE_CACHE_STORES', 'database,file')))),
 
         /*
          * When set to true, notifications will only be sent when at least one
