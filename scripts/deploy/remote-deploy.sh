@@ -25,6 +25,7 @@ BACKUP_KEEP="${BACKUP_KEEP:-10}"
 BACKUP_IMAGE="${BACKUP_IMAGE:-mysql:8.4}"
 MYSQL_SOCKET_DIR="${MYSQL_SOCKET_DIR:-/var/run/mysqld}"
 IMAGE_REPO="${IMAGE_REPO:-ghcr.io/fnzyyy8/fshaerclone2026}"
+MYSQL_PROXY_UNIT="${MYSQL_PROXY_UNIT-mysql-docker-proxy.socket}"
 
 : "${DEPLOY_SHA:?DEPLOY_SHA is required}"
 
@@ -136,6 +137,16 @@ health_check() {
 
 main() {
     log "Deploying ${DEPLOY_SHA}"
+
+    # The containers reach MySQL through this host systemd socket
+    # (docker-compose.prod.yml). Without it every page would fail, so stop
+    # before anything changes. Set MYSQL_PROXY_UNIT= to skip the check.
+    if [ -n "$MYSQL_PROXY_UNIT" ] && ! systemctl is-active --quiet "$MYSQL_PROXY_UNIT"; then
+        echo "$MYSQL_PROXY_UNIT is not active: containers could not reach MySQL." >&2
+        echo "Set it up first: scripts/deploy/mysql-docker-proxy/README.md" >&2
+        echo "DEPLOY_FAILED ${DEPLOY_SHA}" >&2
+        return 1
+    fi
 
     upsert_env MONITORING_TELEGRAM_BOT_TOKEN "${MONITORING_TELEGRAM_BOT_TOKEN:-}"
     upsert_env MONITORING_TELEGRAM_CHAT_ID "${MONITORING_TELEGRAM_CHAT_ID:-}"

@@ -37,7 +37,13 @@ if [ -n "${FAKE_HEALTH_FAIL:-}" ]; then exit 22; fi
 if [ -n "${FAKE_HEALTH_FAIL_TAG:-}" ] && [ "$live" = "$FAKE_HEALTH_FAIL_TAG" ]; then exit 22; fi
 exit 0
 EOF
-    chmod +x "$bin/docker" "$bin/curl"
+    cat > "$bin/systemctl" <<'EOF'
+#!/usr/bin/env bash
+echo "systemctl $*" >> "$CALLS"
+[ -n "${FAKE_PROXY_DOWN:-}" ] && exit 3
+exit 0
+EOF
+    chmod +x "$bin/docker" "$bin/curl" "$bin/systemctl"
 }
 
 # run_case NAME EXPECTED_EXIT [VAR=VALUE ...]  -> sets $WORK, $CALLS, $OUT
@@ -109,6 +115,12 @@ run_case "backup fails" nonzero FAKE_PENDING=1 FAKE_DUMP_FAIL=1
 check "stops before migrations" 'not_called "migrate --force"'
 check "stops before new containers" 'not_called "up -d --no-build"'
 check "no partial backup left as .sql.gz" '! ls "$WORK"/backups/*.sql.gz >/dev/null 2>&1'
+
+check "mysql proxy checked first" 'before "systemctl is-active --quiet mysql-docker-proxy.socket" "compose -f docker-compose.prod.yml pull"'
+
+run_case "mysql proxy not active" nonzero FAKE_PROXY_DOWN=1
+check "nothing else runs" 'not_called "docker " && grep -q "DEPLOY_FAILED" "$OUT"'
+check "points to the setup doc" 'grep -q "mysql-docker-proxy/README.md" "$OUT"'
 
 run_case "pull fails" nonzero FAKE_PULL_FAIL=1
 check "nothing else runs" 'not_called "mysqldump" && not_called "up -d"'
