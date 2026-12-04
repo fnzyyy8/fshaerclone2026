@@ -4,6 +4,13 @@ x-app-base: &app-base
   # (and kept in .env for manual `docker compose` runs).
   image: ghcr.io/fnzyyy8/fshaerclone2026:${IMAGE_TAG:-latest}
   restart: unless-stopped
+  # Docker keeps container output in json files with no size limit by
+  # default; cap it so logs can never fill the disk (10 MB x 5 per container).
+  logging:
+    driver: json-file
+    options:
+      max-size: "10m"
+      max-file: "5"
   env_file: .env
   environment:
     DB_SOCKET: /var/run/mysqld/mysqld.sock

@@ -113,6 +113,7 @@ jobs:
         run: |
           bash scripts/deploy/tests/remote-deploy.test.sh
           bash scripts/deploy/tests/uptime-check.test.sh
+          bash scripts/deploy/tests/db-backup.test.sh
 
       - name: Dependency audit (Composer & npm)
         run: |
