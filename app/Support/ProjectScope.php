@@ -26,16 +26,20 @@ class ProjectScope
 
     public static function tablesReady(): bool
     {
-        static $ready = null;
-        if ($ready === null) {
+        // Cache only a positive answer: a "not ready" result seen before the
+        // migrations ran (long-lived queue worker, test run) must not switch
+        // project scoping off for the rest of the process.
+        static $ready = false;
+        if (! $ready) {
             try {
                 $ready = Schema::hasTable('projects')
                     && Schema::hasTable('project_user')
                     && Schema::hasColumn('calon_pelanggan', 'project_id');
             } catch (\Throwable) {
-                $ready = false;
+                return false;
             }
         }
+
         return $ready;
     }
 
@@ -47,16 +51,16 @@ class ProjectScope
      */
     public static function shouldRestrict(?User $user = null): bool
     {
-        if (static::$bypass || !static::tablesReady()) {
+        if (static::$bypass || ! static::tablesReady()) {
             return false;
         }
 
         $user = $user ?? Auth::user();
-        if (!$user) {
+        if (! $user) {
             return false;
         }
 
-        return !$user->isSuperAdmin();
+        return ! $user->isSuperAdmin();
     }
 
     /**
@@ -67,7 +71,7 @@ class ProjectScope
     public static function allowedProjectIds(?User $user = null): array
     {
         $user = $user ?? Auth::user();
-        if (!$user || !static::tablesReady()) {
+        if (! $user || ! static::tablesReady()) {
             return [];
         }
 
