@@ -5,27 +5,58 @@ namespace App\Http\Controllers\Web;
 use App\Http\Controllers\Controller;
 use App\Imports\CalonPelangganImport;
 use App\Imports\CoordinateImport;
+use App\Imports\EvidenceImport;
 use App\Imports\SkBeritaAcaraImport;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
+use Inertia\Inertia;
+use Inertia\Response as InertiaResponse;
+use Maatwebsite\Excel\Concerns\FromArray;
+use Maatwebsite\Excel\Concerns\WithHeadings;
 use Maatwebsite\Excel\Facades\Excel;
 
 class ImportController extends Controller
 {
-    public function formCalonPelanggan()
+    public function formCalonPelanggan(): InertiaResponse
     {
-        return view('imports.calon-pelanggan'); // pastikan view-nya ada
+        $r = session('import_results');
+
+        return $this->renderSimpleImport(
+            title: 'Import Calon Pelanggan',
+            templateUrl: route('imports.calon-pelanggan.template'),
+            importUrl: route('imports.calon-pelanggan.import'),
+            results: $r ? [
+                ['label' => 'Created', 'value' => $r['success'], 'color' => 'green'],
+                ['label' => 'Updated', 'value' => $r['updated'], 'color' => 'blue'],
+                ['label' => 'Failed', 'value' => count($r['failed']), 'color' => 'red'],
+            ] : null,
+            reportPath: $r['report_path'] ?? null,
+        );
+    }
+
+    /**
+     * One page (imports/SimpleImport) for the plain "file + mode" imports.
+     */
+    private function renderSimpleImport(string $title, string $templateUrl, string $importUrl, ?array $results, ?string $reportPath): InertiaResponse
+    {
+        return Inertia::render('imports/SimpleImport', [
+            'title' => $title,
+            'templateUrl' => $templateUrl,
+            'importUrl' => $importUrl,
+            'results' => $results,
+            'reportUrl' => $reportPath ? route('imports.report.download', ['path' => $reportPath]) : null,
+        ]);
     }
 
     public function importCalonPelanggan(Request $request)
     {
         $request->validate([
-            'file'        => ['required','file','mimes:xlsx,xls,csv'],
-            'mode'        => ['required','in:dry-run,commit'],
-            'heading_row' => ['nullable','integer','min:1'],
-            'save_report' => ['nullable','boolean'],
+            'file' => ['required', 'file', 'mimes:xlsx,xls,csv'],
+            'mode' => ['required', 'in:dry-run,commit'],
+            'heading_row' => ['nullable', 'integer', 'min:1'],
+            'save_report' => ['nullable', 'boolean'],
         ]);
 
         // anti-timeout & hemat memori
@@ -33,7 +64,7 @@ class ImportController extends Controller
         @set_time_limit(0);
         DB::connection()->disableQueryLog();
 
-        $dryRun     = $request->input('mode') === 'dry-run';
+        $dryRun = $request->input('mode') === 'dry-run';
         $headingRow = (int) $request->input('heading_row', 1);
 
         $import = new CalonPelangganImport($dryRun, $headingRow);
@@ -43,7 +74,7 @@ class ImportController extends Controller
 
         if ($request->boolean('save_report')) {
             $path = 'import-reports/calon-pelanggan-'.now()->format('Ymd_His').'.json';
-            Storage::disk('local')->put($path, json_encode($results, JSON_PRETTY_PRINT|JSON_UNESCAPED_UNICODE));
+            Storage::disk('local')->put($path, json_encode($results, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE));
             $results['report_path'] = $path;
         }
 
@@ -55,8 +86,9 @@ class ImportController extends Controller
     {
         $path = $request->query('path');
         abort_unless($path && Storage::disk('local')->exists($path), 404);
+
         return response()->download(Storage::disk('local')->path($path), basename($path), [
-            'Content-Type' => 'application/json'
+            'Content-Type' => 'application/json',
         ]);
     }
 
@@ -75,7 +107,7 @@ class ImportController extends Controller
                 'Kota/Kabupaten',
                 'Kecamatan',
                 'Padukuhan',
-                'Jenis Calon Pelanggan'
+                'Jenis Calon Pelanggan',
             ],
             [
                 '00442142',
@@ -89,7 +121,7 @@ class ImportController extends Controller
                 'Sleman',
                 'Depok',
                 'Mrican',
-                'Pengembangan'
+                'Pengembangan',
             ],
             [
                 '00551234',
@@ -103,25 +135,26 @@ class ImportController extends Controller
                 'Sleman',
                 'Depok',
                 'Karanggayam',
-                'Penetrasi'
-            ]
+                'Penetrasi',
+            ],
         ];
 
-        return Excel::download(new class($templateData) implements
-            \Maatwebsite\Excel\Concerns\FromArray,
-            \Maatwebsite\Excel\Concerns\WithHeadings
+        return Excel::download(new class($templateData) implements FromArray, WithHeadings
         {
             private $data;
 
-            public function __construct($data) {
+            public function __construct($data)
+            {
                 $this->data = $data;
             }
 
-            public function array(): array {
+            public function array(): array
+            {
                 return array_slice($this->data, 1);
             }
 
-            public function headings(): array {
+            public function headings(): array
+            {
                 return $this->data[0];
             }
         }, 'template_import_calon_pelanggan.xlsx');
@@ -129,16 +162,29 @@ class ImportController extends Controller
 
     // =============== COORDINATE IMPORT METHODS ===============
 
-    public function formCoordinates()
+    public function formCoordinates(): InertiaResponse
     {
-        return view('imports.coordinates');
+        $r = session('coordinate_import_results');
+
+        return $this->renderSimpleImport(
+            title: 'Import Koordinat Pelanggan',
+            templateUrl: route('imports.coordinates.template'),
+            importUrl: route('imports.coordinates.import'),
+            results: $r ? [
+                ['label' => 'Berhasil', 'value' => $r['success'], 'color' => 'green'],
+                ['label' => 'Diperbarui', 'value' => $r['updated'], 'color' => 'blue'],
+                ['label' => 'Tidak ditemukan', 'value' => $r['not_found'], 'color' => 'yellow'],
+                ['label' => 'Gagal', 'value' => count($r['failed']), 'color' => 'red'],
+            ] : null,
+            reportPath: $r['report_path'] ?? null,
+        );
     }
 
     public function importCoordinates(Request $request)
     {
         $request->validate([
-            'file'        => ['required', 'file', 'mimes:xlsx,xls,csv'],
-            'mode'        => ['required', 'in:dry-run,commit'],
+            'file' => ['required', 'file', 'mimes:xlsx,xls,csv'],
+            'mode' => ['required', 'in:dry-run,commit'],
             'heading_row' => ['nullable', 'integer', 'min:1'],
             'save_report' => ['nullable', 'boolean'],
         ]);
@@ -157,7 +203,7 @@ class ImportController extends Controller
         $results = $import->getResults();
 
         if ($request->boolean('save_report')) {
-            $path = 'import-reports/coordinates-' . now()->format('Ymd_His') . '.json';
+            $path = 'import-reports/coordinates-'.now()->format('Ymd_His').'.json';
             Storage::disk('local')->put($path, json_encode($results, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE));
             $results['report_path'] = $path;
         }
@@ -171,28 +217,26 @@ class ImportController extends Controller
             [
                 'reff_id',
                 'lat',
-                'lng'
+                'lng',
             ],
             [
                 '437024',
                 '-7.7650486',
-                '110.3845224'
+                '110.3845224',
             ],
             [
                 '437039',
                 '-7.7670702',
-                '110.3853741'
+                '110.3853741',
             ],
             [
                 '437032',
                 '-7.7668456',
-                '110.3854718'
-            ]
+                '110.3854718',
+            ],
         ];
 
-        return Excel::download(new class($templateData) implements
-            \Maatwebsite\Excel\Concerns\FromArray,
-            \Maatwebsite\Excel\Concerns\WithHeadings
+        return Excel::download(new class($templateData) implements FromArray, WithHeadings
         {
             private $data;
 
@@ -223,22 +267,25 @@ class ImportController extends Controller
 
     // =============== EVIDENCE IMPORT METHODS (SK/SR) ===============
 
-    public function formEvidence()
+    public function formEvidence(): InertiaResponse
     {
-        return view('imports.evidence-import');
+        return Inertia::render('imports/Evidence', [
+            'templateUrl' => route('imports.evidence.template'),
+            'importUrl' => route('imports.evidence.import'),
+        ]);
     }
 
     public function importEvidence(Request $request)
     {
         $request->validate([
-            'file'               => ['required', 'file', 'mimes:xlsx,xls,csv'],
-            'drive_folder_link'  => ['required', 'string'],
-            'module'             => ['required', 'in:SK,SR,GAS_IN'],
-            'mode'               => ['required', 'in:dry-run,commit'],
-            'evidence_type'      => ['required', 'string'],
-            'force_update'       => ['nullable', 'boolean'],
-            'heading_row'        => ['nullable', 'integer', 'min:1'],
-            'save_report'        => ['nullable', 'boolean'],
+            'file' => ['required', 'file', 'mimes:xlsx,xls,csv'],
+            'drive_folder_link' => ['required', 'string'],
+            'module' => ['required', 'in:SK,SR,GAS_IN'],
+            'mode' => ['required', 'in:dry-run,commit'],
+            'evidence_type' => ['required', 'string'],
+            'force_update' => ['nullable', 'boolean'],
+            'heading_row' => ['nullable', 'integer', 'min:1'],
+            'save_report' => ['nullable', 'boolean'],
         ]);
 
         // Get parameters
@@ -263,7 +310,7 @@ class ImportController extends Controller
         DB::connection()->disableQueryLog();
 
         try {
-            $import = new \App\Imports\EvidenceImport(
+            $import = new EvidenceImport(
                 driveFolderLink: $driveFolderLink,
                 module: $module,
                 dryRun: $dryRun,
@@ -277,7 +324,7 @@ class ImportController extends Controller
             $results = $import->getResults();
 
             if ($request->boolean('save_report')) {
-                $path = 'import-reports/evidence-' . strtolower($module) . '-' . now()->format('Ymd_His') . '.json';
+                $path = 'import-reports/evidence-'.strtolower($module).'-'.now()->format('Ymd_His').'.json';
                 Storage::disk('local')->put($path, json_encode($results, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE));
                 $results['report_path'] = $path;
             }
@@ -287,7 +334,7 @@ class ImportController extends Controller
                 return response()->json([
                     'success' => true,
                     'results' => $results,
-                    'message' => 'Import berhasil diproses'
+                    'message' => 'Import berhasil diproses',
                 ]);
             }
 
@@ -297,20 +344,20 @@ class ImportController extends Controller
             Log::error('Evidence import failed', [
                 'module' => $module,
                 'error' => $e->getMessage(),
-                'trace' => $e->getTraceAsString()
+                'trace' => $e->getTraceAsString(),
             ]);
 
             // Return JSON for AJAX requests
             if ($request->wantsJson() || $request->ajax()) {
                 return response()->json([
                     'success' => false,
-                    'message' => 'Import gagal: ' . $e->getMessage(),
-                    'error' => $e->getMessage()
+                    'message' => 'Import gagal: '.$e->getMessage(),
+                    'error' => $e->getMessage(),
                 ], 500);
             }
 
             return back()->withErrors([
-                'import' => 'Import gagal: ' . $e->getMessage()
+                'import' => 'Import gagal: '.$e->getMessage(),
             ])->withInput();
         }
     }
@@ -318,13 +365,13 @@ class ImportController extends Controller
     public function importSkBeritaAcara(Request $request)
     {
         $request->validate([
-            'file'               => ['required', 'file', 'mimes:xlsx,xls,csv'],
-            'drive_folder_link'  => ['required', 'string'],
-            'mode'               => ['required', 'in:dry-run,commit'],
-            'evidence_type'      => ['required', 'in:berita_acara,isometrik_scan,pneumatic_start,pneumatic_finish,valve'],
-            'force_update'       => ['nullable', 'boolean'],
-            'heading_row'        => ['nullable', 'integer', 'min:1'],
-            'save_report'        => ['nullable', 'boolean'],
+            'file' => ['required', 'file', 'mimes:xlsx,xls,csv'],
+            'drive_folder_link' => ['required', 'string'],
+            'mode' => ['required', 'in:dry-run,commit'],
+            'evidence_type' => ['required', 'in:berita_acara,isometrik_scan,pneumatic_start,pneumatic_finish,valve'],
+            'force_update' => ['nullable', 'boolean'],
+            'heading_row' => ['nullable', 'integer', 'min:1'],
+            'save_report' => ['nullable', 'boolean'],
         ]);
 
         // Get Drive folder link and store user ID BEFORE closing session
@@ -361,7 +408,7 @@ class ImportController extends Controller
             $results = $import->getResults();
 
             if ($request->boolean('save_report')) {
-                $path = 'import-reports/sk-berita-acara-' . now()->format('Ymd_His') . '.json';
+                $path = 'import-reports/sk-berita-acara-'.now()->format('Ymd_His').'.json';
                 Storage::disk('local')->put($path, json_encode($results, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE));
                 $results['report_path'] = $path;
             }
@@ -371,7 +418,7 @@ class ImportController extends Controller
                 return response()->json([
                     'success' => true,
                     'results' => $results,
-                    'message' => 'Import berhasil diproses'
+                    'message' => 'Import berhasil diproses',
                 ]);
             }
 
@@ -380,20 +427,20 @@ class ImportController extends Controller
         } catch (\Throwable $e) {
             Log::error('SK Berita Acara import failed', [
                 'error' => $e->getMessage(),
-                'trace' => $e->getTraceAsString()
+                'trace' => $e->getTraceAsString(),
             ]);
 
             // Return JSON for AJAX requests
             if ($request->wantsJson() || $request->ajax()) {
                 return response()->json([
                     'success' => false,
-                    'message' => 'Import gagal: ' . $e->getMessage(),
-                    'error' => $e->getMessage()
+                    'message' => 'Import gagal: '.$e->getMessage(),
+                    'error' => $e->getMessage(),
                 ], 500);
             }
 
             return back()->withErrors([
-                'import' => 'Import gagal: ' . $e->getMessage()
+                'import' => 'Import gagal: '.$e->getMessage(),
             ])->withInput();
         }
     }
@@ -403,25 +450,23 @@ class ImportController extends Controller
         $templateData = [
             [
                 'reff_id',
-                'nama_file'
+                'nama_file',
             ],
             [
                 '442439',
-                '442439'
+                '442439',
             ],
             [
                 '442432',
-                '442432'
+                '442432',
             ],
             [
                 '442437',
-                '442437'
-            ]
+                '442437',
+            ],
         ];
 
-        return Excel::download(new class($templateData) implements
-            \Maatwebsite\Excel\Concerns\FromArray,
-            \Maatwebsite\Excel\Concerns\WithHeadings
+        return Excel::download(new class($templateData) implements FromArray, WithHeadings
         {
             private $data;
 
@@ -447,5 +492,4 @@ class ImportController extends Controller
         // Redirect to new template download
         return $this->downloadTemplateEvidence();
     }
-
 }

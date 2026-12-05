@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Http\Controllers\Web\BroadcastController;
 use App\Models\Broadcast;
 use App\Models\BroadcastView;
 use App\Models\User;
@@ -9,6 +10,7 @@ use App\Services\BroadcastService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
+use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
 class BroadcastTest extends TestCase
@@ -67,8 +69,12 @@ class BroadcastTest extends TestCase
         $this->actingAs($this->superAdmin)
             ->get(route('admin.broadcasts.index'))
             ->assertOk()
-            ->assertSee('Broadcast Baru')
-            ->assertSee('data-broadcast-preview', false);
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('admin/Broadcasts', false)
+                ->has('broadcasts', 0)
+                ->has('users', 2)
+                ->has('durations', count(BroadcastController::DURATIONS))
+            );
     }
 
     public function test_admin_cannot_create_or_delete_broadcasts(): void
@@ -89,8 +95,26 @@ class BroadcastTest extends TestCase
 
     public function test_sidebar_shows_broadcasting_only_to_super_admin(): void
     {
-        $this->actingAs($this->superAdmin)->get(route('admin.users'))->assertSee(route('admin.broadcasts.index'));
-        $this->actingAs($this->userWithRole('admin'))->get(route('admin.users'))->assertDontSee(route('admin.broadcasts.index'));
+        $this->assertContains(route('admin.broadcasts.index'), $this->sidebarHrefs($this->superAdmin));
+        $this->assertNotContains(route('admin.broadcasts.index'), $this->sidebarHrefs($this->userWithRole('admin')));
+    }
+
+    /** Every link href in the sidebar the user sees on an Inertia page. */
+    private function sidebarHrefs(User $user): array
+    {
+        $hrefs = [];
+        $this->actingAs($user)->get(route('admin.users'))->assertOk()
+            ->assertInertia(function (Assert $page) use (&$hrefs) {
+                foreach ($page->toArray()['props']['layout']['navigation'] as $item) {
+                    foreach ($item['children'] ?? [$item] as $link) {
+                        if (! empty($link['href'])) {
+                            $hrefs[] = $link['href'];
+                        }
+                    }
+                }
+            });
+
+        return $hrefs;
     }
 
     // ---------------------------------------------------------------- create
@@ -201,11 +225,15 @@ class BroadcastTest extends TestCase
         $other = $this->userWithRole('sr');
         $broadcast = $this->makeBroadcast(['message' => 'Pesan penting untuk semua']);
 
-        $this->actingAs($user)->get(route('auth.me'))->assertSee('data-broadcast-popup', false)->assertSee('Pesan penting untuk semua');
+        $this->actingAs($user)->get(route('auth.me'))->assertInertia(fn (Assert $page) => $page
+            ->has('broadcasts', 1)
+            ->where('broadcasts.0.message', 'Pesan penting untuk semua')
+            ->where('broadcasts.0.seenUrl', route('broadcasts.seen', $broadcast))
+        );
 
         $this->actingAs($user)->postJson(route('broadcasts.seen', $broadcast))->assertOk()->assertJson(['recorded' => true]);
 
-        $this->actingAs($user)->get(route('auth.me'))->assertDontSee('data-broadcast-popup', false);
+        $this->actingAs($user)->get(route('auth.me'))->assertInertia(fn (Assert $page) => $page->has('broadcasts', 0));
         // Others have not seen it yet, so it stays.
         $this->assertTrue($this->service()->pendingFor($other)->contains($broadcast));
     }

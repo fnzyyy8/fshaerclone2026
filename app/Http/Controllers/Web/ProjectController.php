@@ -12,10 +12,12 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
+use Inertia\Inertia;
+use Inertia\Response;
 
 class ProjectController extends Controller
 {
-    public function index(Request $request)
+    public function index(Request $request): Response
     {
         $query = Project::with(['regions', 'spks'])
             ->withCount(['customers', 'users', 'jalurClusters', 'hseDailyReports']);
@@ -48,12 +50,40 @@ class ProjectController extends Controller
             }
         }
 
-        $projects = $query->orderByDesc('created_at')->paginate(15)->withQueryString();
+        $projects = $query->orderByDesc('created_at')->paginate(15)->withQueryString()
+            ->through(fn (Project $project) => [
+                'id' => $project->id,
+                'nama_proyek' => $project->nama_proyek,
+                'kode_proyek' => $project->kode_proyek,
+                'nomor_spk' => $project->nomor_spk,
+                'spk_url' => $project->hasSpkFile() ? route('projects.spk', $project) : null,
+                'tanggal_mulai' => $project->tanggal_mulai?->format('d/m/Y'),
+                'tanggal_selesai' => $project->tanggal_selesai?->format('d/m/Y'),
+                'has_padukuhan_detail' => (bool) $project->has_padukuhan_detail,
+                'is_active' => (bool) $project->is_active,
+                'region_summary' => $project->region_summary,
+                'users_count' => $project->users_count,
+                'customers_count' => $project->customers_count,
+                'jalur_clusters_count' => $project->jalur_clusters_count,
+                'spks' => $project->spks->map(fn (ProjectSpk $spk) => [
+                    'id' => $spk->id,
+                    'judul_spk' => $spk->judul_spk,
+                    'nomor_spk' => $spk->nomor_spk,
+                    'keterangan' => $spk->keterangan,
+                    'file_url' => $spk->hasFile() ? route('projects.spk.item', [$project, $spk]) : null,
+                ])->values(),
+            ]);
 
-        return view('projects.index', compact('projects'));
+        return Inertia::render('projects/Index', [
+            'projects' => $projects,
+            'filters' => [
+                'search' => (string) $request->input('search', ''),
+                'status' => (string) $request->input('status', ''),
+            ],
+        ]);
     }
 
-    public function create()
+    public function create(): Response
     {
         $project = new Project([
             'is_active' => true,
@@ -61,13 +91,7 @@ class ProjectController extends Controller
         ]);
         $locationHierarchy = LocationOption::getHierarchyForForms();
 
-        return view('projects.form', [
-            'project' => $project,
-            'isEdit' => false,
-            'initialRegions' => [],
-            'initialSpks' => [],
-            'locationHierarchy' => $locationHierarchy,
-        ]);
+        return $this->renderForm($project, [], [], $locationHierarchy);
     }
 
     public function store(Request $request)
@@ -77,15 +101,15 @@ class ProjectController extends Controller
         DB::beginTransaction();
         try {
             $project = Project::create([
-                'nama_proyek'          => $validated['nama_proyek'],
-                'kode_proyek'          => strtoupper(trim($validated['kode_proyek'])),
-                'nomor_spk'            => $validated['nomor_spk'] ?? null,
-                'tanggal_mulai'        => $validated['tanggal_mulai'] ?? null,
-                'tanggal_selesai'      => $validated['tanggal_selesai'] ?? null,
+                'nama_proyek' => $validated['nama_proyek'],
+                'kode_proyek' => strtoupper(trim($validated['kode_proyek'])),
+                'nomor_spk' => $validated['nomor_spk'] ?? null,
+                'tanggal_mulai' => $validated['tanggal_mulai'] ?? null,
+                'tanggal_selesai' => $validated['tanggal_selesai'] ?? null,
                 'has_padukuhan_detail' => (bool) ($validated['has_padukuhan_detail'] ?? false),
-                'is_active'            => (bool) ($validated['is_active'] ?? true),
-                'created_by'           => Auth::id(),
-                'updated_by'           => Auth::id(),
+                'is_active' => (bool) ($validated['is_active'] ?? true),
+                'created_by' => Auth::id(),
+                'updated_by' => Auth::id(),
             ]);
 
             $this->syncSpks($project, $request);
@@ -98,41 +122,55 @@ class ProjectController extends Controller
                 ->with('success', "Proyek \"{$project->nama_proyek}\" ({$project->kode_proyek}) berhasil ditambahkan.");
         } catch (\Throwable $e) {
             DB::rollBack();
+
             return back()
                 ->withInput()
-                ->with('error', 'Gagal menyimpan proyek: ' . $e->getMessage());
+                ->with('error', 'Gagal menyimpan proyek: '.$e->getMessage());
         }
     }
 
-    public function edit(Project $project)
+    public function edit(Project $project): Response
     {
         $project->load(['regions', 'spks']);
         $locationHierarchy = LocationOption::getHierarchyForForms();
 
         $initialRegions = $project->regions->map(fn ($r) => [
-            'provinsi'       => $r->provinsi,
+            'provinsi' => $r->provinsi,
             'kota_kabupaten' => $r->kota_kabupaten,
-            'kecamatan'      => $r->kecamatan,
-            'kelurahan'      => $r->kelurahan,
-            'padukuhan'      => $r->padukuhan ?? '',
+            'kecamatan' => $r->kecamatan,
+            'kelurahan' => $r->kelurahan,
+            'padukuhan' => $r->padukuhan ?? '',
         ])->values()->all();
 
         $initialSpks = $project->spks->map(fn (ProjectSpk $s) => [
-            'id'            => $s->id,
-            'judul_spk'     => $s->judul_spk,
-            'nomor_spk'     => $s->nomor_spk ?? '',
-            'keterangan'    => $s->keterangan ?? '',
-            'has_file'      => $s->hasFile(),
+            'id' => $s->id,
+            'judul_spk' => $s->judul_spk,
+            'nomor_spk' => $s->nomor_spk ?? '',
+            'keterangan' => $s->keterangan ?? '',
+            'has_file' => $s->hasFile(),
             'original_name' => $s->original_name ?? '',
-            'preview_url'   => $s->hasFile() ? route('projects.spk.item', [$project, $s]) : null,
-            'remove_file'   => false,
+            'preview_url' => $s->hasFile() ? route('projects.spk.item', [$project, $s]) : null,
+            'remove_file' => false,
         ])->values()->all();
 
-        return view('projects.form', [
-            'project'           => $project,
-            'isEdit'            => true,
-            'initialRegions'    => $initialRegions,
-            'initialSpks'       => $initialSpks,
+        return $this->renderForm($project, $initialRegions, $initialSpks, $locationHierarchy);
+    }
+
+    private function renderForm(Project $project, array $regions, array $spks, array $locationHierarchy): Response
+    {
+        return Inertia::render('projects/Form', [
+            'project' => [
+                'id' => $project->id,
+                'nama_proyek' => $project->nama_proyek ?? '',
+                'kode_proyek' => $project->kode_proyek ?? '',
+                'nomor_spk' => $project->nomor_spk ?? '',
+                'tanggal_mulai' => $project->tanggal_mulai?->format('Y-m-d') ?? '',
+                'tanggal_selesai' => $project->tanggal_selesai?->format('Y-m-d') ?? '',
+                'is_active' => (bool) ($project->is_active ?? true),
+                'has_padukuhan_detail' => (bool) $project->has_padukuhan_detail,
+            ],
+            'regions' => $regions,
+            'spks' => $spks,
             'locationHierarchy' => $locationHierarchy,
         ]);
     }
@@ -144,14 +182,14 @@ class ProjectController extends Controller
         DB::beginTransaction();
         try {
             $updateData = [
-                'nama_proyek'          => $validated['nama_proyek'],
-                'kode_proyek'          => strtoupper(trim($validated['kode_proyek'])),
-                'nomor_spk'            => $validated['nomor_spk'] ?? null,
-                'tanggal_mulai'        => $validated['tanggal_mulai'] ?? null,
-                'tanggal_selesai'      => $validated['tanggal_selesai'] ?? null,
+                'nama_proyek' => $validated['nama_proyek'],
+                'kode_proyek' => strtoupper(trim($validated['kode_proyek'])),
+                'nomor_spk' => $validated['nomor_spk'] ?? null,
+                'tanggal_mulai' => $validated['tanggal_mulai'] ?? null,
+                'tanggal_selesai' => $validated['tanggal_selesai'] ?? null,
                 'has_padukuhan_detail' => (bool) ($validated['has_padukuhan_detail'] ?? false),
-                'is_active'            => (bool) ($validated['is_active'] ?? true),
-                'updated_by'           => Auth::id(),
+                'is_active' => (bool) ($validated['is_active'] ?? true),
+                'updated_by' => Auth::id(),
             ];
 
             $project->update($updateData);
@@ -165,9 +203,10 @@ class ProjectController extends Controller
                 ->with('success', "Proyek \"{$project->nama_proyek}\" berhasil diperbarui.");
         } catch (\Throwable $e) {
             DB::rollBack();
+
             return back()
                 ->withInput()
-                ->with('error', 'Gagal memperbarui proyek: ' . $e->getMessage());
+                ->with('error', 'Gagal memperbarui proyek: '.$e->getMessage());
         }
     }
 
@@ -190,19 +229,19 @@ class ProjectController extends Controller
     public function spkFile(Request $request, Project $project)
     {
         $user = $request->user();
-        if (!$user || !$user->canAccessProject($project->id)) {
+        if (! $user || ! $user->canAccessProject($project->id)) {
             abort(403, 'Anda tidak memiliki akses ke dokumen SPK proyek ini.');
         }
 
-        if (!$project->hasSpkFile()) {
+        if (! $project->hasSpkFile()) {
             abort(404, 'File SPK belum diupload.');
         }
 
         $path = $project->spkAbsolutePath();
-        $filename = $project->spk_original_name ?: ('SPK_' . $project->kode_proyek . '.' . pathinfo($path, PATHINFO_EXTENSION));
+        $filename = $project->spk_original_name ?: ('SPK_'.$project->kode_proyek.'.'.pathinfo($path, PATHINFO_EXTENSION));
 
         return response()->file($path, [
-            'Content-Disposition' => 'inline; filename="' . str_replace('"', '', $filename) . '"',
+            'Content-Disposition' => 'inline; filename="'.str_replace('"', '', $filename).'"',
         ]);
     }
 
@@ -212,7 +251,7 @@ class ProjectController extends Controller
     public function spkItem(Request $request, Project $project, ProjectSpk $spk)
     {
         $user = $request->user();
-        if (!$user || !$user->canAccessProject($project->id)) {
+        if (! $user || ! $user->canAccessProject($project->id)) {
             abort(403, 'Anda tidak memiliki akses ke dokumen SPK proyek ini.');
         }
 
@@ -220,15 +259,15 @@ class ProjectController extends Controller
             abort(404, 'Dokumen SPK tidak ditemukan pada proyek ini.');
         }
 
-        if (!$spk->hasFile()) {
+        if (! $spk->hasFile()) {
             abort(404, 'File SPK belum diupload.');
         }
 
         $path = $spk->absolutePath();
-        $filename = $spk->original_name ?: ('SPK_' . $project->kode_proyek . '_' . $spk->id . '.' . pathinfo($path, PATHINFO_EXTENSION));
+        $filename = $spk->original_name ?: ('SPK_'.$project->kode_proyek.'_'.$spk->id.'.'.pathinfo($path, PATHINFO_EXTENSION));
 
         return response()->file($path, [
-            'Content-Disposition' => 'inline; filename="' . str_replace('"', '', $filename) . '"',
+            'Content-Disposition' => 'inline; filename="'.str_replace('"', '', $filename).'"',
         ]);
     }
 
@@ -238,7 +277,7 @@ class ProjectController extends Controller
     public function regionsJson(Request $request, Project $project): JsonResponse
     {
         $user = $request->user();
-        if (!$user || !$user->canAccessProject($project->id)) {
+        if (! $user || ! $user->canAccessProject($project->id)) {
             return response()->json(['success' => false, 'message' => 'Akses proyek ditolak.'], 403);
         }
 
@@ -246,50 +285,50 @@ class ProjectController extends Controller
 
         return response()->json([
             'success' => true,
-            'data'    => $project->getRegionHierarchy(),
+            'data' => $project->getRegionHierarchy(),
         ]);
     }
 
     protected function validateProject(Request $request, ?int $ignoreId = null): array
     {
         return $request->validate([
-            'nama_proyek'              => ['required', 'string', 'max:180'],
-            'kode_proyek'              => [
+            'nama_proyek' => ['required', 'string', 'max:180'],
+            'kode_proyek' => [
                 'required',
                 'string',
                 'max:60',
                 Rule::unique('projects', 'kode_proyek')->ignore($ignoreId)->whereNull('deleted_at'),
             ],
-            'nomor_spk'                => ['nullable', 'string', 'max:180'],
-            'spk_file'                 => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:10240'],
-            'spks'                     => ['nullable', 'array'],
-            'spks.*.id'                => ['nullable', 'integer'],
-            'spks.*.judul_spk'         => ['nullable', 'string', 'max:150'],
-            'spks.*.nomor_spk'         => ['nullable', 'string', 'max:180'],
-            'spks.*.keterangan'        => ['nullable', 'string', 'max:1000'],
-            'spks.*.file'              => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:10240'],
-            'spks.*.remove_file'       => ['nullable', 'boolean'],
-            'tanggal_mulai'            => ['nullable', 'date'],
-            'tanggal_selesai'          => ['nullable', 'date', 'after_or_equal:tanggal_mulai'],
-            'has_padukuhan_detail'     => ['nullable', 'boolean'],
-            'is_active'                => ['nullable', 'boolean'],
-            'regions'                  => ['required', 'array', 'min:1'],
-            'regions.*.provinsi'       => ['required', 'string', 'max:120'],
+            'nomor_spk' => ['nullable', 'string', 'max:180'],
+            'spk_file' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:10240'],
+            'spks' => ['nullable', 'array'],
+            'spks.*.id' => ['nullable', 'integer'],
+            'spks.*.judul_spk' => ['nullable', 'string', 'max:150'],
+            'spks.*.nomor_spk' => ['nullable', 'string', 'max:180'],
+            'spks.*.keterangan' => ['nullable', 'string', 'max:1000'],
+            'spks.*.file' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:10240'],
+            'spks.*.remove_file' => ['nullable', 'boolean'],
+            'tanggal_mulai' => ['nullable', 'date'],
+            'tanggal_selesai' => ['nullable', 'date', 'after_or_equal:tanggal_mulai'],
+            'has_padukuhan_detail' => ['nullable', 'boolean'],
+            'is_active' => ['nullable', 'boolean'],
+            'regions' => ['required', 'array', 'min:1'],
+            'regions.*.provinsi' => ['required', 'string', 'max:120'],
             'regions.*.kota_kabupaten' => ['required', 'string', 'max:120'],
-            'regions.*.kecamatan'      => ['required', 'string', 'max:120'],
-            'regions.*.kelurahan'      => ['required', 'string', 'max:120'],
-            'regions.*.padukuhan'      => ['nullable', 'string', 'max:120'],
+            'regions.*.kecamatan' => ['required', 'string', 'max:120'],
+            'regions.*.kelurahan' => ['required', 'string', 'max:120'],
+            'regions.*.padukuhan' => ['nullable', 'string', 'max:120'],
         ], [
-            'nama_proyek.required'              => 'Nama proyek wajib diisi.',
-            'kode_proyek.required'              => 'Kode unik proyek wajib diisi.',
-            'kode_proyek.unique'                => 'Kode unik proyek sudah digunakan.',
-            'tanggal_selesai.after_or_equal'    => 'Tanggal selesai harus sama atau setelah tanggal mulai.',
-            'regions.required'                  => 'Minimal 1 wilayah cakupan proyek wajib ditambahkan.',
-            'regions.min'                       => 'Minimal 1 wilayah cakupan proyek wajib ditambahkan.',
-            'regions.*.provinsi.required'       => 'Provinsi pada setiap baris wilayah wajib diisi.',
+            'nama_proyek.required' => 'Nama proyek wajib diisi.',
+            'kode_proyek.required' => 'Kode unik proyek wajib diisi.',
+            'kode_proyek.unique' => 'Kode unik proyek sudah digunakan.',
+            'tanggal_selesai.after_or_equal' => 'Tanggal selesai harus sama atau setelah tanggal mulai.',
+            'regions.required' => 'Minimal 1 wilayah cakupan proyek wajib ditambahkan.',
+            'regions.min' => 'Minimal 1 wilayah cakupan proyek wajib ditambahkan.',
+            'regions.*.provinsi.required' => 'Provinsi pada setiap baris wilayah wajib diisi.',
             'regions.*.kota_kabupaten.required' => 'Kota/Kabupaten pada setiap baris wilayah wajib diisi.',
-            'regions.*.kecamatan.required'      => 'Kecamatan pada setiap baris wilayah wajib diisi.',
-            'regions.*.kelurahan.required'      => 'Kelurahan pada setiap baris wilayah wajib diisi.',
+            'regions.*.kecamatan.required' => 'Kecamatan pada setiap baris wilayah wajib diisi.',
+            'regions.*.kelurahan.required' => 'Kelurahan pada setiap baris wilayah wajib diisi.',
         ]);
     }
 
@@ -303,20 +342,20 @@ class ProjectController extends Controller
         $firstOriginalName = null;
 
         foreach (array_values($items) as $index => $item) {
-            $id         = !empty($item['id']) ? (int) $item['id'] : null;
-            $judul      = trim((string) ($item['judul_spk'] ?? ''));
-            $nomor      = trim((string) ($item['nomor_spk'] ?? ''));
+            $id = ! empty($item['id']) ? (int) $item['id'] : null;
+            $judul = trim((string) ($item['judul_spk'] ?? ''));
+            $nomor = trim((string) ($item['nomor_spk'] ?? ''));
             $keterangan = trim((string) ($item['keterangan'] ?? ''));
-            $removeFile = !empty($item['remove_file']);
-            $uploaded   = $request->file("spks.{$index}.file");
+            $removeFile = ! empty($item['remove_file']);
+            $uploaded = $request->file("spks.{$index}.file");
 
             // Lewati baris kosong sama sekali
-            if ($judul === '' && $nomor === '' && $keterangan === '' && !$uploaded && !$id) {
+            if ($judul === '' && $nomor === '' && $keterangan === '' && ! $uploaded && ! $id) {
                 continue;
             }
 
             if ($judul === '') {
-                $judul = $index === 0 ? 'SPK Pertama' : ('SPK Amandemen ' . $index);
+                $judul = $index === 0 ? 'SPK Pertama' : ('SPK Amandemen '.$index);
             }
 
             /** @var ProjectSpk|null $spk */
@@ -334,26 +373,26 @@ class ProjectController extends Controller
                 if ($filePath) {
                     $this->deleteSpkFile($filePath);
                 }
-                [$filePath, $originalName] = $this->storeSpkFile($uploaded, $project->kode_proyek . '_spk' . ($index + 1));
+                [$filePath, $originalName] = $this->storeSpkFile($uploaded, $project->kode_proyek.'_spk'.($index + 1));
             }
 
             if ($spk) {
                 $spk->update([
-                    'judul_spk'     => $judul,
-                    'nomor_spk'     => $nomor !== '' ? $nomor : null,
-                    'keterangan'    => $keterangan !== '' ? $keterangan : null,
-                    'file_path'     => $filePath,
+                    'judul_spk' => $judul,
+                    'nomor_spk' => $nomor !== '' ? $nomor : null,
+                    'keterangan' => $keterangan !== '' ? $keterangan : null,
+                    'file_path' => $filePath,
                     'original_name' => $originalName,
-                    'urutan'        => $index,
+                    'urutan' => $index,
                 ]);
             } else {
                 $spk = $project->spks()->create([
-                    'judul_spk'     => $judul,
-                    'nomor_spk'     => $nomor !== '' ? $nomor : null,
-                    'keterangan'    => $keterangan !== '' ? $keterangan : null,
-                    'file_path'     => $filePath,
+                    'judul_spk' => $judul,
+                    'nomor_spk' => $nomor !== '' ? $nomor : null,
+                    'keterangan' => $keterangan !== '' ? $keterangan : null,
+                    'file_path' => $filePath,
                     'original_name' => $originalName,
-                    'urutan'        => $index,
+                    'urutan' => $index,
                 ]);
             }
 
@@ -369,7 +408,7 @@ class ProjectController extends Controller
 
         // Hapus SPK yang dihapus dari form beserta filenya
         foreach ($existingMap as $oldId => $oldSpk) {
-            if (!in_array($oldId, $keptIds, true)) {
+            if (! in_array($oldId, $keptIds, true)) {
                 if ($oldSpk->file_path) {
                     $this->deleteSpkFile($oldSpk->file_path);
                 }
@@ -379,8 +418,8 @@ class ProjectController extends Controller
 
         // Sinkronkan nomor_spk utama proyek (dipakai pada generate BA)
         $project->update([
-            'nomor_spk'         => $latestNomorSpk ?: $project->nomor_spk,
-            'spk_file_path'     => $firstFilePath,
+            'nomor_spk' => $latestNomorSpk ?: $project->nomor_spk,
+            'spk_file_path' => $firstFilePath,
             'spk_original_name' => $firstOriginalName,
         ]);
     }
@@ -396,9 +435,9 @@ class ProjectController extends Controller
         foreach ($regions as $r) {
             $prov = trim((string) ($r['provinsi'] ?? ''));
             $kota = trim((string) ($r['kota_kabupaten'] ?? ''));
-            $kec  = trim((string) ($r['kecamatan'] ?? ''));
-            $kel  = trim((string) ($r['kelurahan'] ?? ''));
-            $pad  = $hasPadukuhanDetail ? trim((string) ($r['padukuhan'] ?? '')) : '';
+            $kec = trim((string) ($r['kecamatan'] ?? ''));
+            $kel = trim((string) ($r['kelurahan'] ?? ''));
+            $pad = $hasPadukuhanDetail ? trim((string) ($r['padukuhan'] ?? '')) : '';
 
             if ($prov === '' || $kota === '' || $kec === '' || $kel === '') {
                 continue;
@@ -411,21 +450,21 @@ class ProjectController extends Controller
             $seen[$key] = true;
 
             $rows[] = [
-                'project_id'     => $project->id,
-                'provinsi'       => $prov,
+                'project_id' => $project->id,
+                'provinsi' => $prov,
                 'kota_kabupaten' => $kota,
-                'kecamatan'      => $kec,
-                'kelurahan'      => $kel,
-                'padukuhan'      => $pad !== '' ? $pad : null,
-                'created_at'     => $now,
-                'updated_at'     => $now,
+                'kecamatan' => $kec,
+                'kelurahan' => $kel,
+                'padukuhan' => $pad !== '' ? $pad : null,
+                'created_at' => $now,
+                'updated_at' => $now,
             ];
 
             // Pastikan opsi lokasi tersinkronisasi di location_options
             LocationOption::ensureHierarchy($prov, $kota, $kec, $kel);
         }
 
-        if (!empty($rows)) {
+        if (! empty($rows)) {
             $project->regions()->insert($rows);
         }
     }
@@ -435,9 +474,9 @@ class ProjectController extends Controller
         $safeCode = preg_replace('/[^A-Za-z0-9_\-]/', '_', strtoupper(trim($kodeProyek)));
         $ext = strtolower($file->getClientOriginalExtension() ?: 'pdf');
         $relativeDir = 'projects/spk';
-        $absoluteDir = storage_path('app/' . $relativeDir);
+        $absoluteDir = storage_path('app/'.$relativeDir);
 
-        if (!is_dir($absoluteDir)) {
+        if (! is_dir($absoluteDir)) {
             mkdir($absoluteDir, 0755, true);
         }
 
@@ -449,7 +488,7 @@ class ProjectController extends Controller
 
     protected function deleteSpkFile(string $relativePath): void
     {
-        $abs = storage_path('app/' . ltrim($relativePath, '/'));
+        $abs = storage_path('app/'.ltrim($relativePath, '/'));
         if (is_file($abs)) {
             @unlink($abs);
         }

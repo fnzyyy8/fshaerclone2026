@@ -282,7 +282,7 @@
 
 @push('scripts')
   <x-geo-camera />
-  @vite('resources/js/pdfjs.js')
+  @vite('resources/js/pdfjs.ts')
   <script>
     function gasInCreate() {
       return {

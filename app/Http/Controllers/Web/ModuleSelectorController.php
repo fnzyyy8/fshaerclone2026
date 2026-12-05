@@ -7,11 +7,12 @@ use App\Models\User;
 use App\Support\InputModules;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\View\View;
+use Inertia\Inertia;
+use Inertia\Response;
 
 class ModuleSelectorController extends Controller
 {
-    public function index(Request $request): View|RedirectResponse
+    public function index(Request $request): Response|RedirectResponse
     {
         /** @var User $user */
         $user = $request->user();
@@ -23,8 +24,8 @@ class ModuleSelectorController extends Controller
         $modules = $this->buildAccessibleModules($user);
         $jalurExtras = $user->hasRole('jalur') ? $this->buildJalurExtraLinks() : [];
 
-        return view('modules.selector', [
-            'user' => $user,
+        return Inertia::render('modules/Selector', [
+            'userName' => $user->full_name ?: $user->name,
             'modules' => $modules,
             'jalurExtras' => $jalurExtras,
         ]);

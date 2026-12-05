@@ -12,6 +12,8 @@ use App\Services\PdfTemplateService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
+use Inertia\Inertia;
+use Inertia\Response;
 
 class UserTaskController extends Controller
 {
@@ -23,25 +25,28 @@ class UserTaskController extends Controller
      * Halaman Tugas Anda: daftar dokumen BA (Dibuat oleh & Pelaksana Tugas)
      * milik pekerja yang mengajukan tanda tangan kepada customer.
      */
-    public function index(Request $request)
+    public function index(Request $request): Response|JsonResponse
     {
         $user = $request->user();
         $tasks = $this->signatureService->getOfficerTasksForUser($user);
 
-        if ($request->expectsJson()) {
+        if ($request->expectsJson() && ! $request->inertia()) {
             $pendingCount = collect($tasks)->where('officer_signed', false)->count();
 
             return response()->json([
-                'success'       => true,
+                'success' => true,
                 'has_signature' => $user->hasSignature(),
                 'pending_count' => $pendingCount,
-                'tasks'         => $tasks,
+                'tasks' => $tasks,
             ]);
         }
 
-        return view('tasks.index', [
-            'user'  => $user,
+        return Inertia::render('tasks/Index', [
             'tasks' => $tasks,
+            'hasSignature' => $user->hasSignature(),
+            'canCancelSignature' => $user->isAdminLike(),
+            'signatureUrl' => $user->getSignatureImageUrl(),
+            'userName' => $user->full_name ?: $user->name,
         ]);
     }
 
@@ -55,11 +60,11 @@ class UserTaskController extends Controller
         $user = $request->user();
 
         $validated = $request->validate([
-            'items'   => ['required', 'array', 'min:1'],
+            'items' => ['required', 'array', 'min:1'],
             'items.*' => ['integer'],
         ], [
             'items.required' => 'Pilih minimal satu dokumen untuk ditandatangani.',
-            'items.min'      => 'Pilih minimal satu dokumen untuk ditandatangani.',
+            'items.min' => 'Pilih minimal satu dokumen untuk ditandatangani.',
         ]);
 
         try {
@@ -75,36 +80,36 @@ class UserTaskController extends Controller
 
             if ($result['signed_count'] === 0) {
                 return response()->json([
-                    'success'       => false,
-                    'message'       => 'Tidak ada dokumen yang dapat ditandatangani. Pastikan dokumen tersebut diajukan oleh akun Anda dan belum ditandatangani.',
+                    'success' => false,
+                    'message' => 'Tidak ada dokumen yang dapat ditandatangani. Pastikan dokumen tersebut diajukan oleh akun Anda dan belum ditandatangani.',
                     'pending_count' => $pendingCount,
-                    'tasks'         => $tasks,
+                    'tasks' => $tasks,
                 ], 422);
             }
 
             $message = $result['signed_count'] === 1
                 ? '1 dokumen berhasil ditandatangani.'
-                : $result['signed_count'] . ' dokumen berhasil ditandatangani secara otomatis.';
+                : $result['signed_count'].' dokumen berhasil ditandatangani secara otomatis.';
 
             return response()->json([
-                'success'       => true,
-                'message'       => $message,
-                'signed_count'  => $result['signed_count'],
+                'success' => true,
+                'message' => $message,
+                'signed_count' => $result['signed_count'],
                 'skipped_count' => $result['skipped_count'],
-                'signed_ids'    => $result['signed_ids'],
+                'signed_ids' => $result['signed_ids'],
                 'pending_count' => $pendingCount,
-                'tasks'         => $tasks,
+                'tasks' => $tasks,
             ]);
         } catch (ValidationException $e) {
             return response()->json([
                 'success' => false,
                 'message' => collect($e->errors())->flatten()->first() ?? 'Permintaan tidak valid.',
-                'errors'  => $e->errors(),
+                'errors' => $e->errors(),
             ], 422);
         } catch (\Throwable $e) {
             return response()->json([
                 'success' => false,
-                'message' => 'Gagal menandatangani dokumen: ' . $e->getMessage(),
+                'message' => 'Gagal menandatangani dokumen: '.$e->getMessage(),
             ], 500);
         }
     }
@@ -119,7 +124,7 @@ class UserTaskController extends Controller
         BeritaAcaraService $beritaAcaraService,
         PdfTemplateService $pdfTemplateService
     ) {
-        if (!BaSignature::isOfficerSignable($baType)) {
+        if (! BaSignature::isOfficerSignable($baType)) {
             abort(404, 'Jenis dokumen ini tidak termasuk tugas penandatanganan petugas.');
         }
 
@@ -130,7 +135,7 @@ class UserTaskController extends Controller
             BaSignature::ROLE_PELANGGAN
         );
 
-        if (!$customerSig || (int) $customerSig->signed_by_user_id !== (int) $request->user()->id) {
+        if (! $customerSig || (int) $customerSig->signed_by_user_id !== (int) $request->user()->id) {
             abort(403, 'Anda hanya dapat melihat dan menandatangani dokumen yang tanda tangan pelanggannya Anda ajukan sendiri.');
         }
 
@@ -144,38 +149,38 @@ class UserTaskController extends Controller
             }
 
             $result = $pdfTemplateService->generateBaSk($customer, false);
-            if (!$result['success']) {
+            if (! $result['success']) {
                 abort(422, $result['message'] ?? 'Gagal memuat preview BA SK.');
             }
 
             return response()->file($result['path'], [
-                'Content-Type'        => 'application/pdf',
-                'Content-Disposition' => 'inline; filename="' . $result['filename'] . '"',
-                'Cache-Control'       => 'no-store, no-cache, must-revalidate, max-age=0',
+                'Content-Type' => 'application/pdf',
+                'Content-Disposition' => 'inline; filename="'.$result['filename'].'"',
+                'Cache-Control' => 'no-store, no-cache, must-revalidate, max-age=0',
             ])->deleteFileAfterSend(true);
         }
 
         if ($baType === BaSignature::BA_MGRT) {
             $result = $pdfTemplateService->generateBaMgrt($customer, false);
-            if (!$result['success']) {
+            if (! $result['success']) {
                 abort(422, $result['message'] ?? 'Gagal memuat preview BA MGRT.');
             }
 
             return response()->file($result['path'], [
-                'Content-Type'        => 'application/pdf',
-                'Content-Disposition' => 'inline; filename="' . $result['filename'] . '"',
-                'Cache-Control'       => 'no-store, no-cache, must-revalidate, max-age=0',
+                'Content-Type' => 'application/pdf',
+                'Content-Disposition' => 'inline; filename="'.$result['filename'].'"',
+                'Cache-Control' => 'no-store, no-cache, must-revalidate, max-age=0',
             ])->deleteFileAfterSend(true);
         }
 
         if ($baType === BaSignature::BA_SR) {
             $sr = $customer->srData ?? tap(new SrData([
-                'reff_id_pelanggan'  => $customer->reff_id_pelanggan,
+                'reff_id_pelanggan' => $customer->reff_id_pelanggan,
                 'tanggal_pemasangan' => now(),
             ]), fn (SrData $m) => $m->setRelation('calonPelanggan', $customer));
 
             $result = $beritaAcaraService->generateSrBeritaAcara($sr, false);
-            if (!$result['success']) {
+            if (! $result['success']) {
                 abort(422, $result['message'] ?? 'Gagal memuat preview BA SR.');
             }
 
@@ -184,6 +189,7 @@ class UserTaskController extends Controller
 
         if (in_array($baType, [BaSignature::ISO_SK, BaSignature::ISO_SR], true)) {
             $isoModule = $baType === BaSignature::ISO_SK ? 'sk' : 'sr';
+
             return app(IsometricDrawingController::class)->pdf($request, $customer->reff_id_pelanggan, $isoModule);
         }
 
@@ -198,14 +204,14 @@ class UserTaskController extends Controller
     {
         $user = $request->user();
 
-        if (!$user->isAdminLike()) {
+        if (! $user->isAdminLike()) {
             return response()->json([
                 'success' => false,
                 'message' => 'Pembatalan tanda tangan pembuat dokumen hanya dapat dilakukan oleh Admin atau Super Admin.',
             ], 403);
         }
 
-        if (!BaSignature::isOfficerSignable($baType)) {
+        if (! BaSignature::isOfficerSignable($baType)) {
             return response()->json([
                 'success' => false,
                 'message' => 'Jenis dokumen tidak valid.',
@@ -218,7 +224,7 @@ class UserTaskController extends Controller
             BaSignature::ROLE_PETUGAS
         );
 
-        if (!$deleted) {
+        if (! $deleted) {
             return response()->json([
                 'success' => false,
                 'message' => 'Tanda tangan pembuat dokumen tidak ditemukan.',
@@ -229,10 +235,10 @@ class UserTaskController extends Controller
         $pendingCount = collect($tasks)->where('officer_signed', false)->count();
 
         return response()->json([
-            'success'       => true,
-            'message'       => 'Tanda tangan ' . BaSignature::officerFunctionLabel($baType) . ' untuk ' . BaSignature::shortLabelFor($baType) . ' berhasil dibatalkan.',
+            'success' => true,
+            'message' => 'Tanda tangan '.BaSignature::officerFunctionLabel($baType).' untuk '.BaSignature::shortLabelFor($baType).' berhasil dibatalkan.',
             'pending_count' => $pendingCount,
-            'tasks'         => $tasks,
+            'tasks' => $tasks,
         ]);
     }
 }

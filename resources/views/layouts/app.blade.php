@@ -7,13 +7,13 @@
     <title>@yield('title', 'JARS System')</title>
     <link rel="icon" href="{{ asset('assets/JARS_ICON.png') }}" type="image/png">
 
-    <!-- Tailwind CSS (compiled by Vite; colours live in resources/css/app.css) + Alpine.js (bundled in resources/js/app.js) -->
+    <!-- Tailwind CSS (compiled by Vite; colours live in resources/css/app.css) + Alpine.js (bundled in resources/js/app.ts) -->
     <script>
     document.addEventListener('alpine:init', () => {
     Alpine.store('auth', { user: @js(auth()->user()) });
     });
     </script>
-    @vite(['resources/css/app.css', 'resources/js/app.js'])
+    @vite(['resources/css/app.css', 'resources/js/app.ts'])
 
     <!-- Chart.js -->
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.6.2/dist/chart.umd.js"></script>

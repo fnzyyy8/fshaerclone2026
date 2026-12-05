@@ -47,6 +47,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Route;
+use Inertia\Inertia;
 use Spatie\Health\Http\Controllers\HealthCheckResultsController;
 
 Route::get('/', function () {
@@ -69,7 +70,7 @@ Route::get('/csrf-token', function () {
 })->name('csrf.token');
 
 Route::middleware('guest')->group(function () {
-    Route::get('/login', [AuthController::class, 'showLoginForm'])->name('login');
+    Route::get('/login', [AuthController::class, 'showLoginForm'])->name('login')->middleware('throttle:10,1');
     Route::post('/login', [AuthController::class, 'login'])->name('login.post');
 });
 
@@ -79,6 +80,16 @@ Route::middleware(['auth', 'user.active'])->group(function () {
     Route::get('/pilih-modul', [ModuleSelectorController::class, 'index'])->name('module.selector');
     Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
     Route::get('/me', [AuthController::class, 'me'])->name('auth.me');
+
+    // Inertia + Vue starter page (resources/js/domains/dev/pages/Welcome.vue), super admins only.
+    Route::get('/vue', fn () => Inertia::render('dev/Welcome', [
+        'laravelVersion' => app()->version(),
+    ]))->middleware('can:viewMonitoring')->name('vue.welcome');
+
+    // Gallery of the shared Vue components (resources/js/domains/dev/pages/ComponentGallery.vue), super admins only.
+    Route::inertia('/vue/components', 'dev/ComponentGallery')
+        ->middleware('can:viewMonitoring')
+        ->name('vue.components');
     Route::put('/profile', [AuthController::class, 'updateProfile'])->name('profile.update');
     Route::post('/change-password', [AuthController::class, 'changePassword'])->name('password.change');
 
