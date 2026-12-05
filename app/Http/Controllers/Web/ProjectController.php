@@ -12,10 +12,12 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
+use Inertia\Inertia;
+use Inertia\Response;
 
 class ProjectController extends Controller
 {
-    public function index(Request $request)
+    public function index(Request $request): Response
     {
         $query = Project::with(['regions', 'spks'])
             ->withCount(['customers', 'users', 'jalurClusters', 'hseDailyReports']);
@@ -48,12 +50,40 @@ class ProjectController extends Controller
             }
         }
 
-        $projects = $query->orderByDesc('created_at')->paginate(15)->withQueryString();
+        $projects = $query->orderByDesc('created_at')->paginate(15)->withQueryString()
+            ->through(fn (Project $project) => [
+                'id'                   => $project->id,
+                'nama_proyek'          => $project->nama_proyek,
+                'kode_proyek'          => $project->kode_proyek,
+                'nomor_spk'            => $project->nomor_spk,
+                'spk_url'              => $project->hasSpkFile() ? route('projects.spk', $project) : null,
+                'tanggal_mulai'        => $project->tanggal_mulai?->format('d/m/Y'),
+                'tanggal_selesai'      => $project->tanggal_selesai?->format('d/m/Y'),
+                'has_padukuhan_detail' => (bool) $project->has_padukuhan_detail,
+                'is_active'            => (bool) $project->is_active,
+                'region_summary'       => $project->region_summary,
+                'users_count'          => $project->users_count,
+                'customers_count'      => $project->customers_count,
+                'jalur_clusters_count' => $project->jalur_clusters_count,
+                'spks'                 => $project->spks->map(fn (ProjectSpk $spk) => [
+                    'id'         => $spk->id,
+                    'judul_spk'  => $spk->judul_spk,
+                    'nomor_spk'  => $spk->nomor_spk,
+                    'keterangan' => $spk->keterangan,
+                    'file_url'   => $spk->hasFile() ? route('projects.spk.item', [$project, $spk]) : null,
+                ])->values(),
+            ]);
 
-        return view('projects.index', compact('projects'));
+        return Inertia::render('projects/Index', [
+            'projects' => $projects,
+            'filters'  => [
+                'search' => (string) $request->input('search', ''),
+                'status' => (string) $request->input('status', ''),
+            ],
+        ]);
     }
 
-    public function create()
+    public function create(): Response
     {
         $project = new Project([
             'is_active' => true,
@@ -61,13 +91,7 @@ class ProjectController extends Controller
         ]);
         $locationHierarchy = LocationOption::getHierarchyForForms();
 
-        return view('projects.form', [
-            'project' => $project,
-            'isEdit' => false,
-            'initialRegions' => [],
-            'initialSpks' => [],
-            'locationHierarchy' => $locationHierarchy,
-        ]);
+        return $this->renderForm($project, [], [], $locationHierarchy);
     }
 
     public function store(Request $request)
@@ -104,7 +128,7 @@ class ProjectController extends Controller
         }
     }
 
-    public function edit(Project $project)
+    public function edit(Project $project): Response
     {
         $project->load(['regions', 'spks']);
         $locationHierarchy = LocationOption::getHierarchyForForms();
@@ -128,11 +152,24 @@ class ProjectController extends Controller
             'remove_file'   => false,
         ])->values()->all();
 
-        return view('projects.form', [
-            'project'           => $project,
-            'isEdit'            => true,
-            'initialRegions'    => $initialRegions,
-            'initialSpks'       => $initialSpks,
+        return $this->renderForm($project, $initialRegions, $initialSpks, $locationHierarchy);
+    }
+
+    private function renderForm(Project $project, array $regions, array $spks, array $locationHierarchy): Response
+    {
+        return Inertia::render('projects/Form', [
+            'project' => [
+                'id'                   => $project->id,
+                'nama_proyek'          => $project->nama_proyek ?? '',
+                'kode_proyek'          => $project->kode_proyek ?? '',
+                'nomor_spk'            => $project->nomor_spk ?? '',
+                'tanggal_mulai'        => $project->tanggal_mulai?->format('Y-m-d') ?? '',
+                'tanggal_selesai'      => $project->tanggal_selesai?->format('Y-m-d') ?? '',
+                'is_active'            => (bool) ($project->is_active ?? true),
+                'has_padukuhan_detail' => (bool) $project->has_padukuhan_detail,
+            ],
+            'regions'           => $regions,
+            'spks'              => $spks,
             'locationHierarchy' => $locationHierarchy,
         ]);
     }

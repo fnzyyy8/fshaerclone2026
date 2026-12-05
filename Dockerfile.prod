@@ -36,7 +36,7 @@ COPY resources ./resources
 COPY public ./public
 # Tailwind 4 also scans PHP class maps in app/ (see @source in resources/css/app.css)
 COPY app ./app
-COPY vite.config.js ./
+COPY vite.config.ts tsconfig.json tsconfig.app.json tsconfig.node.json ./
 RUN npm run build
 
 # ==========================================

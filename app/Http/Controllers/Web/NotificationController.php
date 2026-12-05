@@ -11,6 +11,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Http\JsonResponse;
+use Inertia\Inertia;
 use Exception;
 
 class NotificationController extends Controller implements HasMiddleware
@@ -92,8 +93,8 @@ class NotificationController extends Controller implements HasMiddleware
             // Summary
             $stats = $this->notificationService->getUserNotificationStats($user->id);
 
-            // Return JSON for API requests
-            if ($request->expectsJson()) {
+            // Return JSON for API requests (Inertia visits also send X-Requested-With)
+            if ($request->expectsJson() && ! $request->inertia()) {
                 return response()->json([
                     'success' => true,
                     'data' => $notifications,
@@ -101,8 +102,18 @@ class NotificationController extends Controller implements HasMiddleware
                 ]);
             }
 
-            // Return notifications view for web requests
-            return view('notifications.index', compact('notifications', 'stats'));
+            // Vue page: resources/js/domains/notifications/pages/Index.vue
+            return Inertia::render('notifications/Index', [
+                'notifications' => $notifications->withQueryString(),
+                'stats' => $stats,
+                'filters' => [
+                    'q' => (string) $request->input('q', ''),
+                    'is_read' => (string) $request->input('is_read', ''),
+                    'type' => (string) $request->input('type', ''),
+                    'priority' => (string) $request->input('priority', ''),
+                ],
+                'types' => $this->typeOptions($user->id),
+            ]);
 
         } catch (Exception $e) {
             Log::error('Error fetching notifications', [
@@ -484,6 +495,22 @@ class NotificationController extends Controller implements HasMiddleware
     }
 
     /**
+     * Notification types of a user as select options.
+     *
+     * @return list<array{value: string, label: string}>
+     */
+    private function typeOptions(int $userId): array
+    {
+        return Notification::where('user_id', $userId)
+            ->distinct()
+            ->pluck('type')
+            ->map(fn ($t) => [
+                'value' => $t,
+                'label' => ucwords(str_replace('_', ' ', $t)),
+            ])->values()->all();
+    }
+
+    /**
      * Dapatkan daftar tipe notifikasi (untuk filter dropdown)
      */
     public function getNotificationTypes(Request $request): JsonResponse
@@ -491,13 +518,7 @@ class NotificationController extends Controller implements HasMiddleware
         try {
             $user = $request->user();
 
-            $types = Notification::where('user_id', $user->id)
-                ->distinct()
-                ->pluck('type')
-                ->map(fn($t) => [
-                    'value' => $t,
-                    'label' => ucwords(str_replace('_', ' ', $t))
-                ])->values();
+            $types = $this->typeOptions($user->id);
 
             return response()->json([
                 'success' => true,

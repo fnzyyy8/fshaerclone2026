@@ -1,0 +1,41 @@
+import { createInertiaApp } from '@inertiajs/vue3';
+import { createApp, h, type DefineComponent } from 'vue';
+import AppLayout from '@/shared/layouts/AppLayout.vue';
+import './bootstrap';
+
+// Entry for Inertia (Vue) pages, loaded by resources/views/app.blade.php.
+// Blade pages keep using app.ts (Alpine); the two entries never share a page.
+//
+// Pages live per domain: Inertia::render('customers/Index') resolves to
+// resources/js/domains/customers/pages/Index.vue.
+
+type PageModule = { default: DefineComponent };
+
+// Each page becomes its own chunk, loaded only when visited.
+const pages = import.meta.glob<PageModule>('./domains/*/pages/**/*.vue');
+
+function pagePath(name: string): string {
+    const [domain, ...rest] = name.split('/');
+    return `./domains/${domain}/pages/${rest.join('/')}.vue`;
+}
+
+createInertiaApp({
+    title: (title) => (title ? `${title} | JARS` : 'JARS | Jargas'),
+    resolve: async (name) => {
+        const page = pages[pagePath(name)];
+        if (!page) {
+            throw new Error(`Inertia page not found: ${name} (${pagePath(name)})`);
+        }
+        return (await page()).default;
+    },
+    // Every page gets AppLayout unless it sets its own `layout`.
+    layout: () => AppLayout,
+    setup({ el, App, props, plugin }) {
+        createApp({ render: () => h(App, props) })
+            .use(plugin)
+            .mount(el);
+    },
+    progress: {
+        color: '#049bd5',
+    },
+});

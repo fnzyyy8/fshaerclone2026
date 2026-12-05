@@ -11,6 +11,7 @@ use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Validation\ValidationException;
+use Inertia\Inertia;
 
 class AuthController extends Controller
 {
@@ -58,7 +59,7 @@ class AuthController extends Controller
             if (!$user) {
                 return response()->json([
                     'success' => false,
-                    'message' => 'Username tidak ditemukan'
+                    'message' => 'Username dan Password Salah'
                 ], 401);
             }
 
@@ -73,7 +74,7 @@ class AuthController extends Controller
 
                 return response()->json([
                     'success' => false,
-                    'message' => 'Username atau password salah'
+                    'message' => 'Username dan password salah'
                 ], 401);
             }
 
@@ -168,7 +169,7 @@ class AuthController extends Controller
             }
 
             // Return JSON for API requests
-            if ($request->expectsJson()) {
+            if ($request->expectsJson() && ! $request->inertia()) {
                 return response()->json([
                     'success' => true,
                     'data' => [
@@ -186,9 +187,26 @@ class AuthController extends Controller
                 ]);
             }
 
-            // Return profile view for web requests
             $user = $user->fresh();
-            return view('auth.profile', compact('user'));
+
+            return Inertia::render('profile/Show', [
+                'user' => [
+                    'name'             => $user->name,
+                    'full_name'        => $user->full_name,
+                    'username'         => $user->username,
+                    'email'            => $user->email,
+                    'is_active'        => (bool) $user->is_active,
+                    'roles'            => $user->getAllActiveRoles(),
+                    'last_login'       => $user->last_login?->format('M d, Y - H:i'),
+                    'last_login_human' => $user->last_login?->diffForHumans(),
+                    'member_since'     => $user->created_at->format('M d, Y'),
+                    'signature'        => [
+                        'has_signature' => $user->hasSignature(),
+                        'image_url'     => $user->getSignatureImageUrl(),
+                        'updated_at'    => $user->signature_updated_at?->format('d/m/Y H:i'),
+                    ],
+                ],
+            ]);
 
         } catch (\Exception $e) {
             Log::error('Get user info error', [

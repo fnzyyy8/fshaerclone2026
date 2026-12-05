@@ -13,7 +13,8 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
-use Illuminate\View\View;
+use Inertia\Inertia;
+use Inertia\Response as InertiaResponse;
 use Symfony\Component\HttpFoundation\Response;
 
 class BroadcastController extends Controller
@@ -35,24 +36,36 @@ class BroadcastController extends Controller
 
     public function __construct(private BroadcastService $broadcasts) {}
 
-    public function index(): View
+    public function index(): InertiaResponse
     {
         $broadcasts = Broadcast::query()
             ->with('creator:id,name,full_name')
             ->withCount('recipients')
             ->latest()
             ->get()
-            ->each(fn (Broadcast $b) => $b->setAttribute('progress', $this->broadcasts->progress($b)));
+            ->map(fn (Broadcast $b) => [
+                'id' => $b->id,
+                'title' => $b->title,
+                'message' => $b->message,
+                'image' => $b->image_path ? route('broadcasts.image', $b) : null,
+                'is_once' => $b->isOnce(),
+                'expired' => $b->expires_at->isPast(),
+                'audience_label' => $b->audience === Broadcast::AUDIENCE_ALL ? 'Semua akun aktif' : $b->recipients_count.' akun dipilih',
+                'progress' => $this->broadcasts->progress($b),
+                'expires_at' => $b->expires_at->copy()->setTimezone(self::DISPLAY_TZ)->translatedFormat('d M Y H:i'),
+                'creator' => $b->creator?->full_name ?: $b->creator?->name ?: '-',
+            ]);
 
         $users = User::query()
             ->where('is_active', true)
             ->orderBy('name')
-            ->get(['id', 'name', 'full_name', 'username']);
+            ->get(['id', 'name', 'full_name', 'username'])
+            ->map(fn (User $u) => ['id' => $u->id, 'name' => $u->full_name ?: $u->name, 'username' => $u->username]);
 
-        return view('admin.broadcasts.index', [
+        return Inertia::render('admin/Broadcasts', [
             'broadcasts' => $broadcasts,
             'users' => $users,
-            'durations' => self::DURATIONS,
+            'durations' => collect(self::DURATIONS)->map(fn ($d, $key) => ['value' => $key, 'label' => $d['label']])->values(),
         ]);
     }
 

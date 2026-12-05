@@ -4,6 +4,7 @@ namespace Tests\Feature\Auth;
 
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
 class ModuleSelectorRedirectTest extends TestCase
@@ -127,23 +128,30 @@ class ModuleSelectorRedirectTest extends TestCase
         }
     }
 
+    /** Create-button URLs the selector page receives (modules + jalur extras). */
+    private function createUrls(User $user): array
+    {
+        $urls = [];
+        $this->actingAs($user)
+            ->get('/pilih-modul')
+            ->assertOk()
+            ->assertInertia(function (Assert $page) use (&$urls) {
+                $props = $page->component('modules/Selector', false)->toArray()['props'];
+                $urls = collect($props['modules'])->pluck('url')
+                    ->merge(collect($props['jalurExtras'])->pluck('url'))
+                    ->sort()->values()->all();
+            });
+
+        return $urls;
+    }
+
     public function test_customer_inputer_sees_only_calon_pelanggan_create_button(): void
     {
         $user = User::factory()->create();
         $user->assignRole('customer_inputer');
         $this->attachDummySignature($user);
 
-        $response = $this->actingAs($user)->get('/pilih-modul');
-
-        $response
-            ->assertOk()
-            ->assertSee(route('customers.create'), false)
-            ->assertSee('Buat Data Calon Pelanggan')
-            ->assertDontSee(route('sk.create'), false)
-            ->assertDontSee(route('sr.create'), false)
-            ->assertDontSee(route('gas-in.create'), false)
-            ->assertDontSee(route('jalur.lowering.create'), false)
-            ->assertDontSee(route('jalur.joint.create'), false);
+        $this->assertSame([route('customers.create')], $this->createUrls($user));
     }
 
     public function test_multi_role_sr_and_gas_in_sees_only_sr_and_gas_in_create_buttons(): void
@@ -152,16 +160,7 @@ class ModuleSelectorRedirectTest extends TestCase
         $user->syncRoles(['sr', 'gas_in']);
         $this->attachDummySignature($user);
 
-        $response = $this->actingAs($user)->get('/pilih-modul');
-
-        $response
-            ->assertOk()
-            ->assertSee(route('sr.create'), false)
-            ->assertSee(route('gas-in.create'), false)
-            ->assertDontSee(route('customers.create'), false)
-            ->assertDontSee(route('sk.create'), false)
-            ->assertDontSee(route('jalur.lowering.create'), false)
-            ->assertDontSee(route('jalur.joint.create'), false);
+        $this->assertEqualsCanonicalizing([route('sr.create'), route('gas-in.create')], $this->createUrls($user));
     }
 
     public function test_jalur_role_sees_only_jalur_create_buttons(): void
@@ -170,19 +169,13 @@ class ModuleSelectorRedirectTest extends TestCase
         $user->assignRole('jalur');
         $this->attachDummySignature($user);
 
-        $response = $this->actingAs($user)->get('/pilih-modul');
-
-        $response
-            ->assertOk()
-            ->assertSee(route('jalur.lowering.create'), false)
-            ->assertSee(route('jalur.joint.create'), false)
-            ->assertSee(route('jalur.clusters.create'), false)
-            ->assertSee(route('jalur.line-numbers.create'), false)
-            ->assertSee(route('jalur.joint-numbers.create'), false)
-            ->assertDontSee(route('customers.create'), false)
-            ->assertDontSee(route('sk.create'), false)
-            ->assertDontSee(route('sr.create'), false)
-            ->assertDontSee(route('gas-in.create'), false);
+        $this->assertEqualsCanonicalizing([
+            route('jalur.lowering.create'),
+            route('jalur.joint.create'),
+            route('jalur.clusters.create'),
+            route('jalur.line-numbers.create'),
+            route('jalur.joint-numbers.create'),
+        ], $this->createUrls($user));
     }
 
     public function test_admin_and_cgp_keep_existing_login_redirects(): void

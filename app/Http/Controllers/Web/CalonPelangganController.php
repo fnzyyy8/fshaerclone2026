@@ -73,10 +73,16 @@ class CalonPelangganController extends Controller
             if ($request->filled('padukuhan')) {
                 $query->where('padukuhan', 'like', '%' . $request->padukuhan . '%');
             }
+            if ($request->filled('date_from')) {
+                $query->whereDate('tanggal_registrasi', '>=', $request->date('date_from'));
+            }
+            if ($request->filled('date_to')) {
+                $query->whereDate('tanggal_registrasi', '<=', $request->date('date_to'));
+            }
 
 
             // Sorting (whitelist)
-            $allowedSorts = ['created_at', 'updated_at', 'nama_pelanggan', 'progress_status', 'status', 'kelurahan', 'padukuhan'];
+            $allowedSorts = ['created_at', 'updated_at', 'nama_pelanggan', 'progress_status', 'status', 'kelurahan', 'padukuhan', 'reff_id_pelanggan', 'tanggal_registrasi'];
             $sortBy = in_array($request->input('sort_by'), $allowedSorts, true) ? $request->input('sort_by') : 'created_at';
             $sortDirection = strtolower($request->input('sort_direction')) === 'asc' ? 'asc' : 'desc';
 
@@ -90,6 +96,8 @@ class CalonPelangganController extends Controller
                 'progress_status',
                 'kelurahan',
                 'padukuhan',
+                'date_from',
+                'date_to',
                 'sort_by',
                 'sort_direction',
                 'per_page'
@@ -109,8 +117,8 @@ class CalonPelangganController extends Controller
                     ->count(),
             ];
 
-            // JSON for AJAX (fetch ?ajax=1)
-            if ($request->expectsJson() || $request->boolean('ajax')) {
+            // JSON for AJAX (fetch ?ajax=1); Inertia visits get the Vue page below.
+            if (($request->expectsJson() && ! $request->inertia()) || $request->boolean('ajax')) {
                 // Transform customers data to include validated_by_name
                 $customersData = $customers->getCollection()->map(function ($customer) {
                     $customer->validated_by_name = $customer->validatedBy?->name;
@@ -128,12 +136,52 @@ class CalonPelangganController extends Controller
                 ]);
             }
 
-            // Blade view (SSR first load)
-            return view('customers.index', [
-                'customers' => $customers,
+            $user = $request->user();
+            $moduleSummary = fn ($module, string $dateField) => $module ? [
+                'id' => $module->id,
+                'module_status' => $module->module_status,
+                $dateField => $module->{$dateField}?->toDateString(),
+            ] : null;
+
+            return \Inertia\Inertia::render('customers/Index', [
+                'customers' => $customers->through(fn (CalonPelanggan $c) => [
+                    'reff_id_pelanggan' => $c->reff_id_pelanggan,
+                    'nama_pelanggan' => $c->nama_pelanggan,
+                    'jenis_pelanggan' => $c->jenis_pelanggan,
+                    'no_telepon' => $c->no_telepon,
+                    'alamat' => $c->alamat,
+                    'rt' => $c->rt,
+                    'rw' => $c->rw,
+                    'padukuhan' => $c->padukuhan,
+                    'kelurahan' => $c->kelurahan,
+                    'kecamatan' => $c->kecamatan,
+                    'kota_kabupaten' => $c->kota_kabupaten,
+                    'status' => $c->status,
+                    'progress_status' => $c->progress_status,
+                    'latitude' => $c->latitude,
+                    'longitude' => $c->longitude,
+                    'keterangan' => $c->keterangan,
+                    'validation_notes' => $c->validation_notes,
+                    'validated_at' => $c->validated_at?->toIso8601String(),
+                    'validated_by_name' => $c->validatedBy?->name,
+                    'tanggal_registrasi' => $c->tanggal_registrasi?->toDateString(),
+                    'created_at' => $c->created_at?->toIso8601String(),
+                    'sk_data' => $moduleSummary($c->skData, 'tanggal_instalasi'),
+                    'sr_data' => $moduleSummary($c->srData, 'tanggal_pemasangan'),
+                    'gas_in_data' => $moduleSummary($c->gasInData, 'tanggal_gas_in'),
+                ]),
                 'stats' => $stats,
-                'currentSort' => ['field' => $sortBy, 'direction' => $sortDirection],
-                'activeFilters' => $request->only(['search', 'status', 'progress_status', 'kelurahan', 'padukuhan']),
+                'filters' => $request->only(['search', 'status', 'progress_status', 'date_from', 'date_to', 'sort_by', 'sort_direction', 'per_page']),
+                'can' => [
+                    'docTypes' => $user->allowedDocumentTypes(),
+                    'sync' => $user->hasAnyRole(['admin', 'tracer', 'super_admin']),
+                    'import' => $user->hasAnyRole(['admin', 'tracer', 'super_admin']),
+                    'export' => $user->hasAnyRole(['admin', 'tracer', 'super_admin', 'cgp']),
+                    'create' => $user->hasAnyRole(['admin', 'tracer', 'super_admin', 'customer_inputer']),
+                    'edit' => $user->hasAnyRole(['admin', 'tracer', 'super_admin']),
+                    'delete' => $user->isAdminLike(),
+                    'copyWhatsapp' => $user->hasRole('customer_inputer'),
+                ],
             ]);
         } catch (\Throwable $e) {
             Log::error('Error fetching customers', [
@@ -153,32 +201,128 @@ class CalonPelangganController extends Controller
     /**
      * Show customer details
      */
-    public function show(string $reffId)
+    public function show(Request $request, string $reffId)
     {
-        try {
-            $customer = CalonPelanggan::with([
-                'skData.photoApprovals',
-                'srData.photoApprovals',
-                'gasInData.photoApprovals',
-                'photoApprovals.tracerUser',
-                'photoApprovals.cgpUser',
-                'auditLogs.user'
-            ])->findOrFail($reffId);
+        $customer = CalonPelanggan::with([
+            'skData.photoApprovals',
+            'srData.photoApprovals',
+            'gasInData.photoApprovals',
+            'photoApprovals.tracerUser',
+            'photoApprovals.cgpUser',
+            'auditLogs.user'
+        ])->findOrFail($reffId);
 
-            $customer->setAttribute('progress_percentage', $customer->getProgressPercentage());
+        $customer->setAttribute('progress_percentage', $customer->getProgressPercentage());
+
+        if ($request->expectsJson() && ! $request->inertia()) {
             $customer->setAttribute('next_available_module', $customer->getNextAvailableModule());
             $customer->module_completion_status = $this->getModuleCompletionStatus($customer);
 
-            if (request()->expectsJson()) {
-                return response()->json(['success' => true, 'data' => $customer]);
-            }
-
-            // was: return view('calon-pelanggan.show', compact('customer'));
-            return view('customers.show', compact('customer'));
-
-        } catch (Exception $e) {
-            // …
+            return response()->json(['success' => true, 'data' => $customer]);
         }
+
+        $user = Auth::user();
+        $isAdminLike = $user->isAdminLike();
+
+        return \Inertia\Inertia::render('customers/Show', [
+            'customer' => $this->customerDetail($customer),
+            'modules' => [
+                'sk' => $customer->skData ? ['id' => $customer->skData->id, 'status' => $customer->skData->status ?? 'draft'] : null,
+                'sr' => $customer->srData ? ['id' => $customer->srData->id, 'status' => $customer->srData->status ?? 'draft'] : null,
+                'gas_in' => $customer->gasInData ? ['id' => $customer->gasInData->id, 'status' => $customer->gasInData->status ?? 'draft'] : null,
+            ],
+            'signatures' => $this->visibleSignatureStatuses($customer->reff_id_pelanggan),
+            'activities' => $customer->auditLogs->take(5)->map(fn ($log) => [
+                'id' => $log->id,
+                'action' => $log->action,
+                'description' => $log->description,
+                'model_type' => class_basename((string) $log->model_type),
+                'time' => $log->created_at?->diffForHumans(),
+                'user' => $log->user->name ?? 'System',
+            ])->values(),
+            'stats' => [
+                'photos_total' => $customer->photoApprovals->count(),
+                'photos_approved' => $customer->photoApprovals->where('photo_status', 'cgp_approved')->count(),
+                'photos_pending' => $customer->photoApprovals->whereIn('photo_status', ['ai_pending', 'tracer_pending', 'cgp_pending'])->count(),
+                'days_since_registration' => $customer->tanggal_registrasi ? (int) $customer->tanggal_registrasi->diffInDays(now()) : 0,
+            ],
+            'can' => [
+                'previewBaGasIn' => in_array('gas_in', $user->allowedDocumentTypes(), true),
+                'manage' => $user->hasAnyRole(['admin', 'tracer', 'super_admin']),
+                'delete' => $isAdminLike,
+                'copyWhatsapp' => $user->hasRole('customer_inputer'),
+                'cancelSignature' => $isAdminLike,
+                'createSk' => $user->hasAnyRole(['sk', 'tracer', 'admin', 'super_admin']),
+                'createSr' => $user->hasAnyRole(['sr', 'tracer', 'admin', 'super_admin']),
+                'createGasIn' => $user->hasAnyRole(['gas_in', 'tracer', 'admin', 'super_admin']),
+            ],
+        ]);
+    }
+
+    /**
+     * Customer fields shown on the detail page (and used by the WhatsApp message).
+     */
+    private function customerDetail(CalonPelanggan $customer): array
+    {
+        return [
+            'reff_id_pelanggan' => $customer->reff_id_pelanggan,
+            'display_reff_id' => $customer->display_reff_id,
+            'nama_pelanggan' => $customer->nama_pelanggan,
+            'no_telepon' => $customer->no_telepon,
+            'no_ktp' => $customer->no_ktp,
+            'email' => $customer->email,
+            'jenis_pelanggan' => $customer->jenis_pelanggan,
+            'alamat' => $customer->alamat,
+            'rt' => $customer->rt,
+            'rw' => $customer->rw,
+            'padukuhan' => $customer->padukuhan,
+            'kelurahan' => $customer->kelurahan,
+            'kecamatan' => $customer->kecamatan,
+            'kota_kabupaten' => $customer->kota_kabupaten,
+            'provinsi' => $customer->provinsi,
+            'latitude' => $customer->latitude,
+            'longitude' => $customer->longitude,
+            'coordinate_source' => $customer->coordinate_source,
+            'status' => $customer->status,
+            'progress_status' => $customer->progress_status,
+            'progress_percentage' => $customer->getProgressPercentage(),
+            'keterangan' => $customer->keterangan,
+            'validation_notes' => $customer->validation_notes,
+            'validated_at' => $customer->validated_at?->toISOString(),
+            'tanggal_registrasi' => $customer->tanggal_registrasi?->toISOString(),
+            'created_at' => $customer->created_at?->toISOString(),
+            'sk_data' => $customer->skData ? [
+                'id' => $customer->skData->id,
+                'module_status' => $customer->skData->module_status,
+                'tanggal_instalasi' => $customer->skData->tanggal_instalasi?->toISOString(),
+            ] : null,
+            'sr_data' => $customer->srData ? [
+                'id' => $customer->srData->id,
+                'module_status' => $customer->srData->module_status,
+                'tanggal_pemasangan' => $customer->srData->tanggal_pemasangan?->toISOString(),
+            ] : null,
+            'gas_in_data' => $customer->gasInData ? [
+                'id' => $customer->gasInData->id,
+                'module_status' => $customer->gasInData->module_status,
+                'tanggal_gas_in' => $customer->gasInData->tanggal_gas_in?->toISOString(),
+            ] : null,
+        ];
+    }
+
+    /**
+     * Customer signature status of every BA whose document type the user may see.
+     */
+    private function visibleSignatureStatuses(string $reffId): array
+    {
+        $allowedDocTypes = Auth::user()->allowedDocumentTypes();
+        $types = collect(\App\Models\BaSignature::registry())
+            ->filter(fn (array $meta) => in_array($meta['doc_type'], $allowedDocTypes, true))
+            ->keys()
+            ->all();
+
+        return $types === []
+            ? []
+            : app(\App\Services\BaSignatureService::class)->getStatusForCustomer($reffId, $types);
     }
 
     /**
@@ -186,26 +330,32 @@ class CalonPelangganController extends Controller
      */
     public function create()
     {
-        $locationDefaults = \App\Models\AppSetting::getLocationDefaults();
-        \App\Models\LocationOption::ensureHierarchy(
-            $locationDefaults['provinsi'] ?? null,
-            $locationDefaults['kota_kabupaten'] ?? null,
-            $locationDefaults['kecamatan'] ?? null
-        );
-        $locationOptions = \App\Models\LocationOption::getHierarchyForForms();
+        return \Inertia\Inertia::render('customers/Form', [
+            'customer' => null,
+            ...$this->customerFormOptions(),
+        ]);
+    }
 
-        $accessibleProjects = Auth::user()->accessibleProjects();
-        $projectsRegionData = [];
-        foreach ($accessibleProjects as $proj) {
-            $projectsRegionData[$proj->id] = $proj->getRegionHierarchy();
-        }
+    /**
+     * Projects (with their region tree) and location options shared by the create and edit forms.
+     */
+    private function customerFormOptions(): array
+    {
+        $user = Auth::user();
+        $projects = $user->accessibleProjects();
+        $projectLocked = ! $user->isSuperAdmin() && $projects->count() <= 1;
 
-        return view('customers.create', compact(
-            'locationDefaults',
-            'locationOptions',
-            'accessibleProjects',
-            'projectsRegionData'
-        ));
+        return [
+            'projects' => $projects->map(fn ($project) => [
+                'id' => $project->id,
+                'nama_proyek' => $project->nama_proyek,
+                'kode_proyek' => $project->kode_proyek,
+            ])->values(),
+            'projectRegions' => $projects->mapWithKeys(fn ($project) => [$project->id => $project->getRegionHierarchy()]),
+            'defaultProjectId' => $projectLocked && $projects->count() === 1 ? (string) $projects->first()->id : '',
+            'projectLocked' => $projectLocked,
+            'canManageStatus' => $user->hasAnyRole(['admin', 'tracer', 'super_admin']),
+        ];
     }
 
     /**
@@ -422,26 +572,46 @@ class CalonPelangganController extends Controller
      */
     public function edit(string $reffId)
     {
-        try {
-            $customer = CalonPelanggan::findOrFail($reffId);
-            if ($customer->provinsi || $customer->kota_kabupaten || $customer->kecamatan || $customer->kelurahan) {
-                \App\Models\LocationOption::ensureHierarchy(
-                    $customer->provinsi,
-                    $customer->kota_kabupaten,
-                    $customer->kecamatan,
-                    $customer->kelurahan
-                );
-            }
-            $locationOptions = \App\Models\LocationOption::getHierarchyForForms();
-            $accessibleProjects = Auth::user()->accessibleProjects();
-            $projectsRegionData = [];
-            foreach ($accessibleProjects as $proj) {
-                $projectsRegionData[$proj->id] = $proj->getRegionHierarchy();
-            }
-            return view('customers.edit', compact('customer', 'locationOptions', 'accessibleProjects', 'projectsRegionData'));
-        } catch (Exception $e) {
-            return back()->with('error', 'Pelanggan tidak ditemukan');
+        $customer = CalonPelanggan::findOrFail($reffId);
+        if ($customer->provinsi || $customer->kota_kabupaten || $customer->kecamatan || $customer->kelurahan) {
+            \App\Models\LocationOption::ensureHierarchy(
+                $customer->provinsi,
+                $customer->kota_kabupaten,
+                $customer->kecamatan,
+                $customer->kelurahan
+            );
         }
+
+        return \Inertia\Inertia::render('customers/Form', [
+            'customer' => [
+                'project_id' => $customer->project_id ? (string) $customer->project_id : '',
+                'reff_id_pelanggan' => $customer->reff_id_pelanggan,
+                'nama_pelanggan' => $customer->nama_pelanggan,
+                'alamat' => $customer->alamat,
+                'no_telepon' => $customer->no_telepon,
+                'no_ktp' => $customer->no_ktp ?? '',
+                'email' => $customer->email ?? '',
+                'provinsi' => $customer->provinsi ?? '',
+                'kota_kabupaten' => $customer->kota_kabupaten ?? '',
+                'kecamatan' => $customer->kecamatan ?? '',
+                'kelurahan' => $customer->kelurahan ?? '',
+                'padukuhan' => $customer->padukuhan ?? '',
+                'rt' => $customer->rt ?? '',
+                'rw' => $customer->rw ?? '',
+                'jenis_pelanggan' => $customer->jenis_pelanggan ?? 'pengembangan',
+                'keterangan' => $customer->keterangan ?? '',
+                'latitude' => $customer->latitude !== null ? (string) $customer->latitude : '',
+                'longitude' => $customer->longitude !== null ? (string) $customer->longitude : '',
+                'coordinate_source' => $customer->coordinate_source ?? 'manual',
+                'status' => $customer->status,
+                'progress_status' => $customer->progress_status,
+                'created_at' => $customer->created_at?->format('d/m/Y H:i'),
+                'updated_at' => $customer->updated_at?->format('d/m/Y H:i'),
+                'tanggal_registrasi' => $customer->tanggal_registrasi?->format('d/m/Y H:i'),
+            ],
+            'locationOptions' => \App\Models\LocationOption::getHierarchyForForms(),
+            ...$this->customerFormOptions(),
+        ]);
     }
 
     /**
@@ -496,7 +666,7 @@ class CalonPelangganController extends Controller
             $validator = Validator::make($request->all(), $rules);
 
             if ($validator->fails()) {
-                if ($request->expectsJson() || $request->ajax()) {
+                if (($request->expectsJson() || $request->ajax()) && ! $request->inertia()) {
                     return response()->json([
                         'success' => false,
                         'message' => 'Validation failed',
@@ -616,7 +786,7 @@ class CalonPelangganController extends Controller
                 'is_ajax' => $request->expectsJson() || $request->ajax()
             ]);
 
-            if ($request->expectsJson() || $request->ajax()) {
+            if (($request->expectsJson() || $request->ajax()) && ! $request->inertia()) {
                 return response()->json([
                     'success' => true,
                     'message' => 'Pelanggan berhasil diperbarui',
@@ -630,7 +800,7 @@ class CalonPelangganController extends Controller
         } catch (Exception $e) {
             Log::error('Error updating customer', ['reff_id' => $reffId, 'error' => $e->getMessage()]);
 
-            if ($request->expectsJson() || $request->ajax()) {
+            if (($request->expectsJson() || $request->ajax()) && ! $request->inertia()) {
                 return response()->json([
                     'success' => false,
                     'message' => 'Terjadi kesalahan saat memperbarui pelanggan: ' . $e->getMessage()
@@ -969,11 +1139,13 @@ class CalonPelangganController extends Controller
      */
     public function importBulkDataForm()
     {
-        // Get allowed columns for display
         $import = new \App\Imports\CalonPelangganBulkImport();
-        $allowedColumns = $import->getAllowedColumns();
 
-        return view('imports.calon-pelanggan-bulk', compact('allowedColumns'));
+        return \Inertia\Inertia::render('imports/CustomerBulk', [
+            'allowedColumns' => array_values($import->getAllowedColumns()),
+            'preview' => session('import_preview'),
+            'results' => session('import_results'),
+        ]);
     }
 
     /**
@@ -1394,7 +1566,7 @@ class CalonPelangganController extends Controller
                     $q->where('nama_pelanggan', 'like', "%{$s}%")
                         ->orWhere('alamat', 'like', "%{$s}%")
                         ->orWhere('reff_id_pelanggan', 'like', "%{$s}%")
-                        ->orWhere('nomor_telepon', 'like', "%{$s}%");
+                        ->orWhere('no_telepon', 'like', "%{$s}%");
                 });
             }
 

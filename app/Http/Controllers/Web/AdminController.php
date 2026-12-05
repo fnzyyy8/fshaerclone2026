@@ -23,6 +23,7 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Http\JsonResponse;
 use Exception;
+use Inertia\Inertia;
 
 class AdminController extends Controller
 {
@@ -194,7 +195,7 @@ class AdminController extends Controller
         $locationDefaults = \App\Models\AppSetting::getLocationDefaults();
         $locationOptions = \App\Models\LocationOption::getGroupedOptions();
         $asmeSpecs = \App\Models\AppSetting::getIsometricAsmeSpecs();
-        return view('admin.settings', compact('locationDefaults', 'locationOptions', 'asmeSpecs'));
+        return Inertia::render('admin/Settings', compact('locationDefaults', 'locationOptions', 'asmeSpecs'));
     }
 
     public function getLocationSettings(): JsonResponse
@@ -369,9 +370,78 @@ class AdminController extends Controller
         }
     }
 
-    public function usersIndex()
+    public function usersIndex(Request $request): \Inertia\Response
     {
-        return view('admin.users');
+        $users = $this->filteredUsersQuery($request)
+            ->paginate((int) $request->input('per_page', 15))
+            ->withQueryString()
+            ->through(fn (User $user) => [
+                'id' => $user->id,
+                'name' => $user->name,
+                'full_name' => $user->full_name,
+                'username' => $user->username,
+                'email' => $user->email,
+                'is_active' => (bool) $user->is_active,
+                'roles' => $user->userRoles->pluck('role')->values(),
+                'projects' => $user->projects->map(fn ($p) => [
+                    'id' => $p->id,
+                    'nama_proyek' => $p->nama_proyek,
+                    'kode_proyek' => $p->kode_proyek,
+                ])->values(),
+                'last_login_human' => $user->last_login ? $user->last_login->diffForHumans() : 'Never',
+                'created_at_human' => $user->created_at ? $user->created_at->diffForHumans() : '-',
+            ]);
+
+        return Inertia::render('admin/Users', [
+            'users' => $users,
+            'stats' => $this->getUserStats(),
+            'roles' => UserRole::AVAILABLE_ROLES,
+            'projects' => $this->assignableProjects($request->user()),
+            'filters' => $request->only(['search', 'role', 'is_active', 'per_page']),
+        ]);
+    }
+
+    /**
+     * Users visible to the current admin, filtered by search / role / is_active.
+     */
+    private function filteredUsersQuery(Request $request)
+    {
+        $query = User::with(['userRoles', 'projects:id,nama_proyek,kode_proyek']);
+
+        // Non-super-admin hanya melihat akun yang berada pada proyek yang sama
+        if (!$request->user()->isSuperAdmin()) {
+            $allowedIds = $request->user()->getProjectIds();
+            $query->whereHas('projects', fn ($pq) => $pq->whereIn('projects.id', $allowedIds));
+        }
+
+        if ($request->filled('role')) {
+            $query->whereHas('userRoles', fn ($q) => $q->where('role', $request->role));
+        }
+
+        if ($request->filled('is_active')) {
+            $query->where('is_active', filter_var($request->is_active, FILTER_VALIDATE_BOOLEAN));
+        }
+
+        if ($request->filled('search')) {
+            $s = $request->search;
+            $query->where(function ($q) use ($s) {
+                $q->where('full_name', 'LIKE', "%{$s}%")
+                  ->orWhere('username', 'LIKE', "%{$s}%")
+                  ->orWhere('email', 'LIKE', "%{$s}%");
+            });
+        }
+
+        return $query->orderBy('full_name');
+    }
+
+    /**
+     * Projects the current admin may assign to an account.
+     */
+    private function assignableProjects(User $actor)
+    {
+        return $actor->isSuperAdmin()
+            ? \App\Models\Project::orderBy('nama_proyek')->get(['id', 'nama_proyek', 'kode_proyek', 'is_active'])
+            : $actor->projects()->orderBy('nama_proyek')->get(['projects.id', 'nama_proyek', 'kode_proyek', 'is_active']);
     }
 
     public function getUser(int $id): JsonResponse
@@ -1139,37 +1209,7 @@ class AdminController extends Controller
     public function getUsersWithRoles(Request $request): JsonResponse
     {
         try {
-            $query = User::with(['userRoles', 'projects:id,nama_proyek,kode_proyek']);
-
-            // Non-super-admin hanya melihat akun yang berada pada proyek yang sama
-            if (!$request->user()->isSuperAdmin()) {
-                $allowedIds = $request->user()->getProjectIds();
-                $query->whereHas('projects', fn ($pq) => $pq->whereIn('projects.id', $allowedIds));
-            }
-
-            // Filter by role
-            if ($request->filled('role')) {
-                $query->whereHas('userRoles', function ($q) use ($request) {
-                    $q->where('role', $request->role);
-                });
-            }
-
-            // Filter by active status
-            if ($request->filled('is_active')) {
-                $query->where('is_active', filter_var($request->is_active, FILTER_VALIDATE_BOOLEAN));
-            }
-
-            // Search
-            if ($request->filled('search')) {
-                $s = $request->search;
-                $query->where(function ($q) use ($s) {
-                    $q->where('full_name', 'LIKE', "%{$s}%")
-                      ->orWhere('username', 'LIKE', "%{$s}%")
-                      ->orWhere('email', 'LIKE', "%{$s}%");
-                });
-            }
-
-            $users = $query->orderBy('full_name')
+            $users = $this->filteredUsersQuery($request)
                           ->paginate((int) $request->input('per_page', 15));
 
             $users->getCollection()->transform(function ($user) {
@@ -1181,9 +1221,7 @@ class AdminController extends Controller
             // Get comprehensive user stats
             $stats = $this->getUserStats();
 
-            $availableProjects = $request->user()->isSuperAdmin()
-                ? \App\Models\Project::orderBy('nama_proyek')->get(['id', 'nama_proyek', 'kode_proyek', 'is_active'])
-                : $request->user()->projects()->orderBy('nama_proyek')->get(['projects.id', 'nama_proyek', 'kode_proyek', 'is_active']);
+            $availableProjects = $this->assignableProjects($request->user());
 
             return response()->json([
                 'success' => true,

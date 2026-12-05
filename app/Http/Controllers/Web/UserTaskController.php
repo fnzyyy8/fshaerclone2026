@@ -12,6 +12,8 @@ use App\Services\PdfTemplateService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
+use Inertia\Inertia;
+use Inertia\Response;
 
 class UserTaskController extends Controller
 {
@@ -23,12 +25,12 @@ class UserTaskController extends Controller
      * Halaman Tugas Anda: daftar dokumen BA (Dibuat oleh & Pelaksana Tugas)
      * milik pekerja yang mengajukan tanda tangan kepada customer.
      */
-    public function index(Request $request)
+    public function index(Request $request): Response|JsonResponse
     {
         $user = $request->user();
         $tasks = $this->signatureService->getOfficerTasksForUser($user);
 
-        if ($request->expectsJson()) {
+        if ($request->expectsJson() && ! $request->inertia()) {
             $pendingCount = collect($tasks)->where('officer_signed', false)->count();
 
             return response()->json([
@@ -39,9 +41,12 @@ class UserTaskController extends Controller
             ]);
         }
 
-        return view('tasks.index', [
-            'user'  => $user,
-            'tasks' => $tasks,
+        return Inertia::render('tasks/Index', [
+            'tasks'              => $tasks,
+            'hasSignature'       => $user->hasSignature(),
+            'canCancelSignature' => $user->isAdminLike(),
+            'signatureUrl'       => $user->getSignatureImageUrl(),
+            'userName'           => $user->full_name ?: $user->name,
         ]);
     }
 

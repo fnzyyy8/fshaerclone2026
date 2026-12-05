@@ -308,7 +308,7 @@
 
 @push('scripts')
   <x-geo-camera />
-  @vite('resources/js/pdfjs.js')
+  @vite('resources/js/pdfjs.ts')
   <script>
     // Preview modal store
     document.addEventListener('alpine:init', () => {

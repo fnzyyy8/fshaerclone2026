@@ -8,6 +8,8 @@ use App\Services\GoogleSyncRunnerService;
 use App\Services\GoogleSheetSettingsService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
+use Inertia\Inertia;
+use Inertia\Response;
 
 class SystemToSheetSyncController extends Controller
 {
@@ -25,12 +27,23 @@ class SystemToSheetSyncController extends Controller
         $this->settingsService = $settingsService;
     }
 
-    public function index()
+    public function index(): Response
     {
-        $serviceAccountEmail = $this->sheetService->getServiceAccountEmail();
         $settings = $this->settingsService->getSettings();
 
-        return view('admin.sync-sheets.index', compact('serviceAccountEmail', 'settings'));
+        return Inertia::render('admin/SyncSheets', [
+            'serviceAccountEmail' => $this->sheetService->getServiceAccountEmail(),
+            'statusMessage' => $settings['status_message'] ?? null,
+            'settings' => [
+                'spreadsheet_id' => (string) ($settings['spreadsheet_id'] ?? ''),
+                'sheet_name' => (string) ($settings['sheet_name'] ?? 'Recap JARS'),
+                'start_row' => (int) ($settings['start_row'] ?? 5),
+                'sync_mode' => $settings['sync_mode'] ?? 'interval',
+                'sync_time' => (string) ($settings['sync_time'] ?? '00:00'),
+                'sync_interval_minutes' => (int) ($settings['sync_interval_minutes'] ?? 60),
+                'auto_sync_enabled' => (bool) ($settings['auto_sync_enabled'] ?? false),
+            ],
+        ]);
     }
 
     public function updateSettings(Request $request)
@@ -52,7 +65,7 @@ class SystemToSheetSyncController extends Controller
             'sync_mode' => $request->input('sync_mode'),
             'sync_time' => $request->input('sync_time'),
             'sync_interval_minutes' => $request->input('sync_interval_minutes'),
-            'auto_sync_enabled' => $request->has('auto_sync_enabled')
+            'auto_sync_enabled' => $request->boolean('auto_sync_enabled')
         ]);
 
         return back()->with('success', "Pengaturan berhasil disimpan.");

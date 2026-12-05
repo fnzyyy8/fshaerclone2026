@@ -10,13 +10,41 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use Inertia\Inertia;
+use Inertia\Response as InertiaResponse;
 use Maatwebsite\Excel\Facades\Excel;
 
 class ImportController extends Controller
 {
-    public function formCalonPelanggan()
+    public function formCalonPelanggan(): InertiaResponse
     {
-        return view('imports.calon-pelanggan'); // pastikan view-nya ada
+        $r = session('import_results');
+
+        return $this->renderSimpleImport(
+            title: 'Import Calon Pelanggan',
+            templateUrl: route('imports.calon-pelanggan.template'),
+            importUrl: route('imports.calon-pelanggan.import'),
+            results: $r ? [
+                ['label' => 'Created', 'value' => $r['success'], 'color' => 'green'],
+                ['label' => 'Updated', 'value' => $r['updated'], 'color' => 'blue'],
+                ['label' => 'Failed', 'value' => count($r['failed']), 'color' => 'red'],
+            ] : null,
+            reportPath: $r['report_path'] ?? null,
+        );
+    }
+
+    /**
+     * One page (imports/SimpleImport) for the plain "file + mode" imports.
+     */
+    private function renderSimpleImport(string $title, string $templateUrl, string $importUrl, ?array $results, ?string $reportPath): InertiaResponse
+    {
+        return Inertia::render('imports/SimpleImport', [
+            'title' => $title,
+            'templateUrl' => $templateUrl,
+            'importUrl' => $importUrl,
+            'results' => $results,
+            'reportUrl' => $reportPath ? route('imports.report.download', ['path' => $reportPath]) : null,
+        ]);
     }
 
     public function importCalonPelanggan(Request $request)
@@ -129,9 +157,22 @@ class ImportController extends Controller
 
     // =============== COORDINATE IMPORT METHODS ===============
 
-    public function formCoordinates()
+    public function formCoordinates(): InertiaResponse
     {
-        return view('imports.coordinates');
+        $r = session('coordinate_import_results');
+
+        return $this->renderSimpleImport(
+            title: 'Import Koordinat Pelanggan',
+            templateUrl: route('imports.coordinates.template'),
+            importUrl: route('imports.coordinates.import'),
+            results: $r ? [
+                ['label' => 'Berhasil', 'value' => $r['success'], 'color' => 'green'],
+                ['label' => 'Diperbarui', 'value' => $r['updated'], 'color' => 'blue'],
+                ['label' => 'Tidak ditemukan', 'value' => $r['not_found'], 'color' => 'yellow'],
+                ['label' => 'Gagal', 'value' => count($r['failed']), 'color' => 'red'],
+            ] : null,
+            reportPath: $r['report_path'] ?? null,
+        );
     }
 
     public function importCoordinates(Request $request)
@@ -223,9 +264,12 @@ class ImportController extends Controller
 
     // =============== EVIDENCE IMPORT METHODS (SK/SR) ===============
 
-    public function formEvidence()
+    public function formEvidence(): InertiaResponse
     {
-        return view('imports.evidence-import');
+        return Inertia::render('imports/Evidence', [
+            'templateUrl' => route('imports.evidence.template'),
+            'importUrl' => route('imports.evidence.import'),
+        ]);
     }
 
     public function importEvidence(Request $request)

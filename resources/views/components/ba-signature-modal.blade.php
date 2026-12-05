@@ -216,7 +216,7 @@
         pdfJsPromise = new Promise((resolve, reject) => {
             const script = document.createElement('script');
             script.type = 'module';
-            script.src = '{{ Vite::asset('resources/js/pdfjs.js') }}';
+            script.src = '{{ Vite::asset('resources/js/pdfjs.ts') }}';
             script.async = true;
             script.onload = () => {
                 if (window.pdfjsLib) {

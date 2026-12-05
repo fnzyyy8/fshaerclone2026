@@ -6,6 +6,7 @@ use App\Models\CalonPelanggan;
 use App\Models\Project;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
 class CustomerWhatsappCopyMenuTest extends TestCase
@@ -61,15 +62,18 @@ class CustomerWhatsappCopyMenuTest extends TestCase
         $this->actingAs($user)
             ->get(route('customers.index'))
             ->assertOk()
-            ->assertSee('Salin Pesan WA')
-            ->assertSee('copyCustomerWhatsappMessage', false);
+            ->assertInertia(fn (Assert $page) => $page->component('customers/Index', false)->where('can.copyWhatsapp', true));
 
+        // The detail page sends what the WhatsApp message needs.
         $this->actingAs($user)
             ->get(route('customers.show', $customer->reff_id_pelanggan))
             ->assertOk()
-            ->assertSee('Salin Pesan WA')
-            ->assertSee('copyCustomerWhatsappMessage', false)
-            ->assertSee('DATA VALIDASI CAPEL');
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('customers/Show', false)
+                ->where('can.copyWhatsapp', true)
+                ->where('customer.nama_pelanggan', 'Bonggal Budi Mangasi S')
+                ->where('customer.kecamatan', 'Pondok Aren')
+            );
     }
 
     public function test_non_customer_inputer_does_not_see_whatsapp_copy_menu(): void
@@ -81,13 +85,11 @@ class CustomerWhatsappCopyMenuTest extends TestCase
         $this->actingAs($user)
             ->get(route('customers.index'))
             ->assertOk()
-            ->assertDontSee('Salin Pesan WA')
-            ->assertDontSee('copyCustomerWhatsappMessage', false);
+            ->assertInertia(fn (Assert $page) => $page->where('can.copyWhatsapp', false));
 
         $this->actingAs($user)
             ->get(route('customers.show', $customer->reff_id_pelanggan))
             ->assertOk()
-            ->assertDontSee('Salin Pesan WA')
-            ->assertDontSee('copyCustomerWhatsappMessage', false);
+            ->assertInertia(fn (Assert $page) => $page->where('can.copyWhatsapp', false));
     }
 }
