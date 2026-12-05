@@ -22,6 +22,7 @@ use App\Http\Controllers\Web\GasInDataController;
 use App\Http\Controllers\Web\ProjectController;
 use App\Http\Controllers\Web\SkDataController;
 use App\Http\Controllers\Web\SrDataController;
+use Illuminate\Broadcasting\BroadcastController as ChannelAuthController;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('v1')->name('api.v1.')->group(function () {
@@ -34,6 +35,7 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
 
         Route::get('/auth/me', [AuthController::class, 'me'])->name('auth.me');
         Route::post('/auth/logout', [AuthController::class, 'logout'])->name('auth.logout');
+        Route::post('/broadcasting/auth', [ChannelAuthController::class, 'authenticate'])->name('broadcasting.auth');
 
         // Broadcast popups (active announcements from the super admin)
         Route::prefix('broadcasts')->name('broadcasts.')->group(function () {
@@ -73,9 +75,9 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
         // ---------------- SK / SR / Gas In ----------------
         $modules = [
             // slug     route param  controller                  role                    validated-module
-            ['sk',     'sk',        SkDataController::class,    'sk',     'sk'],
-            ['sr',     'sr',        SrDataController::class,    'sr',     'sr'],
-            ['gas-in', 'gasIn',     GasInDataController::class, 'gas_in', 'gas_in'],
+            ['sk', 'sk', SkDataController::class, 'sk', 'sk'],
+            ['sr', 'sr', SrDataController::class, 'sr', 'sr'],
+            ['gas-in', 'gasIn', GasInDataController::class, 'gas_in', 'gas_in'],
         ];
 
         foreach ($modules as [$slug, $param, $controller, $role, $validatedModule]) {
