@@ -1,4 +1,5 @@
 import { createInertiaApp } from '@inertiajs/vue3';
+import { configureEcho } from '@laravel/echo-vue';
 import { createApp, h, type DefineComponent } from 'vue';
 import AppLayout from '@/shared/layouts/AppLayout.vue';
 import './bootstrap';
@@ -17,6 +18,14 @@ const pages = import.meta.glob<PageModule>('./domains/*/pages/**/*.vue');
 function pagePath(name: string): string {
     const [domain, ...rest] = name.split('/');
     return `./domains/${domain}/pages/${rest.join('/')}.vue`;
+}
+
+// Realtime via Laravel Reverb. Skipped when the build has no Reverb key, so pages
+// keep working where Reverb is not deployed yet (no reconnect loop in the console).
+if (import.meta.env.VITE_REVERB_APP_KEY) {
+    configureEcho({
+        broadcaster: 'reverb',
+    });
 }
 
 createInertiaApp({

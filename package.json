@@ -9,6 +9,7 @@
     },
     "devDependencies": {
         "@inertiajs/vue3": "^3.11.0",
+        "@laravel/echo-vue": "^2.6.3",
         "@tailwindcss/vite": "^4.3.5",
         "@tsconfig/node22": "^22.0.7",
         "@types/alpinejs": "^3.17.0",
@@ -18,8 +19,10 @@
         "alpinejs": "^3.17.6",
         "axios": "^1.8.2",
         "concurrently": "^10.1.0",
+        "laravel-echo": "^2.6.3",
         "laravel-vite-plugin": "^3.2.1",
         "pdfjs-dist": "^6.5.438",
+        "pusher-js": "^8.6.0",
         "tailwindcss": "^4.3.5",
         "typescript": "^6.0.3",
         "vite": "^8.4.1",
