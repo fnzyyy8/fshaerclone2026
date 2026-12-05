@@ -82,7 +82,7 @@ Route::middleware(['auth', 'user.active'])->group(function () {
     Route::get('/me', [AuthController::class, 'me'])->name('auth.me');
 
     // Inertia + Vue starter page (resources/js/domains/dev/pages/Welcome.vue), super admins only.
-    Route::get('/vue', fn() => Inertia::render('dev/Welcome', [
+    Route::get('/vue', fn () => Inertia::render('dev/Welcome', [
         'laravelVersion' => app()->version(),
     ]))->middleware('can:viewMonitoring')->name('vue.welcome');
 
@@ -205,7 +205,7 @@ Route::middleware(['auth', 'user.active'])->group(function () {
             ]);
 
             // Return SVG placeholder on error
-            $svg = '<svg xmlns="http://www.w3.org/2000/svg" width="400" height="300" viewBox="0 0 400 300"><rect width="400" height="300" fill="#f3f4f6"/><text x="200" y="140" text-anchor="middle" font-family="Arial" font-size="16" fill="#9ca3af">Image Load Failed</text><text x="200" y="165" text-anchor="middle" font-family="Arial" font-size="12" fill="#6b7280">File ID: ' . htmlspecialchars($fileId) . '</text></svg>';
+            $svg = '<svg xmlns="http://www.w3.org/2000/svg" width="400" height="300" viewBox="0 0 400 300"><rect width="400" height="300" fill="#f3f4f6"/><text x="200" y="140" text-anchor="middle" font-family="Arial" font-size="16" fill="#9ca3af">Image Load Failed</text><text x="200" y="165" text-anchor="middle" font-family="Arial" font-size="12" fill="#6b7280">File ID: '.htmlspecialchars($fileId).'</text></svg>';
 
             return response($svg)
                 ->header('Content-Type', 'image/svg+xml')
@@ -237,7 +237,7 @@ Route::middleware(['auth', 'user.active'])->group(function () {
     Route::get('/reports/test', function () {
         // Auto login test user for testing
         $testUser = User::where('email', 'test@test.com')->first();
-        if (!$testUser) {
+        if (! $testUser) {
             return response()->json(['error' => 'Test user not found'], 404);
         }
 

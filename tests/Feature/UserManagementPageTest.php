@@ -41,7 +41,7 @@ class UserManagementPageTest extends TestCase
         $superAdmin->assignRole('super_admin');
 
         $this->actingAs($superAdmin)
-            ->getJson('/admin/api/users-with-roles?search=' . $superAdmin->username)
+            ->getJson('/admin/api/users-with-roles?search='.$superAdmin->username)
             ->assertOk()
             ->assertJsonPath('success', true)
             ->assertJsonPath('data.total', 1);

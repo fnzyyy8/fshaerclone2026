@@ -3,33 +3,38 @@
 namespace App\Http\Controllers\Web;
 
 use App\Http\Controllers\Controller;
-use App\Models\User;
-use App\Models\UserRole;
+use App\Models\AppSetting;
+use App\Models\AuditLog;
 use App\Models\CalonPelanggan;
+use App\Models\FileStorage;
+use App\Models\GasInData;
+use App\Models\LocationOption;
 use App\Models\PhotoApproval;
+use App\Models\Project;
 use App\Models\SkData;
 use App\Models\SrData;
-use App\Models\GasInData;
-use App\Models\FileStorage;
-use App\Models\AuditLog;
-use App\Services\TelegramService;
-use App\Services\OpenAIService;
+use App\Models\User;
+use App\Models\UserRole;
 use App\Services\GoogleDriveService;
+use App\Services\OpenAIService;
+use App\Services\TelegramService;
 use App\Traits\HasMultiRoleAuth;
+use Exception;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Validator;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Http\JsonResponse;
-use Exception;
+use Illuminate\Support\Facades\Validator;
 use Inertia\Inertia;
+use Inertia\Response;
 
 class AdminController extends Controller
 {
     use HasMultiRoleAuth;
 
     private TelegramService $telegramService;
+
     private OpenAIService $openAIService;
 
     public function __construct(
@@ -49,6 +54,7 @@ class AdminController extends Controller
             return app(GoogleDriveService::class);
         } catch (Exception $e) {
             Log::warning('Failed to get Google Drive service', ['error' => $e->getMessage()]);
+
             return null;
         }
     }
@@ -75,12 +81,12 @@ class AdminController extends Controller
                 $s = $request->search;
                 $query->where(function ($q) use ($s) {
                     $q->where('full_name', 'LIKE', "%{$s}%")
-                      ->orWhere('username', 'LIKE', "%{$s}%")
-                      ->orWhere('email', 'LIKE', "%{$s}%");
+                        ->orWhere('username', 'LIKE', "%{$s}%")
+                        ->orWhere('email', 'LIKE', "%{$s}%");
                 });
             }
 
-            $allowedSort = ['created_at','updated_at','name','username','email','last_login'];
+            $allowedSort = ['created_at', 'updated_at', 'name', 'username', 'email', 'last_login'];
             $sortBy = in_array($request->input('sort_by'), $allowedSort, true) ? $request->input('sort_by') : 'created_at';
             $sortDir = $request->input('sort_direction', 'desc');
 
@@ -92,16 +98,18 @@ class AdminController extends Controller
             $users->getCollection()->transform(function ($user) {
                 $user->last_login_human = $user->last_login ? $user->last_login->diffForHumans() : 'Never';
                 $user->created_at_human = $user->created_at->diffForHumans();
+
                 return $user;
             });
 
             return response()->json([
                 'success' => true,
-                'data'    => $users,
-                'stats'   => $this->getUserStats(),
+                'data' => $users,
+                'stats' => $this->getUserStats(),
             ]);
         } catch (Exception $e) {
             Log::error('Error fetching users', ['error' => $e->getMessage(), 'admin_id' => $request->user()?->id]);
+
             return response()->json(['success' => false, 'message' => 'An error occurred while fetching users'], 500);
         }
     }
@@ -115,37 +123,38 @@ class AdminController extends Controller
         $isSuperAdminAccount = in_array('super_admin', $roles, true);
 
         $validator = Validator::make($request->all(), [
-            'username'      => 'required|string|unique:users,username|max:100|regex:/^[a-zA-Z0-9_]+$/',
-            'email'         => 'required|email|unique:users,email|max:255',
-            'password'      => 'required|string|min:6|confirmed',
-            'name'          => 'required|string|max:255',
-            'full_name'     => 'required|string|max:255',
-            'roles'         => 'required|array|min:1',
-            'roles.*'       => 'in:' . implode(',', UserRole::AVAILABLE_ROLES),
-            'project_ids'   => $isSuperAdminAccount ? 'nullable|array' : 'required|array|min:1',
+            'username' => 'required|string|unique:users,username|max:100|regex:/^[a-zA-Z0-9_]+$/',
+            'email' => 'required|email|unique:users,email|max:255',
+            'password' => 'required|string|min:6|confirmed',
+            'name' => 'required|string|max:255',
+            'full_name' => 'required|string|max:255',
+            'roles' => 'required|array|min:1',
+            'roles.*' => 'in:'.implode(',', UserRole::AVAILABLE_ROLES),
+            'project_ids' => $isSuperAdminAccount ? 'nullable|array' : 'required|array|min:1',
             'project_ids.*' => 'integer|exists:projects,id',
-            'is_active'     => 'boolean',
+            'is_active' => 'boolean',
         ], [
             'project_ids.required' => 'Minimal 1 proyek wajib dipilih untuk akun selain Super Admin.',
-            'project_ids.min'      => 'Minimal 1 proyek wajib dipilih untuk akun selain Super Admin.',
+            'project_ids.min' => 'Minimal 1 proyek wajib dipilih untuk akun selain Super Admin.',
         ]);
 
         if ($validator->fails()) {
             Log::error('User creation validation failed', [
                 'errors' => $validator->errors()->toArray(),
-                'data' => $request->all()
+                'data' => $request->all(),
             ]);
+
             return response()->json([
                 'success' => false,
                 'message' => $validator->errors()->first() ?: 'Validation error',
-                'errors' => $validator->errors()
+                'errors' => $validator->errors(),
             ], 422);
         }
 
         $projectIds = array_values(array_unique(array_map('intval', (array) $request->input('project_ids', []))));
-        if (!$request->user()->isSuperAdmin() && !$isSuperAdminAccount) {
+        if (! $request->user()->isSuperAdmin() && ! $isSuperAdminAccount) {
             $allowed = $request->user()->getProjectIds();
-            if (!empty(array_diff($projectIds, $allowed))) {
+            if (! empty(array_diff($projectIds, $allowed))) {
                 return response()->json([
                     'success' => false,
                     'message' => 'Anda hanya dapat menugaskan akun pada proyek yang Anda miliki.',
@@ -156,10 +165,10 @@ class AdminController extends Controller
         DB::beginTransaction();
         try {
             $user = User::create([
-                'username'  => $request->username,
-                'email'     => $request->email,
-                'password'  => Hash::make($request->password),
-                'name'      => $request->name,
+                'username' => $request->username,
+                'email' => $request->email,
+                'password' => Hash::make($request->password),
+                'name' => $request->name,
                 'full_name' => $request->full_name,
                 'is_active' => $request->boolean('is_active', true),
             ]);
@@ -168,33 +177,35 @@ class AdminController extends Controller
             $user->projects()->sync($isSuperAdminAccount ? [] : $projectIds);
 
             AuditLog::create([
-                'user_id'           => $request->user()->id,
-                'action'            => 'create',
-                'model_type'        => 'User',
-                'model_id'          => $user->id,
-                'new_values'        => $user->toArray(),
-                'ip_address'        => $request->ip(),
-                'user_agent'        => $request->userAgent(),
-                'description'       => "Created new user: {$user->username} with roles " . implode(', ', $request->roles),
+                'user_id' => $request->user()->id,
+                'action' => 'create',
+                'model_type' => 'User',
+                'model_id' => $user->id,
+                'new_values' => $user->toArray(),
+                'ip_address' => $request->ip(),
+                'user_agent' => $request->userAgent(),
+                'description' => "Created new user: {$user->username} with roles ".implode(', ', $request->roles),
             ]);
 
             DB::commit();
 
-            Log::info('New user created', ['user_id'=>$user->id,'username'=>$user->username,'roles'=>$request->roles,'created_by'=>$request->user()->id]);
+            Log::info('New user created', ['user_id' => $user->id, 'username' => $user->username, 'roles' => $request->roles, 'created_by' => $request->user()->id]);
 
-            return response()->json(['success'=>true,'message'=>'User created successfully','data'=>$user], 201);
+            return response()->json(['success' => true, 'message' => 'User created successfully', 'data' => $user], 201);
         } catch (Exception $e) {
             DB::rollBack();
-            Log::error('Error creating user', ['error'=>$e->getMessage(),'data'=>$request->only(['username','email','role']),'admin_id'=>$request->user()->id]);
-            return response()->json(['success'=>false,'message'=>'An error occurred while creating user'], 500);
+            Log::error('Error creating user', ['error' => $e->getMessage(), 'data' => $request->only(['username', 'email', 'role']), 'admin_id' => $request->user()->id]);
+
+            return response()->json(['success' => false, 'message' => 'An error occurred while creating user'], 500);
         }
     }
 
     public function settings()
     {
-        $locationDefaults = \App\Models\AppSetting::getLocationDefaults();
-        $locationOptions = \App\Models\LocationOption::getGroupedOptions();
-        $asmeSpecs = \App\Models\AppSetting::getIsometricAsmeSpecs();
+        $locationDefaults = AppSetting::getLocationDefaults();
+        $locationOptions = LocationOption::getGroupedOptions();
+        $asmeSpecs = AppSetting::getIsometricAsmeSpecs();
+
         return Inertia::render('admin/Settings', compact('locationDefaults', 'locationOptions', 'asmeSpecs'));
     }
 
@@ -202,7 +213,7 @@ class AdminController extends Controller
     {
         return response()->json([
             'success' => true,
-            'data' => \App\Models\AppSetting::getLocationDefaults(),
+            'data' => AppSetting::getLocationDefaults(),
         ]);
     }
 
@@ -223,11 +234,11 @@ class AdminController extends Controller
         }
 
         try {
-            \App\Models\AppSetting::setValue('default_kecamatan', $request->input('kecamatan'));
-            \App\Models\AppSetting::setValue('default_kota_kabupaten', $request->input('kota_kabupaten'));
-            \App\Models\AppSetting::setValue('default_provinsi', $request->input('provinsi'));
+            AppSetting::setValue('default_kecamatan', $request->input('kecamatan'));
+            AppSetting::setValue('default_kota_kabupaten', $request->input('kota_kabupaten'));
+            AppSetting::setValue('default_provinsi', $request->input('provinsi'));
 
-            \App\Models\LocationOption::ensureHierarchy(
+            LocationOption::ensureHierarchy(
                 $request->input('provinsi'),
                 $request->input('kota_kabupaten'),
                 $request->input('kecamatan')
@@ -236,11 +247,12 @@ class AdminController extends Controller
             return response()->json([
                 'success' => true,
                 'message' => 'Pengaturan wilayah default berhasil disimpan',
-                'data' => \App\Models\AppSetting::getLocationDefaults(),
-                'options' => \App\Models\LocationOption::getGroupedOptions(),
+                'data' => AppSetting::getLocationDefaults(),
+                'options' => LocationOption::getGroupedOptions(),
             ]);
         } catch (Exception $e) {
             Log::error('Error updating location settings', ['error' => $e->getMessage()]);
+
             return response()->json([
                 'success' => false,
                 'message' => 'Gagal menyimpan pengaturan wilayah',
@@ -252,7 +264,7 @@ class AdminController extends Controller
     {
         return response()->json([
             'success' => true,
-            'data' => \App\Models\LocationOption::getGroupedOptions(),
+            'data' => LocationOption::getGroupedOptions(),
         ]);
     }
 
@@ -283,22 +295,23 @@ class AdminController extends Controller
             ], 422);
         }
 
-        $expectedParentType = \App\Models\LocationOption::PARENT_TYPE_MAP[$type] ?? null;
+        $expectedParentType = LocationOption::PARENT_TYPE_MAP[$type] ?? null;
         if ($expectedParentType !== null) {
-            if (!$parentId) {
+            if (! $parentId) {
                 $parentLabels = [
                     'provinsi' => 'Provinsi',
                     'kota_kabupaten' => 'Kota / Kabupaten',
                     'kecamatan' => 'Kecamatan',
                 ];
+
                 return response()->json([
                     'success' => false,
-                    'message' => 'Pilih ' . ($parentLabels[$expectedParentType] ?? $expectedParentType) . ' induk terlebih dahulu.',
+                    'message' => 'Pilih '.($parentLabels[$expectedParentType] ?? $expectedParentType).' induk terlebih dahulu.',
                 ], 422);
             }
 
-            $parent = \App\Models\LocationOption::find($parentId);
-            if (!$parent || $parent->type !== $expectedParentType) {
+            $parent = LocationOption::find($parentId);
+            if (! $parent || $parent->type !== $expectedParentType) {
                 return response()->json([
                     'success' => false,
                     'message' => 'Induk wilayah tidak sesuai dengan hierarki.',
@@ -309,16 +322,17 @@ class AdminController extends Controller
         }
 
         try {
-            $option = \App\Models\LocationOption::ensureOption($type, $name, $parentId);
+            $option = LocationOption::ensureOption($type, $name, $parentId);
 
             return response()->json([
                 'success' => true,
                 'message' => 'Opsi wilayah berhasil ditambahkan',
                 'option' => $option,
-                'data' => \App\Models\LocationOption::getGroupedOptions(),
+                'data' => LocationOption::getGroupedOptions(),
             ], 201);
         } catch (Exception $e) {
             Log::error('Error creating location option', ['error' => $e->getMessage()]);
+
             return response()->json([
                 'success' => false,
                 'message' => 'Gagal menambahkan opsi wilayah',
@@ -329,9 +343,9 @@ class AdminController extends Controller
     public function deleteLocationOption(int $id): JsonResponse
     {
         try {
-            $option = \App\Models\LocationOption::findOrFail($id);
+            $option = LocationOption::findOrFail($id);
 
-            $usageCount = \App\Models\LocationOption::getUsageCount($option->type, $option->name);
+            $usageCount = LocationOption::getUsageCount($option->type, $option->name);
             if ($usageCount > 0) {
                 return response()->json([
                     'success' => false,
@@ -347,7 +361,7 @@ class AdminController extends Controller
                 ], 422);
             }
 
-            if (\App\Models\LocationOption::isDefaultValue($option->type, $option->name)) {
+            if (LocationOption::isDefaultValue($option->type, $option->name)) {
                 return response()->json([
                     'success' => false,
                     'message' => "Tidak dapat menghapus \"{$option->name}\" karena sedang digunakan sebagai wilayah default sistem.",
@@ -355,12 +369,12 @@ class AdminController extends Controller
             }
 
             $option->delete();
-            \App\Models\LocationOption::clearCache();
+            LocationOption::clearCache();
 
             return response()->json([
                 'success' => true,
                 'message' => 'Opsi wilayah berhasil dihapus',
-                'data' => \App\Models\LocationOption::getGroupedOptions(),
+                'data' => LocationOption::getGroupedOptions(),
             ]);
         } catch (Exception $e) {
             return response()->json([
@@ -370,7 +384,7 @@ class AdminController extends Controller
         }
     }
 
-    public function usersIndex(Request $request): \Inertia\Response
+    public function usersIndex(Request $request): Response
     {
         $users = $this->filteredUsersQuery($request)
             ->paginate((int) $request->input('per_page', 15))
@@ -409,7 +423,7 @@ class AdminController extends Controller
         $query = User::with(['userRoles', 'projects:id,nama_proyek,kode_proyek']);
 
         // Non-super-admin hanya melihat akun yang berada pada proyek yang sama
-        if (!$request->user()->isSuperAdmin()) {
+        if (! $request->user()->isSuperAdmin()) {
             $allowedIds = $request->user()->getProjectIds();
             $query->whereHas('projects', fn ($pq) => $pq->whereIn('projects.id', $allowedIds));
         }
@@ -426,8 +440,8 @@ class AdminController extends Controller
             $s = $request->search;
             $query->where(function ($q) use ($s) {
                 $q->where('full_name', 'LIKE', "%{$s}%")
-                  ->orWhere('username', 'LIKE', "%{$s}%")
-                  ->orWhere('email', 'LIKE', "%{$s}%");
+                    ->orWhere('username', 'LIKE', "%{$s}%")
+                    ->orWhere('email', 'LIKE', "%{$s}%");
             });
         }
 
@@ -440,7 +454,7 @@ class AdminController extends Controller
     private function assignableProjects(User $actor)
     {
         return $actor->isSuperAdmin()
-            ? \App\Models\Project::orderBy('nama_proyek')->get(['id', 'nama_proyek', 'kode_proyek', 'is_active'])
+            ? Project::orderBy('nama_proyek')->get(['id', 'nama_proyek', 'kode_proyek', 'is_active'])
             : $actor->projects()->orderBy('nama_proyek')->get(['projects.id', 'nama_proyek', 'kode_proyek', 'is_active']);
     }
 
@@ -448,6 +462,7 @@ class AdminController extends Controller
     {
         try {
             $user = User::findOrFail($id);
+
             return response()->json(['success' => true, 'data' => $user]);
         } catch (Exception $e) {
             return response()->json(['success' => false, 'message' => 'User not found'], 404);
@@ -485,6 +500,7 @@ class AdminController extends Controller
             return response()->json(['success' => true, 'message' => 'User deleted successfully']);
         } catch (Exception $e) {
             DB::rollBack();
+
             return response()->json(['success' => false, 'message' => 'Error deleting user'], 500);
         }
     }
@@ -496,37 +512,37 @@ class AdminController extends Controller
     {
         $user = User::findOrFail($id);
 
-        if ($user->isSuperAdmin() && !$request->user()->isSuperAdmin()) {
-            return response()->json(['success'=>false,'message'=>'Cannot modify super admin user'], 403);
+        if ($user->isSuperAdmin() && ! $request->user()->isSuperAdmin()) {
+            return response()->json(['success' => false, 'message' => 'Cannot modify super admin user'], 403);
         }
 
         $targetRoles = $request->has('roles') ? (array) $request->input('roles', []) : $user->getAllActiveRoles();
         $isTargetSuperAdmin = in_array('super_admin', $targetRoles, true);
 
         $validator = Validator::make($request->all(), [
-            'username'      => 'sometimes|string|unique:users,username,' . $id . '|max:100|regex:/^[a-zA-Z0-9_]+$/',
-            'email'         => 'sometimes|email|unique:users,email,' . $id . '|max:255',
-            'password'      => 'sometimes|string|min:6|confirmed',
-            'name'          => 'sometimes|string|max:255',
-            'full_name'     => 'sometimes|string|max:255',
-            'roles'         => 'sometimes|array|min:1',
-            'roles.*'       => 'in:' . implode(',', UserRole::AVAILABLE_ROLES),
-            'project_ids'   => $isTargetSuperAdmin ? 'nullable|array' : 'required|array|min:1',
+            'username' => 'sometimes|string|unique:users,username,'.$id.'|max:100|regex:/^[a-zA-Z0-9_]+$/',
+            'email' => 'sometimes|email|unique:users,email,'.$id.'|max:255',
+            'password' => 'sometimes|string|min:6|confirmed',
+            'name' => 'sometimes|string|max:255',
+            'full_name' => 'sometimes|string|max:255',
+            'roles' => 'sometimes|array|min:1',
+            'roles.*' => 'in:'.implode(',', UserRole::AVAILABLE_ROLES),
+            'project_ids' => $isTargetSuperAdmin ? 'nullable|array' : 'required|array|min:1',
             'project_ids.*' => 'integer|exists:projects,id',
-            'is_active'     => 'sometimes|boolean',
+            'is_active' => 'sometimes|boolean',
         ], [
             'project_ids.required' => 'Minimal 1 proyek wajib dipilih untuk akun selain Super Admin.',
-            'project_ids.min'      => 'Minimal 1 proyek wajib dipilih untuk akun selain Super Admin.',
+            'project_ids.min' => 'Minimal 1 proyek wajib dipilih untuk akun selain Super Admin.',
         ]);
 
         if ($validator->fails()) {
-            return response()->json(['success'=>false,'message'=>$validator->errors()->first() ?: 'Validation error','errors'=>$validator->errors()], 422);
+            return response()->json(['success' => false, 'message' => $validator->errors()->first() ?: 'Validation error', 'errors' => $validator->errors()], 422);
         }
 
         $projectIds = array_values(array_unique(array_map('intval', (array) $request->input('project_ids', []))));
-        if (!$request->user()->isSuperAdmin() && !$isTargetSuperAdmin) {
+        if (! $request->user()->isSuperAdmin() && ! $isTargetSuperAdmin) {
             $allowed = $request->user()->getProjectIds();
-            if (!empty(array_diff($projectIds, $allowed))) {
+            if (! empty(array_diff($projectIds, $allowed))) {
                 return response()->json([
                     'success' => false,
                     'message' => 'Anda hanya dapat menugaskan akun pada proyek yang Anda miliki.',
@@ -538,7 +554,7 @@ class AdminController extends Controller
         try {
             $old = $user->toArray();
 
-            $update = $request->only(['username','email','name','full_name','is_active']);
+            $update = $request->only(['username', 'email', 'name', 'full_name', 'is_active']);
             if ($request->filled('password')) {
                 $update['password'] = Hash::make($request->password);
             }
@@ -555,31 +571,32 @@ class AdminController extends Controller
             }
 
             AuditLog::create([
-                'user_id'     => $request->user()->id,
-                'action'      => 'update',
-                'model_type'  => 'User',
-                'model_id'    => $user->id,
-                'old_values'  => $old,
-                'new_values'  => $user->toArray(),
-                'ip_address'  => $request->ip(),
-                'user_agent'  => $request->userAgent(),
+                'user_id' => $request->user()->id,
+                'action' => 'update',
+                'model_type' => 'User',
+                'model_id' => $user->id,
+                'old_values' => $old,
+                'new_values' => $user->toArray(),
+                'ip_address' => $request->ip(),
+                'user_agent' => $request->userAgent(),
                 'description' => "Updated user: {$user->username}",
             ]);
 
             DB::commit();
 
             Log::info('User updated', [
-                'user_id'   => $user->id,
-                'username'  => $user->username,
-                'changes'   => array_diff_assoc($user->toArray(), $old),
-                'updated_by'=> $request->user()->id,
+                'user_id' => $user->id,
+                'username' => $user->username,
+                'changes' => array_diff_assoc($user->toArray(), $old),
+                'updated_by' => $request->user()->id,
             ]);
 
-            return response()->json(['success'=>true,'message'=>'User updated successfully','data'=>$user]);
+            return response()->json(['success' => true, 'message' => 'User updated successfully', 'data' => $user]);
         } catch (Exception $e) {
             DB::rollBack();
-            Log::error('Error updating user', ['user_id'=>$id,'error'=>$e->getMessage(),'admin_id'=>$request->user()->id]);
-            return response()->json(['success'=>false,'message'=>'An error occurred while updating user'], 500);
+            Log::error('Error updating user', ['user_id' => $id, 'error' => $e->getMessage(), 'admin_id' => $request->user()->id]);
+
+            return response()->json(['success' => false, 'message' => 'An error occurred while updating user'], 500);
         }
     }
 
@@ -591,41 +608,41 @@ class AdminController extends Controller
         $user = User::findOrFail($id);
 
         if ($user->isSuperAdmin()) {
-            return response()->json(['success'=>false,'message'=>'Cannot deactivate super admin user'], 403);
+            return response()->json(['success' => false, 'message' => 'Cannot deactivate super admin user'], 403);
         }
         if ($user->id === $request->user()->id) {
-            return response()->json(['success'=>false,'message'=>'Cannot deactivate your own account'], 403);
+            return response()->json(['success' => false, 'message' => 'Cannot deactivate your own account'], 403);
         }
 
         DB::beginTransaction();
         try {
             $old = (bool) $user->is_active;
-            $new = !$old;
+            $new = ! $old;
 
-            $user->update(['is_active'=>$new]);
+            $user->update(['is_active' => $new]);
 
             // Revoke tokens (jika Sanctum dipakai)
-            if (method_exists($user, 'tokens') && !$new) {
+            if (method_exists($user, 'tokens') && ! $new) {
                 $user->tokens()->delete();
             }
 
             AuditLog::create([
-                'user_id'     => $request->user()->id,
-                'action'      => 'update',
-                'model_type'  => 'User',
-                'model_id'    => $user->id,
-                'old_values'  => ['is_active'=>$old],
-                'new_values'  => ['is_active'=>$new],
-                'ip_address'  => $request->ip(),
-                'user_agent'  => $request->userAgent(),
-                'description' => "User status changed from " . ($old ? 'active' : 'inactive') . " to " . ($new ? 'active' : 'inactive'),
+                'user_id' => $request->user()->id,
+                'action' => 'update',
+                'model_type' => 'User',
+                'model_id' => $user->id,
+                'old_values' => ['is_active' => $old],
+                'new_values' => ['is_active' => $new],
+                'ip_address' => $request->ip(),
+                'user_agent' => $request->userAgent(),
+                'description' => 'User status changed from '.($old ? 'active' : 'inactive').' to '.($new ? 'active' : 'inactive'),
             ]);
 
             DB::commit();
 
             Log::info('User status toggled', [
-                'user_id'    => $user->id,
-                'username'   => $user->username,
+                'user_id' => $user->id,
+                'username' => $user->username,
                 'old_status' => $old,
                 'new_status' => $new,
                 'changed_by' => $request->user()->id,
@@ -633,13 +650,14 @@ class AdminController extends Controller
 
             return response()->json([
                 'success' => true,
-                'message' => "User " . ($new ? 'activated' : 'deactivated') . " successfully",
-                'data'    => ['user_id'=>$user->id,'username'=>$user->username,'is_active'=>$new],
+                'message' => 'User '.($new ? 'activated' : 'deactivated').' successfully',
+                'data' => ['user_id' => $user->id, 'username' => $user->username, 'is_active' => $new],
             ]);
         } catch (Exception $e) {
             DB::rollBack();
-            Log::error('Error toggling user status', ['user_id'=>$id,'error'=>$e->getMessage(),'admin_id'=>$request->user()->id]);
-            return response()->json(['success'=>false,'message'=>'An error occurred while updating user status'], 500);
+            Log::error('Error toggling user status', ['user_id' => $id, 'error' => $e->getMessage(), 'admin_id' => $request->user()->id]);
+
+            return response()->json(['success' => false, 'message' => 'An error occurred while updating user status'], 500);
         }
     }
 
@@ -650,23 +668,24 @@ class AdminController extends Controller
     {
         try {
             $stats = [
-                'users'             => $this->getUserStats(),
-                'customers'         => $this->getCustomerStats(),
-                'modules'           => $this->getModuleStats(),
-                'photos'            => $this->getPhotoStats(),
-                'storage'           => $this->getStorageStats(),
-                'performance'       => $this->getPerformanceStats(),
+                'users' => $this->getUserStats(),
+                'customers' => $this->getCustomerStats(),
+                'modules' => $this->getModuleStats(),
+                'photos' => $this->getPhotoStats(),
+                'storage' => $this->getStorageStats(),
+                'performance' => $this->getPerformanceStats(),
                 'recent_activities' => $this->getRecentActivities(),
             ];
 
             return response()->json([
-                'success'      => true,
-                'data'         => $stats,
+                'success' => true,
+                'data' => $stats,
                 'generated_at' => now()->toISOString(),
             ]);
         } catch (Exception $e) {
-            Log::error('Error fetching system stats', ['error'=>$e->getMessage()]);
-            return response()->json(['success'=>false,'message'=>'An error occurred while fetching system statistics'], 500);
+            Log::error('Error fetching system stats', ['error' => $e->getMessage()]);
+
+            return response()->json(['success' => false, 'message' => 'An error occurred while fetching system statistics'], 500);
         }
     }
 
@@ -684,12 +703,12 @@ class AdminController extends Controller
                 : false;
 
             $results['telegram'] = [
-                'status'    => $ok ? 'success' : 'failed',
-                'message'   => $ok ? 'Connection successful' : 'Connection failed or not implemented',
+                'status' => $ok ? 'success' : 'failed',
+                'message' => $ok ? 'Connection successful' : 'Connection failed or not implemented',
                 'tested_at' => now()->toISOString(),
             ];
         } catch (Exception $e) {
-            $results['telegram'] = ['status'=>'error','message'=>$e->getMessage(),'tested_at'=>now()->toISOString()];
+            $results['telegram'] = ['status' => 'error', 'message' => $e->getMessage(), 'tested_at' => now()->toISOString()];
         }
 
         // OpenAI
@@ -697,16 +716,16 @@ class AdminController extends Controller
             if (method_exists($this->openAIService, 'testConnection')) {
                 $r = $this->openAIService->testConnection();
                 $results['openai'] = [
-                    'status'           => !empty($r['success']) ? 'success' : 'failed',
-                    'message'          => $r['message'] ?? '',
+                    'status' => ! empty($r['success']) ? 'success' : 'failed',
+                    'message' => $r['message'] ?? '',
                     'models_available' => $r['available_models'] ?? [],
-                    'tested_at'        => now()->toISOString(),
+                    'tested_at' => now()->toISOString(),
                 ];
             } else {
-                $results['openai'] = ['status'=>'failed','message'=>'Not implemented','tested_at'=>now()->toISOString()];
+                $results['openai'] = ['status' => 'failed', 'message' => 'Not implemented', 'tested_at' => now()->toISOString()];
             }
         } catch (Exception $e) {
-            $results['openai'] = ['status'=>'error','message'=>$e->getMessage(),'tested_at'=>now()->toISOString()];
+            $results['openai'] = ['status' => 'error', 'message' => $e->getMessage(), 'tested_at' => now()->toISOString()];
         }
 
         // Google Drive
@@ -715,41 +734,41 @@ class AdminController extends Controller
             if ($googleDriveService && method_exists($googleDriveService, 'testConnection')) {
                 $g = $googleDriveService->testConnection();
                 $results['google_drive'] = [
-                    'status'        => !empty($g['success']) ? 'success' : 'failed',
-                    'message'       => $g['message'] ?? '',
-                    'user_email'    => $g['user_email'] ?? null,
+                    'status' => ! empty($g['success']) ? 'success' : 'failed',
+                    'message' => $g['message'] ?? '',
+                    'user_email' => $g['user_email'] ?? null,
                     'storage_stats' => isset($g['storage_used']) ? [
-                        'used'  => $g['storage_used'],
+                        'used' => $g['storage_used'],
                         'limit' => $g['storage_limit'] ?? null,
                     ] : null,
-                    'tested_at'     => now()->toISOString(),
+                    'tested_at' => now()->toISOString(),
                 ];
             } else {
                 $results['google_drive'] = [
                     'status' => 'failed',
                     'message' => 'Google Drive service not available',
-                    'tested_at' => now()->toISOString()
+                    'tested_at' => now()->toISOString(),
                 ];
             }
         } catch (Exception $e) {
-            $results['google_drive'] = ['status'=>'error','message'=>$e->getMessage(),'tested_at'=>now()->toISOString()];
+            $results['google_drive'] = ['status' => 'error', 'message' => $e->getMessage(), 'tested_at' => now()->toISOString()];
         }
 
         // Database
         try {
             DB::connection()->getPdo();
-            $results['database'] = ['status'=>'success','message'=>'Database connection successful','tested_at'=>now()->toISOString()];
+            $results['database'] = ['status' => 'success', 'message' => 'Database connection successful', 'tested_at' => now()->toISOString()];
         } catch (Exception $e) {
-            $results['database'] = ['status'=>'error','message'=>$e->getMessage(),'tested_at'=>now()->toISOString()];
+            $results['database'] = ['status' => 'error', 'message' => $e->getMessage(), 'tested_at' => now()->toISOString()];
         }
 
-        $overall = collect($results)->every(fn($x) => $x['status'] === 'success') ? 'success' : 'partial';
+        $overall = collect($results)->every(fn ($x) => $x['status'] === 'success') ? 'success' : 'partial';
 
         return response()->json([
-            'success'        => true,
+            'success' => true,
             'overall_status' => $overall,
-            'results'        => $results,
-            'tested_at'      => now()->toISOString(),
+            'results' => $results,
+            'tested_at' => now()->toISOString(),
         ]);
     }
 
@@ -760,23 +779,25 @@ class AdminController extends Controller
     {
         try {
             $googleDriveService = $this->getGoogleDriveService();
-            
-            if (!$googleDriveService) {
+
+            if (! $googleDriveService) {
                 return response()->json([
                     'success' => false,
-                    'message' => 'Google Drive service not available'
+                    'message' => 'Google Drive service not available',
                 ], 503);
             }
 
-            if (!method_exists($googleDriveService, 'getStorageStats')) {
-                return response()->json(['success'=>false,'message'=>'getStorageStats() not implemented in GoogleDriveService'], 501);
+            if (! method_exists($googleDriveService, 'getStorageStats')) {
+                return response()->json(['success' => false, 'message' => 'getStorageStats() not implemented in GoogleDriveService'], 501);
             }
 
             $stats = $googleDriveService->getStorageStats();
-            return response()->json(['success'=>true,'data'=>$stats]);
+
+            return response()->json(['success' => true, 'data' => $stats]);
         } catch (Exception $e) {
-            Log::error('Error fetching Google Drive stats', ['error'=>$e->getMessage()]);
-            return response()->json(['success'=>false,'message'=>'Failed to fetch Google Drive statistics'], 500);
+            Log::error('Error fetching Google Drive stats', ['error' => $e->getMessage()]);
+
+            return response()->json(['success' => false, 'message' => 'Failed to fetch Google Drive statistics'], 500);
         }
     }
 
@@ -804,21 +825,21 @@ class AdminController extends Controller
         // }
 
         return [
-            'total'         => User::count(),
-            'active'        => User::where('is_active', true)->count(),
-            'inactive'      => User::where('is_active', false)->count(),
-            'by_role'       => $roleStats,
-            'recent_logins' => User::whereNotNull('last_login')->where('last_login','>=',now()->subDays(7))->count(),
+            'total' => User::count(),
+            'active' => User::where('is_active', true)->count(),
+            'inactive' => User::where('is_active', false)->count(),
+            'by_role' => $roleStats,
+            'recent_logins' => User::whereNotNull('last_login')->where('last_login', '>=', now()->subDays(7))->count(),
         ];
     }
 
     private function getCustomerStats(): array
     {
         return [
-            'total'               => CalonPelanggan::count(),
-            'by_status'           => CalonPelanggan::selectRaw('status, COUNT(*) as count')->groupBy('status')->pluck('count','status')->toArray(),
-            'by_progress'         => CalonPelanggan::selectRaw('progress_status, COUNT(*) as count')->groupBy('progress_status')->pluck('count','progress_status')->toArray(),
-            'recent_registrations'=> CalonPelanggan::whereDate('tanggal_registrasi','>=',now()->subDays(7))->count(),
+            'total' => CalonPelanggan::count(),
+            'by_status' => CalonPelanggan::selectRaw('status, COUNT(*) as count')->groupBy('status')->pluck('count', 'status')->toArray(),
+            'by_progress' => CalonPelanggan::selectRaw('progress_status, COUNT(*) as count')->groupBy('progress_status')->pluck('count', 'progress_status')->toArray(),
+            'recent_registrations' => CalonPelanggan::whereDate('tanggal_registrasi', '>=', now()->subDays(7))->count(),
         ];
     }
 
@@ -826,19 +847,19 @@ class AdminController extends Controller
     {
         return [
             'sk' => [
-                'total'      => SkData::count(),
-                'completed'  => SkData::where('module_status','completed')->count(),
-                'in_progress'=> SkData::whereIn('module_status',['draft','ai_validation','tracer_review','cgp_review'])->count(),
+                'total' => SkData::count(),
+                'completed' => SkData::where('module_status', 'completed')->count(),
+                'in_progress' => SkData::whereIn('module_status', ['draft', 'ai_validation', 'tracer_review', 'cgp_review'])->count(),
             ],
             'sr' => [
-                'total'      => SrData::count(),
-                'completed'  => SrData::where('module_status','completed')->count(),
-                'in_progress'=> SrData::whereIn('module_status',['draft','ai_validation','tracer_review','cgp_review'])->count(),
+                'total' => SrData::count(),
+                'completed' => SrData::where('module_status', 'completed')->count(),
+                'in_progress' => SrData::whereIn('module_status', ['draft', 'ai_validation', 'tracer_review', 'cgp_review'])->count(),
             ],
             'gas_in' => [
-                'total'      => GasInData::count(),
-                'completed'  => GasInData::where('module_status','completed')->count(),
-                'in_progress'=> GasInData::whereIn('module_status',['draft','ai_validation','tracer_review','cgp_review'])->count(),
+                'total' => GasInData::count(),
+                'completed' => GasInData::where('module_status', 'completed')->count(),
+                'in_progress' => GasInData::whereIn('module_status', ['draft', 'ai_validation', 'tracer_review', 'cgp_review'])->count(),
             ],
         ];
     }
@@ -846,68 +867,70 @@ class AdminController extends Controller
     private function getPhotoStats(): array
     {
         $total = PhotoApproval::count();
+
         return [
-            'total'          => $total,
-            'by_status'      => PhotoApproval::selectRaw('photo_status, COUNT(*) as count')->groupBy('photo_status')->pluck('count','photo_status')->toArray(),
+            'total' => $total,
+            'by_status' => PhotoApproval::selectRaw('photo_status, COUNT(*) as count')->groupBy('photo_status')->pluck('count', 'photo_status')->toArray(),
             'ai_approval_rate' => $total > 0
-                ? round((PhotoApproval::whereIn('photo_status', ['ai_approved','tracer_pending','tracer_approved','cgp_pending','cgp_approved'])->count() / $total) * 100, 2)
+                ? round((PhotoApproval::whereIn('photo_status', ['ai_approved', 'tracer_pending', 'tracer_approved', 'cgp_pending', 'cgp_approved'])->count() / $total) * 100, 2)
                 : 0,
-            'pending_tracer' => PhotoApproval::where('photo_status','tracer_pending')->count(),
-            'pending_cgp'    => PhotoApproval::where('photo_status','cgp_pending')->count(),
-            'processed_today'=> PhotoApproval::whereDate('updated_at', today())->count(),
+            'pending_tracer' => PhotoApproval::where('photo_status', 'tracer_pending')->count(),
+            'pending_cgp' => PhotoApproval::where('photo_status', 'cgp_pending')->count(),
+            'processed_today' => PhotoApproval::whereDate('updated_at', today())->count(),
         ];
     }
 
     private function getStorageStats(): array
     {
         $totalFiles = FileStorage::count();
-        $totalSize  = (int) FileStorage::sum('file_size');
+        $totalSize = (int) FileStorage::sum('file_size');
 
         return [
-            'total_files'     => $totalFiles,
-            'total_size'      => $totalSize,
-            'total_size_human'=> $this->formatBytes($totalSize),
-            'by_module'       => FileStorage::selectRaw('module_name, COUNT(*) as count, SUM(file_size) as total_size')
-                                ->groupBy('module_name')
-                                ->get()
-                                ->map(function ($row) {
-                                    $size = (int) $row->total_size;
-                                    return [
-                                        'count'      => (int) $row->count,
-                                        'size'       => $size,
-                                        'size_human' => $this->formatBytes($size),
-                                    ];
-                                })
-                                ->keyBy('module_name')
-                                ->toArray(),
-            'recent_uploads'  => FileStorage::whereDate('created_at','>=',now()->subDays(7))->count(),
+            'total_files' => $totalFiles,
+            'total_size' => $totalSize,
+            'total_size_human' => $this->formatBytes($totalSize),
+            'by_module' => FileStorage::selectRaw('module_name, COUNT(*) as count, SUM(file_size) as total_size')
+                ->groupBy('module_name')
+                ->get()
+                ->map(function ($row) {
+                    $size = (int) $row->total_size;
+
+                    return [
+                        'count' => (int) $row->count,
+                        'size' => $size,
+                        'size_human' => $this->formatBytes($size),
+                    ];
+                })
+                ->keyBy('module_name')
+                ->toArray(),
+            'recent_uploads' => FileStorage::whereDate('created_at', '>=', now()->subDays(7))->count(),
         ];
     }
 
     private function getPerformanceStats(): array
     {
         return [
-            'daily_completions' => SkData::where('module_status','completed')->whereDate('cgp_approved_at', now()->subDay()->toDateString())->count(),
-            'avg_processing_time'=> $this->getAverageProcessingTime(),
-            'sla_compliance'     => $this->getSlaCompliance(),
-            'system_uptime'      => $this->getSystemUptime(),
+            'daily_completions' => SkData::where('module_status', 'completed')->whereDate('cgp_approved_at', now()->subDay()->toDateString())->count(),
+            'avg_processing_time' => $this->getAverageProcessingTime(),
+            'sla_compliance' => $this->getSlaCompliance(),
+            'system_uptime' => $this->getSystemUptime(),
         ];
     }
 
     private function getRecentActivities(): array
     {
         return AuditLog::with('user')
-            ->orderBy('created_at','desc')
+            ->orderBy('created_at', 'desc')
             ->take(10)
             ->get()
             ->map(function ($log) {
                 return [
-                    'id'               => $log->id,
-                    'action'           => $log->action,
-                    'model_type'       => $log->model_type,
-                    'user'             => $log->user->full_name ?? 'System',
-                    'description'      => $log->description,
-                    'created_at'       => $log->created_at,
+                    'id' => $log->id,
+                    'action' => $log->action,
+                    'model_type' => $log->model_type,
+                    'user' => $log->user->full_name ?? 'System',
+                    'description' => $log->description,
+                    'created_at' => $log->created_at,
                     'created_at_human' => $log->created_at->diffForHumans(),
                 ];
             })
@@ -916,7 +939,7 @@ class AdminController extends Controller
 
     private function getAverageProcessingTime(): float
     {
-        $rows = PhotoApproval::where('photo_status','cgp_approved')
+        $rows = PhotoApproval::where('photo_status', 'cgp_approved')
             ->whereNotNull('ai_approved_at')
             ->whereNotNull('cgp_approved_at')
             ->selectRaw('TIMESTAMPDIFF(HOUR, ai_approved_at, cgp_approved_at) as processing_hours')
@@ -927,40 +950,42 @@ class AdminController extends Controller
 
     private function getSlaCompliance(): array
     {
-        $tracerViol = PhotoApproval::where('photo_status','tracer_pending')
-            ->where('ai_approved_at','<', now()->subHours(config('services.sla_tracer_hours',24)))
+        $tracerViol = PhotoApproval::where('photo_status', 'tracer_pending')
+            ->where('ai_approved_at', '<', now()->subHours(config('services.sla_tracer_hours', 24)))
             ->count();
 
-        $cgpViol = PhotoApproval::where('photo_status','cgp_pending')
-            ->where('tracer_approved_at','<', now()->subHours(config('services.sla_cgp_hours',48)))
+        $cgpViol = PhotoApproval::where('photo_status', 'cgp_pending')
+            ->where('tracer_approved_at', '<', now()->subHours(config('services.sla_cgp_hours', 48)))
             ->count();
 
-        $totalPending = PhotoApproval::whereIn('photo_status',['tracer_pending','cgp_pending'])->count();
+        $totalPending = PhotoApproval::whereIn('photo_status', ['tracer_pending', 'cgp_pending'])->count();
         $compliance = $totalPending > 0 ? round((($totalPending - $tracerViol - $cgpViol) / $totalPending) * 100, 2) : 100;
 
         return [
             'tracer_violations' => $tracerViol,
-            'cgp_violations'    => $cgpViol,
-            'total_violations'  => $tracerViol + $cgpViol,
-            'compliance_rate'   => $compliance,
+            'cgp_violations' => $cgpViol,
+            'total_violations' => $tracerViol + $cgpViol,
+            'compliance_rate' => $compliance,
         ];
     }
 
     private function getSystemUptime(): string
     {
         $oldest = AuditLog::orderBy('created_at')->first();
+
         return $oldest ? $oldest->created_at->diffForHumans() : 'Unknown';
     }
 
     private function formatBytes(int $bytes): string
     {
-        $units = ['B','KB','MB','GB','TB'];
+        $units = ['B', 'KB', 'MB', 'GB', 'TB'];
         $i = 0;
         while ($bytes >= 1024 && $i < count($units) - 1) {
             $bytes /= 1024;
             $i++;
         }
-        return number_format($bytes, 2) . ' ' . $units[$i];
+
+        return number_format($bytes, 2).' '.$units[$i];
     }
 
     // ============== MULTI-ROLE MANAGEMENT ==============
@@ -976,6 +1001,7 @@ class AdminController extends Controller
                 if ($role->assigned_at) {
                     $role->assigned_at_human = $role->assigned_at->diffForHumans();
                 }
+
                 return $role;
             });
 
@@ -986,12 +1012,12 @@ class AdminController extends Controller
                     'active_roles' => $user->userRoles->pluck('role')->toArray(),
                     'all_roles' => $allRoles,
                     'available_roles' => UserRole::AVAILABLE_ROLES,
-                ]
+                ],
             ]);
         } catch (Exception $e) {
             return response()->json([
                 'success' => false,
-                'message' => 'User not found'
+                'message' => 'User not found',
             ], 404);
         }
     }
@@ -1002,16 +1028,18 @@ class AdminController extends Controller
     public function assignRoleToUser(Request $request, int $id): JsonResponse
     {
         $roleCheck = $this->requiresAnyRole(['super_admin', 'admin']);
-        if ($roleCheck !== true) return $roleCheck;
+        if ($roleCheck !== true) {
+            return $roleCheck;
+        }
 
         $validator = Validator::make($request->all(), [
-            'role' => 'required|in:' . implode(',', UserRole::AVAILABLE_ROLES),
+            'role' => 'required|in:'.implode(',', UserRole::AVAILABLE_ROLES),
         ]);
 
         if ($validator->fails()) {
             return response()->json([
                 'success' => false,
-                'errors' => $validator->errors()
+                'errors' => $validator->errors(),
             ], 422);
         }
 
@@ -1020,10 +1048,10 @@ class AdminController extends Controller
             $role = $request->role;
 
             // Prevent non-super-admin from assigning super_admin role
-            if ($role === 'super_admin' && !$request->user()->isSuperAdmin()) {
+            if ($role === 'super_admin' && ! $request->user()->isSuperAdmin()) {
                 return response()->json([
                     'success' => false,
-                    'message' => 'Only super admin can assign super admin role'
+                    'message' => 'Only super admin can assign super admin role',
                 ], 403);
             }
 
@@ -1042,19 +1070,19 @@ class AdminController extends Controller
             return response()->json([
                 'success' => true,
                 'message' => "Role '{$role}' assigned successfully",
-                'data' => $userRole
+                'data' => $userRole,
             ]);
 
         } catch (Exception $e) {
             Log::error('Error assigning role', [
                 'user_id' => $id,
                 'role' => $request->role,
-                'error' => $e->getMessage()
+                'error' => $e->getMessage(),
             ]);
 
             return response()->json([
                 'success' => false,
-                'message' => 'Failed to assign role'
+                'message' => 'Failed to assign role',
             ], 500);
         }
     }
@@ -1065,16 +1093,18 @@ class AdminController extends Controller
     public function removeRoleFromUser(Request $request, int $id): JsonResponse
     {
         $roleCheck = $this->requiresAnyRole(['super_admin', 'admin']);
-        if ($roleCheck !== true) return $roleCheck;
+        if ($roleCheck !== true) {
+            return $roleCheck;
+        }
 
         $validator = Validator::make($request->all(), [
-            'role' => 'required|in:' . implode(',', UserRole::AVAILABLE_ROLES),
+            'role' => 'required|in:'.implode(',', UserRole::AVAILABLE_ROLES),
         ]);
 
         if ($validator->fails()) {
             return response()->json([
                 'success' => false,
-                'errors' => $validator->errors()
+                'errors' => $validator->errors(),
             ], 422);
         }
 
@@ -1083,10 +1113,10 @@ class AdminController extends Controller
             $role = $request->role;
 
             // Prevent removing super_admin from super_admin unless requester is also super_admin
-            if ($role === 'super_admin' && !$request->user()->isSuperAdmin()) {
+            if ($role === 'super_admin' && ! $request->user()->isSuperAdmin()) {
                 return response()->json([
                     'success' => false,
-                    'message' => 'Only super admin can remove super admin role'
+                    'message' => 'Only super admin can remove super admin role',
                 ], 403);
             }
 
@@ -1105,12 +1135,12 @@ class AdminController extends Controller
 
                 return response()->json([
                     'success' => true,
-                    'message' => "Role '{$role}' removed successfully"
+                    'message' => "Role '{$role}' removed successfully",
                 ]);
             } else {
                 return response()->json([
                     'success' => false,
-                    'message' => "User does not have role '{$role}'"
+                    'message' => "User does not have role '{$role}'",
                 ], 422);
             }
 
@@ -1118,12 +1148,12 @@ class AdminController extends Controller
             Log::error('Error removing role', [
                 'user_id' => $id,
                 'role' => $request->role,
-                'error' => $e->getMessage()
+                'error' => $e->getMessage(),
             ]);
 
             return response()->json([
                 'success' => false,
-                'message' => 'Failed to remove role'
+                'message' => 'Failed to remove role',
             ], 500);
         }
     }
@@ -1134,17 +1164,19 @@ class AdminController extends Controller
     public function syncUserRoles(Request $request, int $id): JsonResponse
     {
         $roleCheck = $this->requiresAnyRole(['super_admin', 'admin']);
-        if ($roleCheck !== true) return $roleCheck;
+        if ($roleCheck !== true) {
+            return $roleCheck;
+        }
 
         $validator = Validator::make($request->all(), [
             'roles' => 'required|array',
-            'roles.*' => 'in:' . implode(',', UserRole::AVAILABLE_ROLES),
+            'roles.*' => 'in:'.implode(',', UserRole::AVAILABLE_ROLES),
         ]);
 
         if ($validator->fails()) {
             return response()->json([
                 'success' => false,
-                'errors' => $validator->errors()
+                'errors' => $validator->errors(),
             ], 422);
         }
 
@@ -1153,10 +1185,10 @@ class AdminController extends Controller
             $newRoles = $request->roles;
 
             // Prevent non-super-admin from assigning super_admin role
-            if (in_array('super_admin', $newRoles) && !$request->user()->isSuperAdmin()) {
+            if (in_array('super_admin', $newRoles) && ! $request->user()->isSuperAdmin()) {
                 return response()->json([
                     'success' => false,
-                    'message' => 'Only super admin can assign super admin role'
+                    'message' => 'Only super admin can assign super admin role',
                 ], 403);
             }
 
@@ -1185,7 +1217,7 @@ class AdminController extends Controller
                 'data' => [
                     'old_roles' => $oldRoles,
                     'new_roles' => $newRoles,
-                ]
+                ],
             ]);
 
         } catch (Exception $e) {
@@ -1193,12 +1225,12 @@ class AdminController extends Controller
             Log::error('Error syncing user roles', [
                 'user_id' => $id,
                 'roles' => $request->roles,
-                'error' => $e->getMessage()
+                'error' => $e->getMessage(),
             ]);
 
             return response()->json([
                 'success' => false,
-                'message' => 'Failed to update user roles'
+                'message' => 'Failed to update user roles',
             ], 500);
         }
     }
@@ -1210,11 +1242,12 @@ class AdminController extends Controller
     {
         try {
             $users = $this->filteredUsersQuery($request)
-                          ->paginate((int) $request->input('per_page', 15));
+                ->paginate((int) $request->input('per_page', 15));
 
             $users->getCollection()->transform(function ($user) {
                 $user->last_login_human = $user->last_login ? $user->last_login->diffForHumans() : 'Never';
                 $user->created_at_human = $user->created_at ? $user->created_at->diffForHumans() : '-';
+
                 return $user;
             });
 
@@ -1233,9 +1266,10 @@ class AdminController extends Controller
 
         } catch (Exception $e) {
             Log::error('Error fetching users with roles', ['error' => $e->getMessage()]);
+
             return response()->json([
                 'success' => false,
-                'message' => 'Failed to fetch users'
+                'message' => 'Failed to fetch users',
             ], 500);
         }
     }

@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Http\Controllers\Web\BroadcastController;
 use App\Models\Broadcast;
 use App\Models\BroadcastView;
 use App\Models\User;
@@ -72,7 +73,7 @@ class BroadcastTest extends TestCase
                 ->component('admin/Broadcasts', false)
                 ->has('broadcasts', 0)
                 ->has('users', 2)
-                ->has('durations', count(\App\Http\Controllers\Web\BroadcastController::DURATIONS))
+                ->has('durations', count(BroadcastController::DURATIONS))
             );
     }
 

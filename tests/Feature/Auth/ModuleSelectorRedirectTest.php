@@ -26,10 +26,10 @@ class ModuleSelectorRedirectTest extends TestCase
 
     private function attachDummySignature(User $user): void
     {
-        $relativePath = "user_signatures/test_sig_{$user->id}_" . uniqid() . '.png';
-        $absolutePath = storage_path('app/' . $relativePath);
+        $relativePath = "user_signatures/test_sig_{$user->id}_".uniqid().'.png';
+        $absolutePath = storage_path('app/'.$relativePath);
 
-        if (!is_dir(dirname($absolutePath))) {
+        if (! is_dir(dirname($absolutePath))) {
             mkdir(dirname($absolutePath), 0775, true);
         }
 
@@ -37,7 +37,7 @@ class ModuleSelectorRedirectTest extends TestCase
         $this->createdSignatureFiles[] = $absolutePath;
 
         $user->forceFill([
-            'signature_path'       => $relativePath,
+            'signature_path' => $relativePath,
             'signature_updated_at' => now(),
         ])->save();
     }

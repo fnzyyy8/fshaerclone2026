@@ -2,37 +2,53 @@
 
 namespace App\Http\Controllers\Web;
 
+use App\Helpers\ReffIdHelper;
 use App\Http\Controllers\Controller;
+use App\Imports\CalonPelangganBulkImport;
+use App\Models\AppSetting;
+use App\Models\BaSignature;
 use App\Models\CalonPelanggan;
 use App\Models\GasInData;
+use App\Models\LocationOption;
+use App\Models\Project;
 use App\Models\SkData;
-use App\Services\NotificationService;
-use App\Services\ReportService;
+use App\Models\SrData;
+use App\Services\BaSignatureService;
 use App\Services\BeritaAcaraService;
-use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Validator;
-use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Http\JsonResponse;
-use Illuminate\Database\QueryException;
-use Illuminate\Validation\Rule;
-use Illuminate\Support\Facades\Schema;
-use Illuminate\Support\Facades\Auth;
-use App\Helpers\ReffIdHelper;
-use Illuminate\Support\Facades\Storage;
-
+use App\Services\ComprehensiveExportService;
+use App\Services\GoogleSheetsService;
+use App\Services\NotificationService;
+use App\Services\PdfTemplateService;
+use App\Services\ReportService;
 use Exception;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
+use Illuminate\Database\QueryException;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\Rule;
+use Inertia\Inertia;
+use Maatwebsite\Excel\Facades\Excel;
+use Maatwebsite\Excel\Validators\ValidationException;
+use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
+use setasign\Fpdi\Fpdi;
 
 class CalonPelangganController extends Controller
 {
     private NotificationService $notificationService;
+
     private ReportService $reportService;
-    private \App\Services\ComprehensiveExportService $exportService;
+
+    private ComprehensiveExportService $exportService;
 
     public function __construct(
         NotificationService $notificationService,
         ReportService $reportService,
-        \App\Services\ComprehensiveExportService $exportService
+        ComprehensiveExportService $exportService
     ) {
         $this->notificationService = $notificationService;
         $this->reportService = $reportService;
@@ -68,10 +84,10 @@ class CalonPelangganController extends Controller
                 $query->where('progress_status', $request->input('progress_status'));
             }
             if ($request->filled('kelurahan')) {
-                $query->where('kelurahan', 'like', '%' . $request->kelurahan . '%');
+                $query->where('kelurahan', 'like', '%'.$request->kelurahan.'%');
             }
             if ($request->filled('padukuhan')) {
-                $query->where('padukuhan', 'like', '%' . $request->padukuhan . '%');
+                $query->where('padukuhan', 'like', '%'.$request->padukuhan.'%');
             }
             if ($request->filled('date_from')) {
                 $query->whereDate('tanggal_registrasi', '>=', $request->date('date_from'));
@@ -79,7 +95,6 @@ class CalonPelangganController extends Controller
             if ($request->filled('date_to')) {
                 $query->whereDate('tanggal_registrasi', '<=', $request->date('date_to'));
             }
-
 
             // Sorting (whitelist)
             $allowedSorts = ['created_at', 'updated_at', 'nama_pelanggan', 'progress_status', 'status', 'kelurahan', 'padukuhan', 'reff_id_pelanggan', 'tanggal_registrasi'];
@@ -100,7 +115,7 @@ class CalonPelangganController extends Controller
                 'date_to',
                 'sort_by',
                 'sort_direction',
-                'per_page'
+                'per_page',
             ]));
 
             // Updated stats with validation metrics
@@ -122,6 +137,7 @@ class CalonPelangganController extends Controller
                 // Transform customers data to include validated_by_name
                 $customersData = $customers->getCollection()->map(function ($customer) {
                     $customer->validated_by_name = $customer->validatedBy?->name;
+
                     return $customer;
                 });
 
@@ -143,7 +159,7 @@ class CalonPelangganController extends Controller
                 $dateField => $module->{$dateField}?->toDateString(),
             ] : null;
 
-            return \Inertia\Inertia::render('customers/Index', [
+            return Inertia::render('customers/Index', [
                 'customers' => $customers->through(fn (CalonPelanggan $c) => [
                     'reff_id_pelanggan' => $c->reff_id_pelanggan,
                     'nama_pelanggan' => $c->nama_pelanggan,
@@ -197,7 +213,6 @@ class CalonPelangganController extends Controller
         }
     }
 
-
     /**
      * Show customer details
      */
@@ -209,7 +224,7 @@ class CalonPelangganController extends Controller
             'gasInData.photoApprovals',
             'photoApprovals.tracerUser',
             'photoApprovals.cgpUser',
-            'auditLogs.user'
+            'auditLogs.user',
         ])->findOrFail($reffId);
 
         $customer->setAttribute('progress_percentage', $customer->getProgressPercentage());
@@ -224,7 +239,7 @@ class CalonPelangganController extends Controller
         $user = Auth::user();
         $isAdminLike = $user->isAdminLike();
 
-        return \Inertia\Inertia::render('customers/Show', [
+        return Inertia::render('customers/Show', [
             'customer' => $this->customerDetail($customer),
             'modules' => [
                 'sk' => $customer->skData ? ['id' => $customer->skData->id, 'status' => $customer->skData->status ?? 'draft'] : null,
@@ -315,14 +330,14 @@ class CalonPelangganController extends Controller
     private function visibleSignatureStatuses(string $reffId): array
     {
         $allowedDocTypes = Auth::user()->allowedDocumentTypes();
-        $types = collect(\App\Models\BaSignature::registry())
+        $types = collect(BaSignature::registry())
             ->filter(fn (array $meta) => in_array($meta['doc_type'], $allowedDocTypes, true))
             ->keys()
             ->all();
 
         return $types === []
             ? []
-            : app(\App\Services\BaSignatureService::class)->getStatusForCustomer($reffId, $types);
+            : app(BaSignatureService::class)->getStatusForCustomer($reffId, $types);
     }
 
     /**
@@ -330,7 +345,7 @@ class CalonPelangganController extends Controller
      */
     public function create()
     {
-        return \Inertia\Inertia::render('customers/Form', [
+        return Inertia::render('customers/Form', [
             'customer' => null,
             ...$this->customerFormOptions(),
         ]);
@@ -370,7 +385,7 @@ class CalonPelangganController extends Controller
 
         // Auto-fill project_id jika user non-super-admin hanya punya 1 proyek
         $authUser = $request->user();
-        if (!$request->filled('project_id') && $authUser && !$authUser->isSuperAdmin()) {
+        if (! $request->filled('project_id') && $authUser && ! $authUser->isSuperAdmin()) {
             $userProjects = $authUser->getProjectIds();
             if (count($userProjects) === 1) {
                 $request->merge(['project_id' => $userProjects[0]]);
@@ -415,33 +430,36 @@ class CalonPelangganController extends Controller
                     'errors' => $validator->errors(),
                 ], 422);
             }
+
             return back()->withErrors($validator)->withInput();
         }
 
         $projectId = (int) $request->input('project_id');
-        if ($authUser && !$authUser->canAccessProject($projectId)) {
+        if ($authUser && ! $authUser->canAccessProject($projectId)) {
             $msg = 'Anda tidak memiliki akses untuk mendaftarkan pelanggan pada proyek yang dipilih.';
+
             return $request->expectsJson()
                 ? response()->json(['success' => false, 'message' => $msg], 403)
                 : back()->with('error', $msg)->withInput();
         }
 
-        $project = \App\Models\Project::with('regions')->findOrFail($projectId);
-        if (!$project->allowsRegion(
+        $project = Project::with('regions')->findOrFail($projectId);
+        if (! $project->allowsRegion(
             $request->input('provinsi'),
             $request->input('kota_kabupaten'),
             $request->input('kecamatan'),
             $request->input('kelurahan'),
             $request->input('padukuhan')
         )) {
-            $msg = 'Wilayah (Provinsi/Kota/Kecamatan/Kelurahan' . ($project->has_padukuhan_detail ? '/Padukuhan' : '') . ') tidak termasuk dalam cakupan proyek ' . $project->nama_proyek . '.';
+            $msg = 'Wilayah (Provinsi/Kota/Kecamatan/Kelurahan'.($project->has_padukuhan_detail ? '/Padukuhan' : '').') tidak termasuk dalam cakupan proyek '.$project->nama_proyek.'.';
             if ($request->expectsJson()) {
                 return response()->json([
                     'success' => false,
                     'message' => $msg,
-                    'errors'  => ['kelurahan' => [$msg]],
+                    'errors' => ['kelurahan' => [$msg]],
                 ], 422);
             }
+
             return back()->withErrors(['kelurahan' => $msg])->withInput();
         }
 
@@ -467,11 +485,11 @@ class CalonPelangganController extends Controller
                 'email',
                 'latitude',
                 'longitude',
-                'coordinate_source'
+                'coordinate_source',
             ]);
 
-            $locationDefaults = \App\Models\AppSetting::getLocationDefaults();
-            if (!$project->has_padukuhan_detail) {
+            $locationDefaults = AppSetting::getLocationDefaults();
+            if (! $project->has_padukuhan_detail) {
                 $data['padukuhan'] = null;
             }
             $data['kota_kabupaten'] = ($data['kota_kabupaten'] ?? null) ?: $locationDefaults['kota_kabupaten'];
@@ -485,7 +503,7 @@ class CalonPelangganController extends Controller
 
             // Customer inputer hanya boleh mendaftarkan; status awal tidak bisa dilewati
             // dan tetap harus divalidasi oleh admin/tracer.
-            if (!$request->user()?->hasAnyRole(['admin', 'tracer', 'super_admin'])) {
+            if (! $request->user()?->hasAnyRole(['admin', 'tracer', 'super_admin'])) {
                 $data['status'] = 'pending';
                 $data['progress_status'] = 'validasi';
             }
@@ -493,7 +511,7 @@ class CalonPelangganController extends Controller
             $data['tanggal_registrasi'] = now();
 
             // Set coordinate_updated_at if coordinates are provided
-            if (!empty($data['latitude']) && !empty($data['longitude'])) {
+            if (! empty($data['latitude']) && ! empty($data['longitude'])) {
                 $data['coordinate_updated_at'] = now();
             }
 
@@ -501,7 +519,7 @@ class CalonPelangganController extends Controller
 
             $customer = CalonPelanggan::create($data);
 
-            \App\Models\LocationOption::ensureHierarchy(
+            LocationOption::ensureHierarchy(
                 $data['provinsi'] ?? null,
                 $data['kota_kabupaten'] ?? null,
                 $data['kecamatan'] ?? null,
@@ -534,12 +552,14 @@ class CalonPelangganController extends Controller
 
             if ((int) ($qe->errorInfo[1] ?? 0) === 1062) {
                 $msg = 'Reference ID sudah digunakan.';
+
                 return $request->expectsJson()
                     ? response()->json(['success' => false, 'message' => $msg], 409)
                     : back()->withErrors(['reff_id_pelanggan' => $msg])->withInput();
             }
 
             Log::error('DB error creating customer', ['err' => $qe->getMessage()]);
+
             return $request->expectsJson()
                 ? response()->json(['success' => false, 'message' => 'Terjadi kesalahan'], 500)
                 : back()->with('error', 'Terjadi kesalahan saat mendaftarkan pelanggan')->withInput();
@@ -559,10 +579,12 @@ class CalonPelangganController extends Controller
         $steps = ['validasi', 'sk', 'sr', 'gas_in', 'done'];
         $currentIndex = array_search($customer->progress_status, $steps);
 
-        if ($currentIndex === false)
+        if ($currentIndex === false) {
             return 0;
-        if ($customer->progress_status === 'done')
+        }
+        if ($customer->progress_status === 'done') {
             return 100;
+        }
 
         return round(($currentIndex / (count($steps) - 1)) * 100);
     }
@@ -574,7 +596,7 @@ class CalonPelangganController extends Controller
     {
         $customer = CalonPelanggan::findOrFail($reffId);
         if ($customer->provinsi || $customer->kota_kabupaten || $customer->kecamatan || $customer->kelurahan) {
-            \App\Models\LocationOption::ensureHierarchy(
+            LocationOption::ensureHierarchy(
                 $customer->provinsi,
                 $customer->kota_kabupaten,
                 $customer->kecamatan,
@@ -582,7 +604,7 @@ class CalonPelangganController extends Controller
             );
         }
 
-        return \Inertia\Inertia::render('customers/Form', [
+        return Inertia::render('customers/Form', [
             'customer' => [
                 'project_id' => $customer->project_id ? (string) $customer->project_id : '',
                 'reff_id_pelanggan' => $customer->reff_id_pelanggan,
@@ -609,7 +631,7 @@ class CalonPelangganController extends Controller
                 'updated_at' => $customer->updated_at?->format('d/m/Y H:i'),
                 'tanggal_registrasi' => $customer->tanggal_registrasi?->format('d/m/Y H:i'),
             ],
-            'locationOptions' => \App\Models\LocationOption::getHierarchyForForms(),
+            'locationOptions' => LocationOption::getHierarchyForForms(),
             ...$this->customerFormOptions(),
         ]);
     }
@@ -623,7 +645,7 @@ class CalonPelangganController extends Controller
             Log::info('Customer update request', [
                 'reff_id' => $reffId,
                 'user_id' => Auth::id(),
-                'data' => $request->all()
+                'data' => $request->all(),
             ]);
 
             $customer = CalonPelanggan::findOrFail($reffId);
@@ -653,14 +675,14 @@ class CalonPelangganController extends Controller
                 'email' => 'nullable|email',
                 'latitude' => 'nullable|numeric|between:-90,90',
                 'longitude' => 'nullable|numeric|between:-180,180',
-                'coordinate_source' => 'nullable|in:manual,gps,maps,survey,excel_import'
+                'coordinate_source' => 'nullable|in:manual,gps,maps,survey,excel_import',
             ];
 
             // jika boleh ubah reff, tambahkan rule unik (excluded current key)
             if ($canEditReff) {
                 $rules['reff_id_pelanggan'] =
-                    'required|string|max:50|regex:/^[A-Z0-9]+$/|unique:calon_pelanggan,reff_id_pelanggan,' .
-                    $reffId . ',reff_id_pelanggan';
+                    'required|string|max:50|regex:/^[A-Z0-9]+$/|unique:calon_pelanggan,reff_id_pelanggan,'.
+                    $reffId.',reff_id_pelanggan';
             }
 
             $validator = Validator::make($request->all(), $rules);
@@ -670,9 +692,10 @@ class CalonPelangganController extends Controller
                     return response()->json([
                         'success' => false,
                         'message' => 'Validation failed',
-                        'errors' => $validator->errors()
+                        'errors' => $validator->errors(),
                     ], 422);
                 }
+
                 return back()->withErrors($validator)->withInput();
             }
 
@@ -699,7 +722,7 @@ class CalonPelangganController extends Controller
                 'email',
                 'latitude',
                 'longitude',
-                'coordinate_source'
+                'coordinate_source',
             ]);
 
             // Update coordinate_updated_at if coordinates are being updated
@@ -717,7 +740,7 @@ class CalonPelangganController extends Controller
                 }
             }
 
-            \App\Models\LocationOption::ensureHierarchy(
+            LocationOption::ensureHierarchy(
                 array_key_exists('provinsi', $data) ? $data['provinsi'] : $customer->provinsi,
                 array_key_exists('kota_kabupaten', $data) ? $data['kota_kabupaten'] : $customer->kota_kabupaten,
                 array_key_exists('kecamatan', $data) ? $data['kecamatan'] : $customer->kecamatan,
@@ -746,7 +769,7 @@ class CalonPelangganController extends Controller
                 Log::info('Customer validation: pending -> lanjut', [
                     'reff_id' => $customer->reff_id_pelanggan,
                     'user_id' => Auth::id(),
-                    'notes' => $request->input('validation_notes')
+                    'notes' => $request->input('validation_notes'),
                 ]);
 
                 // Use model's validateCustomer method for proper validation tracking
@@ -760,7 +783,7 @@ class CalonPelangganController extends Controller
                 Log::info('Customer validation: pending -> batal', [
                     'reff_id' => $customer->reff_id_pelanggan,
                     'user_id' => Auth::id(),
-                    'notes' => $request->input('validation_notes')
+                    'notes' => $request->input('validation_notes'),
                 ]);
 
                 // Use model's rejectValidation method
@@ -771,7 +794,7 @@ class CalonPelangganController extends Controller
             }
 
             // Apply other changes
-            if (!empty($data)) {
+            if (! empty($data)) {
                 $customer->fill($data)->save();
             }
 
@@ -783,14 +806,14 @@ class CalonPelangganController extends Controller
             Log::info('Customer update success', [
                 'reff_id' => $targetReff,
                 'user_id' => Auth::id(),
-                'is_ajax' => $request->expectsJson() || $request->ajax()
+                'is_ajax' => $request->expectsJson() || $request->ajax(),
             ]);
 
             if (($request->expectsJson() || $request->ajax()) && ! $request->inertia()) {
                 return response()->json([
                     'success' => true,
                     'message' => 'Pelanggan berhasil diperbarui',
-                    'data' => $customer
+                    'data' => $customer,
                 ]);
             }
 
@@ -803,7 +826,7 @@ class CalonPelangganController extends Controller
             if (($request->expectsJson() || $request->ajax()) && ! $request->inertia()) {
                 return response()->json([
                     'success' => false,
-                    'message' => 'Terjadi kesalahan saat memperbarui pelanggan: ' . $e->getMessage()
+                    'message' => 'Terjadi kesalahan saat memperbarui pelanggan: '.$e->getMessage(),
                 ], 500);
             }
 
@@ -820,24 +843,25 @@ class CalonPelangganController extends Controller
             $cp = CalonPelanggan::where('reff_id_pelanggan', $id)->first();
 
             // 2) fallback kalau nol depan mungkin hilang saat disimpan numerik
-            if (!$cp && ctype_digit($id)) {
+            if (! $cp && ctype_digit($id)) {
                 $cp = CalonPelanggan::whereRaw('CAST(reff_id_pelanggan AS UNSIGNED) = ?', [(int) $id])->first();
             }
 
             // 3) fallback: ada di SK → ambil relasi calon_pelanggan
-            if (!$cp) {
+            if (! $cp) {
                 $sk = SkData::with('calonPelanggan')
                     ->where('reff_id_pelanggan', $id)
                     ->whereNull('deleted_at')
                     ->first();
-                if (!$sk && ctype_digit($id)) {
+                if (! $sk && ctype_digit($id)) {
                     $sk = SkData::with('calonPelanggan')
                         ->whereRaw('CAST(reff_id_pelanggan AS UNSIGNED) = ?', [(int) $id])
                         ->whereNull('deleted_at')
                         ->first();
                 }
-                if ($sk && $sk->calonPelanggan)
+                if ($sk && $sk->calonPelanggan) {
                     $cp = $sk->calonPelanggan;
+                }
             }
 
             if ($cp) {
@@ -870,10 +894,10 @@ class CalonPelangganController extends Controller
 
         } catch (\Throwable $e) {
             Log::error('validateReff error', ['reff_id' => $reffId, 'err' => $e->getMessage()]);
+
             return response()->json(['success' => false, 'message' => 'Terjadi kesalahan'], 500);
         }
     }
-
 
     public function getStats(): JsonResponse
     {
@@ -881,9 +905,11 @@ class CalonPelangganController extends Controller
             $stats = $this->reportService->getCustomerSummaryStats();
             $stats['completion_rate_this_month'] = $this->reportService->getMonthlyCompletionRate();
             $stats['average_completion_time_days'] = $this->reportService->getAverageCompletionTimeInDays();
+
             return response()->json(['success' => true, 'data' => $stats]);
         } catch (Exception $e) {
             Log::error('Error fetching customer stats', ['error' => $e->getMessage()]);
+
             return response()->json(['success' => false, 'message' => 'Terjadi kesalahan'], 500);
         }
     }
@@ -893,10 +919,10 @@ class CalonPelangganController extends Controller
         if ($request->filled('search')) {
             $search = $request->string('search');
             $query->where(function ($q) use ($search) {
-                $q->where('nama_pelanggan', 'LIKE', '%' . $search . '%')
-                    ->orWhere('reff_id_pelanggan', 'LIKE', '%' . $search . '%')
-                    ->orWhere('alamat', 'LIKE', '%' . $search . '%')
-                    ->orWhere('no_telepon', 'LIKE', '%' . $search . '%');
+                $q->where('nama_pelanggan', 'LIKE', '%'.$search.'%')
+                    ->orWhere('reff_id_pelanggan', 'LIKE', '%'.$search.'%')
+                    ->orWhere('alamat', 'LIKE', '%'.$search.'%')
+                    ->orWhere('no_telepon', 'LIKE', '%'.$search.'%');
             });
         }
 
@@ -913,7 +939,7 @@ class CalonPelangganController extends Controller
         $status = [];
 
         foreach ($modules as $module) {
-            $relationName = $module . 'Data';
+            $relationName = $module.'Data';
             $moduleData = $customer->$relationName;
 
             // NOTE: fallback ke status/workflow_status bila module_status tidak ada
@@ -924,9 +950,10 @@ class CalonPelangganController extends Controller
 
             $status[$module] = [
                 'status' => $moduleStatus,
-                'can_proceed' => $customer->canProceedToModule($module)
+                'can_proceed' => $customer->canProceedToModule($module),
             ];
         }
+
         return $status;
     }
 
@@ -941,18 +968,18 @@ class CalonPelangganController extends Controller
             if ($customer->status !== 'pending') {
                 return response()->json([
                     'success' => false,
-                    'message' => 'Pelanggan sudah divalidasi atau dibatalkan'
+                    'message' => 'Pelanggan sudah divalidasi atau dibatalkan',
                 ], 422);
             }
 
             $validator = Validator::make($request->all(), [
-                'notes' => 'nullable|string|max:500'
+                'notes' => 'nullable|string|max:500',
             ]);
 
             if ($validator->fails()) {
                 return response()->json([
                     'success' => false,
-                    'errors' => $validator->errors()
+                    'errors' => $validator->errors(),
                 ], 422);
             }
 
@@ -961,10 +988,10 @@ class CalonPelangganController extends Controller
                 $request->input('notes')
             );
 
-            if (!$success) {
+            if (! $success) {
                 return response()->json([
                     'success' => false,
-                    'message' => 'Gagal memvalidasi pelanggan'
+                    'message' => 'Gagal memvalidasi pelanggan',
                 ], 422);
             }
 
@@ -980,7 +1007,7 @@ class CalonPelangganController extends Controller
                 return response()->json([
                     'success' => true,
                     'message' => 'Pelanggan berhasil divalidasi',
-                    'data' => $customer->fresh()
+                    'data' => $customer->fresh(),
                 ]);
             }
 
@@ -991,12 +1018,12 @@ class CalonPelangganController extends Controller
             Log::error('Error validating customer', [
                 'reff_id' => $reffId,
                 'user_id' => Auth::id(),
-                'error' => $e->getMessage()
+                'error' => $e->getMessage(),
             ]);
 
             return response()->json([
                 'success' => false,
-                'message' => 'Terjadi kesalahan saat memvalidasi pelanggan'
+                'message' => 'Terjadi kesalahan saat memvalidasi pelanggan',
             ], 500);
         }
     }
@@ -1010,13 +1037,13 @@ class CalonPelangganController extends Controller
             $customer = CalonPelanggan::findOrFail($reffId);
 
             $validator = Validator::make($request->all(), [
-                'notes' => 'required|string|max:500'
+                'notes' => 'required|string|max:500',
             ]);
 
             if ($validator->fails()) {
                 return response()->json([
                     'success' => false,
-                    'errors' => $validator->errors()
+                    'errors' => $validator->errors(),
                 ], 422);
             }
 
@@ -1037,7 +1064,7 @@ class CalonPelangganController extends Controller
                 return response()->json([
                     'success' => true,
                     'message' => 'Pelanggan berhasil ditolak',
-                    'data' => $customer->fresh()
+                    'data' => $customer->fresh(),
                 ]);
             }
 
@@ -1048,12 +1075,12 @@ class CalonPelangganController extends Controller
             Log::error('Error rejecting customer', [
                 'reff_id' => $reffId,
                 'user_id' => Auth::id(),
-                'error' => $e->getMessage()
+                'error' => $e->getMessage(),
             ]);
 
             return response()->json([
                 'success' => false,
-                'message' => 'Terjadi kesalahan saat menolak pelanggan'
+                'message' => 'Terjadi kesalahan saat menolak pelanggan',
             ], 500);
         }
     }
@@ -1064,7 +1091,7 @@ class CalonPelangganController extends Controller
      */
     public function destroy(Request $request, string $reffId)
     {
-        if (!$request->user()?->isAdminLike()) {
+        if (! $request->user()?->isAdminLike()) {
             if ($request->expectsJson()) {
                 return response()->json([
                     'success' => false,
@@ -1080,24 +1107,24 @@ class CalonPelangganController extends Controller
             $customerReffId = $customer->reff_id_pelanggan;
 
             DB::transaction(function () use ($customer, $customerReffId) {
-                app(\App\Services\BaSignatureService::class)->deleteAllForCustomer($customerReffId);
+                app(BaSignatureService::class)->deleteAllForCustomer($customerReffId);
                 $customer->photoApprovals()->delete();
-                \App\Models\SkData::withTrashed()->where('reff_id_pelanggan', $customerReffId)->forceDelete();
-                \App\Models\SrData::withTrashed()->where('reff_id_pelanggan', $customerReffId)->forceDelete();
-                \App\Models\GasInData::withTrashed()->where('reff_id_pelanggan', $customerReffId)->forceDelete();
+                SkData::withTrashed()->where('reff_id_pelanggan', $customerReffId)->forceDelete();
+                SrData::withTrashed()->where('reff_id_pelanggan', $customerReffId)->forceDelete();
+                GasInData::withTrashed()->where('reff_id_pelanggan', $customerReffId)->forceDelete();
                 $customer->delete();
             });
 
             Log::info('Calon pelanggan deleted', [
                 'reff_id_pelanggan' => $customerReffId,
-                'nama_pelanggan'    => $customerName,
-                'deleted_by'        => Auth::id(),
+                'nama_pelanggan' => $customerName,
+                'deleted_by' => Auth::id(),
             ]);
 
             if ($request->expectsJson()) {
                 return response()->json([
-                    'success'  => true,
-                    'message'  => "Calon pelanggan {$customerName} ({$customerReffId}) berhasil dihapus.",
+                    'success' => true,
+                    'message' => "Calon pelanggan {$customerName} ({$customerReffId}) berhasil dihapus.",
                     'redirect' => route('customers.index'),
                 ]);
             }
@@ -1105,7 +1132,7 @@ class CalonPelangganController extends Controller
             return redirect()->route('customers.index')
                 ->with('success', "Calon pelanggan {$customerName} ({$customerReffId}) berhasil dihapus.");
 
-        } catch (\Illuminate\Database\Eloquent\ModelNotFoundException $e) {
+        } catch (ModelNotFoundException $e) {
             if ($request->expectsJson()) {
                 return response()->json([
                     'success' => false,
@@ -1119,13 +1146,13 @@ class CalonPelangganController extends Controller
             Log::error('Error deleting calon pelanggan', [
                 'reff_id' => $reffId,
                 'user_id' => Auth::id(),
-                'error'   => $e->getMessage(),
+                'error' => $e->getMessage(),
             ]);
 
             if ($request->expectsJson()) {
                 return response()->json([
                     'success' => false,
-                    'message' => 'Terjadi kesalahan saat menghapus calon pelanggan: ' . $e->getMessage(),
+                    'message' => 'Terjadi kesalahan saat menghapus calon pelanggan: '.$e->getMessage(),
                 ], 500);
             }
 
@@ -1139,9 +1166,9 @@ class CalonPelangganController extends Controller
      */
     public function importBulkDataForm()
     {
-        $import = new \App\Imports\CalonPelangganBulkImport();
+        $import = new CalonPelangganBulkImport;
 
-        return \Inertia\Inertia::render('imports/CustomerBulk', [
+        return Inertia::render('imports/CustomerBulk', [
             'allowedColumns' => array_values($import->getAllowedColumns()),
             'preview' => session('import_preview'),
             'results' => session('import_results'),
@@ -1176,25 +1203,26 @@ class CalonPelangganController extends Controller
 
             // Generate Spreadsheet using the shared service
             $spreadsheet = $this->exportService->generateSpreadsheet($customers);
-            $filename = 'Export_Pelanggan_' . now()->format('Y-m-d_His') . '.xlsx';
+            $filename = 'Export_Pelanggan_'.now()->format('Y-m-d_His').'.xlsx';
 
             // Download Logic
-            $writer = new \PhpOffice\PhpSpreadsheet\Writer\Xlsx($spreadsheet);
+            $writer = new Xlsx($spreadsheet);
             $temp_file = tempnam(sys_get_temp_dir(), 'excel');
             $writer->save($temp_file);
 
             return response()->download($temp_file, $filename, [
                 'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-                'Content-Disposition' => 'attachment; filename="' . $filename . '"',
+                'Content-Disposition' => 'attachment; filename="'.$filename.'"',
                 'Cache-Control' => 'max-age=0',
             ])->deleteFileAfterSend(true);
 
-        } catch (\Exception $e) {
+        } catch (Exception $e) {
             Log::error('Export customers failed', [
                 'error' => $e->getMessage(),
-                'user_id' => Auth::id()
+                'user_id' => Auth::id(),
             ]);
-            return back()->with('error', 'Gagal export data: ' . $e->getMessage());
+
+            return back()->with('error', 'Gagal export data: '.$e->getMessage());
         }
     }
 
@@ -1208,7 +1236,7 @@ class CalonPelangganController extends Controller
         // Validation rules berbeda untuk preview vs commit
         $rules = [
             'mode' => 'required|in:preview,commit',
-            'force_update' => 'nullable|boolean'
+            'force_update' => 'nullable|boolean',
         ];
 
         // Untuk preview, file wajib diupload
@@ -1216,7 +1244,7 @@ class CalonPelangganController extends Controller
             $rules['file'] = 'required|mimes:xlsx,xls,csv|max:5120';
         }
         // Untuk commit, file atau temp_file harus ada
-        else if ($mode === 'commit') {
+        elseif ($mode === 'commit') {
             $rules['file'] = 'nullable|mimes:xlsx,xls,csv|max:5120';
             $rules['temp_file'] = 'required_without:file|string';
         }
@@ -1237,10 +1265,10 @@ class CalonPelangganController extends Controller
             // PREVIEW MODE (Dry Run)
             if ($mode === 'preview') {
                 // Create import instance with dry run mode and force_update flag
-                $import = new \App\Imports\CalonPelangganBulkImport(true, $forceUpdate);
+                $import = new CalonPelangganBulkImport(true, $forceUpdate);
 
                 // Import the file (without saving to database)
-                \Maatwebsite\Excel\Facades\Excel::import($import, $file);
+                Excel::import($import, $file);
 
                 // Get detailed statistics
                 $summary = $import->getSummary();
@@ -1253,7 +1281,7 @@ class CalonPelangganController extends Controller
                     'would_update' => $summary['updated'],
                     'would_skip' => $summary['skipped'],
                     'force_update' => $forceUpdate,
-                    'user_id' => Auth::id()
+                    'user_id' => Auth::id(),
                 ]);
 
                 return redirect()->back()->with('import_preview', [
@@ -1262,7 +1290,7 @@ class CalonPelangganController extends Controller
                     'message' => "Preview: {$summary['updated']} data akan diupdate, {$summary['skipped']} data akan dilewati dari total {$summary['total_rows']} baris.",
                     'summary' => $summary,
                     'temp_file' => $tempPath,
-                    'force_update' => $forceUpdate
+                    'force_update' => $forceUpdate,
                 ]);
             }
 
@@ -1280,10 +1308,10 @@ class CalonPelangganController extends Controller
                 }
 
                 // Create import instance (normal mode) with force_update flag
-                $import = new \App\Imports\CalonPelangganBulkImport(false, $forceUpdate);
+                $import = new CalonPelangganBulkImport(false, $forceUpdate);
 
                 // Import the file (save to database)
-                \Maatwebsite\Excel\Facades\Excel::import($import, $filePath);
+                Excel::import($import, $filePath);
 
                 // Get detailed statistics
                 $summary = $import->getSummary();
@@ -1300,42 +1328,42 @@ class CalonPelangganController extends Controller
                     'not_found_count' => $summary['not_found_count'],
                     'missing_reff_count' => $summary['missing_reff_count'],
                     'force_update' => $forceUpdate,
-                    'user_id' => Auth::id()
+                    'user_id' => Auth::id(),
                 ]);
 
                 return redirect()->back()->with('import_results', [
                     'success' => true,
                     'mode' => 'commit',
                     'message' => "Import berhasil! {$summary['updated']} data diupdate, {$summary['skipped']} data dilewati dari total {$summary['total_rows']} baris.",
-                    'summary' => $summary
+                    'summary' => $summary,
                 ]);
             }
 
-        } catch (\Maatwebsite\Excel\Validators\ValidationException $e) {
+        } catch (ValidationException $e) {
             $failures = $e->failures();
             $errorMessages = [];
 
             foreach ($failures as $failure) {
-                $errorMessages[] = "Baris {$failure->row()}: " . implode(', ', $failure->errors());
+                $errorMessages[] = "Baris {$failure->row()}: ".implode(', ', $failure->errors());
             }
 
             return redirect()->back()->with('import_results', [
                 'success' => false,
                 'message' => 'Validasi gagal pada beberapa baris',
-                'errors' => $errorMessages
+                'errors' => $errorMessages,
             ]);
 
         } catch (Exception $e) {
             Log::error('Calon Pelanggan bulk import failed', [
                 'error' => $e->getMessage(),
                 'trace' => $e->getTraceAsString(),
-                'user_id' => Auth::id()
+                'user_id' => Auth::id(),
             ]);
 
             return redirect()->back()->with('import_results', [
                 'success' => false,
-                'message' => 'Terjadi kesalahan saat import: ' . $e->getMessage(),
-                'errors' => []
+                'message' => 'Terjadi kesalahan saat import: '.$e->getMessage(),
+                'errors' => [],
             ]);
         }
     }
@@ -1350,7 +1378,7 @@ class CalonPelangganController extends Controller
             // Check if customer has Gas In data
             $gasIn = $customer->gasInData;
 
-            if (!$gasIn) {
+            if (! $gasIn) {
                 // Create a temporary Gas In instance for preview
                 $gasIn = new GasInData([
                     'reff_id_pelanggan' => $customer->reff_id_pelanggan,
@@ -1362,10 +1390,10 @@ class CalonPelangganController extends Controller
 
             $result = $beritaAcaraService->generateGasInBeritaAcara($gasIn, false);
 
-            if (!$result['success']) {
+            if (! $result['success']) {
                 return response()->json([
                     'success' => false,
-                    'message' => $result['message']
+                    'message' => $result['message'],
                 ], 422);
             }
 
@@ -1375,12 +1403,12 @@ class CalonPelangganController extends Controller
         } catch (Exception $e) {
             Log::error('Preview Customer Berita Acara failed', [
                 'customer_id' => $customer->reff_id_pelanggan,
-                'error' => $e->getMessage()
+                'error' => $e->getMessage(),
             ]);
 
             return response()->json([
                 'success' => false,
-                'message' => 'Gagal menampilkan preview BA: ' . $e->getMessage()
+                'message' => 'Gagal menampilkan preview BA: '.$e->getMessage(),
             ], 500);
         }
     }
@@ -1394,7 +1422,7 @@ class CalonPelangganController extends Controller
             // Check if customer has Gas In data
             $gasIn = $customer->gasInData;
 
-            if (!$gasIn) {
+            if (! $gasIn) {
                 // Create a temporary Gas In instance for download
                 $gasIn = new GasInData([
                     'reff_id_pelanggan' => $customer->reff_id_pelanggan,
@@ -1406,10 +1434,10 @@ class CalonPelangganController extends Controller
 
             $result = $beritaAcaraService->generateGasInBeritaAcara($gasIn);
 
-            if (!$result['success']) {
+            if (! $result['success']) {
                 return response()->json([
                     'success' => false,
-                    'message' => $result['message']
+                    'message' => $result['message'],
                 ], 422);
             }
 
@@ -1419,12 +1447,12 @@ class CalonPelangganController extends Controller
         } catch (Exception $e) {
             Log::error('Download Customer Berita Acara failed', [
                 'customer_id' => $customer->reff_id_pelanggan,
-                'error' => $e->getMessage()
+                'error' => $e->getMessage(),
             ]);
 
             return response()->json([
                 'success' => false,
-                'message' => 'Gagal mengunduh BA: ' . $e->getMessage()
+                'message' => 'Gagal mengunduh BA: '.$e->getMessage(),
             ], 500);
         }
     }
@@ -1439,10 +1467,10 @@ class CalonPelangganController extends Controller
         try {
             $ids = $r->input('ids', []);
 
-            if (empty($ids) || !is_array($ids)) {
+            if (empty($ids) || ! is_array($ids)) {
                 return response()->json([
                     'success' => false,
-                    'message' => 'Tidak ada BA yang dipilih'
+                    'message' => 'Tidak ada BA yang dipilih',
                 ], 400);
             }
 
@@ -1450,7 +1478,7 @@ class CalonPelangganController extends Controller
             if (count($ids) > 100) {
                 return response()->json([
                     'success' => false,
-                    'message' => 'Maksimal 100 BA dapat di-download sekaligus'
+                    'message' => 'Maksimal 100 BA dapat di-download sekaligus',
                 ], 400);
             }
 
@@ -1462,13 +1490,13 @@ class CalonPelangganController extends Controller
             if ($customers->isEmpty()) {
                 return response()->json([
                     'success' => false,
-                    'message' => 'Data pelanggan tidak ditemukan'
+                    'message' => 'Data pelanggan tidak ditemukan',
                 ], 404);
             }
 
             // Create temp directory
-            $tempDir = storage_path('app/temp/ba_bulk_' . uniqid());
-            if (!file_exists($tempDir)) {
+            $tempDir = storage_path('app/temp/ba_bulk_'.uniqid());
+            if (! file_exists($tempDir)) {
                 mkdir($tempDir, 0755, true);
             }
 
@@ -1480,7 +1508,7 @@ class CalonPelangganController extends Controller
                     $gasIn = $customer->gasInData;
 
                     // If customer doesn't have Gas In data, create temporary instance
-                    if (!$gasIn) {
+                    if (! $gasIn) {
                         $gasIn = new GasInData([
                             'reff_id_pelanggan' => $customer->reff_id_pelanggan,
                             'tanggal_gas_in' => now(),
@@ -1492,13 +1520,13 @@ class CalonPelangganController extends Controller
                     $result = $beritaAcaraService->generateGasInBeritaAcara($gasIn);
 
                     if ($result['success']) {
-                        $filePath = $tempDir . '/' . $result['filename'];
+                        $filePath = $tempDir.'/'.$result['filename'];
                         $result['pdf']->save($filePath);
                         $generatedFiles[] = $filePath;
                     }
                 } catch (Exception $e) {
-                    Log::warning('Failed to generate BA for customer: ' . $customer->reff_id_pelanggan, [
-                        'error' => $e->getMessage()
+                    Log::warning('Failed to generate BA for customer: '.$customer->reff_id_pelanggan, [
+                        'error' => $e->getMessage(),
                     ]);
                 }
             }
@@ -1509,19 +1537,20 @@ class CalonPelangganController extends Controller
 
                 return response()->json([
                     'success' => false,
-                    'message' => 'Gagal menggenerate BA'
+                    'message' => 'Gagal menggenerate BA',
                 ], 500);
             }
 
             // Create ZIP
-            $zip = new \ZipArchive();
-            $zipPath = storage_path('app/temp/Berita_Acara_Gas_In_' . date('Ymd_His') . '.zip');
+            $zip = new \ZipArchive;
+            $zipPath = storage_path('app/temp/Berita_Acara_Gas_In_'.date('Ymd_His').'.zip');
 
             if ($zip->open($zipPath, \ZipArchive::CREATE | \ZipArchive::OVERWRITE) !== true) {
                 $this->recursiveRemoveDirectory($tempDir);
+
                 return response()->json([
                     'success' => false,
-                    'message' => 'Gagal membuat file ZIP'
+                    'message' => 'Gagal membuat file ZIP',
                 ], 500);
             }
 
@@ -1541,12 +1570,12 @@ class CalonPelangganController extends Controller
         } catch (Exception $e) {
             Log::error('Bulk BA download failed', [
                 'error' => $e->getMessage(),
-                'trace' => $e->getTraceAsString()
+                'trace' => $e->getTraceAsString(),
             ]);
 
             return response()->json([
                 'success' => false,
-                'message' => 'Terjadi kesalahan saat mengunduh BA: ' . $e->getMessage()
+                'message' => 'Terjadi kesalahan saat mengunduh BA: '.$e->getMessage(),
             ], 500);
         }
     }
@@ -1581,32 +1610,32 @@ class CalonPelangganController extends Controller
             // Get all customers matching filters (no pagination)
             $customers = $query->select([
                 'reff_id_pelanggan',
-                'nama_pelanggan'
+                'nama_pelanggan',
             ])->get()->map(function ($customer) {
                 return [
                     'reff_id_pelanggan' => $customer->reff_id_pelanggan,
                     'nama_pelanggan' => $customer->nama_pelanggan,
                     'gas_in_data' => $customer->gasInData ? [
                         'id' => $customer->gasInData->id,
-                        'tanggal_gas_in' => $customer->gasInData->tanggal_gas_in
-                    ] : null
+                        'tanggal_gas_in' => $customer->gasInData->tanggal_gas_in,
+                    ] : null,
                 ];
             });
 
             return response()->json([
                 'success' => true,
                 'customers' => $customers,
-                'total' => $customers->count()
+                'total' => $customers->count(),
             ]);
         } catch (Exception $e) {
             Log::error('Failed to get all customer IDs', [
                 'error' => $e->getMessage(),
-                'trace' => $e->getTraceAsString()
+                'trace' => $e->getTraceAsString(),
             ]);
 
             return response()->json([
                 'success' => false,
-                'message' => 'Gagal mengambil data customer: ' . $e->getMessage()
+                'message' => 'Gagal mengambil data customer: '.$e->getMessage(),
             ], 500);
         }
     }
@@ -1616,13 +1645,13 @@ class CalonPelangganController extends Controller
      */
     private function recursiveRemoveDirectory($directory)
     {
-        if (!file_exists($directory)) {
+        if (! file_exists($directory)) {
             return;
         }
 
         $files = array_diff(scandir($directory), ['.', '..']);
         foreach ($files as $file) {
-            $path = $directory . '/' . $file;
+            $path = $directory.'/'.$file;
             is_dir($path) ? $this->recursiveRemoveDirectory($path) : unlink($path);
         }
         rmdir($directory);
@@ -1635,30 +1664,30 @@ class CalonPelangganController extends Controller
     {
         try {
             // Removed SR data check as it's not required for BA MGRT
-            $pdfService = app(\App\Services\PdfTemplateService::class);
+            $pdfService = app(PdfTemplateService::class);
             $result = $pdfService->generateBaMgrt($customer, false);
 
-            if (!$result['success']) {
+            if (! $result['success']) {
                 return response()->json([
                     'success' => false,
-                    'message' => $result['message']
+                    'message' => $result['message'],
                 ], 422);
             }
 
             return response()->file($result['path'], [
                 'Content-Type' => 'application/pdf',
-                'Content-Disposition' => 'inline; filename="' . $result['filename'] . '"'
+                'Content-Disposition' => 'inline; filename="'.$result['filename'].'"',
             ])->deleteFileAfterSend(true);
 
         } catch (Exception $e) {
             Log::error('Preview BA MGRT failed', [
                 'customer_id' => $customer->reff_id_pelanggan,
-                'error' => $e->getMessage()
+                'error' => $e->getMessage(),
             ]);
 
             return response()->json([
                 'success' => false,
-                'message' => 'Gagal preview BA MGRT: ' . $e->getMessage()
+                'message' => 'Gagal preview BA MGRT: '.$e->getMessage(),
             ], 500);
         }
     }
@@ -1670,13 +1699,13 @@ class CalonPelangganController extends Controller
     {
         try {
             // Removed SR data check as it's not required for BA MGRT
-            $pdfService = app(\App\Services\PdfTemplateService::class);
+            $pdfService = app(PdfTemplateService::class);
             $result = $pdfService->generateBaMgrt($customer);
 
-            if (!$result['success']) {
+            if (! $result['success']) {
                 return response()->json([
                     'success' => false,
-                    'message' => $result['message']
+                    'message' => $result['message'],
                 ], 422);
             }
 
@@ -1685,12 +1714,12 @@ class CalonPelangganController extends Controller
         } catch (Exception $e) {
             Log::error('Download BA MGRT failed', [
                 'customer_id' => $customer->reff_id_pelanggan,
-                'error' => $e->getMessage()
+                'error' => $e->getMessage(),
             ]);
 
             return response()->json([
                 'success' => false,
-                'message' => 'Gagal download BA MGRT: ' . $e->getMessage()
+                'message' => 'Gagal download BA MGRT: '.$e->getMessage(),
             ], 500);
         }
     }
@@ -1701,30 +1730,30 @@ class CalonPelangganController extends Controller
     public function previewIsometrikSr(CalonPelanggan $customer)
     {
         try {
-            $pdfService = app(\App\Services\PdfTemplateService::class);
+            $pdfService = app(PdfTemplateService::class);
             $result = $pdfService->generateIsometrikSr($customer);
 
-            if (!$result['success']) {
+            if (! $result['success']) {
                 return response()->json([
                     'success' => false,
-                    'message' => $result['message']
+                    'message' => $result['message'],
                 ], 422);
             }
 
             return response()->file($result['path'], [
                 'Content-Type' => 'application/pdf',
-                'Content-Disposition' => 'inline; filename="' . $result['filename'] . '"'
+                'Content-Disposition' => 'inline; filename="'.$result['filename'].'"',
             ])->deleteFileAfterSend(true);
 
         } catch (Exception $e) {
             Log::error('Preview Isometrik SR failed', [
                 'customer_id' => $customer->reff_id_pelanggan,
-                'error' => $e->getMessage()
+                'error' => $e->getMessage(),
             ]);
 
             return response()->json([
                 'success' => false,
-                'message' => 'Gagal preview Isometrik SR: ' . $e->getMessage()
+                'message' => 'Gagal preview Isometrik SR: '.$e->getMessage(),
             ], 500);
         }
     }
@@ -1735,13 +1764,13 @@ class CalonPelangganController extends Controller
     public function downloadIsometrikSr(CalonPelanggan $customer)
     {
         try {
-            $pdfService = app(\App\Services\PdfTemplateService::class);
+            $pdfService = app(PdfTemplateService::class);
             $result = $pdfService->generateIsometrikSr($customer);
 
-            if (!$result['success']) {
+            if (! $result['success']) {
                 return response()->json([
                     'success' => false,
-                    'message' => $result['message']
+                    'message' => $result['message'],
                 ], 422);
             }
 
@@ -1750,12 +1779,12 @@ class CalonPelangganController extends Controller
         } catch (Exception $e) {
             Log::error('Download Isometrik SR failed', [
                 'customer_id' => $customer->reff_id_pelanggan,
-                'error' => $e->getMessage()
+                'error' => $e->getMessage(),
             ]);
 
             return response()->json([
                 'success' => false,
-                'message' => 'Gagal download Isometrik SR: ' . $e->getMessage()
+                'message' => 'Gagal download Isometrik SR: '.$e->getMessage(),
             ], 500);
         }
     }
@@ -1768,17 +1797,17 @@ class CalonPelangganController extends Controller
         try {
             $ids = $request->input('ids', []);
 
-            if (empty($ids) || !is_array($ids)) {
+            if (empty($ids) || ! is_array($ids)) {
                 return response()->json([
                     'success' => false,
-                    'message' => 'Tidak ada BA MGRT yang dipilih'
+                    'message' => 'Tidak ada BA MGRT yang dipilih',
                 ], 400);
             }
 
             if (count($ids) > 100) {
                 return response()->json([
                     'success' => false,
-                    'message' => 'Maksimal 100 BA dapat di-download sekaligus'
+                    'message' => 'Maksimal 100 BA dapat di-download sekaligus',
                 ], 400);
             }
 
@@ -1789,50 +1818,52 @@ class CalonPelangganController extends Controller
             if ($customers->isEmpty()) {
                 return response()->json([
                     'success' => false,
-                    'message' => 'Data pelanggan tidak ditemukan'
+                    'message' => 'Data pelanggan tidak ditemukan',
                 ], 404);
             }
 
-            $tempDir = storage_path('app/temp/ba_mgrt_bulk_' . uniqid());
-            if (!file_exists($tempDir)) {
+            $tempDir = storage_path('app/temp/ba_mgrt_bulk_'.uniqid());
+            if (! file_exists($tempDir)) {
                 mkdir($tempDir, 0755, true);
             }
 
-            $pdfService = app(\App\Services\PdfTemplateService::class);
+            $pdfService = app(PdfTemplateService::class);
             $generatedFiles = [];
 
             foreach ($customers as $customer) {
                 try {
                     $result = $pdfService->generateBaMgrt($customer);
                     if ($result['success']) {
-                        $destPath = $tempDir . '/' . $result['filename'];
+                        $destPath = $tempDir.'/'.$result['filename'];
                         copy($result['path'], $destPath);
                         unlink($result['path']);
                         $generatedFiles[] = $destPath;
                     }
                 } catch (Exception $e) {
-                    Log::warning('Failed to generate BA MGRT: ' . $customer->reff_id_pelanggan, [
-                        'error' => $e->getMessage()
+                    Log::warning('Failed to generate BA MGRT: '.$customer->reff_id_pelanggan, [
+                        'error' => $e->getMessage(),
                     ]);
                 }
             }
 
             if (empty($generatedFiles)) {
                 $this->recursiveRemoveDirectory($tempDir);
+
                 return response()->json([
                     'success' => false,
-                    'message' => 'Tidak ada BA MGRT yang berhasil digenerate. Pastikan customer memiliki data SR.'
+                    'message' => 'Tidak ada BA MGRT yang berhasil digenerate. Pastikan customer memiliki data SR.',
                 ], 422);
             }
 
-            $zip = new \ZipArchive();
-            $zipPath = storage_path('app/temp/BA_MGRT_' . date('Ymd_His') . '.zip');
+            $zip = new \ZipArchive;
+            $zipPath = storage_path('app/temp/BA_MGRT_'.date('Ymd_His').'.zip');
 
             if ($zip->open($zipPath, \ZipArchive::CREATE | \ZipArchive::OVERWRITE) !== true) {
                 $this->recursiveRemoveDirectory($tempDir);
+
                 return response()->json([
                     'success' => false,
-                    'message' => 'Gagal membuat file ZIP'
+                    'message' => 'Gagal membuat file ZIP',
                 ], 500);
             }
 
@@ -1847,12 +1878,12 @@ class CalonPelangganController extends Controller
 
         } catch (Exception $e) {
             Log::error('Bulk BA MGRT download failed', [
-                'error' => $e->getMessage()
+                'error' => $e->getMessage(),
             ]);
 
             return response()->json([
                 'success' => false,
-                'message' => 'Gagal download bulk BA MGRT: ' . $e->getMessage()
+                'message' => 'Gagal download bulk BA MGRT: '.$e->getMessage(),
             ], 500);
         }
     }
@@ -1863,23 +1894,24 @@ class CalonPelangganController extends Controller
     public function previewBaSk(CalonPelanggan $customer)
     {
         try {
-            $pdfService = app(\App\Services\PdfTemplateService::class);
+            $pdfService = app(PdfTemplateService::class);
             $result = $pdfService->generateBaSk($customer, false);
 
-            if (!$result['success']) {
+            if (! $result['success']) {
                 return response()->json(['message' => $result['message']], 500);
             }
 
             return response()->file($result['path'], [
                 'Content-Type' => 'application/pdf',
-                'Content-Disposition' => 'inline; filename="' . $result['filename'] . '"'
+                'Content-Disposition' => 'inline; filename="'.$result['filename'].'"',
             ])->deleteFileAfterSend(true);
 
         } catch (Exception $e) {
             Log::error('Preview BA SK failed', [
                 'customer_id' => $customer->reff_id_pelanggan,
-                'error' => $e->getMessage()
+                'error' => $e->getMessage(),
             ]);
+
             return response()->json(['message' => 'Gagal preview BA SK'], 500);
         }
     }
@@ -1890,10 +1922,10 @@ class CalonPelangganController extends Controller
     public function downloadBaSk(CalonPelanggan $customer)
     {
         try {
-            $pdfService = app(\App\Services\PdfTemplateService::class);
+            $pdfService = app(PdfTemplateService::class);
             $result = $pdfService->generateBaSk($customer);
 
-            if (!$result['success']) {
+            if (! $result['success']) {
                 return back()->with('error', $result['message']);
             }
 
@@ -1902,8 +1934,9 @@ class CalonPelangganController extends Controller
         } catch (Exception $e) {
             Log::error('Download BA SK failed', [
                 'customer_id' => $customer->reff_id_pelanggan,
-                'error' => $e->getMessage()
+                'error' => $e->getMessage(),
             ]);
+
             return back()->with('error', 'Gagal download BA SK');
         }
     }
@@ -1914,23 +1947,24 @@ class CalonPelangganController extends Controller
     public function previewIsometrikSk(CalonPelanggan $customer)
     {
         try {
-            $pdfService = app(\App\Services\PdfTemplateService::class);
+            $pdfService = app(PdfTemplateService::class);
             $result = $pdfService->generateIsometrikSk($customer);
 
-            if (!$result['success']) {
+            if (! $result['success']) {
                 return response()->json(['message' => $result['message']], 500);
             }
 
             return response()->file($result['path'], [
                 'Content-Type' => 'application/pdf',
-                'Content-Disposition' => 'inline; filename="' . $result['filename'] . '"'
+                'Content-Disposition' => 'inline; filename="'.$result['filename'].'"',
             ])->deleteFileAfterSend(true);
 
         } catch (Exception $e) {
             Log::error('Preview Isometrik SK failed', [
                 'customer_id' => $customer->reff_id_pelanggan,
-                'error' => $e->getMessage()
+                'error' => $e->getMessage(),
             ]);
+
             return response()->json(['message' => 'Gagal preview Isometrik SK'], 500);
         }
     }
@@ -1941,10 +1975,10 @@ class CalonPelangganController extends Controller
     public function downloadIsometrikSk(CalonPelanggan $customer)
     {
         try {
-            $pdfService = app(\App\Services\PdfTemplateService::class);
+            $pdfService = app(PdfTemplateService::class);
             $result = $pdfService->generateIsometrikSk($customer);
 
-            if (!$result['success']) {
+            if (! $result['success']) {
                 return back()->with('error', $result['message']);
             }
 
@@ -1953,8 +1987,9 @@ class CalonPelangganController extends Controller
         } catch (Exception $e) {
             Log::error('Download Isometrik SK failed', [
                 'customer_id' => $customer->reff_id_pelanggan,
-                'error' => $e->getMessage()
+                'error' => $e->getMessage(),
             ]);
+
             return back()->with('error', 'Gagal download Isometrik SK');
         }
     }
@@ -1970,21 +2005,21 @@ class CalonPelangganController extends Controller
             if (empty($docTypes)) {
                 return response()->json([
                     'success' => false,
-                    'message' => 'Anda tidak memiliki akses untuk jenis dokumen yang dipilih.'
+                    'message' => 'Anda tidak memiliki akses untuk jenis dokumen yang dipilih.',
                 ], 403);
             }
 
-            if (empty($ids) || !is_array($ids)) {
+            if (empty($ids) || ! is_array($ids)) {
                 return response()->json([
                     'success' => false,
-                    'message' => 'Tidak ada customer yang dipilih'
+                    'message' => 'Tidak ada customer yang dipilih',
                 ], 400);
             }
 
             if (count($ids) > 100) {
                 return response()->json([
                     'success' => false,
-                    'message' => 'Maksimal 100 customer dapat di-download sekaligus'
+                    'message' => 'Maksimal 100 customer dapat di-download sekaligus',
                 ], 400);
             }
 
@@ -1995,18 +2030,18 @@ class CalonPelangganController extends Controller
             if ($customers->isEmpty()) {
                 return response()->json([
                     'success' => false,
-                    'message' => 'Data pelanggan tidak ditemukan'
+                    'message' => 'Data pelanggan tidak ditemukan',
                 ], 404);
             }
 
-            $tempDir = storage_path('app/temp/documents_bulk_' . uniqid());
-            $pdfService = app(\App\Services\PdfTemplateService::class);
+            $tempDir = storage_path('app/temp/documents_bulk_'.uniqid());
+            $pdfService = app(PdfTemplateService::class);
             $generatedFiles = [];
 
             // Create subdirectories for each doc type
             foreach ($docTypes as $type) {
-                $subDir = $tempDir . '/' . $type;
-                if (!file_exists($subDir)) {
+                $subDir = $tempDir.'/'.$type;
+                if (! file_exists($subDir)) {
                     mkdir($subDir, 0755, true);
                 }
             }
@@ -2016,7 +2051,7 @@ class CalonPelangganController extends Controller
                 if (in_array('gas_in', $docTypes)) {
                     try {
                         $gasIn = $customer->gasInData;
-                        if (!$gasIn) {
+                        if (! $gasIn) {
                             $gasIn = new GasInData([
                                 'reff_id_pelanggan' => $customer->reff_id_pelanggan,
                                 'tanggal_gas_in' => now(),
@@ -2027,12 +2062,12 @@ class CalonPelangganController extends Controller
 
                         $result = $beritaAcaraService->generateGasInBeritaAcara($gasIn);
                         if ($result['success']) {
-                            $filePath = $tempDir . '/gas_in/' . $result['filename'];
+                            $filePath = $tempDir.'/gas_in/'.$result['filename'];
                             $result['pdf']->save($filePath);
                             $generatedFiles[] = ['path' => $filePath, 'type' => 'gas_in'];
                         }
                     } catch (Exception $e) {
-                        Log::warning('Failed to generate BA Gas In: ' . $customer->reff_id_pelanggan);
+                        Log::warning('Failed to generate BA Gas In: '.$customer->reff_id_pelanggan);
                     }
                 }
 
@@ -2041,13 +2076,13 @@ class CalonPelangganController extends Controller
                     try {
                         $result = $pdfService->generateBaMgrt($customer);
                         if ($result['success']) {
-                            $destPath = $tempDir . '/mgrt/' . $result['filename'];
+                            $destPath = $tempDir.'/mgrt/'.$result['filename'];
                             copy($result['path'], $destPath);
                             unlink($result['path']);
                             $generatedFiles[] = ['path' => $destPath, 'type' => 'mgrt'];
                         }
                     } catch (Exception $e) {
-                        Log::warning('Failed to generate BA MGRT: ' . $customer->reff_id_pelanggan);
+                        Log::warning('Failed to generate BA MGRT: '.$customer->reff_id_pelanggan);
                     }
                 }
 
@@ -2056,13 +2091,13 @@ class CalonPelangganController extends Controller
                     try {
                         $result = $pdfService->generateIsometrikSr($customer);
                         if ($result['success']) {
-                            $destPath = $tempDir . '/isometrik_sr/' . $result['filename'];
+                            $destPath = $tempDir.'/isometrik_sr/'.$result['filename'];
                             copy($result['path'], $destPath);
                             unlink($result['path']);
                             $generatedFiles[] = ['path' => $destPath, 'type' => 'isometrik_sr'];
                         }
                     } catch (Exception $e) {
-                        Log::warning('Failed to generate Isometrik SR: ' . $customer->reff_id_pelanggan);
+                        Log::warning('Failed to generate Isometrik SR: '.$customer->reff_id_pelanggan);
                     }
                 }
 
@@ -2071,13 +2106,13 @@ class CalonPelangganController extends Controller
                     try {
                         $result = $pdfService->generateBaSk($customer);
                         if ($result['success']) {
-                            $destPath = $tempDir . '/ba_sk/' . $result['filename'];
+                            $destPath = $tempDir.'/ba_sk/'.$result['filename'];
                             copy($result['path'], $destPath);
                             unlink($result['path']);
                             $generatedFiles[] = ['path' => $destPath, 'type' => 'ba_sk'];
                         }
                     } catch (Exception $e) {
-                        Log::warning('Failed to generate BA SK: ' . $customer->reff_id_pelanggan);
+                        Log::warning('Failed to generate BA SK: '.$customer->reff_id_pelanggan);
                     }
                 }
 
@@ -2086,39 +2121,41 @@ class CalonPelangganController extends Controller
                     try {
                         $result = $pdfService->generateIsometrikSk($customer);
                         if ($result['success']) {
-                            $destPath = $tempDir . '/isometrik_sk/' . $result['filename'];
+                            $destPath = $tempDir.'/isometrik_sk/'.$result['filename'];
                             copy($result['path'], $destPath);
                             unlink($result['path']);
                             $generatedFiles[] = ['path' => $destPath, 'type' => 'isometrik_sk'];
                         }
                     } catch (Exception $e) {
-                        Log::warning('Failed to generate Isometrik SK: ' . $customer->reff_id_pelanggan);
+                        Log::warning('Failed to generate Isometrik SK: '.$customer->reff_id_pelanggan);
                     }
                 }
             }
 
             if (empty($generatedFiles)) {
                 $this->recursiveRemoveDirectory($tempDir);
+
                 return response()->json([
                     'success' => false,
-                    'message' => 'Tidak ada dokumen yang berhasil digenerate'
+                    'message' => 'Tidak ada dokumen yang berhasil digenerate',
                 ], 422);
             }
 
-            $zip = new \ZipArchive();
-            $zipName = 'Documents_' . implode('_', $docTypes) . '_' . date('Ymd_His') . '.zip';
-            $zipPath = storage_path('app/temp/' . $zipName);
+            $zip = new \ZipArchive;
+            $zipName = 'Documents_'.implode('_', $docTypes).'_'.date('Ymd_His').'.zip';
+            $zipPath = storage_path('app/temp/'.$zipName);
 
             if ($zip->open($zipPath, \ZipArchive::CREATE | \ZipArchive::OVERWRITE) !== true) {
                 $this->recursiveRemoveDirectory($tempDir);
+
                 return response()->json([
                     'success' => false,
-                    'message' => 'Gagal membuat file ZIP'
+                    'message' => 'Gagal membuat file ZIP',
                 ], 500);
             }
 
             foreach ($generatedFiles as $file) {
-                $relativePath = $file['type'] . '/' . basename($file['path']);
+                $relativePath = $file['type'].'/'.basename($file['path']);
                 $zip->addFile($file['path'], $relativePath);
             }
             $zip->close();
@@ -2130,12 +2167,12 @@ class CalonPelangganController extends Controller
         } catch (Exception $e) {
             Log::error('Bulk documents download failed', [
                 'error' => $e->getMessage(),
-                'trace' => $e->getTraceAsString()
+                'trace' => $e->getTraceAsString(),
             ]);
 
             return response()->json([
                 'success' => false,
-                'message' => 'Gagal download dokumen: ' . $e->getMessage()
+                'message' => 'Gagal download dokumen: '.$e->getMessage(),
             ], 500);
         }
     }
@@ -2166,21 +2203,21 @@ class CalonPelangganController extends Controller
             if (empty($docTypes)) {
                 return response()->json([
                     'success' => false,
-                    'message' => 'Anda tidak memiliki akses untuk jenis dokumen yang dipilih.'
+                    'message' => 'Anda tidak memiliki akses untuk jenis dokumen yang dipilih.',
                 ], 403);
             }
 
-            if (empty($ids) || !is_array($ids)) {
+            if (empty($ids) || ! is_array($ids)) {
                 return response()->json([
                     'success' => false,
-                    'message' => 'Tidak ada customer yang dipilih'
+                    'message' => 'Tidak ada customer yang dipilih',
                 ], 400);
             }
 
             if (count($ids) > 100) {
                 return response()->json([
                     'success' => false,
-                    'message' => 'Maksimal 100 customer dapat di-download sekaligus'
+                    'message' => 'Maksimal 100 customer dapat di-download sekaligus',
                 ], 400);
             }
 
@@ -2194,14 +2231,14 @@ class CalonPelangganController extends Controller
             if ($customers->isEmpty()) {
                 return response()->json([
                     'success' => false,
-                    'message' => 'Data pelanggan tidak ditemukan'
+                    'message' => 'Data pelanggan tidak ditemukan',
                 ], 404);
             }
 
-            $tempDir = storage_path('app/temp/documents_merge_' . uniqid());
-            $pdfService = app(\App\Services\PdfTemplateService::class);
+            $tempDir = storage_path('app/temp/documents_merge_'.uniqid());
+            $pdfService = app(PdfTemplateService::class);
 
-            if (!file_exists($tempDir)) {
+            if (! file_exists($tempDir)) {
                 mkdir($tempDir, 0755, true);
             }
 
@@ -2210,7 +2247,7 @@ class CalonPelangganController extends Controller
                 'mgrt' => 'BA_MGRT',
                 'isometrik_sr' => 'Isometrik_SR',
                 'ba_sk' => 'BA_SK',
-                'isometrik_sk' => 'Isometrik_SK'
+                'isometrik_sk' => 'Isometrik_SK',
             ];
 
             $mergedFiles = []; // Store merged PDF paths per doc type
@@ -2227,7 +2264,7 @@ class CalonPelangganController extends Controller
                         switch ($docType) {
                             case 'gas_in':
                                 $gasIn = $customer->gasInData;
-                                if (!$gasIn) {
+                                if (! $gasIn) {
                                     $gasIn = new GasInData([
                                         'reff_id_pelanggan' => $customer->reff_id_pelanggan,
                                         'tanggal_gas_in' => now(),
@@ -2237,7 +2274,7 @@ class CalonPelangganController extends Controller
                                 }
                                 $baResult = $beritaAcaraService->generateGasInBeritaAcara($gasIn);
                                 if ($baResult['success']) {
-                                    $filePath = $tempDir . '/gas_in_' . $customer->reff_id_pelanggan . '.pdf';
+                                    $filePath = $tempDir.'/gas_in_'.$customer->reff_id_pelanggan.'.pdf';
                                     $baResult['pdf']->save($filePath);
                                     $pdfFilesForType[] = $filePath;
                                 }
@@ -2264,15 +2301,15 @@ class CalonPelangganController extends Controller
                             $pdfFilesForType[] = $result['path'];
                         }
                     } catch (Exception $e) {
-                        Log::warning('Failed to generate PDF for merge: ' . $customer->reff_id_pelanggan . ' - ' . $docType, [
-                            'error' => $e->getMessage()
+                        Log::warning('Failed to generate PDF for merge: '.$customer->reff_id_pelanggan.' - '.$docType, [
+                            'error' => $e->getMessage(),
                         ]);
                     }
                 }
 
                 // Merge all PDFs for this doc type into one
-                if (!empty($pdfFilesForType)) {
-                    $mergedPdf = new \setasign\Fpdi\Fpdi();
+                if (! empty($pdfFilesForType)) {
+                    $mergedPdf = new Fpdi;
 
                     foreach ($pdfFilesForType as $pdfFile) {
                         try {
@@ -2286,18 +2323,18 @@ class CalonPelangganController extends Controller
                         } catch (Exception $e) {
                             Log::warning('Failed to merge PDF page', [
                                 'file' => $pdfFile,
-                                'error' => $e->getMessage()
+                                'error' => $e->getMessage(),
                             ]);
                         }
                     }
 
                     // Save merged PDF for this doc type
-                    $mergedFilename = ($docTypeNames[$docType] ?? 'Documents') . '_Merged_' . date('Ymd_His') . '.pdf';
-                    $mergedPath = $tempDir . '/' . $mergedFilename;
+                    $mergedFilename = ($docTypeNames[$docType] ?? 'Documents').'_Merged_'.date('Ymd_His').'.pdf';
+                    $mergedPath = $tempDir.'/'.$mergedFilename;
                     $mergedPdf->Output($mergedPath, 'F');
                     $mergedFiles[$docType] = [
                         'path' => $mergedPath,
-                        'filename' => $mergedFilename
+                        'filename' => $mergedFilename,
                     ];
 
                     // Cleanup individual PDFs for this type
@@ -2311,23 +2348,25 @@ class CalonPelangganController extends Controller
 
             if (empty($mergedFiles)) {
                 $this->recursiveRemoveDirectory($tempDir);
+
                 return response()->json([
                     'success' => false,
-                    'message' => 'Tidak ada dokumen yang berhasil digenerate'
+                    'message' => 'Tidak ada dokumen yang berhasil digenerate',
                 ], 422);
             }
 
             // Single doc type: return the merged PDF directly
             if (count($mergedFiles) === 1) {
                 $file = array_values($mergedFiles)[0];
+
                 return response()->download($file['path'], $file['filename'])->deleteFileAfterSend(true);
             }
 
             // Multiple doc types: create ZIP containing all merged PDFs
-            $zipFilename = 'Documents_Merged_' . date('Ymd_His') . '.zip';
-            $zipPath = storage_path('app/temp/' . $zipFilename);
+            $zipFilename = 'Documents_Merged_'.date('Ymd_His').'.zip';
+            $zipPath = storage_path('app/temp/'.$zipFilename);
 
-            $zip = new \ZipArchive();
+            $zip = new \ZipArchive;
             if ($zip->open($zipPath, \ZipArchive::CREATE | \ZipArchive::OVERWRITE) !== true) {
                 throw new Exception('Could not create ZIP file');
             }
@@ -2351,12 +2390,12 @@ class CalonPelangganController extends Controller
         } catch (Exception $e) {
             Log::error('Bulk documents merged download failed', [
                 'error' => $e->getMessage(),
-                'trace' => $e->getTraceAsString()
+                'trace' => $e->getTraceAsString(),
             ]);
 
             return response()->json([
                 'success' => false,
-                'message' => 'Gagal download dokumen: ' . $e->getMessage()
+                'message' => 'Gagal download dokumen: '.$e->getMessage(),
             ], 500);
         }
     }
@@ -2367,7 +2406,7 @@ class CalonPelangganController extends Controller
     public function syncPreview()
     {
         try {
-            $sheetsService = app(\App\Services\GoogleSheetsService::class);
+            $sheetsService = app(GoogleSheetsService::class);
             $sheetData = $sheetsService->getCalonPelangganData();
 
             // Fetch all existing customers Keyed by Reff ID
@@ -2393,8 +2432,9 @@ class CalonPelangganController extends Controller
             foreach ($sheetData as $row) {
                 $reffId = $row['reff_id_pelanggan'] ?? null;
 
-                if (!$reffId)
+                if (! $reffId) {
                     continue;
+                }
 
                 $sheetReffIds[] = $reffId;
                 $sheetNames[strtolower(trim($row['nama_pelanggan'] ?? ''))] = $row;
@@ -2411,8 +2451,9 @@ class CalonPelangganController extends Controller
                         $dbVal = trim($customer->$field ?? '');
 
                         // Skip if sheet value is empty (don't overwrite with empty)
-                        if ($sheetVal === '')
+                        if ($sheetVal === '') {
                             continue;
+                        }
 
                         // Detect difference: either values differ OR db is empty but sheet has value
                         $sheetLower = strtolower($sheetVal);
@@ -2423,10 +2464,10 @@ class CalonPelangganController extends Controller
                         }
                     }
 
-                    if (!empty($differences)) {
+                    if (! empty($differences)) {
                         $updated[] = [
                             'data' => $row,
-                            'differences' => $differences
+                            'differences' => $differences,
                         ];
                     } else {
                         $unchanged[] = $row;
@@ -2438,17 +2479,17 @@ class CalonPelangganController extends Controller
 
             // Detect deleted: customers in DB but NOT in sheet
             foreach ($existingCustomers as $reffId => $customer) {
-                if (!in_array($reffId, $sheetReffIds)) {
+                if (! in_array($reffId, $sheetReffIds)) {
                     $customerName = strtolower(trim($customer->nama_pelanggan ?? ''));
 
                     // Check if this customer's name exists in sheet with different reff_id
                     // This indicates a reff_id change
-                    if (!empty($customerName) && isset($sheetNames[$customerName])) {
+                    if (! empty($customerName) && isset($sheetNames[$customerName])) {
                         $newSheetData = $sheetNames[$customerName];
                         $newReffId = $newSheetData['reff_id_pelanggan'];
 
                         // Only consider as reff_id change if the new reff_id is actually new (not already in DB)
-                        if (!isset($existingCustomers[$newReffId])) {
+                        if (! isset($existingCustomers[$newReffId])) {
                             // Check if customer has progress
                             $hasProgress = $customer->progress_status !== 'validasi'
                                 || $customer->skData()->exists()
@@ -2462,7 +2503,7 @@ class CalonPelangganController extends Controller
                                 'alamat' => $customer->alamat,
                                 'progress_status' => $customer->progress_status,
                                 'has_progress' => $hasProgress,
-                                'new_data' => $newSheetData
+                                'new_data' => $newSheetData,
                             ];
 
                             // Remove from new array since it's a reff_id change, not truly new
@@ -2486,7 +2527,7 @@ class CalonPelangganController extends Controller
                         'nama_pelanggan' => $customer->nama_pelanggan,
                         'alamat' => $customer->alamat,
                         'progress_status' => $customer->progress_status,
-                        'has_progress' => $hasProgress
+                        'has_progress' => $hasProgress,
                     ];
 
                     if ($hasProgress) {
@@ -2503,11 +2544,11 @@ class CalonPelangganController extends Controller
                 'unchanged' => $unchanged,
                 'deleted' => $deleted,
                 'deleted_with_progress' => $deletedWithProgress,
-                'reff_id_changed' => $reffIdChanged
+                'reff_id_changed' => $reffIdChanged,
             ]);
 
-        } catch (\Exception $e) {
-            return response()->json(['error' => 'Failed to fetch sync preview: ' . $e->getMessage()], 500);
+        } catch (Exception $e) {
+            return response()->json(['error' => 'Failed to fetch sync preview: '.$e->getMessage()], 500);
         }
     }
 
@@ -2528,8 +2569,9 @@ class CalonPelangganController extends Controller
             // Process reff_id changes first (migrate old reff_id to new)
             foreach ($reffIdChanges as $change) {
                 $change = json_decode($change, true);
-                if (!$change || !isset($change['old_reff_id']) || !isset($change['new_reff_id']))
+                if (! $change || ! isset($change['old_reff_id']) || ! isset($change['new_reff_id'])) {
                     continue;
+                }
 
                 $oldReffId = $change['old_reff_id'];
                 $newReffId = $change['new_reff_id'];
@@ -2563,8 +2605,9 @@ class CalonPelangganController extends Controller
             // Process new and updated data
             foreach ($dataToSync as $item) {
                 $item = json_decode($item, true);
-                if (!$item || !isset($item['reff_id_pelanggan']))
+                if (! $item || ! isset($item['reff_id_pelanggan'])) {
                     continue;
+                }
 
                 $reffId = $item['reff_id_pelanggan'];
 
@@ -2579,10 +2622,12 @@ class CalonPelangganController extends Controller
                 }
 
                 // Set defaults
-                if (!isset($data['status']))
+                if (! isset($data['status'])) {
                     $data['status'] = 'lanjut';
-                if (!isset($data['progress_status']))
+                }
+                if (! isset($data['progress_status'])) {
                     $data['progress_status'] = 'validasi';
+                }
 
                 // Now that $fillable includes no_ktp, kota_kabupaten, kecamatan,
                 // updateOrCreate properly handles all fields
@@ -2608,27 +2653,31 @@ class CalonPelangganController extends Controller
                         || $customer->srData()->exists()
                         || $customer->gasInData()->exists();
 
-                    if (!$hasProgress) {
+                    if (! $hasProgress) {
                         $customer->delete();
                         $countDeleted++;
                     }
                 }
             }
 
-            $message = "Sync completed.";
-            if ($countNew > 0)
+            $message = 'Sync completed.';
+            if ($countNew > 0) {
                 $message .= " New: {$countNew}";
-            if ($countUpdated > 0)
+            }
+            if ($countUpdated > 0) {
                 $message .= " Updated: {$countUpdated}";
-            if ($countReffIdChanged > 0)
+            }
+            if ($countReffIdChanged > 0) {
                 $message .= " Reff ID Changed: {$countReffIdChanged}";
-            if ($countDeleted > 0)
+            }
+            if ($countDeleted > 0) {
                 $message .= " Deleted: {$countDeleted}";
+            }
 
             return redirect()->route('customers.index')->with('success', $message);
 
-        } catch (\Exception $e) {
-            return back()->with('error', 'Sync failed: ' . $e->getMessage());
+        } catch (Exception $e) {
+            return back()->with('error', 'Sync failed: '.$e->getMessage());
         }
     }
 
@@ -2654,4 +2703,3 @@ class CalonPelangganController extends Controller
         return $mapping[$normalized] ?? 'pengembangan';
     }
 }
-

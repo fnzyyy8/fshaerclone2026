@@ -3,16 +3,16 @@
 namespace App\Http\Controllers\Web;
 
 use App\Http\Controllers\Controller;
-use Illuminate\Routing\Controllers\HasMiddleware;
-use Illuminate\Routing\Controllers\Middleware;
 use App\Models\Notification;
 use App\Services\NotificationService;
-use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Validator;
-use Illuminate\Support\Facades\Log;
-use Illuminate\Http\JsonResponse;
-use Inertia\Inertia;
 use Exception;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Routing\Controllers\HasMiddleware;
+use Illuminate\Routing\Controllers\Middleware;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Validator;
+use Inertia\Inertia;
 
 class NotificationController extends Controller implements HasMiddleware
 {
@@ -46,7 +46,7 @@ class NotificationController extends Controller implements HasMiddleware
                 $q = $request->string('q');
                 $query->where(function ($qq) use ($q) {
                     $qq->where('title', 'like', '%'.$q.'%')
-                       ->orWhere('message', 'like', '%'.$q.'%');
+                        ->orWhere('message', 'like', '%'.$q.'%');
                 });
             }
 
@@ -70,7 +70,7 @@ class NotificationController extends Controller implements HasMiddleware
             // Sorting (sanitasi)
             $sortBy = $request->input('sort_by', 'created_at');
             $sortDirection = strtolower($request->input('sort_direction', 'desc'));
-            $sortDirection = in_array($sortDirection, ['asc','desc'], true) ? $sortDirection : 'desc';
+            $sortDirection = in_array($sortDirection, ['asc', 'desc'], true) ? $sortDirection : 'desc';
             $allowedSortFields = ['created_at', 'updated_at', 'priority', 'type', 'is_read'];
 
             if (in_array($sortBy, $allowedSortFields, true)) {
@@ -87,6 +87,7 @@ class NotificationController extends Controller implements HasMiddleware
             $notifications->getCollection()->transform(function ($n) {
                 $n->created_at_human = $n->created_at?->diffForHumans();
                 $n->read_at_human = $n->read_at ? $n->read_at->diffForHumans() : null;
+
                 return $n;
             });
 
@@ -98,7 +99,7 @@ class NotificationController extends Controller implements HasMiddleware
                 return response()->json([
                     'success' => true,
                     'data' => $notifications,
-                    'stats' => $stats
+                    'stats' => $stats,
                 ]);
             }
 
@@ -118,13 +119,13 @@ class NotificationController extends Controller implements HasMiddleware
         } catch (Exception $e) {
             Log::error('Error fetching notifications', [
                 'user_id' => $request->user()?->id,
-                'error' => $e->getMessage()
+                'error' => $e->getMessage(),
             ]);
 
             if ($request->expectsJson()) {
                 return response()->json([
                     'success' => false,
-                    'message' => 'Terjadi kesalahan saat mengambil notifikasi'
+                    'message' => 'Terjadi kesalahan saat mengambil notifikasi',
                 ], 500);
             }
 
@@ -139,26 +140,26 @@ class NotificationController extends Controller implements HasMiddleware
     {
         try {
             $notification = Notification::where('user_id', $request->user()->id)
-                                       ->findOrFail($id);
+                ->findOrFail($id);
 
             $notification->created_at_human = $notification->created_at?->diffForHumans();
             $notification->read_at_human = $notification->read_at ? $notification->read_at->diffForHumans() : null;
 
             return response()->json([
                 'success' => true,
-                'data' => $notification
+                'data' => $notification,
             ]);
 
         } catch (Exception $e) {
             Log::error('Error fetching notification details', [
                 'notification_id' => $id,
                 'user_id' => $request->user()?->id,
-                'error' => $e->getMessage()
+                'error' => $e->getMessage(),
             ]);
 
             return response()->json([
                 'success' => false,
-                'message' => 'Notifikasi tidak ditemukan'
+                'message' => 'Notifikasi tidak ditemukan',
             ], 404);
         }
     }
@@ -171,33 +172,33 @@ class NotificationController extends Controller implements HasMiddleware
         try {
             $result = $this->notificationService->markAsRead($id, $request->user()->id);
 
-            if (!$result) {
+            if (! $result) {
                 return response()->json([
                     'success' => false,
-                    'message' => 'Notifikasi tidak ditemukan'
+                    'message' => 'Notifikasi tidak ditemukan',
                 ], 404);
             }
 
             Log::info('Notification marked as read', [
                 'notification_id' => $id,
-                'user_id' => $request->user()->id
+                'user_id' => $request->user()->id,
             ]);
 
             return response()->json([
                 'success' => true,
-                'message' => 'Notifikasi ditandai sebagai dibaca'
+                'message' => 'Notifikasi ditandai sebagai dibaca',
             ]);
 
         } catch (Exception $e) {
             Log::error('Error marking notification as read', [
                 'notification_id' => $id,
                 'user_id' => $request->user()?->id,
-                'error' => $e->getMessage()
+                'error' => $e->getMessage(),
             ]);
 
             return response()->json([
                 'success' => false,
-                'message' => 'Terjadi kesalahan saat mengubah notifikasi'
+                'message' => 'Terjadi kesalahan saat mengubah notifikasi',
             ], 500);
         }
     }
@@ -212,24 +213,24 @@ class NotificationController extends Controller implements HasMiddleware
 
             Log::info('All notifications marked as read', [
                 'user_id' => $request->user()->id,
-                'count' => $count
+                'count' => $count,
             ]);
 
             return response()->json([
                 'success' => true,
                 'message' => "Berhasil menandai {$count} notifikasi sebagai dibaca",
-                'data' => ['marked_count' => $count]
+                'data' => ['marked_count' => $count],
             ]);
 
         } catch (Exception $e) {
             Log::error('Error marking all notifications as read', [
                 'user_id' => $request->user()?->id,
-                'error' => $e->getMessage()
+                'error' => $e->getMessage(),
             ]);
 
             return response()->json([
                 'success' => false,
-                'message' => 'Terjadi kesalahan saat mengubah notifikasi'
+                'message' => 'Terjadi kesalahan saat mengubah notifikasi',
             ], 500);
         }
     }
@@ -241,31 +242,31 @@ class NotificationController extends Controller implements HasMiddleware
     {
         try {
             $notification = Notification::where('user_id', $request->user()->id)
-                                       ->findOrFail($id);
+                ->findOrFail($id);
 
             $notification->delete();
 
             Log::info('Notification deleted', [
                 'notification_id' => $id,
                 'user_id' => $request->user()->id,
-                'notification_type' => $notification->type
+                'notification_type' => $notification->type,
             ]);
 
             return response()->json([
                 'success' => true,
-                'message' => 'Notifikasi berhasil dihapus'
+                'message' => 'Notifikasi berhasil dihapus',
             ]);
 
         } catch (Exception $e) {
             Log::error('Error deleting notification', [
                 'notification_id' => $id,
                 'user_id' => $request->user()?->id,
-                'error' => $e->getMessage()
+                'error' => $e->getMessage(),
             ]);
 
             return response()->json([
                 'success' => false,
-                'message' => 'Notifikasi tidak ditemukan'
+                'message' => 'Notifikasi tidak ditemukan',
             ], 404);
         }
     }
@@ -285,20 +286,20 @@ class NotificationController extends Controller implements HasMiddleware
                     ->groupBy('type')
                     ->get()
                     ->keyBy('type')
-                    ->map(fn($i) => [
+                    ->map(fn ($i) => [
                         'total' => (int) $i->count,
                         'unread' => (int) $i->unread_count,
-                        'read' => (int) $i->count - (int) $i->unread_count
+                        'read' => (int) $i->count - (int) $i->unread_count,
                     ])->toArray(),
                 'by_priority' => Notification::where('user_id', $user->id)
                     ->selectRaw('priority, COUNT(*) as count, SUM(CASE WHEN is_read = 0 THEN 1 ELSE 0 END) as unread_count')
                     ->groupBy('priority')
                     ->get()
                     ->keyBy('priority')
-                    ->map(fn($i) => [
+                    ->map(fn ($i) => [
                         'total' => (int) $i->count,
                         'unread' => (int) $i->unread_count,
-                        'read' => (int) $i->count - (int) $i->unread_count
+                        'read' => (int) $i->count - (int) $i->unread_count,
                     ])->toArray(),
                 'recent_activity' => Notification::where('user_id', $user->id)
                     ->whereDate('created_at', '>=', now()->subDays(7))
@@ -306,23 +307,23 @@ class NotificationController extends Controller implements HasMiddleware
                 'oldest_unread' => Notification::where('user_id', $user->id)
                     ->where('is_read', false)
                     ->orderBy('created_at')
-                    ->value('created_at')?->diffForHumans()
+                    ->value('created_at')?->diffForHumans(),
             ];
 
             return response()->json([
                 'success' => true,
-                'data' => array_merge($stats, $detailedStats)
+                'data' => array_merge($stats, $detailedStats),
             ]);
 
         } catch (Exception $e) {
             Log::error('Error fetching notification stats', [
                 'user_id' => $request->user()?->id,
-                'error' => $e->getMessage()
+                'error' => $e->getMessage(),
             ]);
 
             return response()->json([
                 'success' => false,
-                'message' => 'Terjadi kesalahan saat mengambil statistik notifikasi'
+                'message' => 'Terjadi kesalahan saat mengambil statistik notifikasi',
             ], 500);
         }
     }
@@ -332,10 +333,10 @@ class NotificationController extends Controller implements HasMiddleware
      */
     public function createTestNotification(Request $request): JsonResponse
     {
-        if (!in_array(config('app.env'), ['local','development'], true)) {
+        if (! in_array(config('app.env'), ['local', 'development'], true)) {
             return response()->json([
                 'success' => false,
-                'message' => 'Hanya tersedia pada environment development'
+                'message' => 'Hanya tersedia pada environment development',
             ], 403);
         }
 
@@ -344,14 +345,14 @@ class NotificationController extends Controller implements HasMiddleware
             'title' => 'required|string|max:255',
             'message' => 'required|string|max:1000',
             'priority' => 'sometimes|in:low,medium,high,urgent',
-            'data' => 'sometimes|array'
+            'data' => 'sometimes|array',
         ]);
 
         if ($validator->fails()) {
             return response()->json([
                 'success' => false,
                 'message' => 'Validasi gagal',
-                'errors' => $validator->errors()
+                'errors' => $validator->errors(),
             ], 422);
         }
 
@@ -362,24 +363,24 @@ class NotificationController extends Controller implements HasMiddleware
                 'title' => $request->title,
                 'message' => $request->message,
                 'priority' => $request->input('priority', 'medium'),
-                'data' => $request->input('data', [])
+                'data' => $request->input('data', []),
             ]);
 
             return response()->json([
                 'success' => true,
                 'message' => 'Notifikasi uji berhasil dibuat',
-                'data' => $notification
+                'data' => $notification,
             ], 201);
 
         } catch (Exception $e) {
             Log::error('Error creating test notification', [
                 'user_id' => $request->user()?->id,
-                'error' => $e->getMessage()
+                'error' => $e->getMessage(),
             ]);
 
             return response()->json([
                 'success' => false,
-                'message' => 'Terjadi kesalahan saat membuat notifikasi uji'
+                'message' => 'Terjadi kesalahan saat membuat notifikasi uji',
             ], 500);
         }
     }
@@ -391,14 +392,14 @@ class NotificationController extends Controller implements HasMiddleware
     {
         $validator = Validator::make($request->all(), [
             'notification_ids' => 'required|array',
-            'notification_ids.*' => 'integer|exists:notifications,id'
+            'notification_ids.*' => 'integer|exists:notifications,id',
         ]);
 
         if ($validator->fails()) {
             return response()->json([
                 'success' => false,
                 'message' => 'Validasi gagal',
-                'errors' => $validator->errors()
+                'errors' => $validator->errors(),
             ], 422);
         }
 
@@ -413,7 +414,7 @@ class NotificationController extends Controller implements HasMiddleware
             Log::info('Bulk notification deletion', [
                 'user_id' => $user->id,
                 'requested_count' => count($ids),
-                'deleted_count' => $deletedCount
+                'deleted_count' => $deletedCount,
             ]);
 
             return response()->json([
@@ -421,20 +422,20 @@ class NotificationController extends Controller implements HasMiddleware
                 'message' => "Berhasil menghapus {$deletedCount} notifikasi",
                 'data' => [
                     'deleted_count' => $deletedCount,
-                    'requested_count' => count($ids)
-                ]
+                    'requested_count' => count($ids),
+                ],
             ]);
 
         } catch (Exception $e) {
             Log::error('Error in bulk notification deletion', [
                 'user_id' => $request->user()?->id,
                 'notification_ids' => $request->notification_ids,
-                'error' => $e->getMessage()
+                'error' => $e->getMessage(),
             ]);
 
             return response()->json([
                 'success' => false,
-                'message' => 'Terjadi kesalahan saat menghapus notifikasi'
+                'message' => 'Terjadi kesalahan saat menghapus notifikasi',
             ], 500);
         }
     }
@@ -446,14 +447,14 @@ class NotificationController extends Controller implements HasMiddleware
     {
         $validator = Validator::make($request->all(), [
             'notification_ids' => 'required|array',
-            'notification_ids.*' => 'integer|exists:notifications,id'
+            'notification_ids.*' => 'integer|exists:notifications,id',
         ]);
 
         if ($validator->fails()) {
             return response()->json([
                 'success' => false,
                 'message' => 'Validasi gagal',
-                'errors' => $validator->errors()
+                'errors' => $validator->errors(),
             ], 422);
         }
 
@@ -466,30 +467,30 @@ class NotificationController extends Controller implements HasMiddleware
                 ->where('is_read', false)
                 ->update([
                     'is_read' => true,
-                    'read_at' => now()
+                    'read_at' => now(),
                 ]);
 
             Log::info('Bulk mark-as-read', [
                 'user_id' => $user->id,
-                'count' => $count
+                'count' => $count,
             ]);
 
             return response()->json([
                 'success' => true,
                 'message' => "Berhasil menandai {$count} notifikasi sebagai dibaca",
-                'data' => ['marked_count' => $count]
+                'data' => ['marked_count' => $count],
             ]);
 
         } catch (Exception $e) {
             Log::error('Error bulk mark-as-read', [
                 'user_id' => $request->user()?->id,
                 'notification_ids' => $request->notification_ids,
-                'error' => $e->getMessage()
+                'error' => $e->getMessage(),
             ]);
 
             return response()->json([
                 'success' => false,
-                'message' => 'Terjadi kesalahan saat mengubah notifikasi'
+                'message' => 'Terjadi kesalahan saat mengubah notifikasi',
             ], 500);
         }
     }
@@ -522,18 +523,18 @@ class NotificationController extends Controller implements HasMiddleware
 
             return response()->json([
                 'success' => true,
-                'data' => $types
+                'data' => $types,
             ]);
 
         } catch (Exception $e) {
             Log::error('Error fetching notification types', [
                 'user_id' => $request->user()?->id,
-                'error' => $e->getMessage()
+                'error' => $e->getMessage(),
             ]);
 
             return response()->json([
                 'success' => false,
-                'message' => 'Terjadi kesalahan saat mengambil tipe notifikasi'
+                'message' => 'Terjadi kesalahan saat mengambil tipe notifikasi',
             ], 500);
         }
     }
