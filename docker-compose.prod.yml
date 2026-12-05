@@ -73,3 +73,14 @@ services:
       - app
     command: ["runuser", "-u", "www-data", "--", "php", "artisan", "pulse:check"]
     stop_grace_period: 30s
+
+  reverb:
+    <<: *app-base
+    container_name: aergas-prod-reverb
+    hostname: aergas-vps-reverb
+    depends_on:
+      - app
+    command: [ "runuser", "-u", "www-data", "--", "php", "artisan", "reverb:start", "--host=0.0.0.0", "--port=8080" ]
+    ports:
+      - "127.0.0.1:8092:8080"
+    stop_grace_period: 30s

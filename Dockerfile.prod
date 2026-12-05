@@ -37,6 +37,16 @@ COPY public ./public
 # Tailwind 4 also scans PHP class maps in app/ (see @source in resources/css/app.css)
 COPY app ./app
 COPY vite.config.ts tsconfig.json tsconfig.app.json tsconfig.node.json ./
+
+# Laravel Reverb (realtime) settings that Vite bakes into the JS bundle.
+# CI passes them from repository variables; left empty, the web app simply
+# keeps realtime off (see the VITE_REVERB_APP_KEY check in resources/js/inertia.ts).
+# The app key is public (every browser receives it); REVERB_APP_SECRET never goes here.
+
+ARG VITE_REVERB_APP_KEY=""
+ARG VITE_REVERB_HOST=""
+ARG VITE_REVERB_PORT="443"
+ARG VITE_REVERB_SCHEME="https"
 RUN npm run build
 
 # ==========================================
