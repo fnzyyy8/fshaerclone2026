@@ -149,6 +149,9 @@ jobs:
         with:
           context: .
           file: ./Dockerfile.prod
+          build-args: |
+            VITE_REVERB_APP_KEY=${{ vars.VITE_REVERB_APP_KEY }}
+            VITE_REVERB_HOST=${{ vars.VITE_REVERB_HOST }}
           load: true
           push: false
           provenance: false
@@ -178,6 +181,9 @@ jobs:
         with:
           context: .
           file: ./Dockerfile.prod
+          build-args: |
+            VITE_REVERB_APP_KEY=${{ vars.VITE_REVERB_APP_KEY }}
+            VITE_REVERB_HOST=${{ vars.VITE_REVERB_HOST }}
           push: true
           provenance: mode=max
           sbom: true

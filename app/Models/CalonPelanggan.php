@@ -2,10 +2,17 @@
 
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Model;
+use App\Events\CustomersChanged;
+use App\Services\BaSignatureService;
+use App\Support\ProjectScope;
+use Carbon\Carbon;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
-use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 /**
  * Class CalonPelanggan
@@ -24,20 +31,19 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property string $progress_status
  * @property string|null $jenis_pelanggan
  * @property string|null $keterangan
- * @property \Carbon\Carbon|null $tanggal_registrasi
- * @property \Carbon\Carbon|null $validated_at
+ * @property Carbon|null $tanggal_registrasi
+ * @property Carbon|null $validated_at
  * @property int|null $validated_by
  * @property string|null $validation_notes
- * @property \Carbon\Carbon|null $last_login
- * @property \Carbon\Carbon|null $created_at
- * @property \Carbon\Carbon|null $updated_at
- *
- * @property-read \App\Models\SkData|null $skData
- * @property-read \App\Models\SrData|null $srData
- * @property-read \App\Models\GasInData|null $gasInData
- * @property-read \Illuminate\Database\Eloquent\Collection|\App\Models\PhotoApproval[] $photoApprovals
- * @property-read \Illuminate\Database\Eloquent\Collection|\App\Models\AuditLog[] $auditLogs
- * @property-read \App\Models\User|null $validatedBy
+ * @property Carbon|null $last_login
+ * @property Carbon|null $created_at
+ * @property Carbon|null $updated_at
+ * @property-read SkData|null $skData
+ * @property-read SrData|null $srData
+ * @property-read GasInData|null $gasInData
+ * @property-read Collection|PhotoApproval[] $photoApprovals
+ * @property-read Collection|AuditLog[] $auditLogs
+ * @property-read User|null $validatedBy
  * @property-read string $display_reff_id
  */
 class CalonPelanggan extends Model
@@ -48,9 +54,9 @@ class CalonPelanggan extends Model
     {
         parent::booted();
 
-        static::addGlobalScope('project', function (\Illuminate\Database\Eloquent\Builder $builder) {
-            if (\App\Support\ProjectScope::shouldRestrict()) {
-                $ids = \App\Support\ProjectScope::allowedProjectIds();
+        static::addGlobalScope('project', function (Builder $builder) {
+            if (ProjectScope::shouldRestrict()) {
+                $ids = ProjectScope::allowedProjectIds();
                 if (empty($ids)) {
                     $builder->whereRaw('1 = 0');
                 } else {
@@ -61,15 +67,24 @@ class CalonPelanggan extends Model
 
         static::deleting(function (CalonPelanggan $customer) {
             if ($customer->reff_id_pelanggan) {
-                app(\App\Services\BaSignatureService::class)
+                app(BaSignatureService::class)
                     ->deleteAllForCustomer($customer->reff_id_pelanggan);
             }
         });
+
+        // Realtime: open customer lists reload (see App\Events\CustomersChanged).
+        // `saved` also fires when save() changed nothing, so skip those.
+        static::created(fn (CalonPelanggan $customer) => CustomersChanged::dispatch($customer->reff_id_pelanggan, 'created'));
+        static::updated(fn (CalonPelanggan $customer) => CustomersChanged::dispatch($customer->reff_id_pelanggan, 'updated'));
+        static::deleted(fn (CalonPelanggan $customer) => CustomersChanged::dispatch($customer->reff_id_pelanggan, 'deleted'));
     }
 
     protected $table = 'calon_pelanggan';
+
     protected $primaryKey = 'reff_id_pelanggan';
+
     public $incrementing = false;
+
     protected $keyType = 'string';
 
     protected $guarded = [];
@@ -93,16 +108,18 @@ class CalonPelanggan extends Model
     {
         return $this->hasOne(SkData::class, 'reff_id_pelanggan', 'reff_id_pelanggan');
     }
+
     public function srData(): HasOne
     {
         return $this->hasOne(SrData::class, 'reff_id_pelanggan', 'reff_id_pelanggan');
     }
+
     public function gasInData(): HasOne
     {
         return $this->hasOne(GasInData::class, 'reff_id_pelanggan', 'reff_id_pelanggan');
     }
 
-    public function project(): \Illuminate\Database\Eloquent\Relations\BelongsTo
+    public function project(): BelongsTo
     {
         return $this->belongsTo(Project::class, 'project_id');
     }
@@ -133,6 +150,7 @@ class CalonPelanggan extends Model
     public function hasBaSignature(string $baType, string $signerRole = BaSignature::ROLE_PELANGGAN): bool
     {
         $sig = $this->getBaSignature($baType, $signerRole);
+
         return $sig !== null && $sig->fileExists();
     }
 
@@ -150,6 +168,7 @@ class CalonPelanggan extends Model
     {
         return $this->belongsTo(User::class, 'validated_by');
     }
+
     public function getRouteKeyName()
     {
         return 'reff_id_pelanggan';
@@ -160,8 +179,10 @@ class CalonPelanggan extends Model
      * ========================= */
     public function scopeSearch($q, ?string $term)
     {
-        if (!$term)
+        if (! $term) {
             return $q;
+        }
+
         return $q->where(function ($qq) use ($term) {
             $qq->where('nama_pelanggan', 'like', "%{$term}%")
                 ->orWhere('reff_id_pelanggan', 'like', "%{$term}%")
@@ -216,7 +237,7 @@ class CalonPelanggan extends Model
      */
     public function hasCoordinates(): bool
     {
-        return !is_null($this->latitude) && !is_null($this->longitude)
+        return ! is_null($this->latitude) && ! is_null($this->longitude)
             && $this->latitude != 0 && $this->longitude != 0;
     }
 
@@ -225,13 +246,13 @@ class CalonPelanggan extends Model
      */
     public function getCoordinates(): ?array
     {
-        if (!$this->hasCoordinates()) {
+        if (! $this->hasCoordinates()) {
             return null;
         }
 
         return [
             'lat' => (float) $this->latitude,
-            'lng' => (float) $this->longitude
+            'lng' => (float) $this->longitude,
         ];
     }
 
@@ -244,7 +265,7 @@ class CalonPelanggan extends Model
             'latitude' => $lat,
             'longitude' => $lng,
             'coordinate_source' => $source,
-            'coordinate_updated_at' => now()
+            'coordinate_updated_at' => now(),
         ]);
     }
 
@@ -286,6 +307,7 @@ class CalonPelanggan extends Model
     {
         $clean = static function ($value): ?string {
             $value = trim((string) ($value ?? ''));
+
             return $value === '' ? null : $value;
         };
 
@@ -308,21 +330,21 @@ class CalonPelanggan extends Model
         }
 
         $rtRw = trim(implode('/', array_filter([
-            $location['rt'] ? 'RT ' . $location['rt'] : null,
-            $location['rw'] ? 'RW ' . $location['rw'] : null,
+            $location['rt'] ? 'RT '.$location['rt'] : null,
+            $location['rw'] ? 'RW '.$location['rw'] : null,
         ])));
 
         $location['alamat_baris'] = implode(', ', array_filter([
             $location['alamat'],
-            $location['padukuhan'] ? 'Padukuhan ' . $location['padukuhan'] : null,
+            $location['padukuhan'] ? 'Padukuhan '.$location['padukuhan'] : null,
             $rtRw ?: null,
         ]));
 
         $location['wilayah'] = implode(', ', array_filter([
-            $location['kelurahan'] ? 'Kel. ' . $location['kelurahan'] : null,
-            $location['kecamatan'] ? 'Kec. ' . $location['kecamatan'] : null,
-            $location['kota_kabupaten'] ? 'Kota/Kab. ' . $location['kota_kabupaten'] : null,
-            $location['provinsi'] ? 'Prov. ' . $location['provinsi'] : null,
+            $location['kelurahan'] ? 'Kel. '.$location['kelurahan'] : null,
+            $location['kecamatan'] ? 'Kec. '.$location['kecamatan'] : null,
+            $location['kota_kabupaten'] ? 'Kota/Kab. '.$location['kota_kabupaten'] : null,
+            $location['provinsi'] ? 'Prov. '.$location['provinsi'] : null,
         ]));
 
         return $location;
@@ -372,12 +394,15 @@ class CalonPelanggan extends Model
         $totalModules = 3; // SK, SR, Gas In
         $completed = 0;
 
-        if ($this->skData && $this->skData->module_status === 'completed')
+        if ($this->skData && $this->skData->module_status === 'completed') {
             $completed++;
-        if ($this->srData && $this->srData->module_status === 'completed')
+        }
+        if ($this->srData && $this->srData->module_status === 'completed') {
             $completed++;
-        if ($this->gasInData && $this->gasInData->module_status === 'completed')
+        }
+        if ($this->gasInData && $this->gasInData->module_status === 'completed') {
             $completed++;
+        }
 
         return (int) round(($completed / $totalModules) * 100);
     }
@@ -397,7 +422,7 @@ class CalonPelanggan extends Model
     {
         $nextModule = $this->getNextAvailableModule();
 
-        if (!$nextModule) {
+        if (! $nextModule) {
             return null;
         }
 
@@ -409,9 +434,8 @@ class CalonPelanggan extends Model
 
         $baseUrl = $moduleRoutes[$nextModule] ?? null;
 
-        return $baseUrl ? $baseUrl . '?reff_id=' . $this->reff_id_pelanggan : null;
+        return $baseUrl ? $baseUrl.'?reff_id='.$this->reff_id_pelanggan : null;
     }
-
 
     /**
      * Label for the customer's signature on documents:
@@ -419,7 +443,7 @@ class CalonPelanggan extends Model
      */
     public function customerSignatureLabel(): string
     {
-        return in_array($this->status, ['pending', 'batal'], true) || !$this->status
+        return in_array($this->status, ['pending', 'batal'], true) || ! $this->status
             ? 'Calon Pelanggan'
             : 'Pelanggan';
     }
@@ -471,7 +495,7 @@ class CalonPelanggan extends Model
      */
     public function getDisplayReffIdAttribute(): string
     {
-        if (!$this->reff_id_pelanggan) {
+        if (! $this->reff_id_pelanggan) {
             return '';
         }
 
@@ -479,7 +503,7 @@ class CalonPelanggan extends Model
 
         // Check if input is exactly 6 digits
         if (preg_match('/^\d{6}$/', $value)) {
-            return '00' . $value;
+            return '00'.$value;
         }
 
         return strtoupper($value);
@@ -490,7 +514,7 @@ class CalonPelanggan extends Model
      */
     public static function formatReffId(?string $reffId): string
     {
-        if (!$reffId) {
+        if (! $reffId) {
             return '';
         }
 
@@ -498,12 +522,11 @@ class CalonPelanggan extends Model
 
         // Check if input is exactly 6 digits
         if (preg_match('/^\d{6}$/', $value)) {
-            return '00' . $value;
+            return '00'.$value;
         }
 
         return strtoupper($value);
     }
-
 
     /**
      * Get marker color based on status
