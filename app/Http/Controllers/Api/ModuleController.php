@@ -31,6 +31,9 @@ class ModuleController extends Controller
             'id' => $p->id,
             'nama_proyek' => $p->nama_proyek,
             'kode_proyek' => $p->kode_proyek,
+            'nomor_spk' => $p->nomor_spk,
+            'tanggal_mulai' => $p->tanggal_mulai,
+            'tanggal_selesai' => $p->tanggal_selesai,
             'has_padukuhan_detail' => (bool) $p->has_padukuhan_detail,
         ])->values();
 
