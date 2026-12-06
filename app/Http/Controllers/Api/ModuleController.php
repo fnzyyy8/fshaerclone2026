@@ -27,11 +27,14 @@ class ModuleController extends Controller
     /** Accessible projects, for the customer registration form. */
     public function projects(Request $request): JsonResponse
     {
-        $projects = $request->user()->accessibleProjects()->map(fn ($p) => [
+        $projects = $request->user()->accessibleProjects()->map(fn($p) => [
             'id' => $p->id,
             'nama_proyek' => $p->nama_proyek,
             'kode_proyek' => $p->kode_proyek,
-            'has_padukuhan_detail' => (bool) $p->has_padukuhan_detail,
+            'nomor_spk' => $p->nomor_spk,
+            'tanggal_mulai' => $p->tanggal_mulai,
+            'tanggal_selesai' => $p->tanggal_selesai,
+            'has_padukuhan_detail' => (bool)$p->has_padukuhan_detail,
         ])->values();
 
         return response()->json(['success' => true, 'data' => $projects]);
@@ -46,15 +49,15 @@ class ModuleController extends Controller
         [$modelClass, $configKey] = $this->resolve($module);
 
         $slots = [];
-        foreach ((array) config("aergas_photos.modules.$configKey.slots", []) as $key => $rule) {
+        foreach ((array)config("aergas_photos.modules.$configKey.slots", []) as $key => $rule) {
             $accept = $rule['accept'] ?? ['image/*'];
             $slots[] = [
                 'field' => $key,
                 'label' => $rule['label'] ?? $key,
-                'required' => (bool) ($rule['required'] ?? true),
+                'required' => (bool)($rule['required'] ?? true),
                 'accept' => is_string($accept) ? [$accept] : array_values($accept),
                 'checks' => collect($rule['checks'] ?? [])
-                    ->map(fn ($c) => $c['label'] ?? $c['id'] ?? '')
+                    ->map(fn($c) => $c['label'] ?? $c['id'] ?? '')
                     ->filter()->values()->all(),
             ];
         }
@@ -64,7 +67,7 @@ class ModuleController extends Controller
         if (method_exists($model, 'getMaterialValidationRules')) {
             $labels = method_exists($model, 'getMaterialLabels') ? $model->getMaterialLabels() : [];
             foreach ($model->getMaterialValidationRules() as $field => $rules) {
-                $rules = is_string($rules) ? explode('|', $rules) : (array) $rules;
+                $rules = is_string($rules) ? explode('|', $rules) : (array)$rules;
                 $materials[] = [
                     'field' => $field,
                     'label' => $labels[$field] ?? $field,
@@ -99,11 +102,11 @@ class ModuleController extends Controller
         $id = strtoupper(trim($reffId));
         $record = $modelClass::where('reff_id_pelanggan', $id)->first();
 
-        if (! $record && ctype_digit($id)) {
-            $record = $modelClass::whereRaw('CAST(reff_id_pelanggan AS UNSIGNED) = ?', [(int) $id])->first();
+        if (!$record && ctype_digit($id)) {
+            $record = $modelClass::whereRaw('CAST(reff_id_pelanggan AS UNSIGNED) = ?', [(int)$id])->first();
         }
 
-        if (! $record) {
+        if (!$record) {
             return response()->json([
                 'success' => false,
                 'message' => "Data {$module} untuk reff id '{$reffId}' tidak ditemukan.",
@@ -124,7 +127,7 @@ class ModuleController extends Controller
     private function moduleFromRoute(Request $request): string
     {
         // Route names look like api.v1.sk.by-reff
-        return explode('.', (string) $request->route()->getName())[2] ?? '';
+        return explode('.', (string)$request->route()->getName())[2] ?? '';
     }
 
     private function resolve(string $module): array
