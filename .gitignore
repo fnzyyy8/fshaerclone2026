@@ -48,3 +48,7 @@ PAGINATION-STATUS.md
 
 # Database backups made by scripts/deploy/remote-deploy.sh on the VPS
 /backups
+
+# local AI assistant instructions (not committed)
+/CLAUDE.md
+/AGENTS.md
