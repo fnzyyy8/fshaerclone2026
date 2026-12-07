@@ -540,7 +540,7 @@ class MobileApiTest extends TestCase
 
         $this->withToken($token)->postJson("/api/v1/broadcasts/{$once->id}/seen")
             ->assertOk()
-            ->assertJsonPath('recorded', true);
+            ->assertJsonPath('data.recorded', true);
 
         $this->withToken($token)->getJson('/api/v1/broadcasts')
             ->assertOk()

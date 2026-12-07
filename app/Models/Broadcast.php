@@ -34,6 +34,24 @@ class Broadcast extends Model
 
     public const IMAGE_DIR = 'broadcasts';
 
+    /** Display durations offered in the form, counted from the moment the broadcast is created. */
+    public const DURATIONS = [
+        '1h' => ['label' => '1 jam', 'minutes' => 60],
+        '6h' => ['label' => '6 jam', 'minutes' => 360],
+        '1d' => ['label' => '1 hari', 'minutes' => 1440],
+        '3d' => ['label' => '3 hari', 'minutes' => 4320],
+        '7d' => ['label' => '7 hari', 'minutes' => 10080],
+        '14d' => ['label' => '14 hari', 'minutes' => 20160],
+        '30d' => ['label' => '30 hari', 'minutes' => 43200],
+        'custom' => ['label' => 'Sampai tanggal tertentu', 'minutes' => null],
+    ];
+
+    /** Custom end dates are entered and shown in WIB; the app itself stores UTC. */
+    public const DISPLAY_TZ = 'Asia/Jakarta';
+
+    /** Format of the custom end date sent by the form (<input type="datetime-local">). */
+    public const CUSTOM_EXPIRY_FORMAT = 'Y-m-d\TH:i';
+
     protected $fillable = [
         'title', 'message', 'image_path', 'display_mode', 'audience', 'expires_at', 'created_by',
     ];
@@ -74,5 +92,20 @@ class Broadcast extends Model
     public function isOnce(): bool
     {
         return $this->display_mode === self::MODE_ONCE;
+    }
+
+    /** @return list<array{value: string, label: string}> options of the duration select */
+    public static function durationOptions(): array
+    {
+        return collect(self::DURATIONS)
+            ->map(fn (array $duration, string $key) => ['value' => $key, 'label' => $duration['label']])
+            ->values()
+            ->all();
+    }
+
+    /** A custom end date typed in WIB ('2026-12-05T17:00'), as UTC. */
+    public static function parseCustomExpiry(string $value): Carbon
+    {
+        return Carbon::createFromFormat(self::CUSTOM_EXPIRY_FORMAT, $value, self::DISPLAY_TZ)->utc();
     }
 }
