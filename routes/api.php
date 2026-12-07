@@ -22,6 +22,7 @@ use App\Http\Controllers\Web\GasInDataController;
 use App\Http\Controllers\Web\ProjectController;
 use App\Http\Controllers\Web\SkDataController;
 use App\Http\Controllers\Web\SrDataController;
+use App\Http\Middleware\HandleIdempotencyKey;
 use Illuminate\Broadcasting\BroadcastController as ChannelAuthController;
 use Illuminate\Support\Facades\Route;
 
@@ -31,7 +32,7 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
         ->middleware('throttle:10,1')
         ->name('auth.login');
 
-    Route::middleware(['auth:sanctum', 'api.active', 'throttle:120,1'])->group(function () {
+    Route::middleware(['auth:sanctum', 'api.active', 'throttle:120,1', HandleIdempotencyKey::class])->group(function () {
 
         Route::get('/auth/me', [AuthController::class, 'me'])->name('auth.me');
         Route::post('/auth/logout', [AuthController::class, 'logout'])->name('auth.logout');
@@ -48,6 +49,17 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
 
         // Form helpers
         Route::get('/projects', [ModuleController::class, 'projects'])->name('projects.index');
+        Route::post('/projects', [ProjectController::class, 'store'])
+            ->middleware('role:super_admin')
+            ->name('projects.store');
+        Route::middleware('role:super_admin')->group(function () {
+            Route::get('/projects/{project}', [ProjectController::class, 'apiShow'])
+                ->whereNumber('project')->name('projects.show');
+            Route::put('/projects/{project}', [ProjectController::class, 'apiUpdate'])
+                ->whereNumber('project')->name('projects.update');
+            Route::delete('/projects/{project}', [ProjectController::class, 'apiDestroy'])
+                ->whereNumber('project')->name('projects.destroy');
+        });
         Route::get('/projects/{project}/regions', [ProjectController::class, 'regionsJson'])
             ->whereNumber('project')
             ->name('projects.regions');
@@ -70,7 +82,34 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
             Route::post('/', [CalonPelangganController::class, 'store'])
                 ->middleware('role:admin,tracer,super_admin,customer_inputer')
                 ->name('store');
+
+            // Same roles as the web: edit + validate/reject for admin, tracer and super admin.
+            Route::middleware('role:admin,tracer,super_admin')->group(function () {
+                Route::put('/{reffId}', [CalonPelangganController::class, 'update'])
+                    ->where('reffId', '[A-Za-z0-9\-]+')
+                    ->name('update');
+                Route::post('/{reffId}/validate', [CalonPelangganController::class, 'validateCustomer'])
+                    ->where('reffId', '[A-Za-z0-9\-]+')
+                    ->name('validate');
+                Route::post('/{reffId}/reject', [CalonPelangganController::class, 'rejectCustomer'])
+                    ->where('reffId', '[A-Za-z0-9\-]+')
+                    ->name('reject');
+            });
+
+            // Deleting removes the customer's SK/SR/Gas In data too: admin and super admin only.
+            Route::delete('/{reffId}', [CalonPelangganController::class, 'destroy'])
+                ->middleware('role:admin,super_admin')
+                ->where('reffId', '[A-Za-z0-9\-]+')
+                ->name('destroy');
         });
+
+//        Route::prefix('sk')->name('sk.')->group(function () {
+//            Route::middleware('role:sk,admin,super_admin')->group(function () {
+//                Route::get('/', SkDataController::class)->name('index');
+//
+//            });
+//        });
+
 
         // ---------------- SK / SR / Gas In ----------------
         $modules = [

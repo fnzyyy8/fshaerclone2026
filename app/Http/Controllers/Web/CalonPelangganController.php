@@ -650,6 +650,20 @@ class CalonPelangganController extends Controller
 
             $customer = CalonPelanggan::findOrFail($reffId);
 
+            if ($request->filled('expected_updated_at') && $customer->updated_at) {
+                try {
+                    $expected = \Illuminate\Support\Carbon::parse((string) $request->input('expected_updated_at'));
+                    if ($customer->updated_at->getTimestamp() > $expected->getTimestamp()) {
+                        return response()->json([
+                            'success' => false,
+                            'message' => 'Data pelanggan telah diubah oleh pengguna lain di server. Muat ulang data sebelum menyimpan perubahan.',
+                        ], 409);
+                    }
+                } catch (\Throwable) {
+                    // Ignore malformed client timestamp
+                }
+            }
+
             // siapa saja yg boleh ubah reff?
             $canEditReff = $request->user()
                 && ($request->user()->isSuperAdmin() || $request->user()->isAdmin() || $request->user()->isTracer());
