@@ -24,22 +24,6 @@ class ModuleController extends Controller
         'gas-in' => [GasInData::class, 'GAS_IN'],
     ];
 
-    /** Accessible projects, for the customer registration form. */
-    public function projects(Request $request): JsonResponse
-    {
-        $projects = $request->user()->accessibleProjects()->map(fn ($p) => [
-            'id' => $p->id,
-            'nama_proyek' => $p->nama_proyek,
-            'kode_proyek' => $p->kode_proyek,
-            'nomor_spk' => $p->nomor_spk,
-            'tanggal_mulai' => $p->tanggal_mulai,
-            'tanggal_selesai' => $p->tanggal_selesai,
-            'has_padukuhan_detail' => (bool) $p->has_padukuhan_detail,
-        ])->values();
-
-        return response()->json(['success' => true, 'data' => $projects]);
-    }
-
     /**
      * What the app needs to draw the module form: photo slots and, for SK/SR,
      * material fields with their validation rules.

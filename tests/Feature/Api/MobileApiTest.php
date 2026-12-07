@@ -96,13 +96,17 @@ class MobileApiTest extends TestCase
 
         $res->assertOk()
             ->assertJsonPath('success', true)
-            ->assertJsonPath('token_type', 'Bearer')
-            ->assertJsonPath('user.permissions.sk', true)
-            ->assertJsonPath('user.permissions.sr', false)
-            ->assertJsonPath('user.projects.0.id', $this->project->id);
+            ->assertJsonPath('message', 'Login berhasil')
+            ->assertJsonPath('data.token_type', 'Bearer')
+            ->assertJsonPath('data.user.permissions.sk', true)
+            ->assertJsonPath('data.user.permissions.sr', false)
+            ->assertJsonPath('data.user.projects.0.id', $this->project->id);
 
-        $this->assertNotEmpty($res->json('token'));
-        $this->assertNotNull($res->json('expires_at'));
+        $this->assertNotEmpty($res->json('data.token'));
+        $this->assertNotNull($res->json('data.expires_at'));
+        // Moved into data: nothing left at the top level
+        $this->assertNull($res->json('token'));
+        $this->assertNull($res->json('user'));
     }
 
     public function test_me_lists_the_same_modules_as_the_web_selector(): void
@@ -136,8 +140,9 @@ class MobileApiTest extends TestCase
             'username' => 'ghost', 'password' => 'nope', 'device_name' => 'x',
         ]);
 
-        $wrongPass->assertStatus(401);
+        $wrongPass->assertStatus(401)->assertJsonPath('success', false);
         $unknownUser->assertStatus(401);
+        $this->assertSame('Username atau password salah', $wrongPass->json('message'));
         $this->assertSame($wrongPass->json('message'), $unknownUser->json('message'));
     }
 
