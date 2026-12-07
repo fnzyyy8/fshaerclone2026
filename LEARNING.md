@@ -196,7 +196,7 @@ Kandidat dari roadmap `jars-mobile/PROJECT_DIRECTION.md` bagian 16: daftar data,
 
 ## Parkir (topik di luar jalur, dibahas nanti)
 
-- **Refactor backend Repository → Service → Controller** (+ Form Request, Resource, `ApiResponse`): rencana lengkap di [BACKEND_MIGRATION.md](BACKEND_MIGRATION.md). Belum dimulai; urutan fase disejajarkan dengan migrasi frontend (fase 4 dikerjakan sebelum Grup 5).
+- **Refactor backend Repository → Service → Controller** (+ Form Request, Resource, `ApiResponse`): rencana lengkap di [BACKEND_MIGRATION.md](BACKEND_MIGRATION.md). **Fase 0 (fondasi) selesai** di branch `feat/backend-foundation` (commit `79a9a78`, belum di-push/PR). Berikutnya: Fase 1, pilot Broadcast. `app/Repository/Domain/SkDataRepository.php` (belum dipakai) dipindah ke `app/Repositories` saat Fase 4.
 -
 
 ## Glosarium
@@ -226,6 +226,11 @@ Kandidat dari roadmap `jars-mobile/PROJECT_DIRECTION.md` bagian 16: daftar data,
 | Debounce | Menunda aksi sampai tidak ada pemicu baru selama X ms, agar banyak pemicu beruntun jadi satu aksi |
 | Build argument (`ARG`) | Nilai yang dikirim saat `docker build`; dipakai Vite untuk menanam `VITE_*` ke JS |
 | Symlink | Jalan pintas ke file lain (mis. `sites-enabled` → `sites-available`); `grep -r` tidak mengikutinya, `grep -R` iya |
+| Repository | Kelas berisi query database untuk satu model (filter, eager load, pagination), supaya controller tidak menulis query |
+| Service | Kelas berisi aturan bisnis (transaksi, notifikasi); tidak tahu soal HTTP request/response |
+| Form Request | Kelas validasi + izin untuk satu aksi; controller cukup memakai `$request->validated()` |
+| API Resource | Kelas yang menentukan bentuk data keluar (JSON / props Inertia) dari sebuah model |
+| Exception handler | Satu tempat yang mengubah error (validasi, 404, 500, dll.) menjadi respons, pengganti `try/catch` di setiap method |
 
 ## Pertanyaan terbuka
 
@@ -246,3 +251,4 @@ Kandidat dari roadmap `jars-mobile/PROJECT_DIRECTION.md` bagian 16: daftar data,
 | 2026-12-05 | Grup 3 (admin + imports) ke Vue. `admin/users` jadi halaman Inertia (data dari server, aksi lewat JSON lama). `sk-berita-acara.blade.php` dihapus (route-nya hanya redirect). 126 test lolos. **Lanjut berikutnya: Grup 4 (customers)**, satu domain per sesi karena limit pemakaian |
 | 2026-12-05 | Grup 4 (customers) ke Vue. Satu `Form.vue` untuk tambah & edit (Inertia `useForm`; `update` tidak lagi membalas JSON ke request Inertia). Detail memakai `BaSignatureCard` + `useBaSignature()` (pengganti `window.requireBaSignatureAndRun`). Blade kartu/modal TTD masih dipakai halaman detail SK/SR/Gas In sampai Grup 5. 131 test lolos. **Lanjut berikutnya: Grup 5 (sk, sr, gas-in)** |
 | 2026-12-06 | Fase R: realtime web dengan Reverb (event CustomersChanged, channel private, useRealtimeRefresh) jalan di lokal; persiapan produksi di repo + server selesai (Variables, .env, nginx). Test fitur dilewati atas permintaan; test lama lulus. PR #21 merge + deploy, Reverb aktif di produksi, uji 2 browser berhasil. R.10: route API auth channel (token Sanctum) + klien WebSocket di jars-mobile; uji lokal emulator berhasil (event → reload otomatis). PR #22 ter-deploy; APK preview dibangun, dipasang, realtime produksi berhasil. **Lanjut: form offline** |
+| 2026-12-07 | Refactor backend Fase 0 diterapkan Claude atas permintaan: `ApiResponse`, `Paginated`, `BusinessException`, exception handler di `bootstrap/app.php`, `BaseRepository`, `BaseService`, `BaseFormRequest`, `ApiController`, test kontrak format (10 test). Test dijalankan pengguna. `CLAUDE.md`/`AGENTS.md` tidak lagi dilacak git di kedua repo. Mobile: perubahan offline/cache di-commit ke `feat/offline-hardening` |
