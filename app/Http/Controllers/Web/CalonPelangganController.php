@@ -696,7 +696,7 @@ class CalonPelangganController extends Controller
             // jika boleh ubah reff, tambahkan rule unik (excluded current key)
             if ($canEditReff) {
                 $rules['reff_id_pelanggan'] =
-                    'required|string|max:50|regex:/^[A-Z0-9]+$/|unique:calon_pelanggan,reff_id_pelanggan,'.
+                    'sometimes|required|string|max:50|regex:/^[A-Z0-9]+$/|unique:calon_pelanggan,reff_id_pelanggan,'.
                     $reffId.',reff_id_pelanggan';
             }
 
