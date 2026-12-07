@@ -5,25 +5,27 @@ namespace App\Jobs;
 use App\Models\JalurJointData;
 use App\Services\GoogleSheetsService;
 use Illuminate\Bus\Queueable;
-use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
+use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
 use Illuminate\Support\Facades\Log;
 
-class SyncJointToGoogleSheets implements ShouldQueue, ShouldBeUnique
+class SyncJointToGoogleSheets implements ShouldBeUnique, ShouldQueue
 {
     use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
 
     public $tries = 3;
+
     public $timeout = 120;
 
     protected $jointId;
 
     /**
      * Create a new job instance.
-     * @param int|null $jointId
+     *
+     * @param  int|null  $jointId
      */
     public function __construct($jointId = null)
     {
@@ -55,11 +57,11 @@ class SyncJointToGoogleSheets implements ShouldQueue, ShouldBeUnique
             }
 
             // 2. Always Sync Joint Summary Table
-            Log::info("Syncing Joint Data Summary...");
+            Log::info('Syncing Joint Data Summary...');
             $sheetsService->syncJointSummary();
 
         } catch (\Exception $e) {
-            Log::error("Error syncing Joint Data: " . $e->getMessage());
+            Log::error('Error syncing Joint Data: '.$e->getMessage());
             throw $e;
         }
     }
@@ -69,6 +71,6 @@ class SyncJointToGoogleSheets implements ShouldQueue, ShouldBeUnique
      */
     public function failed(\Throwable $exception): void
     {
-        Log::error("Failed to sync Joint Data after {$this->tries} attempts: " . $exception->getMessage());
+        Log::error("Failed to sync Joint Data after {$this->tries} attempts: ".$exception->getMessage());
     }
 }

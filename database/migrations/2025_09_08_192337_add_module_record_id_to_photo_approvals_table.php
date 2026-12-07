@@ -14,10 +14,10 @@ return new class extends Migration
         Schema::table('photo_approvals', function (Blueprint $table) {
             // Add module_record_id for modules that don't use reff_id_pelanggan (like jalur)
             $table->unsignedBigInteger('module_record_id')->nullable()->after('reff_id_pelanggan');
-            
+
             // Make reff_id_pelanggan nullable for jalur modules
             $table->string('reff_id_pelanggan', 50)->nullable()->change();
-            
+
             // Add index for module queries
             $table->index(['module_name', 'module_record_id']);
         });

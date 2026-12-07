@@ -2,25 +2,30 @@
 
 namespace App\Http\Controllers\Web;
 
+use App\Exports\GasInExport;
+use App\Helpers\ReffIdHelper;
 use App\Http\Controllers\Controller;
+use App\Models\CalonPelanggan;
+use App\Models\GasInData;
+use App\Models\PhotoApproval;
+use App\Services\BeritaAcaraService;
+use App\Services\GoogleDriveService;
+use App\Services\OpenAIService;
+use App\Services\PhotoApprovalService;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Validator;
-use Illuminate\Validation\Rule;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
-use App\Services\OpenAIService;
-use App\Models\GasInData;
-use App\Services\PhotoApprovalService;
-use App\Services\BeritaAcaraService;
-use App\Helpers\ReffIdHelper;
+use Illuminate\Validation\Rule;
+use Maatwebsite\Excel\Facades\Excel;
 
 class GasInDataController extends Controller
 {
     public function __construct(
         private ?PhotoApprovalService $photoSvc = null,
-    ) {
-    }
+    ) {}
 
     public function index(Request $r)
     {
@@ -31,7 +36,7 @@ class GasInDataController extends Controller
                         $q->whereNotNull('tracer_rejected_at')
                             ->orWhereNotNull('cgp_rejected_at');
                     });
-                }
+                },
             ])
             ->latest('id');
 
@@ -64,6 +69,7 @@ class GasInDataController extends Controller
         // Add photo status details for each Gas In
         $gasIn->getCollection()->transform(function ($item) {
             $item->photo_status_details = $this->getPhotoStatusDetails($item);
+
             return $item;
         });
 
@@ -81,7 +87,7 @@ class GasInDataController extends Controller
             return response()->json([
                 'success' => true,
                 'data' => $gasIn,
-                'stats' => $stats
+                'stats' => $stats,
             ]);
         }
 
@@ -100,6 +106,7 @@ class GasInDataController extends Controller
     public function create()
     {
         $photoDefs = $this->buildPhotoDefs('GAS_IN');
+
         return view('gas-in.create', compact('photoDefs'));
     }
 
@@ -107,6 +114,7 @@ class GasInDataController extends Controller
     {
         $gasIn->load(['calonPelanggan', 'photoApprovals', 'files']);
         $photoDefs = $this->buildPhotoDefs('GAS_IN');
+
         return view('gas-in.edit', compact('gasIn', 'photoDefs'));
     }
 
@@ -136,11 +144,11 @@ class GasInDataController extends Controller
         ]);
 
         // Check if customer status is batal (using the resolved ID)
-        $customer = \App\Models\CalonPelanggan::where('reff_id_pelanggan', $finalReffId)->first();
+        $customer = CalonPelanggan::where('reff_id_pelanggan', $finalReffId)->first();
         if ($customer && $customer->status === 'batal') {
             return response()->json([
                 'success' => false,
-                'message' => 'Tidak dapat membuat Gas In untuk customer dengan status batal. Customer ini sudah dibatalkan.'
+                'message' => 'Tidak dapat membuat Gas In untuk customer dengan status batal. Customer ini sudah dibatalkan.',
             ], 422);
         }
 
@@ -150,12 +158,12 @@ class GasInDataController extends Controller
                 'string',
                 'max:50',
                 Rule::exists('calon_pelanggan', 'reff_id_pelanggan'),
-                Rule::unique('gas_in_data', 'reff_id_pelanggan')->whereNull('deleted_at')
+                Rule::unique('gas_in_data', 'reff_id_pelanggan')->whereNull('deleted_at'),
             ],
             'tanggal_gas_in' => ['required', 'date'],
             'notes' => ['nullable', 'string'],
         ], [
-            'reff_id_pelanggan.unique' => 'Gas In untuk reff_id ini sudah ada. Tidak boleh membuat Gas In duplikat.'
+            'reff_id_pelanggan.unique' => 'Gas In untuk reff_id ini sudah ada. Tidak boleh membuat Gas In duplikat.',
         ]);
 
         if ($v->fails()) {
@@ -169,9 +177,9 @@ class GasInDataController extends Controller
         if ($existingGasIn) {
             return response()->json([
                 'success' => false,
-                'message' => 'Gas In untuk reff_id ' . $r->reff_id_pelanggan . ' sudah ada.',
+                'message' => 'Gas In untuk reff_id '.$r->reff_id_pelanggan.' sudah ada.',
                 'existing_id' => $existingGasIn->id,
-                'existing_status' => $existingGasIn->status
+                'existing_status' => $existingGasIn->status,
             ], 422);
         }
 
@@ -188,10 +196,10 @@ class GasInDataController extends Controller
 
     public function update(Request $r, GasInData $gasIn)
     {
-        if (!$gasIn->canEdit()) {
+        if (! $gasIn->canEdit()) {
             return response()->json([
                 'success' => false,
-                'message' => 'Tidak diizinkan untuk mengedit data ini. Status: ' . ($gasIn->module_status ?? $gasIn->status)
+                'message' => 'Tidak diizinkan untuk mengedit data ini. Status: '.($gasIn->module_status ?? $gasIn->status),
             ], 422);
         }
 
@@ -211,6 +219,7 @@ class GasInDataController extends Controller
         $gasIn->save();
 
         $this->audit('update', $gasIn, $old, $gasIn->toArray());
+
         return response()->json(['success' => true, 'data' => $gasIn]);
     }
 
@@ -230,7 +239,7 @@ class GasInDataController extends Controller
                 if ($photo->storage_path) {
                     // Extract folder path (everything before the filename)
                     $folderPath = dirname($photo->storage_path);
-                    if ($folderPath && $folderPath !== '.' && !in_array($folderPath, $folderPathsToDelete)) {
+                    if ($folderPath && $folderPath !== '.' && ! in_array($folderPath, $folderPathsToDelete)) {
                         $folderPathsToDelete[] = $folderPath;
                     }
                 }
@@ -241,31 +250,31 @@ class GasInDataController extends Controller
 
             // Delete folders from Google Drive (this will delete all files in the folders)
             $deletedFolders = 0;
-            if (!empty($folderPathsToDelete)) {
+            if (! empty($folderPathsToDelete)) {
                 $deletedFolders = $this->deleteFoldersFromDrive($folderPathsToDelete);
             }
 
             $this->audit('delete', $gasIn, $old, [
                 'deleted_folders' => $deletedFolders,
-                'attempted_folders' => count($folderPathsToDelete)
+                'attempted_folders' => count($folderPathsToDelete),
             ]);
 
             return response()->json([
                 'success' => true,
                 'deleted' => true,
                 'files_deleted' => $deletedFolders > 0 ? 'All files in folders' : 0,
-                'folders_deleted' => $deletedFolders
+                'folders_deleted' => $deletedFolders,
             ]);
 
         } catch (\Exception $e) {
             Log::error('Gas In delete error', [
                 'gas_in_id' => $gasIn->id,
-                'error' => $e->getMessage()
+                'error' => $e->getMessage(),
             ]);
 
             return response()->json([
                 'success' => false,
-                'message' => 'Terjadi kesalahan saat menghapus data dan file terkait.'
+                'message' => 'Terjadi kesalahan saat menghapus data dan file terkait.',
             ], 500);
         }
     }
@@ -278,13 +287,13 @@ class GasInDataController extends Controller
                 ->whereNull('deleted_at')
                 ->first();
 
-            if (!$gasIn && ctype_digit($normalizedReff)) {
+            if (! $gasIn && ctype_digit($normalizedReff)) {
                 $gasIn = GasInData::whereRaw('CAST(reff_id_pelanggan AS UNSIGNED) = ?', [(int) $normalizedReff])
                     ->whereNull('deleted_at')
                     ->first();
             }
 
-            if (!$gasIn) {
+            if (! $gasIn) {
                 return redirect()->route('gas-in.index')
                     ->with('error', "Gas In dengan Reference ID '{$reffId}' tidak ditemukan.");
             }
@@ -294,7 +303,7 @@ class GasInDataController extends Controller
         } catch (\Exception $e) {
             Log::error('Gas In redirectByReff failed', [
                 'reff_id' => $reffId,
-                'error' => $e->getMessage()
+                'error' => $e->getMessage(),
             ]);
 
             return redirect()->route('gas-in.index')
@@ -309,8 +318,9 @@ class GasInDataController extends Controller
             'slot_type' => ['required', 'string', 'max:100'],
             'module' => ['nullable', 'in:GAS_IN'],
         ]);
-        if ($v->fails())
+        if ($v->fails()) {
             return response()->json(['success' => false, 'errors' => $v->errors()], 422);
+        }
 
         $module = (string) $r->input('module', 'GAS_IN');
         $slotInput = (string) $r->input('slot_type');
@@ -319,15 +329,15 @@ class GasInDataController extends Controller
         $moduleKey = strtoupper($module);
         $slotCfg = (array) (data_get($cfgAll, "modules.$moduleKey.slots.$slotInput") ?? []);
 
-        if (!$slotCfg) {
+        if (! $slotCfg) {
             return response()->json(['success' => false, 'message' => "Slot tidak dikenal: {$slotInput}"], 422);
         }
 
         $customPrompt = $slotCfg['prompt'] ?? null;
-        if (!$customPrompt) {
+        if (! $customPrompt) {
             return response()->json([
                 'success' => false,
-                'message' => "Prompt validasi tidak dikonfigurasi untuk slot: {$slotInput}"
+                'message' => "Prompt validasi tidak dikonfigurasi untuk slot: {$slotInput}",
             ], 422);
         }
 
@@ -340,7 +350,7 @@ class GasInDataController extends Controller
                 context: [
                     'module' => $moduleKey,
                     'slot' => $slotInput,
-                    'label' => $slotCfg['label'] ?? $slotInput
+                    'label' => $slotCfg['label'] ?? $slotInput,
                 ]
             );
 
@@ -357,23 +367,23 @@ class GasInDataController extends Controller
                 ],
                 'message' => $result['passed']
                     ? 'Validasi AI berhasil - foto diterima'
-                    : 'Validasi AI gagal - ' . $result['reason'],
+                    : 'Validasi AI gagal - '.$result['reason'],
                 'debug' => [
                     'prompt_used' => $customPrompt,
                     'raw_response' => $result['raw_response'] ?? null,
-                ]
+                ],
             ]);
 
         } catch (\Exception $e) {
             Log::error('Photo precheck failed', [
                 'slot' => $slotInput,
                 'module' => $moduleKey,
-                'error' => $e->getMessage()
+                'error' => $e->getMessage(),
             ]);
 
             return response()->json([
                 'success' => false,
-                'message' => 'Validasi AI gagal: ' . $e->getMessage(),
+                'message' => 'Validasi AI gagal: '.$e->getMessage(),
                 'ai' => [
                     'passed' => false,
                     'score' => 0,
@@ -381,7 +391,7 @@ class GasInDataController extends Controller
                     'messages' => ['Terjadi kesalahan saat validasi AI'],
                     'objects' => [],
                     'rules' => [$slotInput],
-                ]
+                ],
             ], 500);
         }
     }
@@ -396,8 +406,9 @@ class GasInDataController extends Controller
             'ai_reason' => ['nullable', 'string'],
             'ai_notes' => ['nullable', 'array'],
         ]);
-        if ($v->fails())
+        if ($v->fails()) {
             return response()->json(['success' => false, 'errors' => $v->errors()], 422);
+        }
 
         $slotParam = (string) $r->input('slot_type');
         $slotSlug = Str::slug($slotParam, '_');
@@ -440,7 +451,7 @@ class GasInDataController extends Controller
                 'passed' => (bool) $r->boolean('ai_passed'),
                 'reason' => $r->input('ai_reason', 'No reason provided'),
                 'score' => $r->input('ai_score', 0),
-            ]
+            ],
         ], 201);
     }
 
@@ -456,7 +467,7 @@ class GasInDataController extends Controller
 
     public function approveTracer(Request $r, GasInData $gasIn)
     {
-        if (!$gasIn->canApproveTracer()) {
+        if (! $gasIn->canApproveTracer()) {
             return response()->json(['success' => false, 'message' => 'Belum siap untuk approval tracer.'], 422);
         }
         $old = $gasIn->getOriginal();
@@ -466,6 +477,7 @@ class GasInDataController extends Controller
         $gasIn->tracer_notes = $r->input('notes');
         $gasIn->save();
         $this->audit('approve', $gasIn, $old, $gasIn->toArray());
+
         return response()->json(['success' => true, 'data' => $gasIn]);
     }
 
@@ -480,12 +492,13 @@ class GasInDataController extends Controller
         $gasIn->tracer_notes = $r->input('notes');
         $gasIn->save();
         $this->audit('reject', $gasIn, $old, $gasIn->toArray());
+
         return response()->json(['success' => true, 'data' => $gasIn]);
     }
 
     public function approveCgp(Request $r, GasInData $gasIn)
     {
-        if (!$gasIn->canApproveCgp()) {
+        if (! $gasIn->canApproveCgp()) {
             return response()->json(['success' => false, 'message' => 'Belum siap untuk approval CGP.'], 422);
         }
         $old = $gasIn->getOriginal();
@@ -504,6 +517,7 @@ class GasInDataController extends Controller
         }
 
         $this->audit('approve', $gasIn, $old, $gasIn->toArray());
+
         return response()->json(['success' => true, 'data' => $gasIn]);
     }
 
@@ -518,20 +532,22 @@ class GasInDataController extends Controller
         $gasIn->cgp_notes = $r->input('notes');
         $gasIn->save();
         $this->audit('reject', $gasIn, $old, $gasIn->toArray());
+
         return response()->json(['success' => true, 'data' => $gasIn]);
     }
 
     public function schedule(Request $r, GasInData $gasIn)
     {
-        if (!$gasIn->canSchedule()) {
+        if (! $gasIn->canSchedule()) {
             return response()->json(['success' => false, 'message' => 'Belum bisa dijadwalkan.'], 422);
         }
 
         $v = Validator::make($r->all(), [
             'tanggal_gas_in' => ['required', 'date'],
         ]);
-        if ($v->fails())
+        if ($v->fails()) {
             return response()->json(['success' => false, 'errors' => $v->errors()], 422);
+        }
 
         $old = $gasIn->getOriginal();
         $gasIn->fill($v->validated());
@@ -539,6 +555,7 @@ class GasInDataController extends Controller
         $gasIn->save();
 
         $this->audit('update', $gasIn, $old, $gasIn->toArray());
+
         return response()->json(['success' => true, 'data' => $gasIn]);
     }
 
@@ -580,13 +597,13 @@ class GasInDataController extends Controller
             'success' => true,
             'photo_id' => $res['photo_id'] ?? null,
             'filename' => $targetName,
-            'message' => 'Upload berhasil tersimpan sebagai draft'
+            'message' => 'Upload berhasil tersimpan sebagai draft',
         ], 201);
     }
 
     public function complete(Request $r, GasInData $gasIn)
     {
-        if (!$gasIn->canComplete()) {
+        if (! $gasIn->canComplete()) {
             return response()->json(['success' => false, 'message' => 'Belum bisa diselesaikan.'], 422);
         }
         $old = $gasIn->getOriginal();
@@ -603,6 +620,7 @@ class GasInDataController extends Controller
         }
 
         $this->audit('update', $gasIn, $old, $gasIn->toArray());
+
         return response()->json(['success' => true, 'data' => $gasIn]);
     }
 
@@ -637,12 +655,12 @@ class GasInDataController extends Controller
         if ($gasInRecords->isEmpty()) {
             return response()->json([
                 'success' => false,
-                'message' => 'Tidak ada data Gas In pada rentang tanggal yang dipilih.'
+                'message' => 'Tidak ada data Gas In pada rentang tanggal yang dipilih.',
             ], 404);
         }
 
         // Ambil semua foto regulator
-        $photoApprovals = \App\Models\PhotoApproval::whereIn('reff_id_pelanggan', $gasInRecords->pluck('reff_id_pelanggan'))
+        $photoApprovals = PhotoApproval::whereIn('reff_id_pelanggan', $gasInRecords->pluck('reff_id_pelanggan'))
             ->where('module_name', 'gas_in')
             ->where('photo_field_name', 'foto_regulator')
             ->whereNotNull('photo_url')
@@ -651,7 +669,7 @@ class GasInDataController extends Controller
         if ($photoApprovals->isEmpty()) {
             return response()->json([
                 'success' => false,
-                'message' => 'Tidak ada foto regulator yang ditemukan untuk rentang tanggal yang dipilih.'
+                'message' => 'Tidak ada foto regulator yang ditemukan untuk rentang tanggal yang dipilih.',
             ], 404);
         }
 
@@ -661,8 +679,8 @@ class GasInDataController extends Controller
             $customer = $gasInRecords->firstWhere('reff_id_pelanggan', $photo->reff_id_pelanggan);
             if ($customer && $customer->calonPelanggan) {
                 $ext = pathinfo(parse_url($photo->photo_url, PHP_URL_PATH), PATHINFO_EXTENSION) ?: 'jpg';
-                $namaPelangganSlug = \Illuminate\Support\Str::slug($customer->calonPelanggan->nama_pelanggan, '_');
-                $tanggalGasIn = $customer->tanggal_gas_in ? \Carbon\Carbon::parse($customer->tanggal_gas_in)->format('Ymd') : 'NoDate';
+                $namaPelangganSlug = Str::slug($customer->calonPelanggan->nama_pelanggan, '_');
+                $tanggalGasIn = $customer->tanggal_gas_in ? Carbon::parse($customer->tanggal_gas_in)->format('Ymd') : 'NoDate';
 
                 $previewData[] = [
                     'reff_id' => $photo->reff_id_pelanggan,
@@ -681,7 +699,7 @@ class GasInDataController extends Controller
             'filters' => [
                 'tanggal_dari' => $r->tanggal_dari ?? null,
                 'tanggal_sampai' => $r->tanggal_sampai ?? null,
-            ]
+            ],
         ]);
     }
 
@@ -720,18 +738,18 @@ class GasInDataController extends Controller
         Log::info('Download Foto MGRT - Starting', [
             'total_gas_in_records' => $gasInRecords->count(),
             'tanggal_dari' => $r->tanggal_dari,
-            'tanggal_sampai' => $r->tanggal_sampai
+            'tanggal_sampai' => $r->tanggal_sampai,
         ]);
 
         if ($gasInRecords->isEmpty()) {
             return response()->json([
                 'success' => false,
-                'message' => 'Tidak ada data Gas In pada rentang tanggal yang dipilih.'
+                'message' => 'Tidak ada data Gas In pada rentang tanggal yang dipilih.',
             ], 404);
         }
 
         // Ambil semua foto regulator
-        $photoApprovals = \App\Models\PhotoApproval::whereIn('reff_id_pelanggan', $gasInRecords->pluck('reff_id_pelanggan'))
+        $photoApprovals = PhotoApproval::whereIn('reff_id_pelanggan', $gasInRecords->pluck('reff_id_pelanggan'))
             ->where('module_name', 'gas_in')
             ->where('photo_field_name', 'foto_regulator')
             ->whereNotNull('photo_url')
@@ -740,33 +758,33 @@ class GasInDataController extends Controller
         if ($photoApprovals->isEmpty()) {
             return response()->json([
                 'success' => false,
-                'message' => 'Tidak ada foto regulator yang ditemukan untuk rentang tanggal yang dipilih.'
+                'message' => 'Tidak ada foto regulator yang ditemukan untuk rentang tanggal yang dipilih.',
             ], 404);
         }
 
         // Buat ZIP file
-        $zipFileName = 'Foto_MGRT_' . now()->format('Ymd_His') . '.zip';
-        $zipPath = storage_path('app/temp/' . $zipFileName);
+        $zipFileName = 'Foto_MGRT_'.now()->format('Ymd_His').'.zip';
+        $zipPath = storage_path('app/temp/'.$zipFileName);
 
         // Pastikan folder temp ada
-        if (!file_exists(storage_path('app/temp'))) {
+        if (! file_exists(storage_path('app/temp'))) {
             mkdir(storage_path('app/temp'), 0755, true);
         }
 
-        $zip = new \ZipArchive();
+        $zip = new \ZipArchive;
         if ($zip->open($zipPath, \ZipArchive::CREATE | \ZipArchive::OVERWRITE) !== true) {
             return response()->json([
                 'success' => false,
-                'message' => 'Gagal membuat file ZIP.'
+                'message' => 'Gagal membuat file ZIP.',
             ], 500);
         }
 
         $addedCount = 0;
         $skippedCount = 0;
-        $googleDriveService = app(\App\Services\GoogleDriveService::class);
+        $googleDriveService = app(GoogleDriveService::class);
 
         Log::info('Download Foto MGRT - Processing photos', [
-            'total_photos' => $photoApprovals->count()
+            'total_photos' => $photoApprovals->count(),
         ]);
 
         foreach ($photoApprovals as $index => $photo) {
@@ -778,20 +796,21 @@ class GasInDataController extends Controller
 
                 // Cari customer data
                 $customer = $gasInRecords->firstWhere('reff_id_pelanggan', $photo->reff_id_pelanggan);
-                if (!$customer || !$customer->calonPelanggan) {
+                if (! $customer || ! $customer->calonPelanggan) {
                     $skippedCount++;
+
                     continue;
                 }
 
                 $namaCustomer = $customer->calonPelanggan->nama_pelanggan;
                 $reffId = $photo->reff_id_pelanggan;
-                $tanggalGasIn = $customer->tanggal_gas_in ? \Carbon\Carbon::parse($customer->tanggal_gas_in)->format('Ymd') : 'NoDate';
+                $tanggalGasIn = $customer->tanggal_gas_in ? Carbon::parse($customer->tanggal_gas_in)->format('Ymd') : 'NoDate';
 
                 // Deteksi ekstensi file
                 $ext = pathinfo(parse_url($photo->photo_url, PHP_URL_PATH), PATHINFO_EXTENSION) ?: 'jpg';
 
                 // Format: {reff_id}_{nama_pelanggan}_{tanggal_gas_in}_MGRT.{ext}
-                $namaPelangganSlug = \Illuminate\Support\Str::slug($namaCustomer, '_');
+                $namaPelangganSlug = Str::slug($namaCustomer, '_');
                 $newFileName = "{$reffId}_{$namaPelangganSlug}_{$tanggalGasIn}_MGRT.{$ext}";
 
                 // Download file content
@@ -804,27 +823,27 @@ class GasInDataController extends Controller
                     } catch (\Exception $e) {
                         Log::warning('Failed to download from Google Drive', [
                             'drive_file_id' => $photo->drive_file_id,
-                            'error' => $e->getMessage()
+                            'error' => $e->getMessage(),
                         ]);
                     }
                 }
 
                 // Fallback ke storage lokal
-                if (!$fileContent && $photo->organization_path) {
-                    $localPath = storage_path('app/public/' . $photo->organization_path);
+                if (! $fileContent && $photo->organization_path) {
+                    $localPath = storage_path('app/public/'.$photo->organization_path);
                     if (file_exists($localPath)) {
                         $fileContent = file_get_contents($localPath);
                     }
                 }
 
                 // Fallback ke photo_url jika HTTP/HTTPS
-                if (!$fileContent && filter_var($photo->photo_url, FILTER_VALIDATE_URL)) {
+                if (! $fileContent && filter_var($photo->photo_url, FILTER_VALIDATE_URL)) {
                     try {
                         $fileContent = file_get_contents($photo->photo_url);
                     } catch (\Exception $e) {
                         Log::warning('Failed to download from URL', [
                             'url' => $photo->photo_url,
-                            'error' => $e->getMessage()
+                            'error' => $e->getMessage(),
                         ]);
                     }
                 }
@@ -839,16 +858,16 @@ class GasInDataController extends Controller
                     $skippedCount++;
                     Log::warning('No file content for photo', [
                         'photo_id' => $photo->id,
-                        'reff_id' => $photo->reff_id_pelanggan
+                        'reff_id' => $photo->reff_id_pelanggan,
                     ]);
                 }
 
             } catch (\Exception $e) {
                 $skippedCount++;
-                Log::error('Error adding photo to ZIP: ' . $e->getMessage(), [
+                Log::error('Error adding photo to ZIP: '.$e->getMessage(), [
                     'photo_id' => $photo->id,
                     'reff_id' => $photo->reff_id_pelanggan,
-                    'trace' => $e->getTraceAsString()
+                    'trace' => $e->getTraceAsString(),
                 ]);
             }
         }
@@ -856,16 +875,17 @@ class GasInDataController extends Controller
         Log::info('Download Foto MGRT - Completed processing', [
             'added' => $addedCount,
             'skipped' => $skippedCount,
-            'total' => $photoApprovals->count()
+            'total' => $photoApprovals->count(),
         ]);
 
         $zip->close();
 
         if ($addedCount === 0) {
             @unlink($zipPath);
+
             return response()->json([
                 'success' => false,
-                'message' => 'Tidak ada foto yang berhasil didownload.'
+                'message' => 'Tidak ada foto yang berhasil didownload.',
             ], 404);
         }
 
@@ -879,17 +899,18 @@ class GasInDataController extends Controller
         $moduleKey = strtoupper((string) $module);
         $cfgSlots = (array) (
             data_get($cfgAll, "modules.$moduleKey.slots")
-            ?? data_get($cfgAll, 'modules.' . strtolower($module) . '.slots', [])
+            ?? data_get($cfgAll, 'modules.'.strtolower($module).'.slots', [])
         );
 
         $defs = [];
         foreach ($cfgSlots as $key => $rule) {
             $accept = $rule['accept'] ?? ['image/*'];
-            if (is_string($accept))
+            if (is_string($accept)) {
                 $accept = [$accept];
+            }
 
             $checks = collect($rule['checks'] ?? [])
-                ->map(fn($c) => $c['label'] ?? $c['id'] ?? '')
+                ->map(fn ($c) => $c['label'] ?? $c['id'] ?? '')
                 ->filter()->values()->all();
 
             $defs[] = [
@@ -899,6 +920,7 @@ class GasInDataController extends Controller
                 'required_objects' => $checks,
             ];
         }
+
         return $defs;
     }
 
@@ -937,7 +959,7 @@ class GasInDataController extends Controller
                 ]);
             }
         } catch (\Throwable $e) {
-            Log::error('audit-failed: ' . $e->getMessage());
+            Log::error('audit-failed: '.$e->getMessage());
         }
     }
 
@@ -946,10 +968,10 @@ class GasInDataController extends Controller
         try {
             $result = $beritaAcaraService->generateGasInBeritaAcara($gasIn, false);
 
-            if (!$result['success']) {
+            if (! $result['success']) {
                 return response()->json([
                     'success' => false,
-                    'message' => $result['message']
+                    'message' => $result['message'],
                 ], 422);
             }
 
@@ -959,12 +981,12 @@ class GasInDataController extends Controller
         } catch (\Exception $e) {
             Log::error('Preview Gas In Berita Acara failed', [
                 'gas_in_id' => $gasIn->id,
-                'error' => $e->getMessage()
+                'error' => $e->getMessage(),
             ]);
 
             return response()->json([
                 'success' => false,
-                'message' => 'Gagal preview Berita Acara: ' . $e->getMessage()
+                'message' => 'Gagal preview Berita Acara: '.$e->getMessage(),
             ], 500);
         }
     }
@@ -974,10 +996,10 @@ class GasInDataController extends Controller
         try {
             $result = $beritaAcaraService->generateGasInBeritaAcara($gasIn);
 
-            if (!$result['success']) {
+            if (! $result['success']) {
                 return response()->json([
                     'success' => false,
-                    'message' => $result['message']
+                    'message' => $result['message'],
                 ], 422);
             }
 
@@ -986,12 +1008,12 @@ class GasInDataController extends Controller
         } catch (\Exception $e) {
             Log::error('Generate Gas In Berita Acara failed', [
                 'gas_in_id' => $gasIn->id,
-                'error' => $e->getMessage()
+                'error' => $e->getMessage(),
             ]);
 
             return response()->json([
                 'success' => false,
-                'message' => 'Gagal generate Berita Acara: ' . $e->getMessage()
+                'message' => 'Gagal generate Berita Acara: '.$e->getMessage(),
             ], 500);
         }
     }
@@ -1005,10 +1027,10 @@ class GasInDataController extends Controller
             // Validate request
             $ids = $r->input('ids', []);
 
-            if (empty($ids) || !is_array($ids)) {
+            if (empty($ids) || ! is_array($ids)) {
                 return response()->json([
                     'success' => false,
-                    'message' => 'Tidak ada ID yang dipilih'
+                    'message' => 'Tidak ada ID yang dipilih',
                 ], 422);
             }
 
@@ -1016,7 +1038,7 @@ class GasInDataController extends Controller
             if (count($ids) > 100) {
                 return response()->json([
                     'success' => false,
-                    'message' => 'Maksimal 100 BA dapat di-download sekaligus'
+                    'message' => 'Maksimal 100 BA dapat di-download sekaligus',
                 ], 422);
             }
 
@@ -1028,13 +1050,13 @@ class GasInDataController extends Controller
             if ($gasInItems->isEmpty()) {
                 return response()->json([
                     'success' => false,
-                    'message' => 'Data tidak ditemukan'
+                    'message' => 'Data tidak ditemukan',
                 ], 404);
             }
 
             // Create temporary directory for PDFs
-            $tempDir = storage_path('app/temp/ba_bulk_' . uniqid());
-            if (!file_exists($tempDir)) {
+            $tempDir = storage_path('app/temp/ba_bulk_'.uniqid());
+            if (! file_exists($tempDir)) {
                 mkdir($tempDir, 0755, true);
             }
 
@@ -1048,7 +1070,7 @@ class GasInDataController extends Controller
 
                     if ($result['success']) {
                         $filename = $result['filename'];
-                        $filePath = $tempDir . '/' . $filename;
+                        $filePath = $tempDir.'/'.$filename;
 
                         // Save PDF to temp directory
                         $result['pdf']->save($filePath);
@@ -1060,7 +1082,7 @@ class GasInDataController extends Controller
                     $errors[] = "BA untuk {$gasIn->reff_id_pelanggan}: {$e->getMessage()}";
                     Log::error('Failed to generate BA in bulk', [
                         'gas_in_id' => $gasIn->id,
-                        'error' => $e->getMessage()
+                        'error' => $e->getMessage(),
                     ]);
                 }
             }
@@ -1072,20 +1094,21 @@ class GasInDataController extends Controller
                 return response()->json([
                     'success' => false,
                     'message' => 'Tidak ada BA yang berhasil di-generate',
-                    'errors' => $errors
+                    'errors' => $errors,
                 ], 500);
             }
 
             // Create ZIP file
-            $zipFilename = 'Berita_Acara_Gas_In_' . date('Ymd_His') . '.zip';
-            $zipPath = storage_path('app/temp/' . $zipFilename);
+            $zipFilename = 'Berita_Acara_Gas_In_'.date('Ymd_His').'.zip';
+            $zipPath = storage_path('app/temp/'.$zipFilename);
 
-            $zip = new \ZipArchive();
+            $zip = new \ZipArchive;
             if ($zip->open($zipPath, \ZipArchive::CREATE | \ZipArchive::OVERWRITE) !== true) {
                 $this->deleteDirectory($tempDir);
+
                 return response()->json([
                     'success' => false,
-                    'message' => 'Gagal membuat file ZIP'
+                    'message' => 'Gagal membuat file ZIP',
                 ], 500);
             }
 
@@ -1105,12 +1128,12 @@ class GasInDataController extends Controller
         } catch (\Exception $e) {
             Log::error('Bulk BA Download failed', [
                 'error' => $e->getMessage(),
-                'trace' => $e->getTraceAsString()
+                'trace' => $e->getTraceAsString(),
             ]);
 
             return response()->json([
                 'success' => false,
-                'message' => 'Terjadi kesalahan: ' . $e->getMessage()
+                'message' => 'Terjadi kesalahan: '.$e->getMessage(),
             ], 500);
         }
     }
@@ -1120,11 +1143,11 @@ class GasInDataController extends Controller
      */
     private function deleteDirectory($dir)
     {
-        if (!file_exists($dir)) {
+        if (! file_exists($dir)) {
             return true;
         }
 
-        if (!is_dir($dir)) {
+        if (! is_dir($dir)) {
             return unlink($dir);
         }
 
@@ -1133,7 +1156,7 @@ class GasInDataController extends Controller
                 continue;
             }
 
-            if (!$this->deleteDirectory($dir . DIRECTORY_SEPARATOR . $item)) {
+            if (! $this->deleteDirectory($dir.DIRECTORY_SEPARATOR.$item)) {
                 return false;
             }
         }
@@ -1149,7 +1172,7 @@ class GasInDataController extends Controller
         $deletedCount = 0;
 
         try {
-            $googleDriveService = app(\App\Services\GoogleDriveService::class);
+            $googleDriveService = app(GoogleDriveService::class);
 
             foreach ($folderPaths as $folderPath) {
                 try {
@@ -1159,20 +1182,20 @@ class GasInDataController extends Controller
                     } else {
                         Log::warning('Failed to delete folder from Google Drive', [
                             'folder_path' => $folderPath,
-                            'reason' => 'Service returned false'
+                            'reason' => 'Service returned false',
                         ]);
                     }
                 } catch (\Exception $e) {
                     Log::warning('Failed to delete folder from Google Drive', [
                         'folder_path' => $folderPath,
-                        'error' => $e->getMessage()
+                        'error' => $e->getMessage(),
                     ]);
                 }
             }
         } catch (\Exception $e) {
             Log::error('Google Drive folder deletion error', [
                 'folder_paths' => $folderPaths,
-                'error' => $e->getMessage()
+                'error' => $e->getMessage(),
             ]);
         }
 
@@ -1230,18 +1253,18 @@ class GasInDataController extends Controller
 
             return response()->json([
                 'success' => true,
-                'rejections' => $rejections
+                'rejections' => $rejections,
             ]);
 
         } catch (\Exception $e) {
             Log::error('Get Gas In rejection details failed', [
                 'gas_in_id' => $gasIn->id,
-                'error' => $e->getMessage()
+                'error' => $e->getMessage(),
             ]);
 
             return response()->json([
                 'success' => false,
-                'message' => 'Failed to load rejection details'
+                'message' => 'Failed to load rejection details',
             ], 500);
         }
     }
@@ -1258,7 +1281,7 @@ class GasInDataController extends Controller
         foreach ($requiredPhotos as $photoField) {
             $photo = $photoApprovals->firstWhere('photo_field_name', $photoField);
 
-            if (!$photo) {
+            if (! $photo) {
                 // Photo not uploaded
                 $statusDetails[] = [
                     'field' => $photoField,
@@ -1266,7 +1289,7 @@ class GasInDataController extends Controller
                     'status' => 'missing',
                     'icon' => 'fa-times-circle',
                     'color' => 'text-red-600',
-                    'bg' => 'bg-red-50'
+                    'bg' => 'bg-red-50',
                 ];
             } else {
                 // Check if photo has valid storage_path with filename
@@ -1277,7 +1300,7 @@ class GasInDataController extends Controller
                 // 1. Has file extension (e.g., .jpg, .png, .pdf)
                 // 2. Has dot in basename (even without extension, e.g., "file.")
                 // 3. Has timestamp pattern (e.g., _20251004_131955)
-                $hasValidFile = !empty($storagePath) && (
+                $hasValidFile = ! empty($storagePath) && (
                     pathinfo($storagePath, PATHINFO_EXTENSION) !== '' ||
                     strpos($basename, '.') !== false ||
                     preg_match('/_\d{8}_\d{6}/', $basename)
@@ -1291,7 +1314,7 @@ class GasInDataController extends Controller
                         'icon' => 'fa-check-circle',
                         'color' => 'text-green-600',
                         'bg' => 'bg-green-50',
-                        'ai_status' => $photo->ai_status ?? null
+                        'ai_status' => $photo->ai_status ?? null,
                     ];
                 } else {
                     // Corrupted: only folder path, no filename
@@ -1301,7 +1324,7 @@ class GasInDataController extends Controller
                         'status' => 'corrupted',
                         'icon' => 'fa-exclamation-triangle',
                         'color' => 'text-yellow-600',
-                        'bg' => 'bg-yellow-50'
+                        'bg' => 'bg-yellow-50',
                     ];
                 }
             }
@@ -1352,7 +1375,7 @@ class GasInDataController extends Controller
         // Query Gas In
         $query = GasInData::with([
             'calonPelanggan:reff_id_pelanggan,nama_pelanggan,alamat,kelurahan',
-            'srData:reff_id_pelanggan,no_seri_mgrt,merk_brand_mgrt'
+            'srData:reff_id_pelanggan,no_seri_mgrt,merk_brand_mgrt',
         ]);
 
         // Apply filters
@@ -1383,7 +1406,7 @@ class GasInDataController extends Controller
         if ($gasInRecords->isEmpty()) {
             return response()->json([
                 'success' => false,
-                'message' => 'Tidak ada data Gas In yang ditemukan untuk filter yang dipilih.'
+                'message' => 'Tidak ada data Gas In yang ditemukan untuk filter yang dipilih.',
             ], 404);
         }
 
@@ -1408,7 +1431,7 @@ class GasInDataController extends Controller
                 'tanggal_dari' => $r->tanggal_dari ?? null,
                 'tanggal_sampai' => $r->tanggal_sampai ?? null,
                 'module_status' => $r->module_status ?? null,
-            ]
+            ],
         ]);
     }
 
@@ -1435,10 +1458,10 @@ class GasInDataController extends Controller
             'search' => $r->search,
         ];
 
-        $fileName = 'Gas_In_Export_' . now()->format('Ymd_His') . '.xlsx';
+        $fileName = 'Gas_In_Export_'.now()->format('Ymd_His').'.xlsx';
 
-        return \Maatwebsite\Excel\Facades\Excel::download(
-            new \App\Exports\GasInExport($filters),
+        return Excel::download(
+            new GasInExport($filters),
             $fileName
         );
     }
@@ -1457,27 +1480,27 @@ class GasInDataController extends Controller
         }
 
         // Cari foto regulator berdasarkan reff_id
-        $photo = \App\Models\PhotoApproval::where('reff_id_pelanggan', $r->reff_id)
+        $photo = PhotoApproval::where('reff_id_pelanggan', $r->reff_id)
             ->where('module_name', 'gas_in')
             ->where('photo_field_name', 'foto_regulator')
             ->whereNotNull('photo_url')
             ->first();
 
-        if (!$photo) {
+        if (! $photo) {
             return response()->json([
                 'success' => false,
-                'message' => 'Foto MGRT tidak ditemukan untuk Reff ID: ' . $r->reff_id
+                'message' => 'Foto MGRT tidak ditemukan untuk Reff ID: '.$r->reff_id,
             ], 404);
         }
 
         // Get customer name dan tanggal untuk nama file
         $gasIn = GasInData::with('calonPelanggan')->where('reff_id_pelanggan', $r->reff_id)->first();
         $namaCustomer = $gasIn && $gasIn->calonPelanggan ? $gasIn->calonPelanggan->nama_pelanggan : 'Customer';
-        $tanggalGasIn = $gasIn && $gasIn->tanggal_gas_in ? \Carbon\Carbon::parse($gasIn->tanggal_gas_in)->format('Ymd') : 'NoDate';
+        $tanggalGasIn = $gasIn && $gasIn->tanggal_gas_in ? Carbon::parse($gasIn->tanggal_gas_in)->format('Ymd') : 'NoDate';
 
         // Download file content
         $fileContent = null;
-        $googleDriveService = app(\App\Services\GoogleDriveService::class);
+        $googleDriveService = app(GoogleDriveService::class);
 
         // Try Google Drive
         if ($photo->drive_file_id) {
@@ -1486,35 +1509,35 @@ class GasInDataController extends Controller
             } catch (\Exception $e) {
                 Log::warning('Failed to download from Google Drive', [
                     'drive_file_id' => $photo->drive_file_id,
-                    'error' => $e->getMessage()
+                    'error' => $e->getMessage(),
                 ]);
             }
         }
 
         // Fallback to local storage
-        if (!$fileContent && $photo->organization_path) {
-            $localPath = storage_path('app/public/' . $photo->organization_path);
+        if (! $fileContent && $photo->organization_path) {
+            $localPath = storage_path('app/public/'.$photo->organization_path);
             if (file_exists($localPath)) {
                 $fileContent = file_get_contents($localPath);
             }
         }
 
         // Fallback to photo_url if HTTP/HTTPS
-        if (!$fileContent && filter_var($photo->photo_url, FILTER_VALIDATE_URL)) {
+        if (! $fileContent && filter_var($photo->photo_url, FILTER_VALIDATE_URL)) {
             try {
                 $fileContent = file_get_contents($photo->photo_url);
             } catch (\Exception $e) {
                 Log::warning('Failed to download from URL', [
                     'url' => $photo->photo_url,
-                    'error' => $e->getMessage()
+                    'error' => $e->getMessage(),
                 ]);
             }
         }
 
-        if (!$fileContent) {
+        if (! $fileContent) {
             return response()->json([
                 'success' => false,
-                'message' => 'Gagal mengunduh file foto MGRT.'
+                'message' => 'Gagal mengunduh file foto MGRT.',
             ], 500);
         }
 
@@ -1522,13 +1545,12 @@ class GasInDataController extends Controller
         $ext = pathinfo(parse_url($photo->photo_url, PHP_URL_PATH), PATHINFO_EXTENSION) ?: 'jpg';
 
         // Format nama file: {reff_id}_{nama_pelanggan}_{tanggal}_MGRT.{ext}
-        $namaPelangganSlug = \Illuminate\Support\Str::slug($namaCustomer, '_');
+        $namaPelangganSlug = Str::slug($namaCustomer, '_');
         $fileName = "{$r->reff_id}_{$namaPelangganSlug}_{$tanggalGasIn}_MGRT.{$ext}";
 
         // Return file download
         return response($fileContent)
-            ->header('Content-Type', 'image/' . $ext)
-            ->header('Content-Disposition', 'attachment; filename="' . $fileName . '"');
+            ->header('Content-Type', 'image/'.$ext)
+            ->header('Content-Disposition', 'attachment; filename="'.$fileName.'"');
     }
-
 }

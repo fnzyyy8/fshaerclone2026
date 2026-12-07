@@ -5,7 +5,6 @@ namespace App\Http\Controllers\Web;
 use App\Http\Controllers\Controller;
 use App\Models\JalurFittingType;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 
 class JalurFittingTypeController extends Controller
 {
@@ -62,7 +61,7 @@ class JalurFittingTypeController extends Controller
         } catch (\Exception $e) {
             return back()
                 ->withInput()
-                ->with('error', 'Gagal menyimpan tipe fitting: ' . $e->getMessage());
+                ->with('error', 'Gagal menyimpan tipe fitting: '.$e->getMessage());
         }
     }
 
@@ -89,8 +88,8 @@ class JalurFittingTypeController extends Controller
     public function update(Request $request, JalurFittingType $fittingType)
     {
         $validated = $request->validate([
-            'nama_fitting' => 'required|string|max:100|unique:jalur_fitting_types,nama_fitting,' . $fittingType->id,
-            'code_fitting' => 'required|string|max:10|unique:jalur_fitting_types,code_fitting,' . $fittingType->id,
+            'nama_fitting' => 'required|string|max:100|unique:jalur_fitting_types,nama_fitting,'.$fittingType->id,
+            'code_fitting' => 'required|string|max:10|unique:jalur_fitting_types,code_fitting,'.$fittingType->id,
             'deskripsi' => 'nullable|string|max:1000',
             'is_active' => 'boolean',
         ], [
@@ -112,7 +111,7 @@ class JalurFittingTypeController extends Controller
         } catch (\Exception $e) {
             return back()
                 ->withInput()
-                ->with('error', 'Gagal memperbarui tipe fitting: ' . $e->getMessage());
+                ->with('error', 'Gagal memperbarui tipe fitting: '.$e->getMessage());
         }
     }
 
@@ -131,7 +130,7 @@ class JalurFittingTypeController extends Controller
                 ->with('success', 'Tipe fitting berhasil dihapus.');
 
         } catch (\Exception $e) {
-            return back()->with('error', 'Gagal menghapus tipe fitting: ' . $e->getMessage());
+            return back()->with('error', 'Gagal menghapus tipe fitting: '.$e->getMessage());
         }
     }
 
@@ -139,7 +138,7 @@ class JalurFittingTypeController extends Controller
     {
         try {
             $fittingType->update([
-                'is_active' => !$fittingType->is_active,
+                'is_active' => ! $fittingType->is_active,
                 'updated_by' => auth()->id(),
             ]);
 
@@ -148,7 +147,7 @@ class JalurFittingTypeController extends Controller
             return back()->with('success', "Tipe fitting berhasil {$status}.");
 
         } catch (\Exception $e) {
-            return back()->with('error', 'Gagal mengubah status tipe fitting: ' . $e->getMessage());
+            return back()->with('error', 'Gagal mengubah status tipe fitting: '.$e->getMessage());
         }
     }
 }

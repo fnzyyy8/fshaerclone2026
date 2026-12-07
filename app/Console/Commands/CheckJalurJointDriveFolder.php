@@ -29,9 +29,10 @@ class CheckJalurJointDriveFolder extends Command
         $this->newLine();
 
         // Check if Drive is available
-        if (!$this->driveService->isAvailable()) {
+        if (! $this->driveService->isAvailable()) {
             $this->error('❌ Google Drive service is not available!');
-            $this->error('Error: ' . $this->driveService->getError());
+            $this->error('Error: '.$this->driveService->getError());
+
             return 1;
         }
 
@@ -49,7 +50,7 @@ class CheckJalurJointDriveFolder extends Command
             ->count();
         $orphanedPhotos = $totalPhotos - $validPhotos;
 
-        $this->info("📊 Database Statistics:");
+        $this->info('📊 Database Statistics:');
         $this->line("   Total Joint Records: {$totalJoints}");
         $this->line("   Joint ID Range: {$minJointId} - {$maxJointId}");
         $this->line("   Total Joint Photos: {$totalPhotos}");
@@ -86,20 +87,22 @@ class CheckJalurJointDriveFolder extends Command
             $driveProperty->setAccessible(true);
             $drive = $driveProperty->getValue($this->driveService);
 
-            if (!$drive) {
+            if (! $drive) {
                 $this->error('❌ Failed to get Drive instance');
+
                 return;
             }
 
             // Find jalur_joint folder (case insensitive)
             $results = $drive->files->listFiles([
                 'q' => "(name = 'jalur_joint' or name = 'JALUR_JOINT') and mimeType = 'application/vnd.google-apps.folder'",
-                'fields' => 'files(id, name, webViewLink)'
+                'fields' => 'files(id, name, webViewLink)',
             ]);
 
             if (count($results->getFiles()) === 0) {
                 $this->error('❌ jalur_joint folder NOT FOUND in Google Drive!');
                 $this->warn('   Expected folder name: jalur_joint or JALUR_JOINT');
+
                 return;
             }
 
@@ -114,11 +117,11 @@ class CheckJalurJointDriveFolder extends Command
                 'q' => "'{$jalurJointFolder->getId()}' in parents and mimeType = 'application/vnd.google-apps.folder'",
                 'fields' => 'files(id, name)',
                 'pageSize' => 100,
-                'orderBy' => 'name'
+                'orderBy' => 'name',
             ]);
 
             $clusterFiles = $clusters->getFiles();
-            $this->info("📂 Cluster folders found: " . count($clusterFiles));
+            $this->info('📂 Cluster folders found: '.count($clusterFiles));
 
             $table = [];
             $totalJointFolders = 0;
@@ -128,7 +131,7 @@ class CheckJalurJointDriveFolder extends Command
                 $joints = $drive->files->listFiles([
                     'q' => "'{$cluster->getId()}' in parents and mimeType = 'application/vnd.google-apps.folder'",
                     'fields' => 'files(id)',
-                    'pageSize' => 1000
+                    'pageSize' => 1000,
                 ]);
 
                 $count = count($joints->getFiles());
@@ -136,7 +139,7 @@ class CheckJalurJointDriveFolder extends Command
 
                 $table[] = [
                     'cluster' => $cluster->getName(),
-                    'joint_folders' => $count
+                    'joint_folders' => $count,
                 ];
             }
 
@@ -148,7 +151,7 @@ class CheckJalurJointDriveFolder extends Command
             $this->info("📊 Total joint folders in Drive: {$totalJointFolders}");
 
         } catch (\Exception $e) {
-            $this->error('❌ Error checking folder structure: ' . $e->getMessage());
+            $this->error('❌ Error checking folder structure: '.$e->getMessage());
         }
     }
 
@@ -165,6 +168,7 @@ class CheckJalurJointDriveFolder extends Command
 
         if ($photos->isEmpty()) {
             $this->warn('⚠️  No joint photos found in database');
+
             return;
         }
 
@@ -174,48 +178,51 @@ class CheckJalurJointDriveFolder extends Command
             $driveProperty->setAccessible(true);
             $drive = $driveProperty->getValue($this->driveService);
 
-            if (!$drive) {
+            if (! $drive) {
                 $this->error('❌ Failed to get Drive instance');
+
                 return;
             }
 
             foreach ($photos as $photo) {
                 $joint = $photo->jalurJoint;
 
-                if (!$joint) {
+                if (! $joint) {
                     $this->warn("⚠️  Photo #{$photo->id} has no associated joint data");
+
                     continue;
                 }
 
                 $this->info("Joint: {$joint->nomor_joint} - {$joint->tanggal_joint->format('Y-m-d')}");
 
-                if (!$photo->drive_file_id) {
-                    $this->error("   ❌ No Drive file ID");
+                if (! $photo->drive_file_id) {
+                    $this->error('   ❌ No Drive file ID');
+
                     continue;
                 }
 
                 try {
                     // Get file info
                     $file = $drive->files->get($photo->drive_file_id, [
-                        'fields' => 'id, name, parents, webViewLink'
+                        'fields' => 'id, name, parents, webViewLink',
                     ]);
 
                     // Trace path
                     $path = $this->tracePath($drive, $photo->drive_file_id);
 
                     $this->line("   ✅ File: {$file->getName()}");
-                    $this->line("   📂 Path: " . implode(' / ', array_reverse($path)));
+                    $this->line('   📂 Path: '.implode(' / ', array_reverse($path)));
                     $this->line("   🔗 Link: {$file->getWebViewLink()}");
 
                 } catch (\Exception $e) {
-                    $this->error("   ❌ Error: " . $e->getMessage());
+                    $this->error('   ❌ Error: '.$e->getMessage());
                 }
 
                 $this->newLine();
             }
 
         } catch (\Exception $e) {
-            $this->error('❌ Error checking photos: ' . $e->getMessage());
+            $this->error('❌ Error checking photos: '.$e->getMessage());
         }
     }
 
@@ -229,7 +236,7 @@ class CheckJalurJointDriveFolder extends Command
             $path[] = $file->getName();
 
             $parents = $file->getParents();
-            if (!$parents || count($parents) === 0) {
+            if (! $parents || count($parents) === 0) {
                 break;
             }
             $currentId = $parents[0];
@@ -246,14 +253,14 @@ class CheckJalurJointDriveFolder extends Command
             $driveProperty->setAccessible(true);
             $drive = $driveProperty->getValue($this->driveService);
 
-            if (!$drive) {
+            if (! $drive) {
                 return;
             }
 
             // Find jalur_joint folder
             $results = $drive->files->listFiles([
                 'q' => "(name = 'jalur_joint' or name = 'JALUR_JOINT') and mimeType = 'application/vnd.google-apps.folder'",
-                'fields' => 'files(id, name)'
+                'fields' => 'files(id, name)',
             ]);
 
             if (count($results->getFiles()) === 0) {
@@ -267,7 +274,7 @@ class CheckJalurJointDriveFolder extends Command
                 'q' => "'{$jalurJointFolder->getId()}' in parents and mimeType = 'application/vnd.google-apps.folder'",
                 'fields' => 'files(id, name)',
                 'pageSize' => 100,
-                'orderBy' => 'name'
+                'orderBy' => 'name',
             ]);
 
             foreach ($clusters->getFiles() as $cluster) {
@@ -278,7 +285,7 @@ class CheckJalurJointDriveFolder extends Command
                     'q' => "'{$cluster->getId()}' in parents and mimeType = 'application/vnd.google-apps.folder'",
                     'fields' => 'files(id, name)',
                     'pageSize' => 5,
-                    'orderBy' => 'name'
+                    'orderBy' => 'name',
                 ]);
 
                 foreach ($joints->getFiles() as $joint) {
@@ -289,7 +296,7 @@ class CheckJalurJointDriveFolder extends Command
             }
 
         } catch (\Exception $e) {
-            $this->error('Error: ' . $e->getMessage());
+            $this->error('Error: '.$e->getMessage());
         }
     }
 }

@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\BaSignature;
 use App\Models\CalonPelanggan;
+use App\Models\IsometricDrawing;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -25,7 +26,7 @@ class BaSignatureService
             ->where('signer_role', $signerRole)
             ->first();
 
-        if ($signature && !$signature->fileExists()) {
+        if ($signature && ! $signature->fileExists()) {
             return null;
         }
 
@@ -52,7 +53,7 @@ class BaSignatureService
         foreach ($signatures as $sig) {
             if ($sig->fileExists()) {
                 $label = BaSignature::shortLabelFor($sig->ba_type);
-                if (!in_array($label, $signedLabels, true)) {
+                if (! in_array($label, $signedLabels, true)) {
                     $signedLabels[] = $label;
                 }
             }
@@ -63,10 +64,11 @@ class BaSignatureService
         }
 
         $list = implode(', ', $signedLabels);
+
         return [
-            'locked'       => true,
+            'locked' => true,
             'signed_types' => $signedLabels,
-            'message'      => "Terkunci karena dokumen ({$list}) sudah ditandatangani. Hapus/batalkan tanda tangan terlebih dahulu melalui Admin/Super Admin sebelum mengedit.",
+            'message' => "Terkunci karena dokumen ({$list}) sudah ditandatangani. Hapus/batalkan tanda tangan terlebih dahulu melalui Admin/Super Admin sebelum mengedit.",
         ];
     }
 
@@ -91,7 +93,7 @@ class BaSignatureService
     ): BaSignature {
         $signature = $this->getSignature($reffId, $baType, $signerRole);
 
-        if (!$signature) {
+        if (! $signature) {
             $label = BaSignature::labelFor($baType);
             throw new \RuntimeException(
                 "Pelanggan wajib menandatangani {$label} terlebih dahulu sebelum dokumen dapat dicetak/diunduh."
@@ -116,13 +118,13 @@ class BaSignatureService
             $customer->loadMissing(['skData', 'srData', 'gasInData']);
         }
 
-        if (!$customer) {
+        if (! $customer) {
             return ['ready' => false, 'reason' => 'Data pelanggan tidak ditemukan.'];
         }
 
         if (in_array($baType, [BaSignature::BA_SK, BaSignature::ISO_SK], true)) {
             $sk = $customer->skData;
-            if (!$sk) {
+            if (! $sk) {
                 return ['ready' => false, 'reason' => 'Belum masuk tahap SK. Buat data SK terlebih dahulu.'];
             }
 
@@ -147,15 +149,15 @@ class BaSignatureService
                 }
             }
 
-            if (!$hasMaterial) {
+            if (! $hasMaterial) {
                 return ['ready' => false, 'reason' => 'Detail material SK belum diisi. Lengkapi material SK terlebih dahulu.'];
             }
 
             if ($baType === BaSignature::ISO_SK) {
-                $hasIso = \App\Models\IsometricDrawing::where('reff_id_pelanggan', $customer->reff_id_pelanggan)
+                $hasIso = IsometricDrawing::where('reff_id_pelanggan', $customer->reff_id_pelanggan)
                     ->where('module_name', 'sk')
                     ->exists();
-                if (!$hasIso) {
+                if (! $hasIso) {
                     return ['ready' => false, 'reason' => 'Gambar Isometrik SK belum dibuat/disimpan. Buat dan simpan gambar isometrik terlebih dahulu di halaman Edit SK.'];
                 }
             }
@@ -165,7 +167,7 @@ class BaSignatureService
 
         if (in_array($baType, [BaSignature::BA_SR, BaSignature::BA_MGRT, BaSignature::ISO_SR], true)) {
             $sr = $customer->srData;
-            if (!$sr) {
+            if (! $sr) {
                 return ['ready' => false, 'reason' => 'Belum masuk tahap SR. Buat data SR terlebih dahulu.'];
             }
 
@@ -197,15 +199,15 @@ class BaSignatureService
                 }
             }
 
-            if (!$hasMaterial) {
+            if (! $hasMaterial) {
                 return ['ready' => false, 'reason' => 'Detail material SR belum diisi. Lengkapi material SR terlebih dahulu.'];
             }
 
             if ($baType === BaSignature::ISO_SR) {
-                $hasIso = \App\Models\IsometricDrawing::where('reff_id_pelanggan', $customer->reff_id_pelanggan)
+                $hasIso = IsometricDrawing::where('reff_id_pelanggan', $customer->reff_id_pelanggan)
                     ->where('module_name', 'sr')
                     ->exists();
-                if (!$hasIso) {
+                if (! $hasIso) {
                     return ['ready' => false, 'reason' => 'Gambar Isometrik SR belum dibuat/disimpan. Buat dan simpan gambar isometrik terlebih dahulu di halaman Edit SR.'];
                 }
             }
@@ -215,10 +217,10 @@ class BaSignatureService
 
         if ($baType === BaSignature::BA_GAS_IN) {
             $gasIn = $customer->gasInData;
-            if (!$gasIn) {
+            if (! $gasIn) {
                 return ['ready' => false, 'reason' => 'Belum masuk tahap Gas In. Buat data Gas In terlebih dahulu.'];
             }
-            if (!$gasIn->tanggal_gas_in) {
+            if (! $gasIn->tanggal_gas_in) {
                 return ['ready' => false, 'reason' => 'Detail tanggal Gas In belum diisi. Lengkapi data Gas In terlebih dahulu.'];
             }
 
@@ -277,28 +279,28 @@ class BaSignatureService
                 : ['ready' => false, 'reason' => 'Data pelanggan tidak ditemukan.'];
 
             $result[$type] = [
-                'ba_type'                     => $type,
-                'label'                       => $meta['label'],
-                'short_label'                 => $meta['short_label'],
-                'module'                      => $meta['module'],
-                'doc_type'                    => $meta['doc_type'],
-                'signed'                      => $signed,
-                'can_preview_and_sign'        => $readiness['ready'],
-                'blocked_reason'              => $readiness['reason'],
-                'signer_name'                 => $signed ? $sig->signer_name : null,
-                'signed_at'                   => $signed && $sig->signed_at ? $sig->signed_at->toIso8601String() : null,
-                'signed_at_formatted'         => $signed && $sig->signed_at ? $sig->signed_at->format('d/m/Y H:i') : null,
-                'signed_by'                   => $signed ? ($sig->signedBy?->full_name ?: $sig->signedBy?->name) : null,
-                'image_url'                   => $signed
+                'ba_type' => $type,
+                'label' => $meta['label'],
+                'short_label' => $meta['short_label'],
+                'module' => $meta['module'],
+                'doc_type' => $meta['doc_type'],
+                'signed' => $signed,
+                'can_preview_and_sign' => $readiness['ready'],
+                'blocked_reason' => $readiness['reason'],
+                'signer_name' => $signed ? $sig->signer_name : null,
+                'signed_at' => $signed && $sig->signed_at ? $sig->signed_at->toIso8601String() : null,
+                'signed_at_formatted' => $signed && $sig->signed_at ? $sig->signed_at->format('d/m/Y H:i') : null,
+                'signed_by' => $signed ? ($sig->signedBy?->full_name ?: $sig->signedBy?->name) : null,
+                'image_url' => $signed
                     ? route('signatures.image', ['customer' => $reffId, 'baType' => $type, 'v' => $sig->updated_at?->timestamp ?? time()])
                     : null,
-                'preview_url'                 => route('signatures.preview', ['customer' => $reffId, 'baType' => $type]),
-                'is_officer_signable'         => BaSignature::isOfficerSignable($type),
-                'officer_function_label'      => BaSignature::officerFunctionLabel($type),
-                'officer_signed'              => $officerSigned,
-                'officer_signer_name'         => $officerSigned ? $offSig->signer_name : null,
+                'preview_url' => route('signatures.preview', ['customer' => $reffId, 'baType' => $type]),
+                'is_officer_signable' => BaSignature::isOfficerSignable($type),
+                'officer_function_label' => BaSignature::officerFunctionLabel($type),
+                'officer_signed' => $officerSigned,
+                'officer_signer_name' => $officerSigned ? $offSig->signer_name : null,
                 'officer_signed_at_formatted' => $officerSigned && $offSig->signed_at ? $offSig->signed_at->format('d/m/Y H:i') : null,
-                'review'                      => $reviewMap[$type] ?? null,
+                'review' => $reviewMap[$type] ?? null,
             ];
         }
 
@@ -318,14 +320,14 @@ class BaSignatureService
         ?string $ipAddress = null,
         ?string $userAgent = null
     ): BaSignature {
-        if (!BaSignature::isValidType($baType)) {
+        if (! BaSignature::isValidType($baType)) {
             throw ValidationException::withMessages([
-                'ba_type' => ['Jenis Berita Acara tidak valid: ' . $baType],
+                'ba_type' => ['Jenis Berita Acara tidak valid: '.$baType],
             ]);
         }
 
         $customer = CalonPelanggan::find($reffId);
-        if (!$customer) {
+        if (! $customer) {
             throw ValidationException::withMessages([
                 'reff_id_pelanggan' => ['Data pelanggan tidak ditemukan.'],
             ]);
@@ -335,15 +337,15 @@ class BaSignatureService
 
         $safeReffId = preg_replace('/[^A-Za-z0-9_\-]/', '_', $reffId);
         $relativeDir = "signatures/{$safeReffId}";
-        $absoluteDir = storage_path('app/' . $relativeDir);
+        $absoluteDir = storage_path('app/'.$relativeDir);
 
-        if (!is_dir($absoluteDir) && !mkdir($absoluteDir, 0755, true) && !is_dir($absoluteDir)) {
+        if (! is_dir($absoluteDir) && ! mkdir($absoluteDir, 0755, true) && ! is_dir($absoluteDir)) {
             throw new \RuntimeException('Gagal membuat direktori penyimpanan tanda tangan.');
         }
 
         $filename = sprintf('%s_%s.png', $baType, $signerRole);
         $relativePath = "{$relativeDir}/{$filename}";
-        $absolutePath = storage_path('app/' . $relativePath);
+        $absolutePath = storage_path('app/'.$relativePath);
 
         if (file_put_contents($absolutePath, $binary) === false) {
             throw new \RuntimeException('Gagal menyimpan file tanda tangan.');
@@ -405,12 +407,12 @@ class BaSignatureService
             ->where('signer_role', $signerRole)
             ->first();
 
-        if (!$signature) {
+        if (! $signature) {
             return false;
         }
 
         // Aturan berantai: jika ingin membatalkan TTD pelanggan, TTD pembuat dokumen (petugas) wajib dibatalkan dulu
-        if (!$forceCascade && $signerRole === BaSignature::ROLE_PELANGGAN) {
+        if (! $forceCascade && $signerRole === BaSignature::ROLE_PELANGGAN) {
             $officerExists = BaSignature::where('reff_id_pelanggan', $reffId)
                 ->where('ba_type', $baType)
                 ->where('signer_role', BaSignature::ROLE_PETUGAS)
@@ -491,7 +493,7 @@ class BaSignatureService
      */
     protected function removeSignatureFile(?string $absPath): void
     {
-        if (!$absPath) {
+        if (! $absPath) {
             return;
         }
 
@@ -499,7 +501,7 @@ class BaSignatureService
             @unlink($absPath);
         }
 
-        $fpdfCache = storage_path('app/generated/fpdf_' . md5($absPath) . '.png');
+        $fpdfCache = storage_path('app/generated/fpdf_'.md5($absPath).'.png');
         if (is_file($fpdfCache)) {
             @unlink($fpdfCache);
         }
@@ -574,15 +576,15 @@ class BaSignatureService
             ->whereIn('reff_id_pelanggan', $reffIds)
             ->whereIn('ba_type', $types)
             ->get()
-            ->keyBy(fn (BaSignature $s) => $s->reff_id_pelanggan . '|' . $s->ba_type);
+            ->keyBy(fn (BaSignature $s) => $s->reff_id_pelanggan.'|'.$s->ba_type);
 
         $tasks = [];
         foreach ($customerSignatures as $custSig) {
-            if (!$custSig->fileExists()) {
+            if (! $custSig->fileExists()) {
                 continue;
             }
 
-            $key = $custSig->reff_id_pelanggan . '|' . $custSig->ba_type;
+            $key = $custSig->reff_id_pelanggan.'|'.$custSig->ba_type;
             /** @var BaSignature|null $offSig */
             $offSig = $officerSignatures->get($key);
             $officerSigned = $offSig !== null && $offSig->fileExists();
@@ -591,26 +593,26 @@ class BaSignatureService
             $customer = $custSig->calonPelanggan;
 
             $tasks[] = [
-                'id'                           => $custSig->id,
-                'key'                          => $key,
-                'reff_id_pelanggan'            => $custSig->reff_id_pelanggan,
-                'nama_pelanggan'               => $customer?->nama_pelanggan ?? $custSig->signer_name ?? '-',
-                'alamat'                       => $customer?->alamat ?? '-',
-                'kelurahan'                    => $customer?->kelurahan ?? '-',
-                'ba_type'                      => $custSig->ba_type,
-                'ba_label'                     => $meta['label'] ?? BaSignature::labelFor($custSig->ba_type),
-                'ba_short_label'               => $meta['short_label'] ?? BaSignature::shortLabelFor($custSig->ba_type),
-                'function_label'               => BaSignature::officerFunctionLabel($custSig->ba_type),
-                'customer_signer_name'         => $custSig->signer_name,
-                'customer_signed_at'           => $custSig->signed_at?->toIso8601String(),
+                'id' => $custSig->id,
+                'key' => $key,
+                'reff_id_pelanggan' => $custSig->reff_id_pelanggan,
+                'nama_pelanggan' => $customer?->nama_pelanggan ?? $custSig->signer_name ?? '-',
+                'alamat' => $customer?->alamat ?? '-',
+                'kelurahan' => $customer?->kelurahan ?? '-',
+                'ba_type' => $custSig->ba_type,
+                'ba_label' => $meta['label'] ?? BaSignature::labelFor($custSig->ba_type),
+                'ba_short_label' => $meta['short_label'] ?? BaSignature::shortLabelFor($custSig->ba_type),
+                'function_label' => BaSignature::officerFunctionLabel($custSig->ba_type),
+                'customer_signer_name' => $custSig->signer_name,
+                'customer_signed_at' => $custSig->signed_at?->toIso8601String(),
                 'customer_signed_at_formatted' => $custSig->signed_at?->format('d/m/Y H:i'),
-                'officer_signed'               => $officerSigned,
-                'officer_signer_name'          => $officerSigned ? $offSig->signer_name : null,
-                'officer_signed_at'            => $officerSigned ? $offSig->signed_at?->toIso8601String() : null,
-                'officer_signed_at_formatted'  => $officerSigned ? $offSig->signed_at?->format('d/m/Y H:i') : null,
-                'preview_url'                  => route('tasks.preview', [
+                'officer_signed' => $officerSigned,
+                'officer_signer_name' => $officerSigned ? $offSig->signer_name : null,
+                'officer_signed_at' => $officerSigned ? $offSig->signed_at?->toIso8601String() : null,
+                'officer_signed_at_formatted' => $officerSigned ? $offSig->signed_at?->format('d/m/Y H:i') : null,
+                'preview_url' => route('tasks.preview', [
                     'customer' => $custSig->reff_id_pelanggan,
-                    'baType'   => $custSig->ba_type,
+                    'baType' => $custSig->ba_type,
                 ]),
             ];
         }
@@ -634,7 +636,7 @@ class BaSignatureService
     ): array {
         $user = $user->fresh() ?? $user;
 
-        if (!$user->hasSignature()) {
+        if (! $user->hasSignature()) {
             throw ValidationException::withMessages([
                 'signature' => ['Anda belum mengatur tanda tangan di My Profile. Silakan buat atau upload tanda tangan terlebih dahulu.'],
             ]);
@@ -668,28 +670,30 @@ class BaSignatureService
         $skipped = count($ids) - $eligible->count();
 
         foreach ($eligible as $custSig) {
-            if (!$custSig->fileExists()) {
+            if (! $custSig->fileExists()) {
                 $skipped++;
+
                 continue;
             }
 
             // Lewati bila sudah ditandatangani petugas sebelumnya
             if ($this->hasSignature($custSig->reff_id_pelanggan, $custSig->ba_type, BaSignature::ROLE_PETUGAS)) {
                 $skipped++;
+
                 continue;
             }
 
             $safeReffId = preg_replace('/[^A-Za-z0-9_\-]/', '_', $custSig->reff_id_pelanggan);
             $relativeDir = "signatures/{$safeReffId}";
-            $absoluteDir = storage_path('app/' . $relativeDir);
+            $absoluteDir = storage_path('app/'.$relativeDir);
 
-            if (!is_dir($absoluteDir) && !mkdir($absoluteDir, 0755, true) && !is_dir($absoluteDir)) {
+            if (! is_dir($absoluteDir) && ! mkdir($absoluteDir, 0755, true) && ! is_dir($absoluteDir)) {
                 throw new \RuntimeException('Gagal membuat direktori penyimpanan tanda tangan.');
             }
 
             $filename = sprintf('%s_%s.png', $custSig->ba_type, BaSignature::ROLE_PETUGAS);
             $relativePath = "{$relativeDir}/{$filename}";
-            $absolutePath = storage_path('app/' . $relativePath);
+            $absolutePath = storage_path('app/'.$relativePath);
 
             if (file_put_contents($absolutePath, $signatureBytes) === false) {
                 throw new \RuntimeException('Gagal menyimpan salinan tanda tangan petugas.');
@@ -698,16 +702,16 @@ class BaSignatureService
             BaSignature::updateOrCreate(
                 [
                     'reff_id_pelanggan' => $custSig->reff_id_pelanggan,
-                    'ba_type'           => $custSig->ba_type,
-                    'signer_role'       => BaSignature::ROLE_PETUGAS,
+                    'ba_type' => $custSig->ba_type,
+                    'signer_role' => BaSignature::ROLE_PETUGAS,
                 ],
                 [
-                    'signer_name'       => $signerName,
-                    'signature_path'    => $relativePath,
-                    'signed_at'         => now(),
+                    'signer_name' => $signerName,
+                    'signature_path' => $relativePath,
+                    'signed_at' => now(),
                     'signed_by_user_id' => $user->id,
-                    'ip_address'        => $ipAddress,
-                    'user_agent'        => $userAgent ? mb_substr($userAgent, 0, 500) : null,
+                    'ip_address' => $ipAddress,
+                    'user_agent' => $userAgent ? mb_substr($userAgent, 0, 500) : null,
                 ]
             );
 
@@ -723,15 +727,15 @@ class BaSignatureService
 
             Log::info('Officer BA signature applied from user profile', [
                 'reff_id_pelanggan' => $custSig->reff_id_pelanggan,
-                'ba_type'           => $custSig->ba_type,
-                'user_id'           => $user->id,
+                'ba_type' => $custSig->ba_type,
+                'user_id' => $user->id,
             ]);
         }
 
         return [
-            'signed_count'  => count($signedIds),
+            'signed_count' => count($signedIds),
             'skipped_count' => $skipped,
-            'signed_ids'    => $signedIds,
+            'signed_ids' => $signedIds,
         ];
     }
 
@@ -740,7 +744,7 @@ class BaSignatureService
      */
     protected function decodeSignaturePng(string $base64Data): string
     {
-        if (!preg_match('/^data:image\/png;base64,(.+)$/s', trim($base64Data), $matches)) {
+        if (! preg_match('/^data:image\/png;base64,(.+)$/s', trim($base64Data), $matches)) {
             throw ValidationException::withMessages([
                 'signature' => ['Format tanda tangan harus berupa gambar PNG yang valid.'],
             ]);
@@ -762,7 +766,7 @@ class BaSignatureService
         // Validasi header PNG & pastikan tidak sepenuhnya transparan/kosong jika GD tersedia
         if (function_exists('imagecreatefromstring')) {
             $img = @imagecreatefromstring($binary);
-            if (!$img) {
+            if (! $img) {
                 throw ValidationException::withMessages([
                     'signature' => ['File gambar tanda tangan tidak valid.'],
                 ]);
@@ -774,7 +778,7 @@ class BaSignatureService
             $stepX = max(1, (int) floor($w / 80));
             $stepY = max(1, (int) floor($h / 40));
 
-            for ($y = 0; $y < $h && !$hasInk; $y += $stepY) {
+            for ($y = 0; $y < $h && ! $hasInk; $y += $stepY) {
                 for ($x = 0; $x < $w; $x += $stepX) {
                     $rgba = imagecolorat($img, $x, $y);
                     $alpha = ($rgba & 0x7F000000) >> 24; // 127 = fully transparent
@@ -790,8 +794,7 @@ class BaSignatureService
                 }
             }
 
-
-            if (!$hasInk) {
+            if (! $hasInk) {
                 throw ValidationException::withMessages([
                     'signature' => ['Kanvas tanda tangan masih kosong. Silakan bubuhkan tanda tangan terlebih dahulu.'],
                 ]);

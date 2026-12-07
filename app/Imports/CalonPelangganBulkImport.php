@@ -3,26 +3,37 @@
 namespace App\Imports;
 
 use App\Models\CalonPelanggan;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Schema;
+use Maatwebsite\Excel\Concerns\SkipsOnFailure;
 use Maatwebsite\Excel\Concerns\ToModel;
 use Maatwebsite\Excel\Concerns\WithHeadingRow;
 use Maatwebsite\Excel\Concerns\WithValidation;
-use Maatwebsite\Excel\Concerns\SkipsOnFailure;
 use Maatwebsite\Excel\Validators\Failure;
-use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Schema;
 
-class CalonPelangganBulkImport implements ToModel, WithHeadingRow, WithValidation, SkipsOnFailure
+class CalonPelangganBulkImport implements SkipsOnFailure, ToModel, WithHeadingRow, WithValidation
 {
     protected $updated = 0;
+
     protected $skipped = 0;
+
     protected $errors = [];
+
     protected $allowedColumns = [];
+
     protected $notFoundReffIds = [];
+
     protected $missingReffIds = [];
+
     protected $updatedDetails = [];
+
     protected $currentRow = 0;
+
     protected $dryRun = false;
+
     protected $forceUpdate = false;
+
     protected $skippedFields = []; // Track fields skipped due to existing values
 
     public function __construct($dryRun = false, $forceUpdate = false)
@@ -49,11 +60,9 @@ class CalonPelangganBulkImport implements ToModel, WithHeadingRow, WithValidatio
     }
 
     /**
-     * @param array $row
-     *
-     * @return \Illuminate\Database\Eloquent\Model|null
+     * @return Model|null
      */
-    public function model(array $row): \Illuminate\Database\Eloquent\Model|array|null
+    public function model(array $row): Model|array|null
     {
         $this->currentRow++;
 
@@ -63,13 +72,14 @@ class CalonPelangganBulkImport implements ToModel, WithHeadingRow, WithValidatio
         // Get reff_id from the row (required for lookup)
         $reffId = $row['reff_id'] ?? null;
 
-        if (!$reffId) {
+        if (! $reffId) {
             $this->skipped++;
             $this->missingReffIds[] = [
                 'row' => $this->currentRow + 1, // +1 for header row
-                'reason' => 'Kolom reff_id kosong atau tidak ada'
+                'reason' => 'Kolom reff_id kosong atau tidak ada',
             ];
-            $this->errors[] = "Baris " . ($this->currentRow + 1) . ": reff_id kosong";
+            $this->errors[] = 'Baris '.($this->currentRow + 1).': reff_id kosong';
+
             return null;
         }
 
@@ -89,7 +99,7 @@ class CalonPelangganBulkImport implements ToModel, WithHeadingRow, WithValidatio
                 'normalized_reff_id' => $reffId,
                 'reff_id_type' => gettype($row['reff_id']),
                 'reff_id_length' => strlen($reffId),
-                'reff_id_hex' => bin2hex($reffId)
+                'reff_id_hex' => bin2hex($reffId),
             ]);
         }
 
@@ -97,25 +107,26 @@ class CalonPelangganBulkImport implements ToModel, WithHeadingRow, WithValidatio
         $customer = CalonPelanggan::where('reff_id_pelanggan', $reffId)->first();
 
         // If not found, try with LIKE for partial match (handles format differences)
-        if (!$customer) {
-            $customer = CalonPelanggan::where('reff_id_pelanggan', 'LIKE', '%' . $reffId . '%')->first();
+        if (! $customer) {
+            $customer = CalonPelanggan::where('reff_id_pelanggan', 'LIKE', '%'.$reffId.'%')->first();
 
             if ($customer && $this->dryRun) {
                 Log::info('Import found customer with LIKE match', [
                     'excel_reff_id' => $reffId,
-                    'db_reff_id' => $customer->reff_id_pelanggan
+                    'db_reff_id' => $customer->reff_id_pelanggan,
                 ]);
             }
         }
 
-        if (!$customer) {
+        if (! $customer) {
             $this->skipped++;
             $this->notFoundReffIds[] = [
                 'row' => $this->currentRow + 1,
                 'reff_id' => $reffId,
-                'reason' => 'Pelanggan tidak ditemukan di database'
+                'reason' => 'Pelanggan tidak ditemukan di database',
             ];
-            $this->errors[] = "Baris " . ($this->currentRow + 1) . ": Pelanggan {$reffId} tidak ditemukan";
+            $this->errors[] = 'Baris '.($this->currentRow + 1).": Pelanggan {$reffId} tidak ditemukan";
+
             return null;
         }
 
@@ -137,14 +148,15 @@ class CalonPelangganBulkImport implements ToModel, WithHeadingRow, WithValidatio
                 // Empty values are ignored to preserve existing data
                 if ($value !== null && $value !== '') {
                     // Check if force update is disabled and field already has a value
-                    if (!$this->forceUpdate && $customer->$columnName !== null && $customer->$columnName !== '') {
+                    if (! $this->forceUpdate && $customer->$columnName !== null && $customer->$columnName !== '') {
                         // Skip this field - it already has a value and force update is not enabled
                         $skippedFieldsForRow[] = [
                             'field' => $columnName,
                             'existing_value' => $customer->$columnName,
                             'excel_value' => $value,
-                            'reason' => 'Field sudah memiliki nilai (gunakan Force Update untuk menimpa)'
+                            'reason' => 'Field sudah memiliki nilai (gunakan Force Update untuk menimpa)',
                         ];
+
                         continue;
                     }
 
@@ -156,7 +168,7 @@ class CalonPelangganBulkImport implements ToModel, WithHeadingRow, WithValidatio
         }
 
         // Update customer if there's data to update
-        if (!empty($dataToUpdate)) {
+        if (! empty($dataToUpdate)) {
             // Special handling for coordinate updates
             if (
                 (isset($dataToUpdate['latitude']) || isset($dataToUpdate['longitude'])) &&
@@ -164,21 +176,21 @@ class CalonPelangganBulkImport implements ToModel, WithHeadingRow, WithValidatio
                     $customer->longitude !== ($dataToUpdate['longitude'] ?? $customer->longitude))
             ) {
                 $dataToUpdate['coordinate_updated_at'] = now();
-                if (!isset($dataToUpdate['coordinate_source'])) {
+                if (! isset($dataToUpdate['coordinate_source'])) {
                     $dataToUpdate['coordinate_source'] = 'excel_import';
                 }
                 $updatedFields[] = 'coordinate_updated_at';
-                if (!in_array('coordinate_source', $updatedFields)) {
+                if (! in_array('coordinate_source', $updatedFields)) {
                     $updatedFields[] = 'coordinate_source';
                 }
             }
 
             // Only update if not in dry run mode
-            if (!$this->dryRun) {
+            if (! $this->dryRun) {
                 $customer->update($dataToUpdate);
                 Log::info("Bulk update for customer: {$reffId}", [
                     'updated_fields' => $updatedFields,
-                    'values' => $dataToUpdate
+                    'values' => $dataToUpdate,
                 ]);
             }
 
@@ -192,7 +204,7 @@ class CalonPelangganBulkImport implements ToModel, WithHeadingRow, WithValidatio
                 'updated_fields' => implode(', ', $updatedFields),
                 'field_count' => count($updatedFields),
                 'skipped_fields' => $skippedFieldsForRow,
-                'skipped_count' => count($skippedFieldsForRow)
+                'skipped_count' => count($skippedFieldsForRow),
             ];
 
             // Add old and new values for preview mode
@@ -201,7 +213,7 @@ class CalonPelangganBulkImport implements ToModel, WithHeadingRow, WithValidatio
                 foreach ($dataToUpdate as $field => $newValue) {
                     $changes[$field] = [
                         'old' => $customer->$field,
-                        'new' => $newValue
+                        'new' => $newValue,
                     ];
                 }
                 $detailRow['changes'] = $changes;
@@ -210,9 +222,9 @@ class CalonPelangganBulkImport implements ToModel, WithHeadingRow, WithValidatio
             $this->updatedDetails[] = $detailRow;
         } else {
             // Check if there were fields that were skipped due to force_update
-            if (!empty($skippedFieldsForRow)) {
+            if (! empty($skippedFieldsForRow)) {
                 $this->skipped++;
-                $this->errors[] = "Baris " . ($this->currentRow + 1) . ": Semua field di-skip karena sudah memiliki nilai (reff_id: {$reffId}). Aktifkan Force Update untuk menimpa.";
+                $this->errors[] = 'Baris '.($this->currentRow + 1).": Semua field di-skip karena sudah memiliki nilai (reff_id: {$reffId}). Aktifkan Force Update untuk menimpa.";
 
                 // Still track this for preview
                 $this->updatedDetails[] = [
@@ -223,11 +235,11 @@ class CalonPelangganBulkImport implements ToModel, WithHeadingRow, WithValidatio
                     'field_count' => 0,
                     'skipped_fields' => $skippedFieldsForRow,
                     'skipped_count' => count($skippedFieldsForRow),
-                    'all_skipped' => true
+                    'all_skipped' => true,
                 ];
             } else {
                 $this->skipped++;
-                $this->errors[] = "Baris " . ($this->currentRow + 1) . ": Tidak ada data valid untuk diupdate (reff_id: {$reffId})";
+                $this->errors[] = 'Baris '.($this->currentRow + 1).": Tidak ada data valid untuk diupdate (reff_id: {$reffId})";
             }
         }
 
@@ -253,7 +265,7 @@ class CalonPelangganBulkImport implements ToModel, WithHeadingRow, WithValidatio
             'padukuhan',
             'keterangan',
             'email',
-            'reff_id'
+            'reff_id',
         ];
 
         foreach ($data as $key => $value) {
@@ -270,7 +282,7 @@ class CalonPelangganBulkImport implements ToModel, WithHeadingRow, WithValidatio
                 }
 
                 // Convert to string if not already
-                if (!is_string($value)) {
+                if (! is_string($value)) {
                     $value = (string) $value;
                 }
             }
@@ -393,14 +405,14 @@ class CalonPelangganBulkImport implements ToModel, WithHeadingRow, WithValidatio
     {
         foreach ($failures as $failure) {
             $this->skipped++;
-            $errorMessage = "Baris {$failure->row()}: " . implode(', ', $failure->errors());
+            $errorMessage = "Baris {$failure->row()}: ".implode(', ', $failure->errors());
             $this->errors[] = $errorMessage;
 
             Log::warning('Import validation failure', [
                 'row' => $failure->row(),
                 'attribute' => $failure->attribute(),
                 'errors' => $failure->errors(),
-                'values' => $failure->values()
+                'values' => $failure->values(),
             ]);
         }
     }

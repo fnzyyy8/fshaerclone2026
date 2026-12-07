@@ -2,10 +2,12 @@
 
 namespace App\Models;
 
+use App\Support\ProjectScope;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
-use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class HseDailyReport extends Model
 {
@@ -13,9 +15,9 @@ class HseDailyReport extends Model
     {
         parent::booted();
 
-        static::addGlobalScope('project', function (\Illuminate\Database\Eloquent\Builder $builder) {
-            if (\App\Support\ProjectScope::shouldRestrict()) {
-                $ids = \App\Support\ProjectScope::allowedProjectIds();
+        static::addGlobalScope('project', function (Builder $builder) {
+            if (ProjectScope::shouldRestrict()) {
+                $ids = ProjectScope::allowedProjectIds();
                 if (empty($ids)) {
                     $builder->whereRaw('1 = 0');
                 } else {
@@ -116,7 +118,7 @@ class HseDailyReport extends Model
     public function scopeByMonth($query, $year, $month)
     {
         return $query->whereYear('tanggal_laporan', $year)
-                     ->whereMonth('tanggal_laporan', $month);
+            ->whereMonth('tanggal_laporan', $month);
     }
 
     // Helper Methods
@@ -141,7 +143,7 @@ class HseDailyReport extends Model
 
     public function getStatusBadgeClass(): string
     {
-        return match($this->status) {
+        return match ($this->status) {
             'draft' => 'bg-gray-100 text-gray-700',
             'submitted' => 'bg-blue-100 text-blue-800',
             'approved' => 'bg-green-100 text-green-800',
@@ -152,7 +154,7 @@ class HseDailyReport extends Model
 
     public function getStatusLabel(): string
     {
-        return match($this->status) {
+        return match ($this->status) {
             'draft' => 'Draft',
             'submitted' => 'Submitted',
             'approved' => 'Approved',
@@ -163,7 +165,7 @@ class HseDailyReport extends Model
 
     public function getCuacaIcon(): string
     {
-        return match($this->cuaca) {
+        return match ($this->cuaca) {
             'cerah' => '☀️',
             'berawan' => '⛅',
             'mendung' => '☁️',
@@ -193,7 +195,7 @@ class HseDailyReport extends Model
     // Actions
     public function submit(): bool
     {
-        if (!$this->canSubmit()) {
+        if (! $this->canSubmit()) {
             return false;
         }
 
@@ -202,7 +204,7 @@ class HseDailyReport extends Model
 
     public function approve(int $userId): bool
     {
-        if (!$this->canApprove()) {
+        if (! $this->canApprove()) {
             return false;
         }
 
@@ -226,8 +228,8 @@ class HseDailyReport extends Model
     public function getTotalPekerjaByKategori(string $kategori): int
     {
         return $this->tenagaKerja()
-                    ->where('kategori_team', $kategori)
-                    ->sum('jumlah_orang');
+            ->where('kategori_team', $kategori)
+            ->sum('jumlah_orang');
     }
 
     public function getPhotosByCategory(string $category)

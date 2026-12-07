@@ -20,13 +20,13 @@ return new class extends Migration
                 'Zinker',
                 'HDD',
                 'Manual Boring - PK',
-                'Crossing - PK'
+                'Crossing - PK',
             ])->change();
 
             // Keep tipe_material nullable (not required) with Beton option
             $table->enum('tipe_material', ['Aspal', 'Tanah', 'Paving', 'Beton'])
-                  ->nullable()
-                  ->change();
+                ->nullable()
+                ->change();
         });
     }
 
@@ -44,12 +44,12 @@ return new class extends Migration
                 'Zinker',
                 'HDD',
                 'Manual Boring - PK',
-                'Crossing - PK'
+                'Crossing - PK',
             ])->nullable()->change();
 
             // Revert tipe_material to required without Beton
             $table->enum('tipe_material', ['Aspal', 'Tanah', 'Paving'])
-                  ->change();
+                ->change();
         });
     }
 };

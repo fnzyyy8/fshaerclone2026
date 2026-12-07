@@ -2,8 +2,8 @@
 
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class MapGeometricFeature extends Model
@@ -23,7 +23,7 @@ class MapGeometricFeature extends Model
         'is_visible',
         'display_order',
         'created_by',
-        'updated_by'
+        'updated_by',
     ];
 
     protected $casts = [
@@ -31,7 +31,7 @@ class MapGeometricFeature extends Model
         'style_properties' => 'array',
         'metadata' => 'array',
         'is_visible' => 'boolean',
-        'display_order' => 'integer'
+        'display_order' => 'integer',
     ];
 
     // Relationships
@@ -86,8 +86,10 @@ class MapGeometricFeature extends Model
     {
         if ($this->lineNumber) {
             $clusterName = $this->lineNumber->cluster ? $this->lineNumber->cluster->nama_cluster : 'Unknown Cluster';
+
             return "Line {$this->lineNumber->line_number} - {$clusterName}";
         }
+
         return $this->name;
     }
 
@@ -97,22 +99,22 @@ class MapGeometricFeature extends Model
             'line' => [
                 'color' => '#3388ff',
                 'weight' => 4,
-                'opacity' => 0.8
+                'opacity' => 0.8,
             ],
             'polygon' => [
                 'color' => '#ff7800',
                 'weight' => 3,
                 'opacity' => 0.8,
                 'fillColor' => '#ff7800',
-                'fillOpacity' => 0.3
+                'fillOpacity' => 0.3,
             ],
             'circle' => [
                 'color' => '#ff3388',
                 'weight' => 3,
                 'opacity' => 0.8,
                 'fillColor' => '#ff3388',
-                'fillOpacity' => 0.2
-            ]
+                'fillOpacity' => 0.2,
+            ],
         ];
 
         return $defaults[$this->feature_type] ?? $defaults['line'];
@@ -121,6 +123,7 @@ class MapGeometricFeature extends Model
     public function getStylePropertiesAttribute($value)
     {
         $decoded = $value ? json_decode($value, true) : [];
+
         return array_merge($this->getDefaultStyleProperties(), $decoded ?: []);
     }
 
@@ -140,9 +143,9 @@ class MapGeometricFeature extends Model
                 'is_visible' => $this->is_visible,
                 'display_order' => $this->display_order,
                 'created_at' => $this->created_at,
-                'updated_at' => $this->updated_at
+                'updated_at' => $this->updated_at,
             ],
-            'geometry' => $this->geometry
+            'geometry' => $this->geometry,
         ];
     }
 
@@ -169,11 +172,11 @@ class MapGeometricFeature extends Model
         parent::boot();
 
         static::creating(function ($model) {
-            if (!$model->name && $model->line_number_id) {
+            if (! $model->name && $model->line_number_id) {
                 $model->name = $model->generateNameFromLineNumber();
             }
 
-            if (!$model->style_properties) {
+            if (! $model->style_properties) {
                 $model->style_properties = $model->getDefaultStyleProperties();
             }
         });

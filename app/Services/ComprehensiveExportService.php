@@ -2,25 +2,25 @@
 
 namespace App\Services;
 
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Log;
+use PhpOffice\PhpSpreadsheet\Cell\Coordinate;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Style\Alignment;
 use PhpOffice\PhpSpreadsheet\Style\Border;
 use PhpOffice\PhpSpreadsheet\Style\Fill;
 use PhpOffice\PhpSpreadsheet\Style\Font;
-use PhpOffice\PhpSpreadsheet\Cell\Coordinate;
-use Illuminate\Support\Facades\Log;
 
 class ComprehensiveExportService
 {
     /**
      * Generate spreadsheet from customer collection
      *
-     * @param \Illuminate\Support\Collection $customers
-     * @return Spreadsheet
+     * @param  Collection  $customers
      */
     public function generateSpreadsheet($customers): Spreadsheet
     {
-        $spreadsheet = new Spreadsheet();
+        $spreadsheet = new Spreadsheet;
         $sheet = $spreadsheet->getActiveSheet();
 
         $headers = $this->getExportHeaders();
@@ -35,7 +35,7 @@ class ComprehensiveExportService
     {
         $col = 'A';
         foreach ($headers as $header) {
-            $sheet->setCellValue($col . '1', $header);
+            $sheet->setCellValue($col.'1', $header);
             $col++;
         }
 
@@ -44,22 +44,22 @@ class ComprehensiveExportService
             'font' => ['bold' => true, 'color' => ['rgb' => 'FFFFFF'], 'size' => 11],
             'fill' => [
                 'fillType' => Fill::FILL_SOLID,
-                'startColor' => ['rgb' => '1E3A8A']
+                'startColor' => ['rgb' => '1E3A8A'],
             ],
             'alignment' => [
                 'horizontal' => Alignment::HORIZONTAL_CENTER,
                 'vertical' => Alignment::VERTICAL_CENTER,
-                'wrapText' => true
+                'wrapText' => true,
             ],
             'borders' => [
                 'allBorders' => [
                     'borderStyle' => Border::BORDER_THIN,
-                    'color' => ['rgb' => 'FFFFFF']
-                ]
-            ]
+                    'color' => ['rgb' => 'FFFFFF'],
+                ],
+            ],
         ];
 
-        $sheet->getStyle('A1:' . $lastCol . '1')->applyFromArray($headerStyle);
+        $sheet->getStyle('A1:'.$lastCol.'1')->applyFromArray($headerStyle);
         $sheet->getRowDimension(1)->setRowHeight(35);
     }
 
@@ -84,7 +84,7 @@ class ComprehensiveExportService
             61,
             62,
             63,
-            64  // GasIn photos
+            64,  // GasIn photos
         ];
 
         $row = 2;
@@ -93,7 +93,7 @@ class ComprehensiveExportService
             $col = 'A';
 
             foreach ($data as $index => $value) {
-                $cellRef = $col . $row;
+                $cellRef = $col.$row;
 
                 // Check if this is a photo column with valid URL
                 if (in_array($index, $photoColumns) && $value && $value !== '-' && str_starts_with($value, 'http')) {
@@ -105,8 +105,8 @@ class ComprehensiveExportService
                     $sheet->getStyle($cellRef)->applyFromArray([
                         'font' => [
                             'color' => ['rgb' => '0563C1'],
-                            'underline' => Font::UNDERLINE_SINGLE
-                        ]
+                            'underline' => Font::UNDERLINE_SINGLE,
+                        ],
                     ]);
                 } else {
                     $sheet->setCellValue($cellRef, $value ?? '');
@@ -122,30 +122,31 @@ class ComprehensiveExportService
 
     private function applyStyles($sheet, array $headers, int $dataCount): void
     {
-        if ($dataCount === 0)
+        if ($dataCount === 0) {
             return;
+        }
 
         $lastCol = Coordinate::stringFromColumnIndex(count($headers));
         $lastDataRow = $dataCount + 1;
 
         // Borders
-        $sheet->getStyle('A1:' . $lastCol . $lastDataRow)->applyFromArray([
+        $sheet->getStyle('A1:'.$lastCol.$lastDataRow)->applyFromArray([
             'borders' => [
                 'allBorders' => [
                     'borderStyle' => Border::BORDER_THIN,
-                    'color' => ['rgb' => 'DDDDDD']
-                ]
-            ]
+                    'color' => ['rgb' => 'DDDDDD'],
+                ],
+            ],
         ]);
 
         // Zebra striping
         for ($i = 2; $i <= $lastDataRow; $i++) {
             if ($i % 2 == 0) {
-                $sheet->getStyle('A' . $i . ':' . $lastCol . $i)->applyFromArray([
+                $sheet->getStyle('A'.$i.':'.$lastCol.$i)->applyFromArray([
                     'fill' => [
                         'fillType' => Fill::FILL_SOLID,
-                        'startColor' => ['rgb' => 'F9FAFB']
-                    ]
+                        'startColor' => ['rgb' => 'F9FAFB'],
+                    ],
                 ]);
             }
         }
@@ -235,7 +236,7 @@ class ComprehensiveExportService
             'GasIn - Foto BA Gas In',
             'GasIn - Foto Bubble Test',
             'GasIn - Foto Regulator',
-            'GasIn - Foto Kompor Menyala'
+            'GasIn - Foto Kompor Menyala',
         ];
     }
 
@@ -249,13 +250,13 @@ class ComprehensiveExportService
             'pengembangan' => 'Pengembangan',
             'penetrasi' => 'Penetrasi',
             'on_the_spot_penetrasi' => 'On The Spot Penetrasi',
-            'on_the_spot_pengembangan' => 'On The Spot Pengembangan'
+            'on_the_spot_pengembangan' => 'On The Spot Pengembangan',
         ];
 
         return [
             // Customer Info
             // Prepend 00 to match original format
-            '00' . $customer->reff_id_pelanggan,
+            '00'.$customer->reff_id_pelanggan,
             $customer->nama_pelanggan,
             $customer->alamat,
             $customer->no_telepon,
@@ -337,13 +338,13 @@ class ComprehensiveExportService
 
     private function getPhotoUrl($moduleData, string $photoFieldName): string
     {
-        if (!$moduleData || !$moduleData->photoApprovals) {
+        if (! $moduleData || ! $moduleData->photoApprovals) {
             return '-';
         }
 
         $photo = $moduleData->photoApprovals->firstWhere('photo_field_name', $photoFieldName);
 
-        if (!$photo || !$photo->drive_file_id) {
+        if (! $photo || ! $photo->drive_file_id) {
             return '-';
         }
 

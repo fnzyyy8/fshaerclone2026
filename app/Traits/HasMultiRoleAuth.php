@@ -13,7 +13,7 @@ trait HasMultiRoleAuth
      */
     protected function requiresAnyRole(array|string $roles): bool|JsonResponse|RedirectResponse
     {
-        if (!Auth::check()) {
+        if (! Auth::check()) {
             return $this->unauthorizedResponse('Authentication required');
         }
 
@@ -39,7 +39,7 @@ trait HasMultiRoleAuth
      */
     protected function requiresModuleAccess(string $module): bool|JsonResponse|RedirectResponse
     {
-        if (!Auth::check()) {
+        if (! Auth::check()) {
             return $this->unauthorizedResponse('Authentication required');
         }
 
@@ -76,7 +76,7 @@ trait HasMultiRoleAuth
         if (request()->expectsJson()) {
             return response()->json([
                 'success' => false,
-                'message' => $message
+                'message' => $message,
             ], 401);
         }
 
@@ -91,7 +91,7 @@ trait HasMultiRoleAuth
         if (request()->expectsJson()) {
             return response()->json([
                 'success' => false,
-                'message' => $message
+                'message' => $message,
             ], 403);
         }
 

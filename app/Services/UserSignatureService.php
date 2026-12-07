@@ -54,7 +54,7 @@ class UserSignatureService
         }
 
         $user->forceFill([
-            'signature_path'       => null,
+            'signature_path' => null,
             'signature_updated_at' => null,
         ])->save();
 
@@ -64,9 +64,9 @@ class UserSignatureService
     protected function storeBinary(User $user, string $pngBinary): User
     {
         $relativeDir = 'signatures/users';
-        $absoluteDir = storage_path('app/' . $relativeDir);
+        $absoluteDir = storage_path('app/'.$relativeDir);
 
-        if (!is_dir($absoluteDir) && !mkdir($absoluteDir, 0755, true) && !is_dir($absoluteDir)) {
+        if (! is_dir($absoluteDir) && ! mkdir($absoluteDir, 0755, true) && ! is_dir($absoluteDir)) {
             throw new \RuntimeException('Gagal membuat direktori penyimpanan tanda tangan.');
         }
 
@@ -74,16 +74,16 @@ class UserSignatureService
 
         // Gunakan nama file unik per versi agar browser & FPDF selalu membaca tanda tangan terbaru
         // tanpa mengganggu snapshot tanda tangan pada dokumen yang sudah ditandatangani sebelumnya.
-        $versionTag = now()->format('YmdHis') . '_' . bin2hex(random_bytes(4));
+        $versionTag = now()->format('YmdHis').'_'.bin2hex(random_bytes(4));
         $relativePath = "{$relativeDir}/user_{$user->id}_{$versionTag}.png";
-        $absolutePath = storage_path('app/' . $relativePath);
+        $absolutePath = storage_path('app/'.$relativePath);
 
         if (file_put_contents($absolutePath, $pngBinary) === false) {
             throw new \RuntimeException('Gagal menyimpan file tanda tangan.');
         }
 
         $user->forceFill([
-            'signature_path'       => $relativePath,
+            'signature_path' => $relativePath,
             'signature_updated_at' => now(),
         ])->save();
 
@@ -93,7 +93,7 @@ class UserSignatureService
         }
 
         Log::info('User personal signature saved', [
-            'user_id'        => $user->id,
+            'user_id' => $user->id,
             'signature_path' => $relativePath,
         ]);
 
@@ -102,7 +102,7 @@ class UserSignatureService
 
     protected function decodeSignaturePng(string $base64Data): string
     {
-        if (!preg_match('/^data:image\/png;base64,(.+)$/s', trim($base64Data), $matches)) {
+        if (! preg_match('/^data:image\/png;base64,(.+)$/s', trim($base64Data), $matches)) {
             throw ValidationException::withMessages([
                 'signature' => ['Format tanda tangan harus berupa gambar PNG yang valid.'],
             ]);
@@ -130,12 +130,12 @@ class UserSignatureService
      */
     protected function normalizePng(string $binary, bool $removeWhiteBg): string
     {
-        if (!function_exists('imagecreatefromstring')) {
+        if (! function_exists('imagecreatefromstring')) {
             return $binary;
         }
 
         $src = @imagecreatefromstring($binary);
-        if (!$src) {
+        if (! $src) {
             throw ValidationException::withMessages([
                 'signature' => ['File gambar tanda tangan tidak valid. Gunakan format PNG, JPG, atau WEBP.'],
             ]);
@@ -193,14 +193,21 @@ class UserSignatureService
                 imagesetpixel($work, $x, $y, $col);
 
                 if ($r < 245 || $g < 245 || $b < 245) {
-                    if ($x < $minX) $minX = $x;
-                    if ($y < $minY) $minY = $y;
-                    if ($x > $maxX) $maxX = $x;
-                    if ($y > $maxY) $maxY = $y;
+                    if ($x < $minX) {
+                        $minX = $x;
+                    }
+                    if ($y < $minY) {
+                        $minY = $y;
+                    }
+                    if ($x > $maxX) {
+                        $maxX = $x;
+                    }
+                    if ($y > $maxY) {
+                        $maxY = $y;
+                    }
                 }
             }
         }
-
 
         if ($maxX < $minX || $maxY < $minY) {
             throw ValidationException::withMessages([

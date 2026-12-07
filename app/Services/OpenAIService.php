@@ -2,31 +2,34 @@
 
 namespace App\Services;
 
+use Exception;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
-use Exception;
 
 class OpenAIService
 {
     private ?string $apiKey;
+
     private string $model;
+
     private int $maxTokens;
+
     private float $temperature;
 
     public function __construct()
     {
-        $this->apiKey      = (string) config('services.openai.api_key');
-        $this->model       = (string) config('services.openai.model', 'gpt-4o-mini');
-        $this->maxTokens   = (int)    config('services.openai.max_tokens', 1000);
-        $this->temperature = (float)  config('services.openai.temperature', 0.1);
+        $this->apiKey = (string) config('services.openai.api_key');
+        $this->model = (string) config('services.openai.model', 'gpt-4o-mini');
+        $this->maxTokens = (int) config('services.openai.max_tokens', 1000);
+        $this->temperature = (float) config('services.openai.temperature', 0.1);
     }
 
     /**
      * MAIN METHOD: Validate photo using custom prompt
      *
-     * @param string $imagePath Local file path or URL
-     * @param string $customPrompt Your specific validation instruction
-     * @param array $context Additional context (module, slot, etc.)
+     * @param  string  $imagePath  Local file path or URL
+     * @param  string  $customPrompt  Your specific validation instruction
+     * @param  array  $context  Additional context (module, slot, etc.)
      * @return array ['passed' => bool, 'reason' => string, 'confidence' => float, 'raw_response' => string]
      */
     public function validatePhotoWithPrompt(string $imagePath, string $customPrompt, array $context = []): array
@@ -38,7 +41,7 @@ class OpenAIService
                     'passed' => true,
                     'reason' => 'AI disabled - auto pass for development',
                     'confidence' => 1.0,
-                    'raw_response' => 'API key not configured'
+                    'raw_response' => 'API key not configured',
                 ];
             }
 
@@ -48,7 +51,7 @@ class OpenAIService
                     'passed' => true,
                     'reason' => 'PDF file - manual review required',
                     'confidence' => 1.0,
-                    'raw_response' => 'PDF file detected'
+                    'raw_response' => 'PDF file detected',
                 ];
             }
 
@@ -71,15 +74,15 @@ class OpenAIService
             Log::error('OpenAI validation error', [
                 'error' => $e->getMessage(),
                 'image' => $imagePath,
-                'context' => $context
+                'context' => $context,
             ]);
 
             // Safe fallback: reject with clear error
             return [
                 'passed' => false,
-                'reason' => 'AI validation error: ' . $e->getMessage(),
+                'reason' => 'AI validation error: '.$e->getMessage(),
                 'confidence' => 0.0,
-                'raw_response' => $e->getMessage()
+                'raw_response' => $e->getMessage(),
             ];
         }
     }
@@ -99,12 +102,12 @@ class OpenAIService
             // Other URLs - try direct URL (might work for public images)
             return [
                 'type' => 'image_url',
-                'image_url' => ['url' => $imagePath]
+                'image_url' => ['url' => $imagePath],
             ];
         }
 
         // Local file - convert to base64
-        if (!file_exists($imagePath)) {
+        if (! file_exists($imagePath)) {
             throw new Exception("Image file not found: {$imagePath}");
         }
 
@@ -115,8 +118,8 @@ class OpenAIService
         return [
             'type' => 'image_url',
             'image_url' => [
-                'url' => "data:{$mimeType};base64,{$base64}"
-            ]
+                'url' => "data:{$mimeType};base64,{$base64}",
+            ],
         ];
     }
 
@@ -135,12 +138,12 @@ class OpenAIService
                 $fileId = $matches[1];
             }
 
-            if (!$fileId) {
-                throw new Exception("Could not extract file ID from Google Drive URL");
+            if (! $fileId) {
+                throw new Exception('Could not extract file ID from Google Drive URL');
             }
 
             // Use GoogleDriveService for authenticated download
-            $driveService = app(\App\Services\GoogleDriveService::class);
+            $driveService = app(GoogleDriveService::class);
             $imageData = $driveService->downloadFileContent($fileId);
 
             // Detect mime type from content
@@ -148,7 +151,7 @@ class OpenAIService
             $mimeType = $finfo->buffer($imageData) ?: 'image/jpeg';
 
             // Validate it's an image
-            if (!str_starts_with($mimeType, 'image/')) {
+            if (! str_starts_with($mimeType, 'image/')) {
                 throw new Exception("Downloaded file is not an image (detected: {$mimeType})");
             }
 
@@ -157,20 +160,20 @@ class OpenAIService
             Log::info('Google Drive image downloaded and encoded', [
                 'file_id' => $fileId,
                 'mime_type' => $mimeType,
-                'size' => strlen($imageData)
+                'size' => strlen($imageData),
             ]);
 
             return [
                 'type' => 'image_url',
                 'image_url' => [
-                    'url' => "data:{$mimeType};base64,{$base64}"
-                ]
+                    'url' => "data:{$mimeType};base64,{$base64}",
+                ],
             ];
 
         } catch (Exception $e) {
             Log::error('Failed to download Google Drive image', [
                 'url' => $driveUrl,
-                'error' => $e->getMessage()
+                'error' => $e->getMessage(),
             ]);
 
             throw new Exception("Google Drive image download failed: {$e->getMessage()}");
@@ -200,20 +203,20 @@ Your role is to ensure photo quality and completeness for safety documentation."
     private function buildUserPrompt(string $customPrompt, array $context = []): string
     {
         $contextInfo = '';
-        if (!empty($context['module'])) {
+        if (! empty($context['module'])) {
             $contextInfo .= "Module: {$context['module']}\n";
         }
-        if (!empty($context['slot'])) {
+        if (! empty($context['slot'])) {
             $contextInfo .= "Photo Type: {$context['slot']}\n";
         }
-        if (!empty($context['customer'])) {
+        if (! empty($context['customer'])) {
             $contextInfo .= "Customer: {$context['customer']}\n";
         }
 
-        return trim($contextInfo) . "\n\n" .
-               "VALIDATION TASK:\n{$customPrompt}\n\n" .
-               "Respond with ONLY this JSON format:\n" .
-               '{"passed": true/false, "reason": "specific reason here", "confidence": 0.0-1.0}' . "\n\n" .
+        return trim($contextInfo)."\n\n".
+               "VALIDATION TASK:\n{$customPrompt}\n\n".
+               "Respond with ONLY this JSON format:\n".
+               '{"passed": true/false, "reason": "specific reason here", "confidence": 0.0-1.0}'."\n\n".
                "Remember: Be conservative. If you're not certain, reject the photo with a clear reason.";
     }
 
@@ -227,18 +230,18 @@ Your role is to ensure photo quality and completeness for safety documentation."
             'messages' => [
                 [
                     'role' => 'system',
-                    'content' => $systemPrompt
+                    'content' => $systemPrompt,
                 ],
                 [
                     'role' => 'user',
                     'content' => [
                         [
                             'type' => 'text',
-                            'text' => $userPrompt
+                            'text' => $userPrompt,
                         ],
-                        $imageContent
-                    ]
-                ]
+                        $imageContent,
+                    ],
+                ],
             ],
             'temperature' => $this->temperature,
             'max_tokens' => $this->maxTokens,
@@ -249,8 +252,8 @@ Your role is to ensure photo quality and completeness for safety documentation."
             'Content-Type' => 'application/json',
         ])->timeout(60)->post('https://api.openai.com/v1/chat/completions', $payload);
 
-        if (!$response->successful()) {
-            throw new Exception("OpenAI API error {$response->status()}: " . $response->body());
+        if (! $response->successful()) {
+            throw new Exception("OpenAI API error {$response->status()}: ".$response->body());
         }
 
         $content = $response->json('choices.0.message.content');
@@ -274,7 +277,7 @@ Your role is to ensure photo quality and completeness for safety documentation."
                 'passed' => false,
                 'reason' => 'AI returned invalid response format',
                 'confidence' => 0.0,
-                'raw_response' => $response
+                'raw_response' => $response,
             ];
         }
 
@@ -290,7 +293,7 @@ Your role is to ensure photo quality and completeness for safety documentation."
             'passed' => $passed,
             'reason' => $reason,
             'confidence' => $confidence,
-            'raw_response' => $response
+            'raw_response' => $response,
         ];
     }
 
@@ -333,6 +336,7 @@ Your role is to ensure photo quality and completeness for safety documentation."
 
         if (file_exists($path)) {
             $mime = mime_content_type($path);
+
             return $mime === 'application/pdf';
         }
 
@@ -355,13 +359,13 @@ Your role is to ensure photo quality and completeness for safety documentation."
             ])->timeout(10)->post('https://api.openai.com/v1/chat/completions', [
                 'model' => $this->model,
                 'messages' => [['role' => 'user', 'content' => 'Test']],
-                'max_tokens' => 5
+                'max_tokens' => 5,
             ]);
 
             return [
                 'success' => $response->successful(),
                 'message' => $response->successful() ? 'Connection OK' : 'Connection failed',
-                'model' => $this->model
+                'model' => $this->model,
             ];
 
         } catch (Exception $e) {

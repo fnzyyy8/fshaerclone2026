@@ -40,7 +40,7 @@ class UpdateLineNumberStatus extends Command
             $oldStatus = $lineNumber->status_line;
 
             // Update totals first
-            if (!$dryRun) {
+            if (! $dryRun) {
                 $lineNumber->updateTotalPenggelaran();
                 $lineNumber->refresh(); // Reload to get updated total_penggelaran
             }
@@ -64,10 +64,10 @@ class UpdateLineNumberStatus extends Command
                     'old_status' => $oldStatus,
                     'new_status' => $newStatus,
                     'total_penggelaran' => $lineNumber->total_penggelaran,
-                    'estimasi_panjang' => $lineNumber->estimasi_panjang
+                    'estimasi_panjang' => $lineNumber->estimasi_panjang,
                 ];
 
-                if (!$dryRun) {
+                if (! $dryRun) {
                     $lineNumber->update(['status_line' => $newStatus]);
                 }
                 $updated++;
@@ -81,13 +81,13 @@ class UpdateLineNumberStatus extends Command
             $this->info("Found {$updated} line numbers that need status updates:");
             $this->table(
                 ['Line Number', 'Old Status', 'New Status', 'Penggelaran', 'Estimasi'],
-                array_map(function($change) {
+                array_map(function ($change) {
                     return [
                         $change['line_number'],
                         $change['old_status'],
                         $change['new_status'],
-                        $change['total_penggelaran'] . 'm',
-                        $change['estimasi_panjang'] . 'm'
+                        $change['total_penggelaran'].'m',
+                        $change['estimasi_panjang'].'m',
                     ];
                 }, $statusChanges)
             );

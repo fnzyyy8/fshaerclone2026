@@ -26,7 +26,7 @@ class ReffIdHelper
      * - "ABC001" → "ABC001" (already uppercase)
      * - "  123  " → "00000123" (trimmed and padded)
      *
-     * @param string|null $reffId Raw Reff ID input
+     * @param  string|null  $reffId  Raw Reff ID input
      * @return string|null Normalized Reff ID or null if empty
      */
     public static function normalize(?string $reffId): ?string
@@ -56,9 +56,6 @@ class ReffIdHelper
 
     /**
      * Check if a Reff ID is valid
-     *
-     * @param string|null $reffId
-     * @return bool
      */
     public static function isValid(?string $reffId): bool
     {
@@ -76,13 +73,13 @@ class ReffIdHelper
      * Find the original/canonical ID as stored in DB
      * mimicking the smart search logic from CalonPelangganController
      *
-     * @param string|null $reffId
      * @return string|null The actual ID in DB or null if not found
      */
     public static function findOriginalId(?string $reffId): ?string
     {
-        if (!$reffId)
+        if (! $reffId) {
             return null;
+        }
 
         $id = strtoupper(trim($reffId));
 
@@ -106,7 +103,7 @@ class ReffIdHelper
             ->whereNull('deleted_at')
             ->first();
 
-        if (!$sk && ctype_digit($id)) {
+        if (! $sk && ctype_digit($id)) {
             $sk = SkData::with('calonPelanggan')
                 ->whereRaw('CAST(reff_id_pelanggan AS UNSIGNED) = ?', [(int) $id])
                 ->whereNull('deleted_at')

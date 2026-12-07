@@ -4,13 +4,12 @@ namespace App\Http\Controllers\Web;
 
 use App\Http\Controllers\Controller;
 use App\Models\JalurCluster;
-use App\Models\JalurFittingType;
+use App\Models\JalurJointData;
 use App\Models\JalurLineNumber;
 use App\Models\JalurLoweringData;
-use App\Models\JalurJointData;
-use Illuminate\Http\Request;
-
 use App\Services\JalurExportService;
+use Illuminate\Http\Request;
+use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class JalurController extends Controller
@@ -144,6 +143,7 @@ class JalurController extends Controller
                 if (preg_match('/^(\d+)-/', $joint->joint_line_from ?? '', $matches)) {
                     return $matches[1];
                 }
+
                 return 'unknown';
             });
 
@@ -154,7 +154,7 @@ class JalurController extends Controller
                     '63' => ($byDiameter['63'] ?? collect())->count(),
                     '90' => ($byDiameter['90'] ?? collect())->count(),
                     '180' => ($byDiameter['180'] ?? collect())->count(),
-                ]
+                ],
             ];
         });
 
@@ -215,7 +215,7 @@ class JalurController extends Controller
         $clusters = JalurCluster::with([
             'lineNumbers' => function ($q) {
                 $q->with(['loweringData']);
-            }
+            },
         ])->active()->get();
 
         $data = $clusters->map(function ($cluster) {
@@ -291,7 +291,7 @@ class JalurController extends Controller
                 // Use actual_mc100 if available, otherwise use total_penggelaran
                 $actualValue = $line->actual_mc100 ?? $line->total_penggelaran;
 
-                if (!$actualValue || $line->estimasi_panjang <= 0) {
+                if (! $actualValue || $line->estimasi_panjang <= 0) {
                     return null; // Skip lines without valid data
                 }
 
@@ -319,7 +319,7 @@ class JalurController extends Controller
     {
         $lineNumbers = JalurLineNumber::with([
             'cluster',
-            'loweringData.photoApprovals' // Load photos for export
+            'loweringData.photoApprovals', // Load photos for export
         ])->get();
 
         if ($export === 'excel') {
@@ -329,6 +329,7 @@ class JalurController extends Controller
                 // Access jointData to trigger the query, then load its relations
                 $line->jointData->load(['fittingType', 'photoApprovals']);
             }
+
             return $this->exportComprehensiveToExcel($lineNumbers);
         }
 
@@ -426,22 +427,22 @@ class JalurController extends Controller
 
         return response()->json([
             'data' => $data,
-            'totals' => $totals
+            'totals' => $totals,
         ]);
     }
 
     private function exportComprehensiveToExcel($lineNumbers)
     {
         $spreadsheet = $this->exportService->generateSpreadsheet($lineNumbers);
-        $filename = 'Laporan_Lengkap_Jalur_' . date('Y_m_d_His') . '.xlsx';
+        $filename = 'Laporan_Lengkap_Jalur_'.date('Y_m_d_His').'.xlsx';
 
-        $writer = new \PhpOffice\PhpSpreadsheet\Writer\Xlsx($spreadsheet);
+        $writer = new Xlsx($spreadsheet);
 
         return new StreamedResponse(function () use ($writer) {
             $writer->save('php://output');
         }, 200, [
             'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-            'Content-Disposition' => 'attachment; filename="' . $filename . '"',
+            'Content-Disposition' => 'attachment; filename="'.$filename.'"',
         ]);
     }
 }

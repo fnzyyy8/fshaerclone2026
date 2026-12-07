@@ -2,25 +2,28 @@
 
 namespace App\Http\Controllers\Web;
 
+use App\Helpers\ReffIdHelper;
 use App\Http\Controllers\Controller;
+use App\Models\BaSignature;
+use App\Models\CalonPelanggan;
+use App\Models\IsometricDrawing;
+use App\Models\SrData;
+use App\Services\BaSignatureService;
+use App\Services\GoogleDriveService;
+use App\Services\OpenAIService;
+use App\Services\PhotoApprovalService;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Validator;
-use Illuminate\Validation\Rule;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
-use App\Services\OpenAIService;
-use App\Services\PhotoRuleEvaluator;
-use App\Models\SrData;
-use App\Services\PhotoApprovalService;
-use App\Helpers\ReffIdHelper;
+use Illuminate\Validation\Rule;
 
 class SrDataController extends Controller
 {
     public function __construct(
         private ?PhotoApprovalService $photoSvc = null,
-    ) {
-    }
+    ) {}
 
     public function index(Request $r)
     {
@@ -31,7 +34,7 @@ class SrDataController extends Controller
                         $q->whereNotNull('tracer_rejected_at')
                             ->orWhereNotNull('cgp_rejected_at');
                     });
-                }
+                },
             ])
             ->latest('id');
 
@@ -64,6 +67,7 @@ class SrDataController extends Controller
         // Add photo status details for each SR
         $sr->getCollection()->transform(function ($item) {
             $item->photo_status_details = $this->getPhotoStatusDetails($item);
+
             return $item;
         });
 
@@ -81,7 +85,7 @@ class SrDataController extends Controller
             return response()->json([
                 'success' => true,
                 'data' => $sr,
-                'stats' => $stats
+                'stats' => $stats,
             ]);
         }
 
@@ -100,6 +104,7 @@ class SrDataController extends Controller
     public function create()
     {
         $photoDefs = $this->buildPhotoDefs('SR');
+
         return view('sr.create', compact('photoDefs'));
     }
 
@@ -107,12 +112,12 @@ class SrDataController extends Controller
     {
         $sr->load(['calonPelanggan', 'photoApprovals', 'files']);
         $photoDefs = $this->buildPhotoDefs('SR');
-        $isometricDrawing = \App\Models\IsometricDrawing::where('reff_id_pelanggan', $sr->reff_id_pelanggan)
+        $isometricDrawing = IsometricDrawing::where('reff_id_pelanggan', $sr->reff_id_pelanggan)
             ->where('module_name', 'sr')
             ->first();
-        $sigService = app(\App\Services\BaSignatureService::class);
-        $isoEditLock = $sigService->getEditLockStatus($sr->reff_id_pelanggan, [\App\Models\BaSignature::ISO_SR]);
-        $materialEditLock = $sigService->getEditLockStatus($sr->reff_id_pelanggan, [\App\Models\BaSignature::ISO_SR, \App\Models\BaSignature::BA_SR, \App\Models\BaSignature::BA_MGRT]);
+        $sigService = app(BaSignatureService::class);
+        $isoEditLock = $sigService->getEditLockStatus($sr->reff_id_pelanggan, [BaSignature::ISO_SR]);
+        $materialEditLock = $sigService->getEditLockStatus($sr->reff_id_pelanggan, [BaSignature::ISO_SR, BaSignature::BA_SR, BaSignature::BA_MGRT]);
 
         return view('sr.edit', compact('sr', 'photoDefs', 'isometricDrawing', 'isoEditLock', 'materialEditLock'));
     }
@@ -120,7 +125,7 @@ class SrDataController extends Controller
     public function show(Request $r, SrData $sr)
     {
         $sr->load(['calonPelanggan', 'photoApprovals.tracerUser', 'photoApprovals.cgpUser', 'files', 'tracerApprovedBy', 'cgpApprovedBy']);
-        $isometricDrawing = \App\Models\IsometricDrawing::where('reff_id_pelanggan', $sr->reff_id_pelanggan)
+        $isometricDrawing = IsometricDrawing::where('reff_id_pelanggan', $sr->reff_id_pelanggan)
             ->where('module_name', 'sr')
             ->first();
 
@@ -146,15 +151,15 @@ class SrDataController extends Controller
         ]);
 
         // Check if customer status is batal (using the resolved ID)
-        $customer = \App\Models\CalonPelanggan::where('reff_id_pelanggan', $finalReffId)->first();
+        $customer = CalonPelanggan::where('reff_id_pelanggan', $finalReffId)->first();
         if ($customer && $customer->status === 'batal') {
             return response()->json([
                 'success' => false,
-                'message' => 'Tidak dapat membuat SR untuk customer dengan status batal. Customer ini sudah dibatalkan.'
+                'message' => 'Tidak dapat membuat SR untuk customer dengan status batal. Customer ini sudah dibatalkan.',
             ], 422);
         }
 
-        $materialRules = (new SrData())->getMaterialValidationRules();
+        $materialRules = (new SrData)->getMaterialValidationRules();
 
         $v = Validator::make($r->all(), array_merge([
             'reff_id_pelanggan' => [
@@ -162,12 +167,12 @@ class SrDataController extends Controller
                 'string',
                 'max:50',
                 Rule::exists('calon_pelanggan', 'reff_id_pelanggan'),
-                Rule::unique('sr_data', 'reff_id_pelanggan')->whereNull('deleted_at')
+                Rule::unique('sr_data', 'reff_id_pelanggan')->whereNull('deleted_at'),
             ],
             'tanggal_pemasangan' => ['required', 'date'],
             'notes' => ['nullable', 'string'],
         ], $materialRules), [
-            'reff_id_pelanggan.unique' => 'SR untuk reff_id ini sudah ada. Tidak boleh membuat SR duplikat.'
+            'reff_id_pelanggan.unique' => 'SR untuk reff_id ini sudah ada. Tidak boleh membuat SR duplikat.',
         ]);
 
         if ($v->fails()) {
@@ -181,9 +186,9 @@ class SrDataController extends Controller
         if ($existingSr) {
             return response()->json([
                 'success' => false,
-                'message' => 'SR untuk reff_id ' . $r->reff_id_pelanggan . ' sudah ada.',
+                'message' => 'SR untuk reff_id '.$r->reff_id_pelanggan.' sudah ada.',
                 'existing_id' => $existingSr->id,
-                'existing_status' => $existingSr->status
+                'existing_status' => $existingSr->status,
             ], 422);
         }
 
@@ -200,16 +205,16 @@ class SrDataController extends Controller
 
     public function update(Request $r, SrData $sr)
     {
-        if (!$sr->canEdit()) {
+        if (! $sr->canEdit()) {
             return response()->json([
                 'success' => false,
-                'message' => 'Tidak diizinkan untuk mengedit data ini. Status: ' . ($sr->module_status ?? $sr->status)
+                'message' => 'Tidak diizinkan untuk mengedit data ini. Status: '.($sr->module_status ?? $sr->status),
             ], 422);
         }
 
-        $sigLock = app(\App\Services\BaSignatureService::class)->getEditLockStatus(
+        $sigLock = app(BaSignatureService::class)->getEditLockStatus(
             $sr->reff_id_pelanggan,
-            [\App\Models\BaSignature::ISO_SR, \App\Models\BaSignature::BA_SR, \App\Models\BaSignature::BA_MGRT]
+            [BaSignature::ISO_SR, BaSignature::BA_SR, BaSignature::BA_MGRT]
         );
         if ($sigLock['locked']) {
             return response()->json([
@@ -236,6 +241,7 @@ class SrDataController extends Controller
         $sr->save();
 
         $this->audit('update', $sr, $old, $sr->toArray());
+
         return response()->json(['success' => true, 'data' => $sr]);
     }
 
@@ -255,7 +261,7 @@ class SrDataController extends Controller
                 if ($photo->storage_path) {
                     // Extract folder path (everything before the filename)
                     $folderPath = dirname($photo->storage_path);
-                    if ($folderPath && $folderPath !== '.' && !in_array($folderPath, $folderPathsToDelete)) {
+                    if ($folderPath && $folderPath !== '.' && ! in_array($folderPath, $folderPathsToDelete)) {
                         $folderPathsToDelete[] = $folderPath;
                     }
                 }
@@ -266,31 +272,31 @@ class SrDataController extends Controller
 
             // Delete folders from Google Drive (this will delete all files in the folders)
             $deletedFolders = 0;
-            if (!empty($folderPathsToDelete)) {
+            if (! empty($folderPathsToDelete)) {
                 $deletedFolders = $this->deleteFoldersFromDrive($folderPathsToDelete);
             }
 
             $this->audit('delete', $sr, $old, [
                 'deleted_folders' => $deletedFolders,
-                'attempted_folders' => count($folderPathsToDelete)
+                'attempted_folders' => count($folderPathsToDelete),
             ]);
 
             return response()->json([
                 'success' => true,
                 'deleted' => true,
                 'files_deleted' => $deletedFolders > 0 ? 'All files in folders' : 0,
-                'folders_deleted' => $deletedFolders
+                'folders_deleted' => $deletedFolders,
             ]);
 
         } catch (\Exception $e) {
             Log::error('SR delete error', [
                 'sr_id' => $sr->id,
-                'error' => $e->getMessage()
+                'error' => $e->getMessage(),
             ]);
 
             return response()->json([
                 'success' => false,
-                'message' => 'Terjadi kesalahan saat menghapus data dan file terkait.'
+                'message' => 'Terjadi kesalahan saat menghapus data dan file terkait.',
             ], 500);
         }
     }
@@ -303,13 +309,13 @@ class SrDataController extends Controller
                 ->whereNull('deleted_at')
                 ->first();
 
-            if (!$sr && ctype_digit($normalizedReff)) {
+            if (! $sr && ctype_digit($normalizedReff)) {
                 $sr = SrData::whereRaw('CAST(reff_id_pelanggan AS UNSIGNED) = ?', [(int) $normalizedReff])
                     ->whereNull('deleted_at')
                     ->first();
             }
 
-            if (!$sr) {
+            if (! $sr) {
                 return redirect()->route('sr.index')
                     ->with('error', "SR dengan Reference ID '{$reffId}' tidak ditemukan.");
             }
@@ -319,7 +325,7 @@ class SrDataController extends Controller
         } catch (\Exception $e) {
             Log::error('SR redirectByReff failed', [
                 'reff_id' => $reffId,
-                'error' => $e->getMessage()
+                'error' => $e->getMessage(),
             ]);
 
             return redirect()->route('sr.index')
@@ -334,8 +340,9 @@ class SrDataController extends Controller
             'slot_type' => ['required', 'string', 'max:100'],
             'module' => ['nullable', 'in:SR'],
         ]);
-        if ($v->fails())
+        if ($v->fails()) {
             return response()->json(['success' => false, 'errors' => $v->errors()], 422);
+        }
 
         $module = (string) $r->input('module', 'SR');
         $slotInput = (string) $r->input('slot_type');
@@ -344,15 +351,15 @@ class SrDataController extends Controller
         $moduleKey = strtoupper($module);
         $slotCfg = (array) (data_get($cfgAll, "modules.$moduleKey.slots.$slotInput") ?? []);
 
-        if (!$slotCfg) {
+        if (! $slotCfg) {
             return response()->json(['success' => false, 'message' => "Slot tidak dikenal: {$slotInput}"], 422);
         }
 
         $customPrompt = $slotCfg['prompt'] ?? null;
-        if (!$customPrompt) {
+        if (! $customPrompt) {
             return response()->json([
                 'success' => false,
-                'message' => "Prompt validasi tidak dikonfigurasi untuk slot: {$slotInput}"
+                'message' => "Prompt validasi tidak dikonfigurasi untuk slot: {$slotInput}",
             ], 422);
         }
 
@@ -365,7 +372,7 @@ class SrDataController extends Controller
                 context: [
                     'module' => $moduleKey,
                     'slot' => $slotInput,
-                    'label' => $slotCfg['label'] ?? $slotInput
+                    'label' => $slotCfg['label'] ?? $slotInput,
                 ]
             );
 
@@ -382,23 +389,23 @@ class SrDataController extends Controller
                 ],
                 'message' => $result['passed']
                     ? 'Validasi AI berhasil - foto diterima'
-                    : 'Validasi AI gagal - ' . $result['reason'],
+                    : 'Validasi AI gagal - '.$result['reason'],
                 'debug' => [
                     'prompt_used' => $customPrompt,
                     'raw_response' => $result['raw_response'] ?? null,
-                ]
+                ],
             ]);
 
         } catch (\Exception $e) {
             Log::error('Photo precheck failed', [
                 'slot' => $slotInput,
                 'module' => $moduleKey,
-                'error' => $e->getMessage()
+                'error' => $e->getMessage(),
             ]);
 
             return response()->json([
                 'success' => false,
-                'message' => 'Validasi AI gagal: ' . $e->getMessage(),
+                'message' => 'Validasi AI gagal: '.$e->getMessage(),
                 'ai' => [
                     'passed' => false,
                     'score' => 0,
@@ -406,7 +413,7 @@ class SrDataController extends Controller
                     'messages' => ['Terjadi kesalahan saat validasi AI'],
                     'objects' => [],
                     'rules' => [$slotInput],
-                ]
+                ],
             ], 500);
         }
     }
@@ -449,7 +456,7 @@ class SrDataController extends Controller
             'success' => true,
             'photo_id' => $res['photo_id'] ?? null,
             'filename' => $targetName,
-            'message' => 'Upload berhasil tersimpan sebagai draft'
+            'message' => 'Upload berhasil tersimpan sebagai draft',
         ], 201);
     }
 
@@ -463,8 +470,9 @@ class SrDataController extends Controller
             'ai_reason' => ['nullable', 'string'],
             'ai_notes' => ['nullable', 'array'],
         ]);
-        if ($v->fails())
+        if ($v->fails()) {
             return response()->json(['success' => false, 'errors' => $v->errors()], 422);
+        }
 
         $slotParam = (string) $r->input('slot_type');
         $slotSlug = Str::slug($slotParam, '_');
@@ -501,7 +509,7 @@ class SrDataController extends Controller
                 'passed' => (bool) $r->boolean('ai_passed'),
                 'reason' => $r->input('ai_reason', 'No reason provided'),
                 'score' => $r->input('ai_score', 0),
-            ]
+            ],
         ], 201);
     }
 
@@ -519,7 +527,7 @@ class SrDataController extends Controller
 
     public function approveTracer(Request $r, SrData $sr)
     {
-        if (!$sr->canApproveTracer()) {
+        if (! $sr->canApproveTracer()) {
             return response()->json(['success' => false, 'message' => 'Belum siap untuk approval tracer.'], 422);
         }
         $old = $sr->getOriginal();
@@ -529,6 +537,7 @@ class SrDataController extends Controller
         $sr->tracer_notes = $r->input('notes');
         $sr->save();
         $this->audit('approve', $sr, $old, $sr->toArray());
+
         return response()->json(['success' => true, 'data' => $sr]);
     }
 
@@ -543,12 +552,13 @@ class SrDataController extends Controller
         $sr->tracer_notes = $r->input('notes');
         $sr->save();
         $this->audit('reject', $sr, $old, $sr->toArray());
+
         return response()->json(['success' => true, 'data' => $sr]);
     }
 
     public function approveCgp(Request $r, SrData $sr)
     {
-        if (!$sr->canApproveCgp()) {
+        if (! $sr->canApproveCgp()) {
             return response()->json(['success' => false, 'message' => 'Belum siap untuk approval CGP.'], 422);
         }
         $old = $sr->getOriginal();
@@ -566,6 +576,7 @@ class SrDataController extends Controller
         // }
 
         $this->audit('approve', $sr, $old, $sr->toArray());
+
         return response()->json(['success' => true, 'data' => $sr]);
     }
 
@@ -580,20 +591,22 @@ class SrDataController extends Controller
         $sr->cgp_notes = $r->input('notes');
         $sr->save();
         $this->audit('reject', $sr, $old, $sr->toArray());
+
         return response()->json(['success' => true, 'data' => $sr]);
     }
 
     public function schedule(Request $r, SrData $sr)
     {
-        if (!$sr->canSchedule()) {
+        if (! $sr->canSchedule()) {
             return response()->json(['success' => false, 'message' => 'Belum bisa dijadwalkan.'], 422);
         }
 
         $v = Validator::make($r->all(), [
             'tanggal_pemasangan' => ['required', 'date'],
         ]);
-        if ($v->fails())
+        if ($v->fails()) {
             return response()->json(['success' => false, 'errors' => $v->errors()], 422);
+        }
 
         $old = $sr->getOriginal();
         $sr->fill($v->validated());
@@ -601,12 +614,13 @@ class SrDataController extends Controller
         $sr->save();
 
         $this->audit('update', $sr, $old, $sr->toArray());
+
         return response()->json(['success' => true, 'data' => $sr]);
     }
 
     public function complete(Request $r, SrData $sr)
     {
-        if (!$sr->canComplete()) {
+        if (! $sr->canComplete()) {
             return response()->json(['success' => false, 'message' => 'Belum bisa diselesaikan.'], 422);
         }
         $old = $sr->getOriginal();
@@ -629,6 +643,7 @@ class SrDataController extends Controller
         }
 
         $this->audit('update', $sr, $old, $sr->toArray());
+
         return response()->json(['success' => true, 'data' => $sr]);
     }
 
@@ -638,17 +653,18 @@ class SrDataController extends Controller
         $moduleKey = strtoupper((string) $module);
         $cfgSlots = (array) (
             data_get($cfgAll, "modules.$moduleKey.slots")
-            ?? data_get($cfgAll, 'modules.' . strtolower($module) . '.slots', [])
+            ?? data_get($cfgAll, 'modules.'.strtolower($module).'.slots', [])
         );
 
         $defs = [];
         foreach ($cfgSlots as $key => $rule) {
             $accept = $rule['accept'] ?? ['image/*'];
-            if (is_string($accept))
+            if (is_string($accept)) {
                 $accept = [$accept];
+            }
 
             $checks = collect($rule['checks'] ?? [])
-                ->map(fn($c) => $c['label'] ?? $c['id'] ?? '')
+                ->map(fn ($c) => $c['label'] ?? $c['id'] ?? '')
                 ->filter()->values()->all();
 
             $defs[] = [
@@ -658,6 +674,7 @@ class SrDataController extends Controller
                 'required_objects' => $checks,
             ];
         }
+
         return $defs;
     }
 
@@ -696,7 +713,7 @@ class SrDataController extends Controller
                 ]);
             }
         } catch (\Throwable $e) {
-            Log::error('audit-failed: ' . $e->getMessage());
+            Log::error('audit-failed: '.$e->getMessage());
         }
     }
 
@@ -708,7 +725,7 @@ class SrDataController extends Controller
         $deletedCount = 0;
 
         try {
-            $googleDriveService = app(\App\Services\GoogleDriveService::class);
+            $googleDriveService = app(GoogleDriveService::class);
 
             foreach ($folderPaths as $folderPath) {
                 try {
@@ -718,20 +735,20 @@ class SrDataController extends Controller
                     } else {
                         Log::warning('Failed to delete folder from Google Drive', [
                             'folder_path' => $folderPath,
-                            'reason' => 'Service returned false'
+                            'reason' => 'Service returned false',
                         ]);
                     }
                 } catch (\Exception $e) {
                     Log::warning('Failed to delete folder from Google Drive', [
                         'folder_path' => $folderPath,
-                        'error' => $e->getMessage()
+                        'error' => $e->getMessage(),
                     ]);
                 }
             }
         } catch (\Exception $e) {
             Log::error('Google Drive folder deletion error', [
                 'folder_paths' => $folderPaths,
-                'error' => $e->getMessage()
+                'error' => $e->getMessage(),
             ]);
         }
 
@@ -789,18 +806,18 @@ class SrDataController extends Controller
 
             return response()->json([
                 'success' => true,
-                'rejections' => $rejections
+                'rejections' => $rejections,
             ]);
 
         } catch (\Exception $e) {
             Log::error('Get SR rejection details failed', [
                 'sr_id' => $sr->id,
-                'error' => $e->getMessage()
+                'error' => $e->getMessage(),
             ]);
 
             return response()->json([
                 'success' => false,
-                'message' => 'Failed to load rejection details'
+                'message' => 'Failed to load rejection details',
             ], 500);
         }
     }
@@ -818,14 +835,14 @@ class SrDataController extends Controller
         foreach ($requiredPhotos as $photoField) {
             $photo = $photoApprovals->firstWhere('photo_field_name', $photoField);
 
-            if (!$photo) {
+            if (! $photo) {
                 $statusDetails[] = [
                     'field' => $photoField,
                     'label' => $this->getPhotoLabel($photoField),
                     'status' => 'missing',
                     'icon' => 'fa-times-circle',
                     'color' => 'text-red-600',
-                    'bg' => 'bg-red-50'
+                    'bg' => 'bg-red-50',
                 ];
             } else {
                 // Check if photo has valid storage_path with filename
@@ -836,7 +853,7 @@ class SrDataController extends Controller
                 // 1. Has file extension (e.g., .jpg, .png, .pdf)
                 // 2. Has dot in basename (even without extension, e.g., "file.")
                 // 3. Has timestamp pattern (e.g., _20251004_131955)
-                $hasValidFile = !empty($storagePath) && (
+                $hasValidFile = ! empty($storagePath) && (
                     pathinfo($storagePath, PATHINFO_EXTENSION) !== '' ||
                     strpos($basename, '.') !== false ||
                     preg_match('/_\d{8}_\d{6}/', $basename)
@@ -850,7 +867,7 @@ class SrDataController extends Controller
                         'icon' => 'fa-check-circle',
                         'color' => 'text-green-600',
                         'bg' => 'bg-green-50',
-                        'ai_status' => $photo->ai_status ?? null
+                        'ai_status' => $photo->ai_status ?? null,
                     ];
                 } else {
                     $statusDetails[] = [
@@ -859,7 +876,7 @@ class SrDataController extends Controller
                         'status' => 'corrupted',
                         'icon' => 'fa-exclamation-triangle',
                         'color' => 'text-yellow-600',
-                        'bg' => 'bg-yellow-50'
+                        'bg' => 'bg-yellow-50',
                     ];
                 }
             }

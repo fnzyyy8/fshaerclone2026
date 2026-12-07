@@ -15,10 +15,13 @@ class SyncLineNumberToGoogleSheets implements ShouldQueue
     use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
 
     protected $lineNumber;
+
     protected $namaJalan;
+
     protected $mc100;
 
     public $tries = 3;
+
     public $timeout = 180; // Longer timeout due to search operation
 
     /**
@@ -48,10 +51,10 @@ class SyncLineNumberToGoogleSheets implements ShouldQueue
             if ($success) {
                 Log::info("Successfully synced Line Number changes for: {$this->lineNumber}");
             } else {
-                throw new \Exception("Failed to sync Line Number changes.");
+                throw new \Exception('Failed to sync Line Number changes.');
             }
         } catch (\Exception $e) {
-            Log::error("Error syncing Line Number to Sheets: " . $e->getMessage());
+            Log::error('Error syncing Line Number to Sheets: '.$e->getMessage());
             throw $e;
         }
     }

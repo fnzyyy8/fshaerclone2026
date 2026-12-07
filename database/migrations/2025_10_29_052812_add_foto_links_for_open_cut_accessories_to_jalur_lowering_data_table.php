@@ -30,7 +30,7 @@ return new class extends Migration
                 'foto_evidence_marker_tape',
                 'foto_evidence_marker_tape_link',
                 'foto_evidence_concrete_slab',
-                'foto_evidence_concrete_slab_link'
+                'foto_evidence_concrete_slab_link',
             ]);
         });
     }

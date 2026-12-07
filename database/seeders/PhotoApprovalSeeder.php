@@ -4,8 +4,8 @@ namespace Database\Seeders;
 
 use App\Models\PhotoApproval;
 use App\Models\User;
-use Illuminate\Database\Seeder;
 use Carbon\Carbon;
+use Illuminate\Database\Seeder;
 
 class PhotoApprovalSeeder extends Seeder
 {
@@ -25,7 +25,7 @@ class PhotoApprovalSeeder extends Seeder
                 'ai_validation_result' => [
                     'detected_objects' => ['document', 'signature'],
                     'confidence' => 89.5,
-                    'validation_passed' => true
+                    'validation_passed' => true,
                 ],
                 'ai_approved_at' => Carbon::now()->subDays(8),
                 'photo_status' => 'tracer_pending',
@@ -39,7 +39,7 @@ class PhotoApprovalSeeder extends Seeder
                 'ai_validation_result' => [
                     'detected_objects' => ['pneumatic_tool', 'pipe'],
                     'confidence' => 92.3,
-                    'validation_passed' => true
+                    'validation_passed' => true,
                 ],
                 'ai_approved_at' => Carbon::now()->subDays(8),
                 'photo_status' => 'tracer_pending',
@@ -53,7 +53,7 @@ class PhotoApprovalSeeder extends Seeder
                 'ai_validation_result' => [
                     'detected_objects' => ['valve', 'gas_connection'],
                     'confidence' => 87.8,
-                    'validation_passed' => true
+                    'validation_passed' => true,
                 ],
                 'ai_approved_at' => Carbon::now()->subDays(8),
                 'photo_status' => 'tracer_pending',
@@ -67,7 +67,7 @@ class PhotoApprovalSeeder extends Seeder
                 'ai_validation_result' => [
                     'detected_objects' => ['technical_drawing', 'measurements'],
                     'confidence' => 91.2,
-                    'validation_passed' => true
+                    'validation_passed' => true,
                 ],
                 'ai_approved_at' => Carbon::now()->subDays(8),
                 'photo_status' => 'tracer_pending',
@@ -83,7 +83,7 @@ class PhotoApprovalSeeder extends Seeder
                 'ai_validation_result' => [
                     'detected_objects' => ['document', 'signature', 'stamp'],
                     'confidence' => 94.1,
-                    'validation_passed' => true
+                    'validation_passed' => true,
                 ],
                 'ai_approved_at' => Carbon::now()->subDays(7),
                 'tracer_user_id' => $tracer->id,
@@ -103,7 +103,7 @@ class PhotoApprovalSeeder extends Seeder
                 'ai_validation_result' => [
                     'detected_objects' => ['pneumatic_tool', 'pipe', 'worker'],
                     'confidence' => 88.9,
-                    'validation_passed' => true
+                    'validation_passed' => true,
                 ],
                 'ai_approved_at' => Carbon::now()->subDays(7),
                 'tracer_user_id' => $tracer->id,
@@ -125,7 +125,7 @@ class PhotoApprovalSeeder extends Seeder
                 'ai_validation_result' => [
                     'detected_objects' => ['pneumatic_tool', 'pipe', 'start_point'],
                     'confidence' => 90.7,
-                    'validation_passed' => true
+                    'validation_passed' => true,
                 ],
                 'ai_approved_at' => Carbon::now()->subDays(6),
                 'tracer_user_id' => $tracer->id,
@@ -148,18 +148,18 @@ class PhotoApprovalSeeder extends Seeder
                     'detected_objects' => ['unclear_object'],
                     'confidence' => 45.2,
                     'validation_passed' => false,
-                    'rejection_reason' => 'Image too blurry, MGRT not clearly visible'
+                    'rejection_reason' => 'Image too blurry, MGRT not clearly visible',
                 ],
                 'ai_approved_at' => null,
                 'photo_status' => 'ai_rejected',
                 'rejection_reason' => 'AI Validation Failed: Image quality too low, MGRT device not clearly identifiable',
-            ]
+            ],
         ];
 
         foreach ($photoApprovals as $data) {
             PhotoApproval::create($data);
         }
 
-        $this->command->info('Created ' . count($photoApprovals) . ' photo approval records successfully.');
+        $this->command->info('Created '.count($photoApprovals).' photo approval records successfully.');
     }
 }

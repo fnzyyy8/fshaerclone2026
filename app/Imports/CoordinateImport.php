@@ -4,16 +4,17 @@ namespace App\Imports;
 
 use App\Models\CalonPelanggan;
 use Illuminate\Support\Collection;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Validator;
 use Maatwebsite\Excel\Concerns\ToCollection;
 use Maatwebsite\Excel\Concerns\WithHeadingRow;
 
 class CoordinateImport implements ToCollection, WithHeadingRow
 {
     private bool $dryRun;
+
     private int $headingRow;
+
     private int $chunk = 500;
 
     private array $buf = [];
@@ -23,7 +24,7 @@ class CoordinateImport implements ToCollection, WithHeadingRow
         'updated' => 0,
         'skipped' => 0,
         'not_found' => 0,
-        'failed' => []
+        'failed' => [],
     ];
 
     public function __construct(bool $dryRun = false, int $headingRow = 1)
@@ -41,31 +42,34 @@ class CoordinateImport implements ToCollection, WithHeadingRow
     {
         foreach ($rows as $i => $row) {
             // Skip empty rows
-            if (empty(array_filter($row->toArray(), fn($v) => $v !== null && $v !== ''))) {
+            if (empty(array_filter($row->toArray(), fn ($v) => $v !== null && $v !== ''))) {
                 $this->results['skipped']++;
+
                 continue;
             }
 
             [$ok, $data, $errors] = $this->mapAndValidate($row->toArray(), $i);
             $rowNo = $this->headingRow + 1 + $i;
 
-            if (!$ok) {
+            if (! $ok) {
                 $this->results['failed'][] = [
                     'row' => $rowNo,
                     'errors' => $errors,
-                    'data' => $data
+                    'data' => $data,
                 ];
+
                 continue;
             }
 
             if ($this->dryRun) {
                 // Check if customer exists
                 $customer = CalonPelanggan::where('reff_id_pelanggan', $data['reff_id_pelanggan'])->first();
-                if (!$customer) {
+                if (! $customer) {
                     $this->results['not_found']++;
                 } else {
                     $customer->hasCoordinates() ? $this->results['updated']++ : $this->results['success']++;
                 }
+
                 continue;
             }
 
@@ -108,14 +112,14 @@ class CoordinateImport implements ToCollection, WithHeadingRow
         if ($rowIndex < 5) {
             Log::info("Coordinate Import Raw Row $rowIndex:", [
                 'keys' => array_keys($r),
-                'values' => $r
+                'values' => $r,
             ]);
         }
 
         // Normalize keys
         $n = [];
         foreach ($r as $k => $v) {
-            $normalizedKey = $this->normKey((string)$k);
+            $normalizedKey = $this->normKey((string) $k);
             $n[$normalizedKey] = is_string($v) ? trim($v) : $v;
         }
 
@@ -147,7 +151,9 @@ class CoordinateImport implements ToCollection, WithHeadingRow
 
     private function flush(): void
     {
-        if (!$this->buf) return;
+        if (! $this->buf) {
+            return;
+        }
 
         $reffIds = array_column($this->buf, 'reff_id_pelanggan');
 
@@ -160,9 +166,10 @@ class CoordinateImport implements ToCollection, WithHeadingRow
             $reffId = $coordData['reff_id_pelanggan'];
             $customer = $customers->get($reffId);
 
-            if (!$customer) {
+            if (! $customer) {
                 $this->results['not_found']++;
-                Log::warning("Customer not found for coordinate update", ['reff_id' => $reffId]);
+                Log::warning('Customer not found for coordinate update', ['reff_id' => $reffId]);
+
                 continue;
             }
 
@@ -184,16 +191,21 @@ class CoordinateImport implements ToCollection, WithHeadingRow
 
     private function toString($v): ?string
     {
-        if ($v === null) return null;
-        if (is_numeric($v)) {
-            return rtrim(rtrim(number_format((float)$v, 10, '.', ''), '0'), '.');
+        if ($v === null) {
+            return null;
         }
-        return trim((string)$v);
+        if (is_numeric($v)) {
+            return rtrim(rtrim(number_format((float) $v, 10, '.', ''), '0'), '.');
+        }
+
+        return trim((string) $v);
     }
 
     private function parseCoordinate($v): ?float
     {
-        if ($v === null || $v === '') return null;
+        if ($v === null || $v === '') {
+            return null;
+        }
 
         // Handle comma as decimal separator (Indonesian format)
         if (is_string($v)) {
@@ -201,7 +213,7 @@ class CoordinateImport implements ToCollection, WithHeadingRow
         }
 
         // Convert to float
-        $parsed = (float)$v;
+        $parsed = (float) $v;
 
         // Return null if the coordinate is 0 (likely missing data)
         return $parsed === 0.0 ? null : $parsed;

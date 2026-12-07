@@ -8,13 +8,14 @@ use App\Models\JalurJointData;
 use App\Models\JalurLineNumber;
 use App\Models\JalurLoweringData;
 use App\Models\PhotoApproval;
+use App\Services\GoogleDriveService;
 use App\Services\PhotoApprovalService;
 use Exception;
 use Illuminate\Http\Request;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Storage;
 
 class TracerJalurApprovalController extends Controller
 {
@@ -46,22 +47,23 @@ class TracerJalurApprovalController extends Controller
                 // Calculate approval statistics for this cluster
                 $stats = $this->getClusterApprovalStats($cluster);
                 $cluster->approval_stats = $stats;
+
                 return $cluster;
             });
 
         // Apply filters after pagination (if needed, refine this)
         if ($filter === 'pending') {
-            $clusters = $clusters->filter(fn($c) => $c->approval_stats['pending_photos'] > 0);
+            $clusters = $clusters->filter(fn ($c) => $c->approval_stats['pending_photos'] > 0);
         } elseif ($filter === 'approved') {
-            $clusters = $clusters->filter(fn($c) => $c->approval_stats['pending_photos'] === 0 && $c->approval_stats['total_photos'] > 0);
+            $clusters = $clusters->filter(fn ($c) => $c->approval_stats['pending_photos'] === 0 && $c->approval_stats['total_photos'] > 0);
         }
 
         // Calculate overall stats
         $stats = [
             'total_clusters' => $clusters->total(),
-            'pending_photos' => $clusters->sum(fn($c) => $c->approval_stats['pending_photos']),
-            'approved_photos' => $clusters->sum(fn($c) => $c->approval_stats['approved_photos']),
-            'rejected_photos' => $clusters->sum(fn($c) => $c->approval_stats['rejected_photos']),
+            'pending_photos' => $clusters->sum(fn ($c) => $c->approval_stats['pending_photos']),
+            'approved_photos' => $clusters->sum(fn ($c) => $c->approval_stats['approved_photos']),
+            'rejected_photos' => $clusters->sum(fn ($c) => $c->approval_stats['rejected_photos']),
         ];
 
         // AJAX request - return JSON
@@ -69,7 +71,7 @@ class TracerJalurApprovalController extends Controller
             return response()->json([
                 'success' => true,
                 'data' => $clusters,
-                'stats' => $stats
+                'stats' => $stats,
             ]);
         }
 
@@ -161,6 +163,7 @@ class TracerJalurApprovalController extends Controller
             if (($dateFrom || $dateTo) && $line->approval_stats['total_photos'] === 0) {
                 return false;
             }
+
             return true;
         });
 
@@ -185,6 +188,7 @@ class TracerJalurApprovalController extends Controller
             if (($dateFrom || $dateTo) && $joint->approval_stats['total_photos'] === 0) {
                 return false;
             }
+
             return true;
         });
 
@@ -214,7 +218,7 @@ class TracerJalurApprovalController extends Controller
                 'pending' => 1,
                 'rejected' => 2,
                 'no_evidence' => 3,
-                'approved' => 4
+                'approved' => 4,
             ];
 
             $aPriority = $statusPriority[$a->approval_stats['status']] ?? 99;
@@ -247,7 +251,7 @@ class TracerJalurApprovalController extends Controller
             return $itemArray;
         });
 
-        $items = new \Illuminate\Pagination\LengthAwarePaginator(
+        $items = new LengthAwarePaginator(
             $itemsForPage,
             $sortedItems->count(),
             $perPage,
@@ -260,29 +264,29 @@ class TracerJalurApprovalController extends Controller
             'total_items' => $sortedItems->count(),
             'total_lines' => $sortedItems->where('item_type', 'line')->count(),
             'total_joints' => $sortedItems->where('item_type', 'joint')->count(),
-            'pending_items' => $sortedItems->filter(fn($l) => $l->approval_stats['status'] === 'pending')->count(),
-            'approved_items' => $sortedItems->filter(fn($l) => $l->approval_stats['status'] === 'approved')->count(),
-            'rejected_items' => $sortedItems->filter(fn($l) => $l->approval_stats['status'] === 'rejected')->count(),
-            'no_evidence_items' => $sortedItems->filter(fn($l) => $l->approval_stats['total_photos'] === 0)->count(),
+            'pending_items' => $sortedItems->filter(fn ($l) => $l->approval_stats['status'] === 'pending')->count(),
+            'approved_items' => $sortedItems->filter(fn ($l) => $l->approval_stats['status'] === 'approved')->count(),
+            'rejected_items' => $sortedItems->filter(fn ($l) => $l->approval_stats['status'] === 'rejected')->count(),
+            'no_evidence_items' => $sortedItems->filter(fn ($l) => $l->approval_stats['total_photos'] === 0)->count(),
             // Added photo-level stats
-            'total_photos' => $sortedItems->sum(fn($i) => $i->approval_stats['total_photos']),
-            'approved_photos' => $sortedItems->sum(fn($i) => $i->approval_stats['approved_photos']),
-            'pending_photos' => $sortedItems->sum(fn($i) => $i->approval_stats['pending_photos']),
-            'rejected_photos' => $sortedItems->sum(fn($i) => $i->approval_stats['rejected_photos']),
+            'total_photos' => $sortedItems->sum(fn ($i) => $i->approval_stats['total_photos']),
+            'approved_photos' => $sortedItems->sum(fn ($i) => $i->approval_stats['approved_photos']),
+            'pending_photos' => $sortedItems->sum(fn ($i) => $i->approval_stats['pending_photos']),
+            'rejected_photos' => $sortedItems->sum(fn ($i) => $i->approval_stats['rejected_photos']),
 
             // Breakdown stats
             'breakdown' => [
                 'pending_photos' => [
-                    'line' => $sortedItems->where('item_type', 'line')->sum(fn($i) => $i->approval_stats['pending_photos']),
-                    'joint' => $sortedItems->where('item_type', 'joint')->sum(fn($i) => $i->approval_stats['pending_photos']),
+                    'line' => $sortedItems->where('item_type', 'line')->sum(fn ($i) => $i->approval_stats['pending_photos']),
+                    'joint' => $sortedItems->where('item_type', 'joint')->sum(fn ($i) => $i->approval_stats['pending_photos']),
                 ],
                 'approved_photos' => [
-                    'line' => $sortedItems->where('item_type', 'line')->sum(fn($i) => $i->approval_stats['approved_photos']),
-                    'joint' => $sortedItems->where('item_type', 'joint')->sum(fn($i) => $i->approval_stats['approved_photos']),
+                    'line' => $sortedItems->where('item_type', 'line')->sum(fn ($i) => $i->approval_stats['approved_photos']),
+                    'joint' => $sortedItems->where('item_type', 'joint')->sum(fn ($i) => $i->approval_stats['approved_photos']),
                 ],
                 'rejected_photos' => [
-                    'line' => $sortedItems->where('item_type', 'line')->sum(fn($i) => $i->approval_stats['rejected_photos']),
-                    'joint' => $sortedItems->where('item_type', 'joint')->sum(fn($i) => $i->approval_stats['rejected_photos']),
+                    'line' => $sortedItems->where('item_type', 'line')->sum(fn ($i) => $i->approval_stats['rejected_photos']),
+                    'joint' => $sortedItems->where('item_type', 'joint')->sum(fn ($i) => $i->approval_stats['rejected_photos']),
                 ],
             ],
         ];
@@ -292,7 +296,7 @@ class TracerJalurApprovalController extends Controller
             return response()->json([
                 'success' => true,
                 'data' => $items,
-                'stats' => $stats
+                'stats' => $stats,
             ]);
         }
 
@@ -320,7 +324,7 @@ class TracerJalurApprovalController extends Controller
             },
             'loweringData.photoApprovals' => function ($q) {
                 $q->orderBy('photo_field_name', 'asc');
-            }
+            },
         ])->findOrFail($lineId);
 
         $filterDate = $request->input('filter_date', 'all'); // all, specific date
@@ -344,6 +348,7 @@ class TracerJalurApprovalController extends Controller
                     'pending' => $photos->whereIn('photo_status', ['tracer_pending', 'draft'])->count(),
                     'rejected' => $photos->where('photo_status', 'tracer_rejected')->count(),
                 ];
+
                 return $lowering;
             });
 
@@ -369,7 +374,7 @@ class TracerJalurApprovalController extends Controller
             'photoApprovals.tracerUser',
             'photoApprovals.cgpUser',
             'fittingType',
-            'createdBy'
+            'createdBy',
         ])->findOrFail($jointId);
 
         // Get the lines connected by this joint
@@ -433,18 +438,18 @@ class TracerJalurApprovalController extends Controller
                 'success' => true,
                 'message' => 'Photo berhasil di-approve',
                 'photo_id' => $photo->id,
-                'new_status' => 'tracer_approved'
+                'new_status' => 'tracer_approved',
             ]);
 
         } catch (Exception $e) {
             Log::error('Approve photo failed', [
                 'photo_id' => $request->photo_id,
-                'error' => $e->getMessage()
+                'error' => $e->getMessage(),
             ]);
 
             return response()->json([
                 'success' => false,
-                'message' => $e->getMessage()
+                'message' => $e->getMessage(),
             ], 422);
         }
     }
@@ -473,18 +478,18 @@ class TracerJalurApprovalController extends Controller
                 'success' => true,
                 'message' => 'Photo berhasil di-reject',
                 'photo_id' => $photo->id,
-                'new_status' => 'tracer_rejected'
+                'new_status' => 'tracer_rejected',
             ]);
 
         } catch (Exception $e) {
             Log::error('Reject photo failed', [
                 'photo_id' => $request->photo_id,
-                'error' => $e->getMessage()
+                'error' => $e->getMessage(),
             ]);
 
             return response()->json([
                 'success' => false,
-                'message' => $e->getMessage()
+                'message' => $e->getMessage(),
             ], 422);
         }
     }
@@ -527,19 +532,19 @@ class TracerJalurApprovalController extends Controller
             return response()->json([
                 'success' => true,
                 'message' => "{$approved} foto berhasil di-approve",
-                'approved_count' => $approved
+                'approved_count' => $approved,
             ]);
 
         } catch (Exception $e) {
             DB::rollBack();
             Log::error('Approve date photos failed', [
                 'lowering_id' => $request->lowering_id,
-                'error' => $e->getMessage()
+                'error' => $e->getMessage(),
             ]);
 
             return response()->json([
                 'success' => false,
-                'message' => $e->getMessage()
+                'message' => $e->getMessage(),
             ], 422);
         }
     }
@@ -587,19 +592,19 @@ class TracerJalurApprovalController extends Controller
                 'success' => true,
                 'message' => "Line {$line->line_number} berhasil di-approve ({$approved} foto)",
                 'approved_count' => $approved,
-                'line_id' => $line->id
+                'line_id' => $line->id,
             ]);
 
         } catch (Exception $e) {
             DB::rollBack();
             Log::error('Approve line failed', [
                 'line_id' => $request->line_id,
-                'error' => $e->getMessage()
+                'error' => $e->getMessage(),
             ]);
 
             return response()->json([
                 'success' => false,
-                'message' => $e->getMessage()
+                'message' => $e->getMessage(),
             ], 422);
         }
     }
@@ -610,7 +615,7 @@ class TracerJalurApprovalController extends Controller
     public function replacePhoto(Request $request)
     {
         // Only allow admin/super_admin to replace photos
-        if (!Auth::user()->hasAnyRole(['admin', 'super_admin'])) {
+        if (! Auth::user()->hasAnyRole(['admin', 'super_admin'])) {
             return back()->with('error', 'Unauthorized. Only Admin can replace photos.');
         }
 
@@ -632,16 +637,16 @@ class TracerJalurApprovalController extends Controller
                 $moduleData = JalurJointData::with('cluster')->find($photoApproval->module_record_id);
             }
 
-            if (!$moduleData) {
+            if (! $moduleData) {
                 throw new Exception('Module data not found');
             }
 
             // Upload new photo to Google Drive
             $uploadedFile = $request->file('photo');
-            $googleDriveService = app(\App\Services\GoogleDriveService::class);
+            $googleDriveService = app(GoogleDriveService::class);
 
-            if (!$googleDriveService->isAvailable()) {
-                throw new Exception('Google Drive service tidak tersedia: ' . $googleDriveService->getError());
+            if (! $googleDriveService->isAvailable()) {
+                throw new Exception('Google Drive service tidak tersedia: '.$googleDriveService->getError());
             }
 
             // Generate filename
@@ -682,7 +687,7 @@ class TracerJalurApprovalController extends Controller
                     'photo_id' => $photoApproval->id,
                     'old_drive_file_id' => $photoApproval->drive_file_id,
                     'old_photo_url' => $photoApproval->photo_url,
-                    'note' => 'Old photo NOT deleted - preserved for audit trail'
+                    'note' => 'Old photo NOT deleted - preserved for audit trail',
                 ]);
             }
 
@@ -704,7 +709,7 @@ class TracerJalurApprovalController extends Controller
 
             // Upload new photo to Google Drive with extension
             $ext = strtolower($uploadedFile->getClientOriginalExtension() ?: 'jpg');
-            $fullFileName = $filename . '.' . $ext;
+            $fullFileName = $filename.'.'.$ext;
 
             $uploadResult = $googleDriveService->uploadFile(
                 $uploadedFile,
@@ -782,16 +787,16 @@ class TracerJalurApprovalController extends Controller
                 'success' => true,
                 'message' => $message,
                 'old_status' => $oldStatus,
-                'new_status' => 'tracer_pending'
+                'new_status' => 'tracer_pending',
             ]);
 
         } catch (Exception $e) {
             DB::rollBack();
-            Log::error('Replace jalur photo error: ' . $e->getMessage());
+            Log::error('Replace jalur photo error: '.$e->getMessage());
 
             return response()->json([
                 'success' => false,
-                'message' => $e->getMessage()
+                'message' => $e->getMessage(),
             ], 422);
         }
     }
@@ -905,7 +910,7 @@ class TracerJalurApprovalController extends Controller
         // Apply date range filter if provided
         if ($dateFrom || $dateTo) {
             $loweringData = $loweringData->filter(function ($lowering) use ($dateFrom, $dateTo) {
-                if (!$lowering->tanggal_jalur) {
+                if (! $lowering->tanggal_jalur) {
                     return false;
                 }
                 $dateStr = $lowering->tanggal_jalur->format('Y-m-d');
@@ -916,6 +921,7 @@ class TracerJalurApprovalController extends Controller
                 if ($dateTo && $dateStr > $dateTo) {
                     return false;
                 }
+
                 return true;
             });
         }
@@ -977,7 +983,7 @@ class TracerJalurApprovalController extends Controller
         // Apply date range filter to joint data if provided
         if ($dateFrom || $dateTo) {
             $jointData = $jointData->filter(function ($joint) use ($dateFrom, $dateTo) {
-                if (!$joint->tanggal_joint) {
+                if (! $joint->tanggal_joint) {
                     return false;
                 }
                 $dateStr = $joint->tanggal_joint->format('Y-m-d');
@@ -988,6 +994,7 @@ class TracerJalurApprovalController extends Controller
                 if ($dateTo && $dateStr > $dateTo) {
                     return false;
                 }
+
                 return true;
             });
         }
@@ -1065,14 +1072,19 @@ class TracerJalurApprovalController extends Controller
      */
     private function determineClusterStatus(int $total, int $approved, int $pending, int $rejected): string
     {
-        if ($total === 0)
+        if ($total === 0) {
             return 'no_evidence';
-        if ($rejected > 0)
+        }
+        if ($rejected > 0) {
             return 'rejected';
-        if ($approved === $total)
+        }
+        if ($approved === $total) {
             return 'approved';
-        if ($pending > 0)
+        }
+        if ($pending > 0) {
             return 'pending';
+        }
+
         return 'unknown';
     }
 
@@ -1094,7 +1106,7 @@ class TracerJalurApprovalController extends Controller
         // Apply date range filter if provided
         if ($dateFrom || $dateTo) {
             $loweringData = $loweringData->filter(function ($lowering) use ($dateFrom, $dateTo) {
-                if (!$lowering->tanggal_jalur) {
+                if (! $lowering->tanggal_jalur) {
                     return false;
                 }
                 $dateStr = $lowering->tanggal_jalur->format('Y-m-d');
@@ -1105,6 +1117,7 @@ class TracerJalurApprovalController extends Controller
                 if ($dateTo && $dateStr > $dateTo) {
                     return false;
                 }
+
                 return true;
             });
         }
@@ -1230,7 +1243,7 @@ class TracerJalurApprovalController extends Controller
 
         // Check if joint date is within filter range
         if ($dateFrom || $dateTo) {
-            if (!$joint->tanggal_joint) {
+            if (! $joint->tanggal_joint) {
                 // If no date and filter is active, skip this joint
                 return [
                     'total_photos' => 0,
@@ -1310,7 +1323,7 @@ class TracerJalurApprovalController extends Controller
             if ($photoCount > 0) {
                 $workDates[] = [
                     'date' => $dateStr,
-                    'photo_count' => $photoCount
+                    'photo_count' => $photoCount,
                 ];
             }
         }
@@ -1369,14 +1382,19 @@ class TracerJalurApprovalController extends Controller
      */
     private function determineLineStatus(int $total, int $approved, int $pending, int $rejected): string
     {
-        if ($total === 0)
+        if ($total === 0) {
             return 'no_evidence';
-        if ($rejected > 0)
+        }
+        if ($rejected > 0) {
             return 'rejected';
-        if ($approved === $total)
+        }
+        if ($approved === $total) {
             return 'approved';
-        if ($pending > 0)
+        }
+        if ($pending > 0) {
             return 'pending';
+        }
+
         return 'partial';
     }
 }

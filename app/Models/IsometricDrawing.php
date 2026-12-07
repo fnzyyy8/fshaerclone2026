@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Support\ProjectScope;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -13,13 +15,14 @@ class IsometricDrawing extends Model
     {
         parent::booted();
 
-        static::addGlobalScope('project', function (\Illuminate\Database\Eloquent\Builder $builder) {
-            if (!\App\Support\ProjectScope::shouldRestrict()) {
+        static::addGlobalScope('project', function (Builder $builder) {
+            if (! ProjectScope::shouldRestrict()) {
                 return;
             }
-            $ids = \App\Support\ProjectScope::allowedProjectIds();
+            $ids = ProjectScope::allowedProjectIds();
             if (empty($ids)) {
                 $builder->whereRaw('1 = 0');
+
                 return;
             }
             $builder->whereIn($builder->qualifyColumn('reff_id_pelanggan'), function ($sub) use ($ids) {
@@ -47,10 +50,10 @@ class IsometricDrawing extends Model
     ];
 
     protected $casts = [
-        'drawing_json'        => 'array',
-        'bom_json'            => 'array',
+        'drawing_json' => 'array',
+        'bom_json' => 'array',
         'spec_overrides_json' => 'array',
-        'north_angle'         => 'integer',
+        'north_angle' => 'integer',
     ];
 
     public function calonPelanggan(): BelongsTo

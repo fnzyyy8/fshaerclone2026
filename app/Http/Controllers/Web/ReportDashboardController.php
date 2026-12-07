@@ -4,10 +4,10 @@ namespace App\Http\Controllers\Web;
 
 use App\Http\Controllers\Controller;
 use App\Models\CalonPelanggan;
-use App\Models\SkData;
-use App\Models\SrData;
 use App\Models\GasInData;
 use App\Models\PhotoApproval;
+use App\Models\SkData;
+use App\Models\SrData;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
@@ -40,68 +40,68 @@ class ReportDashboardController extends Controller
                 ->sort()
                 ->values();
 
-        // Build base query
-        $query = CalonPelanggan::query();
+            // Build base query
+            $query = CalonPelanggan::query();
 
-        // Apply filters
-        if ($filters['padukuhan']) {
-            $query->where('padukuhan', 'like', '%' . $filters['padukuhan'] . '%');
-        }
-        if ($filters['kelurahan']) {
-            $query->where('kelurahan', 'like', '%' . $filters['kelurahan'] . '%');
-        }
-        if ($filters['jenis_pelanggan']) {
-            $query->where('jenis_pelanggan', $filters['jenis_pelanggan']);
-        }
-        if ($filters['start_date']) {
-            $query->whereDate('tanggal_registrasi', '>=', $filters['start_date']);
-        }
-        if ($filters['end_date']) {
-            $query->whereDate('tanggal_registrasi', '<=', $filters['end_date']);
-        }
+            // Apply filters
+            if ($filters['padukuhan']) {
+                $query->where('padukuhan', 'like', '%'.$filters['padukuhan'].'%');
+            }
+            if ($filters['kelurahan']) {
+                $query->where('kelurahan', 'like', '%'.$filters['kelurahan'].'%');
+            }
+            if ($filters['jenis_pelanggan']) {
+                $query->where('jenis_pelanggan', $filters['jenis_pelanggan']);
+            }
+            if ($filters['start_date']) {
+                $query->whereDate('tanggal_registrasi', '>=', $filters['start_date']);
+            }
+            if ($filters['end_date']) {
+                $query->whereDate('tanggal_registrasi', '<=', $filters['end_date']);
+            }
 
-        // Get customer IDs for detailed module stats
-        $customerIds = $query->pluck('reff_id_pelanggan');
+            // Get customer IDs for detailed module stats
+            $customerIds = $query->pluck('reff_id_pelanggan');
 
-        // Overall statistics
-        $totalCustomers = $query->count();
+            // Overall statistics
+            $totalCustomers = $query->count();
 
-        // Statistics by jenis pelanggan
-        $statsByJenis = $query->groupBy('jenis_pelanggan')
-            ->select('jenis_pelanggan', DB::raw('count(*) as total'))
-            ->get()
-            ->keyBy('jenis_pelanggan');
+            // Statistics by jenis pelanggan
+            $statsByJenis = $query->groupBy('jenis_pelanggan')
+                ->select('jenis_pelanggan', DB::raw('count(*) as total'))
+                ->get()
+                ->keyBy('jenis_pelanggan');
 
-        // Progress statistics
-        $progressStats = $query->groupBy('progress_status')
-            ->select('progress_status', DB::raw('count(*) as total'))
-            ->get()
-            ->keyBy('progress_status');
+            // Progress statistics
+            $progressStats = $query->groupBy('progress_status')
+                ->select('progress_status', DB::raw('count(*) as total'))
+                ->get()
+                ->keyBy('progress_status');
 
-        // Module completion statistics
-        $moduleStats = $this->getModuleStatistics($customerIds);
+            // Module completion statistics
+            $moduleStats = $this->getModuleStatistics($customerIds);
 
-        // Photo evidence statistics
-        $photoStats = $this->getPhotoStatistics($customerIds);
+            // Photo evidence statistics
+            $photoStats = $this->getPhotoStatistics($customerIds);
 
-        // Detailed breakdown by padukuhan and jenis pelanggan
-        $breakdown = $this->getDetailedBreakdown($filters);
+            // Detailed breakdown by padukuhan and jenis pelanggan
+            $breakdown = $this->getDetailedBreakdown($filters);
 
-        // For AJAX requests
-        if ($request->expectsJson() || $request->boolean('ajax')) {
-            return response()->json([
-                'success' => true,
-                'data' => [
-                    'total_customers' => $totalCustomers,
-                    'stats_by_jenis' => $statsByJenis,
-                    'progress_stats' => $progressStats,
-                    'module_stats' => $moduleStats,
-                    'photo_stats' => $photoStats,
-                    'breakdown' => $breakdown,
-                    'filters' => $filters,
-                ]
-            ]);
-        }
+            // For AJAX requests
+            if ($request->expectsJson() || $request->boolean('ajax')) {
+                return response()->json([
+                    'success' => true,
+                    'data' => [
+                        'total_customers' => $totalCustomers,
+                        'stats_by_jenis' => $statsByJenis,
+                        'progress_stats' => $progressStats,
+                        'module_stats' => $moduleStats,
+                        'photo_stats' => $photoStats,
+                        'breakdown' => $breakdown,
+                        'filters' => $filters,
+                    ],
+                ]);
+            }
 
             // For debugging, use simple view first
             if ($request->has('simple')) {
@@ -140,7 +140,7 @@ class ReportDashboardController extends Controller
                 'breakdown' => collect(),
                 'padukuhanList' => collect(),
                 'kelurahanList' => collect(),
-                'filters' => $filters ?? []
+                'filters' => $filters ?? [],
             ]);
         }
     }
@@ -174,9 +174,9 @@ class ReportDashboardController extends Controller
             ->keyBy('status');
 
         // Add evidence count to each module stats
-        $skStats->put('evidence_uploaded', (object)['total' => $skEvidenceCount]);
-        $srStats->put('evidence_uploaded', (object)['total' => $srEvidenceCount]);
-        $gasInStats->put('evidence_uploaded', (object)['total' => $gasInEvidenceCount]);
+        $skStats->put('evidence_uploaded', (object) ['total' => $skEvidenceCount]);
+        $srStats->put('evidence_uploaded', (object) ['total' => $srEvidenceCount]);
+        $gasInStats->put('evidence_uploaded', (object) ['total' => $gasInEvidenceCount]);
 
         return [
             'sk' => $skStats,
@@ -225,15 +225,15 @@ class ReportDashboardController extends Controller
                 'kelurahan',
                 'jenis_pelanggan',
                 'progress_status',
-                'tanggal_registrasi'
+                'tanggal_registrasi',
             ]);
 
         // Apply same filters
         if ($filters['padukuhan']) {
-            $query->where('padukuhan', 'like', '%' . $filters['padukuhan'] . '%');
+            $query->where('padukuhan', 'like', '%'.$filters['padukuhan'].'%');
         }
         if ($filters['kelurahan']) {
-            $query->where('kelurahan', 'like', '%' . $filters['kelurahan'] . '%');
+            $query->where('kelurahan', 'like', '%'.$filters['kelurahan'].'%');
         }
         if ($filters['jenis_pelanggan']) {
             $query->where('jenis_pelanggan', $filters['jenis_pelanggan']);
@@ -274,7 +274,7 @@ class ReportDashboardController extends Controller
                             'has_sr_evidence' => SrData::where('reff_id_pelanggan', $customer->reff_id_pelanggan)->exists(),
                             'has_gas_in_evidence' => GasInData::where('reff_id_pelanggan', $customer->reff_id_pelanggan)->exists(),
                         ];
-                    })->values()
+                    })->values(),
                 ];
             });
         });

@@ -2,10 +2,12 @@
 
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Model;
+use App\Support\ProjectScope;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
-use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class JalurLineNumber extends Model
 {
@@ -17,13 +19,14 @@ class JalurLineNumber extends Model
     {
         parent::booted();
 
-        static::addGlobalScope('project', function (\Illuminate\Database\Eloquent\Builder $builder) {
-            if (!\App\Support\ProjectScope::shouldRestrict()) {
+        static::addGlobalScope('project', function (Builder $builder) {
+            if (! ProjectScope::shouldRestrict()) {
                 return;
             }
-            $ids = \App\Support\ProjectScope::allowedProjectIds();
+            $ids = ProjectScope::allowedProjectIds();
             if (empty($ids)) {
                 $builder->whereRaw('1 = 0');
+
                 return;
             }
             $builder->whereIn($builder->qualifyColumn('cluster_id'), function ($sub) use ($ids) {
@@ -31,6 +34,7 @@ class JalurLineNumber extends Model
             });
         });
     }
+
     protected $guarded = [];
 
     protected $casts = [
@@ -51,7 +55,7 @@ class JalurLineNumber extends Model
 
     public function loweringData(): HasMany
     {
-        return $this->hasMany(\App\Models\JalurLoweringData::class, 'line_number_id');
+        return $this->hasMany(JalurLoweringData::class, 'line_number_id');
     }
 
     /**
@@ -60,7 +64,7 @@ class JalurLineNumber extends Model
      */
     public function jointDataQuery()
     {
-        return \App\Models\JalurJointData::where(function ($query) {
+        return JalurJointData::where(function ($query) {
             $query->where('joint_line_from', $this->line_number)
                 ->orWhere('joint_line_to', $this->line_number)
                 ->orWhere('joint_line_optional', $this->line_number);
@@ -74,9 +78,10 @@ class JalurLineNumber extends Model
     public function getJointDataAttribute()
     {
         // Check if already loaded to avoid N+1
-        if (!isset($this->_jointDataCache)) {
+        if (! isset($this->_jointDataCache)) {
             $this->_jointDataCache = $this->jointDataQuery()->get();
         }
+
         return $this->_jointDataCache;
     }
 
@@ -95,12 +100,12 @@ class JalurLineNumber extends Model
 
     public function mapFeatures(): HasMany
     {
-        return $this->hasMany(\App\Models\MapGeometricFeature::class, 'line_number_id');
+        return $this->hasMany(MapGeometricFeature::class, 'line_number_id');
     }
 
     public function testPackageItems(): HasMany
     {
-        return $this->hasMany(\App\Models\JalurTestPackageItem::class, 'line_number_id');
+        return $this->hasMany(JalurTestPackageItem::class, 'line_number_id');
     }
 
     // Scopes
@@ -131,8 +136,9 @@ class JalurLineNumber extends Model
 
     public function scopeSearch($query, ?string $term)
     {
-        if (!$term)
+        if (! $term) {
             return $query;
+        }
 
         return $query->where(function ($q) use ($term) {
             $q->where('line_number', 'like', "%{$term}%")
@@ -179,12 +185,13 @@ class JalurLineNumber extends Model
         }
 
         $progress = ($this->total_penggelaran / $this->estimasi_panjang) * 100;
+
         return min(100, $progress);
     }
 
     public function getVarianceFromEstimate(): float
     {
-        if (!$this->actual_mc100 || $this->estimasi_panjang <= 0) {
+        if (! $this->actual_mc100 || $this->estimasi_panjang <= 0) {
             return 0;
         }
 
@@ -193,7 +200,7 @@ class JalurLineNumber extends Model
 
     public function getVariancePercentage(): float
     {
-        if (!$this->actual_mc100 || $this->estimasi_panjang <= 0) {
+        if (! $this->actual_mc100 || $this->estimasi_panjang <= 0) {
             return 0;
         }
 
@@ -254,29 +261,29 @@ class JalurLineNumber extends Model
                 'label' => 'MC-0',
                 'value' => $this->estimasi_panjang,
                 'unit' => 'm',
-                'color' => 'blue'
+                'color' => 'blue',
             ],
             'actual_lowering' => [
                 'label' => 'Actual Lowering',
                 'value' => $this->total_penggelaran,
                 'unit' => 'm',
                 'percentage' => $this->getProgressPercentage(),
-                'color' => 'indigo'
+                'color' => 'indigo',
             ],
             'mc100' => [
                 'label' => 'MC-100',
                 'value' => $this->actual_mc100,
                 'unit' => 'm',
                 'color' => $this->actual_mc100 ? 'green' : 'gray',
-                'is_set' => !is_null($this->actual_mc100)
+                'is_set' => ! is_null($this->actual_mc100),
             ],
             'variance' => [
                 'label' => 'Variance',
                 'value' => $this->getVarianceFromEstimate(),
                 'percentage' => $this->getVariancePercentage(),
                 'unit' => 'm',
-                'color' => $this->getVarianceFromEstimate() < 0 ? 'red' : 'green'
-            ]
+                'color' => $this->getVarianceFromEstimate() < 0 ? 'red' : 'green',
+            ],
         ];
     }
 
@@ -286,14 +293,14 @@ class JalurLineNumber extends Model
     public function getDisplayInfoAttribute(): array
     {
         return [
-            'mc0' => number_format($this->estimasi_panjang, 2) . ' m',
-            'actual_lowering' => number_format($this->total_penggelaran, 2) . ' m (' . number_format($this->getProgressPercentage(), 2) . '%)',
-            'mc100' => $this->actual_mc100 ? number_format($this->actual_mc100, 2) . ' m' : 'Not Set',
+            'mc0' => number_format($this->estimasi_panjang, 2).' m',
+            'actual_lowering' => number_format($this->total_penggelaran, 2).' m ('.number_format($this->getProgressPercentage(), 2).'%)',
+            'mc100' => $this->actual_mc100 ? number_format($this->actual_mc100, 2).' m' : 'Not Set',
             'variance' => $this->actual_mc100 ?
-                ($this->getVarianceFromEstimate() > 0 ? '+' : '') . number_format($this->getVarianceFromEstimate(), 2) . ' m (' .
-                ($this->getVariancePercentage() > 0 ? '+' : '') . number_format($this->getVariancePercentage(), 2) . '%)' :
+                ($this->getVarianceFromEstimate() > 0 ? '+' : '').number_format($this->getVarianceFromEstimate(), 2).' m ('.
+                ($this->getVariancePercentage() > 0 ? '+' : '').number_format($this->getVariancePercentage(), 2).'%)' :
                 '-',
-            'status' => $this->status_label
+            'status' => $this->status_label,
         ];
     }
 
@@ -321,7 +328,7 @@ class JalurLineNumber extends Model
             'total_penggelaran' => $this->total_penggelaran,
             'actual_mc100' => $this->actual_mc100,
             'status' => $this->status_line,
-            'keterangan' => $this->keterangan
+            'keterangan' => $this->keterangan,
         ];
 
         // Update metadata for all related map features

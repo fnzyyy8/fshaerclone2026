@@ -43,11 +43,11 @@ class LocationOption extends Model
 
     public static function getUsageCount(string $type, string $name): int
     {
-        if (!in_array($type, self::TYPES, true)) {
+        if (! in_array($type, self::TYPES, true)) {
             return 0;
         }
 
-        if (!Schema::hasTable('calon_pelanggan') || !Schema::hasColumn('calon_pelanggan', $type)) {
+        if (! Schema::hasTable('calon_pelanggan') || ! Schema::hasColumn('calon_pelanggan', $type)) {
             return 0;
         }
 
@@ -64,12 +64,13 @@ class LocationOption extends Model
 
     public static function isDefaultValue(string $type, string $name): bool
     {
-        if (!in_array($type, ['provinsi', 'kota_kabupaten', 'kecamatan'], true)) {
+        if (! in_array($type, ['provinsi', 'kota_kabupaten', 'kecamatan'], true)) {
             return false;
         }
 
         $defaults = AppSetting::getLocationDefaults();
         $defaultVal = mb_strtolower(trim((string) ($defaults[$type] ?? '')));
+
         return $defaultVal !== '' && $defaultVal === mb_strtolower(trim($name));
     }
 
@@ -83,7 +84,7 @@ class LocationOption extends Model
         ];
 
         try {
-            if (!Schema::hasTable('location_options')) {
+            if (! Schema::hasTable('location_options')) {
                 return $empty;
             }
 
@@ -131,7 +132,7 @@ class LocationOption extends Model
             $rows = static::orderBy('name')->get($cols);
 
             foreach ($rows as $row) {
-                if (!isset($grouped[$row->type])) {
+                if (! isset($grouped[$row->type])) {
                     continue;
                 }
                 $norm = mb_strtolower(trim($row->name));
@@ -146,7 +147,7 @@ class LocationOption extends Model
                     'usage_count' => $usageCount,
                     'children_count' => $childCount,
                     'is_default' => $isDefault,
-                    'can_delete' => ($usageCount === 0 && $childCount === 0 && !$isDefault),
+                    'can_delete' => ($usageCount === 0 && $childCount === 0 && ! $isDefault),
                 ];
             }
 
@@ -166,7 +167,7 @@ class LocationOption extends Model
         ];
 
         try {
-            if (!Schema::hasTable('location_options')) {
+            if (! Schema::hasTable('location_options')) {
                 return $empty;
             }
 
@@ -195,12 +196,12 @@ class LocationOption extends Model
 
     public static function ensureOption(string $type, ?string $name, ?int $parentId = null): ?self
     {
-        if (!in_array($type, self::TYPES, true)) {
+        if (! in_array($type, self::TYPES, true)) {
             return null;
         }
 
         $trimmed = $name !== null ? trim($name) : '';
-        if ($trimmed === '' || !Schema::hasTable('location_options')) {
+        if ($trimmed === '' || ! Schema::hasTable('location_options')) {
             return null;
         }
 
@@ -294,7 +295,7 @@ class LocationOption extends Model
             $needle = mb_strtolower($childName);
             $parentNames = [];
             foreach ($hierarchy[$childType] ?? [] as $option) {
-                if (mb_strtolower(trim($option['name'])) !== $needle || !$option['parent_id']) {
+                if (mb_strtolower(trim($option['name'])) !== $needle || ! $option['parent_id']) {
                     continue;
                 }
                 $parent = $byId[$option['parent_id']] ?? null;

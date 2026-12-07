@@ -2,28 +2,23 @@
 
 namespace App\Services;
 
+use App\Models\JalurTestPackage;
+use Illuminate\Support\Collection;
+use PhpOffice\PhpSpreadsheet\Cell\Coordinate;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Style\Alignment;
 use PhpOffice\PhpSpreadsheet\Style\Border;
 use PhpOffice\PhpSpreadsheet\Style\Fill;
-use PhpOffice\PhpSpreadsheet\Cell\Coordinate;
-use Illuminate\Support\Collection;
-use App\Models\JalurLineNumber;
-use App\Models\JalurLoweringData;
-use App\Models\JalurJointData;
-use App\Models\JalurTestPackage;
+use PhpOffice\PhpSpreadsheet\Style\Font;
 
 class JalurExportService
 {
     /**
      * Generate spreadsheet from Jalur data
-     *
-     * @param \Illuminate\Support\Collection $lineNumbers
-     * @return Spreadsheet
      */
     public function generateSpreadsheet(Collection $lineNumbers): Spreadsheet
     {
-        $spreadsheet = new Spreadsheet();
+        $spreadsheet = new Spreadsheet;
 
         // Sheet 1: Summary (default sheet)
         $sheetSummary = $spreadsheet->getActiveSheet();
@@ -73,7 +68,7 @@ class JalurExportService
             'Gas In Date',
             'Gas In Evidence',
             'Created At',
-            'Last Update'
+            'Last Update',
         ];
 
         $this->setHeaders($sheet, $headers);
@@ -102,7 +97,7 @@ class JalurExportService
                 $pkg->gas_in_date ? $pkg->gas_in_date->format('Y-m-d') : '-',
                 $pkg->gas_in_evidence_path ?? '-',
                 $pkg->created_at->format('Y-m-d'),
-                $pkg->updated_at->format('Y-m-d')
+                $pkg->updated_at->format('Y-m-d'),
             ];
 
             // Check photo/link columns (indexes 5, 7, 9, 11)
@@ -112,8 +107,6 @@ class JalurExportService
 
         $this->applyStyles($sheet, $headers, $packages->count());
     }
-
-
 
     private function generateSummarySheet($sheet, $lineNumbers)
     {
@@ -134,7 +127,7 @@ class JalurExportService
             'Variance (%)',
             'Progress (%)',
             'Overall Status',
-            'Last Update'
+            'Last Update',
         ];
 
         $this->setHeaders($sheet, $headers);
@@ -177,10 +170,10 @@ class JalurExportService
                 $line->jointData->count(),
                 $jointAccCgp,
                 $variance !== null ? round($variance, 2) : '-',
-                $variancePercent !== null ? round($variancePercent, 2) . '%' : '-',
-                round($progress, 2) . '%',
+                $variancePercent !== null ? round($variancePercent, 2).'%' : '-',
+                round($progress, 2).'%',
                 $overallStatus,
-                $line->updated_at->format('Y-m-d H:i')
+                $line->updated_at->format('Y-m-d H:i'),
             ];
 
             $this->fillRow($sheet, $row, $data);
@@ -208,7 +201,7 @@ class JalurExportService
             'Foto Evidence Marker Tape',
             'Foto Evidence Concrete Slab',
             'Foto Evidence Cassing',
-            'Foto Evidence Landasan'
+            'Foto Evidence Landasan',
         ];
 
         $this->setHeaders($sheet, $headers);
@@ -264,7 +257,7 @@ class JalurExportService
             'Foto Evidence Joint',
             'Foto Sebelum',
             'Foto Sesudah',
-            'Foto Tambahan'
+            'Foto Tambahan',
         ];
 
         $this->setHeaders($sheet, $headers);
@@ -302,13 +295,11 @@ class JalurExportService
         $this->applyStyles($sheet, $headers, $row - 2);
     }
 
-
-
     private function setHeaders($sheet, array $headers): void
     {
         $col = 'A';
         foreach ($headers as $header) {
-            $sheet->setCellValue($col . '1', $header);
+            $sheet->setCellValue($col.'1', $header);
             $col++;
         }
 
@@ -317,22 +308,22 @@ class JalurExportService
             'font' => ['bold' => true, 'color' => ['rgb' => 'FFFFFF'], 'size' => 11],
             'fill' => [
                 'fillType' => Fill::FILL_SOLID,
-                'startColor' => ['rgb' => '1E3A8A']
+                'startColor' => ['rgb' => '1E3A8A'],
             ],
             'alignment' => [
                 'horizontal' => Alignment::HORIZONTAL_CENTER,
                 'vertical' => Alignment::VERTICAL_CENTER,
-                'wrapText' => true
+                'wrapText' => true,
             ],
             'borders' => [
                 'allBorders' => [
                     'borderStyle' => Border::BORDER_THIN,
-                    'color' => ['rgb' => 'FFFFFF']
-                ]
-            ]
+                    'color' => ['rgb' => 'FFFFFF'],
+                ],
+            ],
         ];
 
-        $sheet->getStyle('A1:' . $lastCol . '1')->applyFromArray($headerStyle);
+        $sheet->getStyle('A1:'.$lastCol.'1')->applyFromArray($headerStyle);
         $sheet->getRowDimension(1)->setRowHeight(30);
     }
 
@@ -340,7 +331,7 @@ class JalurExportService
     {
         $col = 'A';
         foreach ($data as $index => $value) {
-            $cellRef = $col . $row;
+            $cellRef = $col.$row;
 
             // Check if this is a photo column with valid URL
             if (in_array($index, $photoColumns) && $value && $value !== '-' && str_starts_with($value, 'http')) {
@@ -352,8 +343,8 @@ class JalurExportService
                 $sheet->getStyle($cellRef)->applyFromArray([
                     'font' => [
                         'color' => ['rgb' => '0563C1'],
-                        'underline' => \PhpOffice\PhpSpreadsheet\Style\Font::UNDERLINE_SINGLE
-                    ]
+                        'underline' => Font::UNDERLINE_SINGLE,
+                    ],
                 ]);
             } else {
                 $sheet->setCellValue($cellRef, $value ?? '');
@@ -364,30 +355,31 @@ class JalurExportService
 
     private function applyStyles($sheet, array $headers, int $dataCount): void
     {
-        if ($dataCount === 0)
+        if ($dataCount === 0) {
             return;
+        }
 
         $lastCol = Coordinate::stringFromColumnIndex(count($headers));
         $lastDataRow = $dataCount + 1;
 
         // Borders
-        $sheet->getStyle('A1:' . $lastCol . $lastDataRow)->applyFromArray([
+        $sheet->getStyle('A1:'.$lastCol.$lastDataRow)->applyFromArray([
             'borders' => [
                 'allBorders' => [
                     'borderStyle' => Border::BORDER_THIN,
-                    'color' => ['rgb' => 'DDDDDD']
-                ]
-            ]
+                    'color' => ['rgb' => 'DDDDDD'],
+                ],
+            ],
         ]);
 
         // Zebra striping
         for ($i = 2; $i <= $lastDataRow; $i++) {
             if ($i % 2 == 0) {
-                $sheet->getStyle('A' . $i . ':' . $lastCol . $i)->applyFromArray([
+                $sheet->getStyle('A'.$i.':'.$lastCol.$i)->applyFromArray([
                     'fill' => [
                         'fillType' => Fill::FILL_SOLID,
-                        'startColor' => ['rgb' => 'F9FAFB']
-                    ]
+                        'startColor' => ['rgb' => 'F9FAFB'],
+                    ],
                 ]);
             }
         }
@@ -404,18 +396,18 @@ class JalurExportService
 
     private function getPhotoUrl($moduleData, string $photoFieldName): string
     {
-        if (!$moduleData || !$moduleData->photoApprovals) {
+        if (! $moduleData || ! $moduleData->photoApprovals) {
             return '-';
         }
 
         $photo = $moduleData->photoApprovals->firstWhere('photo_field_name', $photoFieldName);
 
-        if (!$photo) {
+        if (! $photo) {
             return '-';
         }
 
         // 1. If we have a direct drive_link, usage that (preferred for Drive files)
-        if (!empty($photo->drive_link)) {
+        if (! empty($photo->drive_link)) {
             // If it's already a view link, return it
             if (str_contains($photo->drive_link, 'drive.google.com') || str_contains($photo->drive_link, 'docs.google.com')) {
                 return $photo->drive_link;
@@ -423,24 +415,24 @@ class JalurExportService
         }
 
         // 2. If we have a photo_url
-        if (!empty($photo->photo_url)) {
+        if (! empty($photo->photo_url)) {
             // Check if it's a Google Drive URL
             if (str_contains($photo->photo_url, 'drive.google.com') || str_contains($photo->photo_url, 'docs.google.com')) {
                 return $photo->photo_url;
             }
 
             // Check if it's a local storage path
-            if (!str_contains($photo->photo_url, 'http')) {
+            if (! str_contains($photo->photo_url, 'http')) {
                 // Return full asset URL for local files
                 // Assuming standard storage link: http://domain.com/storage/path/to/file.jpg
-                return asset('storage/' . ltrim($photo->photo_url, '/'));
+                return asset('storage/'.ltrim($photo->photo_url, '/'));
             }
 
             return $photo->photo_url;
         }
 
         // 3. Fallback: Check for legacy/magic drive_file_id (if it exists on model)
-        if (!empty($photo->drive_file_id)) {
+        if (! empty($photo->drive_file_id)) {
             return "https://drive.google.com/file/d/{$photo->drive_file_id}/view";
         }
 

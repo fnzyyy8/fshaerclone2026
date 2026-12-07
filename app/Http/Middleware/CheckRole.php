@@ -1,4 +1,5 @@
 <?php
+
 // app/Http/Middleware/CheckRole.php
 
 namespace App\Http\Middleware;
@@ -18,7 +19,7 @@ class CheckRole
     public function handle(Request $request, Closure $next, ...$roles)
     {
         // Must be authenticated first
-        if (!Auth::check()) {
+        if (! Auth::check()) {
             return $request->expectsJson()
                 ? response()->json(['success' => false, 'message' => 'Authentication required'], 401)
                 : redirect()->route('login');
@@ -52,12 +53,13 @@ class CheckRole
         if ($request->expectsJson()) {
             return response()->json([
                 'success' => false,
-                'message' => 'Insufficient privileges for this action'
+                'message' => 'Insufficient privileges for this action',
             ], 403);
         }
 
         // Redirect to user's default role page instead of showing 403
         $defaultUrl = $this->getDefaultUrlForUser($user);
+
         return redirect($defaultUrl)->with('warning', 'Anda tidak memiliki akses ke halaman tersebut. Anda dialihkan ke halaman utama Anda.');
     }
 
@@ -95,7 +97,7 @@ class CheckRole
 
             // Additional fallback: Check individual role methods
             foreach ($allowedRoles as $role) {
-                $methodName = 'is' . ucfirst(str_replace(['_', '-'], '', $role));
+                $methodName = 'is'.ucfirst(str_replace(['_', '-'], '', $role));
                 if (method_exists($user, $methodName) && $user->$methodName()) {
                     return true;
                 }
@@ -107,7 +109,7 @@ class CheckRole
             Log::error('Role check failed in middleware', [
                 'user_id' => $user->id ?? null,
                 'roles' => $allowedRoles,
-                'error' => $e->getMessage()
+                'error' => $e->getMessage(),
             ]);
 
             // Deny access on error for security
@@ -132,19 +134,19 @@ class CheckRole
         $priority = ['cgp', 'sk', 'sr', 'gas_in', 'jalur', 'customer_inputer', 'admin', 'tracer', 'super_admin'];
 
         // Sort user's roles by priority
-        usort($roles, fn($a, $b) => array_search($a, $priority, true) <=> array_search($b, $priority, true));
+        usort($roles, fn ($a, $b) => array_search($a, $priority, true) <=> array_search($b, $priority, true));
 
         $topRole = $roles[0] ?? 'admin';
 
         // Map role to default URL
         return match ($topRole) {
-            'cgp'       => '/approvals/cgp',
-            'sk'        => '/sk',
-            'sr'        => '/sr',
-            'gas_in'    => '/gas-in',
-            'jalur'     => '/jalur',
+            'cgp' => '/approvals/cgp',
+            'sk' => '/sk',
+            'sr' => '/sr',
+            'gas_in' => '/gas-in',
+            'jalur' => '/jalur',
             'customer_inputer' => '/customers',
-            default     => '/dashboard', // admin, tracer, super_admin
+            default => '/dashboard', // admin, tracer, super_admin
         };
     }
 }

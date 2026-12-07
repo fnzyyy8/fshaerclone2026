@@ -41,7 +41,7 @@ return new class extends Migration
                 'date_mismatch',   // Ada perbedaan tanggal
                 'status_mismatch', // Ada perbedaan status
                 'missing_in_db',   // Ada di PILOT tapi tidak di DB
-                'missing_in_pilot' // Ada di DB tapi tidak di PILOT (optional)
+                'missing_in_pilot', // Ada di DB tapi tidak di PILOT (optional)
             ]);
 
             // Details of differences

@@ -4,8 +4,8 @@ namespace Database\Seeders;
 
 use App\Models\AuditLog;
 use App\Models\User;
-use Illuminate\Database\Seeder;
 use Carbon\Carbon;
+use Illuminate\Database\Seeder;
 
 class AuditLogSeeder extends Seeder
 {
@@ -26,7 +26,7 @@ class AuditLogSeeder extends Seeder
                 'new_values' => [
                     'reff_id_pelanggan' => 'AER001',
                     // 'nama_petugas_sk' => 'Petugas Sambungan Kompor 1',
-                    'module_status' => 'draft'
+                    'module_status' => 'draft',
                 ],
                 'ip_address' => '192.168.1.100',
                 'user_agent' => 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36',
@@ -40,10 +40,10 @@ class AuditLogSeeder extends Seeder
                 'model_id' => 1,
                 'reff_id_pelanggan' => 'AER001',
                 'old_values' => [
-                    'foto_berita_acara_url' => null
+                    'foto_berita_acara_url' => null,
                 ],
                 'new_values' => [
-                    'foto_berita_acara_url' => '/storage/sk/AER001/foto_berita_acara.jpg'
+                    'foto_berita_acara_url' => '/storage/sk/AER001/foto_berita_acara.jpg',
                 ],
                 'ip_address' => '192.168.1.100',
                 'user_agent' => 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36',
@@ -57,11 +57,11 @@ class AuditLogSeeder extends Seeder
                 'model_id' => 5,
                 'reff_id_pelanggan' => 'AER002',
                 'old_values' => [
-                    'photo_status' => 'tracer_pending'
+                    'photo_status' => 'tracer_pending',
                 ],
                 'new_values' => [
                     'photo_status' => 'tracer_approved',
-                    'tracer_approved_at' => Carbon::now()->subDays(6)->toDateTimeString()
+                    'tracer_approved_at' => Carbon::now()->subDays(6)->toDateTimeString(),
                 ],
                 'ip_address' => '192.168.1.101',
                 'user_agent' => 'Mozilla/5.0 (Android 11; Mobile; rv:68.0) Gecko/68.0 Firefox/88.0',
@@ -75,11 +75,11 @@ class AuditLogSeeder extends Seeder
                 'model_id' => 5,
                 'reff_id_pelanggan' => 'AER002',
                 'old_values' => [
-                    'photo_status' => 'cgp_pending'
+                    'photo_status' => 'cgp_pending',
                 ],
                 'new_values' => [
                     'photo_status' => 'cgp_approved',
-                    'cgp_approved_at' => Carbon::now()->subDays(5)->toDateTimeString()
+                    'cgp_approved_at' => Carbon::now()->subDays(5)->toDateTimeString(),
                 ],
                 'ip_address' => '192.168.1.102',
                 'user_agent' => 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36',
@@ -93,10 +93,10 @@ class AuditLogSeeder extends Seeder
                 'model_id' => null,
                 'reff_id_pelanggan' => 'AER002',
                 'old_values' => [
-                    'progress_status' => 'sk'
+                    'progress_status' => 'sk',
                 ],
                 'new_values' => [
-                    'progress_status' => 'sr'
+                    'progress_status' => 'sr',
                 ],
                 'ip_address' => '192.168.1.102',
                 'user_agent' => 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36',
@@ -109,6 +109,6 @@ class AuditLogSeeder extends Seeder
             AuditLog::create($data);
         }
 
-        $this->command->info('Created ' . count($auditLogs) . ' audit log records successfully.');
+        $this->command->info('Created '.count($auditLogs).' audit log records successfully.');
     }
 }

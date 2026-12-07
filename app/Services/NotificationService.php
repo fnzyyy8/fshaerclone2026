@@ -2,15 +2,15 @@
 
 namespace App\Services;
 
+use App\Models\CalonPelanggan;
 use App\Models\Notification;
 use App\Models\User;
-use App\Models\CalonPelanggan;
+use Carbon\Carbon;
+use Illuminate\Support\Arr;
+// <— TAMBAH INI
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Schema; // <— TAMBAH INI
-use Illuminate\Support\Arr;
-use Carbon\Carbon;
-
 
 class NotificationService
 {
@@ -24,7 +24,7 @@ class NotificationService
     /**
      * Kirim notifikasi ke admin/role terkait saat ada pendaftaran pelanggan baru.
      *
-     * @param CalonPelanggan $customer
+     * @param  CalonPelanggan  $customer
      * @param array{
      *   roles?: string[],        // default: ['super_admin','admin','validasi','tracer']
      *   user_ids?: int[],        // override penerima spesifik (opsional)
@@ -40,14 +40,14 @@ class NotificationService
     {
         // Sanitasi & default
         $data = [
-            'user_id'  => Arr::get($payload, 'user_id'),
-            'type'     => trim((string) Arr::get($payload, 'type', 'general')),
-            'title'    => trim((string) Arr::get($payload, 'title', '')),
-            'message'  => trim((string) Arr::get($payload, 'message', '')),
+            'user_id' => Arr::get($payload, 'user_id'),
+            'type' => trim((string) Arr::get($payload, 'type', 'general')),
+            'title' => trim((string) Arr::get($payload, 'title', '')),
+            'message' => trim((string) Arr::get($payload, 'message', '')),
             'priority' => $this->normalizePriority(Arr::get($payload, 'priority', 'medium')),
-            'data'     => Arr::get($payload, 'data', []),
-            'is_read'  => (bool) Arr::get($payload, 'is_read', false),
-            'read_at'  => Arr::get($payload, 'read_at'),
+            'data' => Arr::get($payload, 'data', []),
+            'is_read' => (bool) Arr::get($payload, 'is_read', false),
+            'read_at' => Arr::get($payload, 'read_at'),
         ];
 
         if (empty($data['user_id'])) {
@@ -61,7 +61,7 @@ class NotificationService
         if ($data['is_read'] && empty($data['read_at'])) {
             $data['read_at'] = now();
         }
-        if (!$data['is_read']) {
+        if (! $data['is_read']) {
             $data['read_at'] = null;
         }
 
@@ -93,7 +93,7 @@ class NotificationService
 
     public function notifyNewCustomerRegistration(CalonPelanggan $customer, array $options = []): int
     {
-        $type     = $options['type']     ?? 'customer_registered';
+        $type = $options['type'] ?? 'customer_registered';
         $priority = $this->normalizePriority($options['priority'] ?? 'medium');
 
         $title = $options['title'] ?? 'Pendaftaran Calon Pelanggan Baru';
@@ -106,12 +106,12 @@ class NotificationService
         // Tentukan penerima
         $recipients = collect();
 
-        if (!empty($options['user_ids']) && is_array($options['user_ids'])) {
+        if (! empty($options['user_ids']) && is_array($options['user_ids'])) {
             $recipients = User::query()
                 ->whereIn('id', $options['user_ids'])
                 ->get(['id']);
         } else {
-            $roles = $options['roles'] ?? ['super_admin','admin','validasi','tracer'];
+            $roles = $options['roles'] ?? ['super_admin', 'admin', 'validasi', 'tracer'];
             $recipients = $this->getUsersByRoles($roles);
         }
 
@@ -122,24 +122,24 @@ class NotificationService
         $now = now();
         $rows = $recipients->map(function ($u) use ($customer, $type, $title, $message, $priority, $options, $now) {
             return [
-                'user_id'   => $u->id,
-                'type'      => $type,
-                'title'     => $title,
-                'message'   => $message,
-                'priority'  => $priority,
-                'data'      => json_encode([
+                'user_id' => $u->id,
+                'type' => $type,
+                'title' => $title,
+                'message' => $message,
+                'priority' => $priority,
+                'data' => json_encode([
                     'reff_id_pelanggan' => $customer->reff_id_pelanggan,
-                    'nama_pelanggan'    => $customer->nama_pelanggan,
-                    'wilayah_area'      => $customer->wilayah_area ?? null,
-                    'progress_status'   => $customer->progress_status ?? null,
-                    'status'            => $customer->status ?? null,
+                    'nama_pelanggan' => $customer->nama_pelanggan,
+                    'wilayah_area' => $customer->wilayah_area ?? null,
+                    'progress_status' => $customer->progress_status ?? null,
+                    'status' => $customer->status ?? null,
                     'link' => $this->customerLink($customer->reff_id_pelanggan),
-                    'extra'             => $options['extra'] ?? [],
+                    'extra' => $options['extra'] ?? [],
                 ]),
-                'is_read'   => false,
-                'read_at'   => null,
-                'created_at'=> $now,
-                'updated_at'=> $now,
+                'is_read' => false,
+                'read_at' => null,
+                'created_at' => $now,
+                'updated_at' => $now,
             ];
         })->all();
 
@@ -158,7 +158,7 @@ class NotificationService
     {
         /** @var Notification|null $n */
         $n = Notification::where('user_id', $userId)->find($notificationId);
-        if (!$n) {
+        if (! $n) {
             return false;
         }
 
@@ -187,7 +187,7 @@ class NotificationService
         );
 
         return $this->sendToRoles(
-            ['tracer','validasi','admin','super_admin'],
+            ['tracer', 'validasi', 'admin', 'super_admin'],
             'photo_tracer_pending',
             $title,
             $message,
@@ -212,7 +212,7 @@ class NotificationService
         );
 
         return $this->sendToRoles(
-            ['admin','super_admin'],
+            ['admin', 'super_admin'],
             'photo_cgp_pending',
             $title,
             $message,
@@ -239,7 +239,7 @@ class NotificationService
 
         // kirim ke tracer & admin
         return $this->sendToRoles(
-            ['tracer','admin','super_admin'],
+            ['tracer', 'admin', 'super_admin'],
             'photo_approved',
             $title,
             $message,
@@ -268,7 +268,7 @@ class NotificationService
 
         // utamakan tim lapangan (tracer) & admin
         return $this->sendToRoles(
-            ['tracer','admin','super_admin'],
+            ['tracer', 'admin', 'super_admin'],
             'photo_rejected',
             $title,
             $message,
@@ -286,14 +286,12 @@ class NotificationService
     /**
      * Batch proses approve/reject berdasarkan action.
      *
-     * @param int[]        $photoIds
-     * @param 'tracer_approve'|'tracer_reject'|'cgp_approve'|'cgp_reject' $action
-     * @param int          $actorUserId
-     * @param array{notes?:?string,reason?:?string} $payload
+     * @param  int[]  $photoIds
+     * @param  'tracer_approve'|'tracer_reject'|'cgp_approve'|'cgp_reject'  $action
+     * @param  int  $actorUserId
+     * @param  array{notes?:?string,reason?:?string}  $payload
      * @return array{total:int,successful:int,failed:int,results:array<int,array{id:int,success:bool,message:string}>}
      */
-
-
     public function notifyModuleCompletion(string $reffId, string $module): int
     {
         $cust = CalonPelanggan::find($reffId);
@@ -306,7 +304,7 @@ class NotificationService
         );
 
         return $this->sendToRoles(
-            ['admin','super_admin','validasi','tracer'],
+            ['admin', 'super_admin', 'validasi', 'tracer'],
             'module_completed',
             $title,
             $message,
@@ -319,10 +317,7 @@ class NotificationService
         );
     }
 
-
-
-
-    protected function getUsersByRoles(array $roles): \Illuminate\Support\Collection
+    protected function getUsersByRoles(array $roles): Collection
     {
         return User::query()
             ->where('is_active', true)
@@ -363,19 +358,19 @@ class NotificationService
     {
         $base = Notification::where('user_id', $userId);
 
-        $total   = (clone $base)->count();
-        $unread  = (clone $base)->where('is_read', false)->count();
-        $read    = $total - $unread;
-        $last7   = (clone $base)->where('created_at', '>=', now()->subDays(7))->count();
-        $latest  = (clone $base)->max('created_at');
+        $total = (clone $base)->count();
+        $unread = (clone $base)->where('is_read', false)->count();
+        $read = $total - $unread;
+        $last7 = (clone $base)->where('created_at', '>=', now()->subDays(7))->count();
+        $latest = (clone $base)->max('created_at');
         $latestUnread = (clone $base)->where('is_read', false)->max('created_at');
 
         return [
-            'total'            => (int) $total,
-            'unread'           => (int) $unread,
-            'read'             => (int) $read,
-            'last_7_days'      => (int) $last7,
-            'latest_at'        => $latest ? Carbon::parse($latest) : null,
+            'total' => (int) $total,
+            'unread' => (int) $unread,
+            'read' => (int) $read,
+            'last_7_days' => (int) $last7,
+            'latest_at' => $latest ? Carbon::parse($latest) : null,
             'latest_unread_at' => $latestUnread ? Carbon::parse($latestUnread) : null,
         ];
     }
@@ -384,10 +379,12 @@ class NotificationService
 
     private function normalizePriority(?string $priority): string
     {
-        $allowed = ['low','medium','high','urgent'];
+        $allowed = ['low', 'medium', 'high', 'urgent'];
         $p = strtolower((string) $priority);
+
         return in_array($p, $allowed, true) ? $p : 'medium';
     }
+
     private function sendToRoles(array $roles, string $type, string $title, string $message, string $priority = 'medium', array $data = []): int
     {
         $recipients = $this->getUsersByRoles($roles);
@@ -396,32 +393,32 @@ class NotificationService
         }
 
         $count = 0;
-        
+
         // Use individual creates to ensure proper JSON casting
         // For better performance in production, consider using a queue
         foreach ($recipients as $user) {
             try {
                 Notification::create([
-                    'user_id'   => $user->id,
-                    'type'      => $type,
-                    'title'     => $title,
-                    'message'   => $message,
-                    'priority'  => $this->normalizePriority($priority),
-                    'data'      => $data, // Will be automatically cast to JSON
-                    'is_read'   => false,
-                    'read_at'   => null,
+                    'user_id' => $user->id,
+                    'type' => $type,
+                    'title' => $title,
+                    'message' => $message,
+                    'priority' => $this->normalizePriority($priority),
+                    'data' => $data, // Will be automatically cast to JSON
+                    'is_read' => false,
+                    'read_at' => null,
                 ]);
                 $count++;
             } catch (\Exception $e) {
                 Log::error('Failed to create notification', [
                     'user_id' => $user->id,
                     'type' => $type,
-                    'error' => $e->getMessage()
+                    'error' => $e->getMessage(),
                 ]);
                 // Continue with other notifications
             }
         }
-        
+
         return $count;
     }
 
@@ -434,7 +431,7 @@ class NotificationService
         } catch (\Throwable $e) {
             // ignore
         }
+
         return $reff ? url('/customers/'.$reff) : url('/customers');
     }
-
 }

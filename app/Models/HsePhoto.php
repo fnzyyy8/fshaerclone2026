@@ -31,7 +31,7 @@ class HsePhoto extends Model
 
     public function getCategoryLabel(): string
     {
-        return match($this->photo_category) {
+        return match ($this->photo_category) {
             'pekerjaan' => 'Pekerjaan',
             'tbm' => 'Toolbox Meeting',
             'kondisi_site' => 'Kondisi Site',
@@ -44,7 +44,7 @@ class HsePhoto extends Model
 
     public function isFromDrive(): bool
     {
-        return $this->storage_disk === 'gdrive' && !empty($this->drive_file_id);
+        return $this->storage_disk === 'gdrive' && ! empty($this->drive_file_id);
     }
 
     /**

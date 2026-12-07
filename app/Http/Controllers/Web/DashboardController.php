@@ -3,26 +3,27 @@
 namespace App\Http\Controllers\Web;
 
 use App\Http\Controllers\Controller;
-use Illuminate\Routing\Controllers\HasMiddleware;
-use Illuminate\Routing\Controllers\Middleware;
+use App\Models\AuditLog;
 use App\Models\CalonPelanggan;
-use App\Models\SkData;
-use App\Models\SrData;
 use App\Models\GasInData;
 use App\Models\PhotoApproval;
-use App\Models\AuditLog;
+use App\Models\SkData;
+use App\Models\SrData;
 use App\Services\ReportService;
-use Illuminate\Http\Request;
+use Carbon\Carbon;
+use Exception;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Routing\Controllers\HasMiddleware;
+use Illuminate\Routing\Controllers\Middleware;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
-use Carbon\Carbon;
-use Exception;
 
 class DashboardController extends Controller implements HasMiddleware
 {
     private $activeProjectId = null;
+
     private ?string $activeKecamatan = null;
 
     public function __construct(private ReportService $reportService) {}
@@ -43,11 +44,9 @@ class DashboardController extends Controller implements HasMiddleware
         return view('dashboard', [
             'dashboardProjects' => $accessibleProjects,
             'showProjectFilter' => $showProjectFilter,
-            'isSuperAdmin'      => $user?->isSuperAdmin() ?? false,
+            'isSuperAdmin' => $user?->isSuperAdmin() ?? false,
         ]);
     }
-
-
 
     private function getTotalStats(?Carbon $from, ?Carbon $to, ?string $kelurahan, ?string $padukuhan): array
     {
@@ -69,6 +68,7 @@ class DashboardController extends Controller implements HasMiddleware
             'completion_rate' => $totalActive > 0 ? round(($done / $totalActive) * 100, 1) : 0, // Base on active customers only
         ];
     }
+
     public function getData(Request $request): JsonResponse
     {
         try {
@@ -96,6 +96,7 @@ class DashboardController extends Controller implements HasMiddleware
             return response()->json(['success' => true, 'data' => $data]);
         } catch (Exception $e) {
             Log::error('Dashboard data error', ['error' => $e->getMessage()]);
+
             return response()->json(['success' => false, 'message' => 'Terjadi kesalahan'], 500);
         }
     }
@@ -146,9 +147,9 @@ class DashboardController extends Controller implements HasMiddleware
                 'data' => [
                     $moduleData['sk']['total'],
                     $moduleData['sr']['total'],
-                    $moduleData['gas_in']['total']
+                    $moduleData['gas_in']['total'],
                 ],
-                'colors' => ['#EF4444', '#10B981', '#3B82F6']
+                'colors' => ['#EF4444', '#10B981', '#3B82F6'],
             ],
             'completion_status' => [
                 'labels' => ['Completed', 'In Progress', 'Draft', 'Rejected'],
@@ -156,9 +157,9 @@ class DashboardController extends Controller implements HasMiddleware
                     $moduleData['sk']['completed'] + $moduleData['sr']['completed'] + $moduleData['gas_in']['completed'],
                     $moduleData['sk']['in_progress'] + $moduleData['sr']['in_progress'] + $moduleData['gas_in']['in_progress'],
                     $moduleData['sk']['draft'] + $moduleData['sr']['draft'] + $moduleData['gas_in']['draft'],
-                    $moduleData['sk']['rejected'] + $moduleData['sr']['rejected'] + $moduleData['gas_in']['rejected']
+                    $moduleData['sk']['rejected'] + $moduleData['sr']['rejected'] + $moduleData['gas_in']['rejected'],
                 ],
-                'colors' => ['#10B981', '#F59E0B', '#6B7280', '#EF4444']
+                'colors' => ['#10B981', '#F59E0B', '#6B7280', '#EF4444'],
             ],
             'progress_distribution' => [
                 'labels' => ['Validasi', 'SK', 'SR', 'Gas In', 'Done', 'Batal'],
@@ -168,10 +169,10 @@ class DashboardController extends Controller implements HasMiddleware
                     $progressCounts['sr'] ?? 0,
                     $progressCounts['gas_in'] ?? 0,
                     $progressCounts['done'] ?? 0,
-                    $progressCounts['batal'] ?? 0
+                    $progressCounts['batal'] ?? 0,
                 ],
-                'colors' => ['#8B5CF6', '#EF4444', '#10B981', '#3B82F6', '#059669', '#DC2626']
-            ]
+                'colors' => ['#8B5CF6', '#EF4444', '#10B981', '#3B82F6', '#059669', '#DC2626'],
+            ],
         ];
 
         return [
@@ -209,8 +210,12 @@ class DashboardController extends Controller implements HasMiddleware
         $q = CalonPelanggan::where('progress_status', 'done')
             ->whereBetween('updated_at', [$start->startOfMonth(), $end->endOfMonth()]);
 
-        if ($kelurahan) $q->where('kelurahan', $kelurahan);
-        if ($padukuhan) $q->where('padukuhan', $padukuhan);
+        if ($kelurahan) {
+            $q->where('kelurahan', $kelurahan);
+        }
+        if ($padukuhan) {
+            $q->where('padukuhan', $padukuhan);
+        }
 
         $rows = $q->select(
             DB::raw("DATE_FORMAT(updated_at, '%Y-%m') as month"),
@@ -232,7 +237,6 @@ class DashboardController extends Controller implements HasMiddleware
         return $result;
     }
 
-
     /**
      * Get data for donut/pie charts
      */
@@ -253,7 +257,7 @@ class DashboardController extends Controller implements HasMiddleware
             ->whereNotNull('jenis_pelanggan')
             ->groupBy('jenis_pelanggan')
             ->get()
-            ->mapWithKeys(function($item) {
+            ->mapWithKeys(function ($item) {
                 return [ucfirst(str_replace('_', ' ', $item->jenis_pelanggan)) => $item->total];
             })
             ->toArray();
@@ -266,20 +270,19 @@ class DashboardController extends Controller implements HasMiddleware
                     $photoStats['pending_cgp'],
                     $photoStats['pending_tracer'],
                     $photoStats['ai_validation'],
-                    $photoStats['rejected']
+                    $photoStats['rejected'],
                 ],
-                'colors' => ['#10B981', '#F59E0B', '#3B82F6', '#8B5CF6', '#EF4444']
+                'colors' => ['#10B981', '#F59E0B', '#3B82F6', '#8B5CF6', '#EF4444'],
             ],
             'customer_types' => [
                 'labels' => array_keys($jenisStats),
                 'data' => array_values($jenisStats),
-                'colors' => ['#6366F1', '#EC4899', '#14B8A6', '#F97316', '#84CC16']
-            ]
+                'colors' => ['#6366F1', '#EC4899', '#14B8A6', '#F97316', '#84CC16'],
+            ],
         ];
     }
 
-
-   private function getStatusDistribution(?Carbon $from, ?Carbon $to, ?string $kelurahan, ?string $padukuhan): array
+    private function getStatusDistribution(?Carbon $from, ?Carbon $to, ?string $kelurahan, ?string $padukuhan): array
     {
         $base = CalonPelanggan::query();
         $this->applyFilters($base, $from, $to, $kelurahan, $padukuhan);
@@ -298,34 +301,34 @@ class DashboardController extends Controller implements HasMiddleware
         return $distribution;
     }
 
-   private function getProgressFlow(?Carbon $from, ?Carbon $to, ?string $kelurahan, ?string $padukuhan): array
-{
-    $base = CalonPelanggan::query();
-    $this->applyFilters($base, $from, $to, $kelurahan, $padukuhan);
+    private function getProgressFlow(?Carbon $from, ?Carbon $to, ?string $kelurahan, ?string $padukuhan): array
+    {
+        $base = CalonPelanggan::query();
+        $this->applyFilters($base, $from, $to, $kelurahan, $padukuhan);
 
-    $progressSteps = ['validasi', 'sk', 'sr', 'gas_in', 'done'];
-    $flow = [];
+        $progressSteps = ['validasi', 'sk', 'sr', 'gas_in', 'done'];
+        $flow = [];
 
-    foreach ($progressSteps as $step) {
-        $count = (clone $base)->where('progress_status', $step)->count();
-        $flow[] = [
-            'step' => $step,
-            'count' => $count,
-            'label' => ucwords(str_replace('_', ' ', $step)),
-        ];
+        foreach ($progressSteps as $step) {
+            $count = (clone $base)->where('progress_status', $step)->count();
+            $flow[] = [
+                'step' => $step,
+                'count' => $count,
+                'label' => ucwords(str_replace('_', ' ', $step)),
+            ];
+        }
+
+        return $flow;
     }
 
-    return $flow;
-}
-
-   private function getRecentActivities(int $limit = 10): array
+    private function getRecentActivities(int $limit = 10): array
     {
         $logs = AuditLog::with('user:id,name,username')
             ->latest('created_at')
             ->limit($limit)
             ->get(['id', 'action', 'model_type', 'model_id', 'description', 'user_id', 'created_at']);
 
-        return $logs->map(fn($log) => [
+        return $logs->map(fn ($log) => [
             'id' => $log->id,
             'event' => $log->action, // Gunakan 'action' bukan 'event'
             'model' => class_basename($log->model_type),
@@ -337,152 +340,154 @@ class DashboardController extends Controller implements HasMiddleware
         ])->toArray();
     }
 
-   private function getPhotoStats(): array
-   {
-       $total = PhotoApproval::count();
-       $pendingTracer = PhotoApproval::where('photo_status', 'tracer_pending')->count();
-       $pendingCgp = PhotoApproval::where('photo_status', 'cgp_pending')->count();
-       $approved = PhotoApproval::where('photo_status', 'cgp_approved')->count();
+    private function getPhotoStats(): array
+    {
+        $total = PhotoApproval::count();
+        $pendingTracer = PhotoApproval::where('photo_status', 'tracer_pending')->count();
+        $pendingCgp = PhotoApproval::where('photo_status', 'cgp_pending')->count();
+        $approved = PhotoApproval::where('photo_status', 'cgp_approved')->count();
 
-       return [
-           'total_photos' => $total,
-           'pending_tracer' => $pendingTracer,
-           'pending_cgp' => $pendingCgp,
-           'approved' => $approved,
-           'approval_rate' => $total > 0 ? round(($approved / $total) * 100, 1) : 0,
-       ];
-   }
+        return [
+            'total_photos' => $total,
+            'pending_tracer' => $pendingTracer,
+            'pending_cgp' => $pendingCgp,
+            'approved' => $approved,
+            'approval_rate' => $total > 0 ? round(($approved / $total) * 100, 1) : 0,
+        ];
+    }
 
-   private function getPerformanceMetrics(): array
-   {
-       try {
-           $completionRate = $this->reportService->getMonthlyCompletionRate();
-           $avgDays = $this->reportService->getAverageCompletionTimeInDays();
-       } catch (Exception) {
-           $completionRate = null;
-           $avgDays = null;
-       }
+    private function getPerformanceMetrics(): array
+    {
+        try {
+            $completionRate = $this->reportService->getMonthlyCompletionRate();
+            $avgDays = $this->reportService->getAverageCompletionTimeInDays();
+        } catch (Exception) {
+            $completionRate = null;
+            $avgDays = null;
+        }
 
-       $slaCompliance = $this->calculateSlaCompliance();
+        $slaCompliance = $this->calculateSlaCompliance();
 
-       return [
-           'monthly_completion_rate' => $completionRate,
-           'avg_completion_days' => $avgDays,
-           'sla_compliance' => $slaCompliance,
-       ];
-   }
+        return [
+            'monthly_completion_rate' => $completionRate,
+            'avg_completion_days' => $avgDays,
+            'sla_compliance' => $slaCompliance,
+        ];
+    }
 
-   private function calculateSlaCompliance(): array
-   {
-       $tracerViolations = PhotoApproval::where('photo_status', 'tracer_pending')
-           ->where('created_at', '<', now()->subHours(24))
-           ->count();
+    private function calculateSlaCompliance(): array
+    {
+        $tracerViolations = PhotoApproval::where('photo_status', 'tracer_pending')
+            ->where('created_at', '<', now()->subHours(24))
+            ->count();
 
-       $cgpViolations = PhotoApproval::where('photo_status', 'cgp_pending')
-           ->where('created_at', '<', now()->subHours(48))
-           ->count();
+        $cgpViolations = PhotoApproval::where('photo_status', 'cgp_pending')
+            ->where('created_at', '<', now()->subHours(48))
+            ->count();
 
-       $totalPending = PhotoApproval::whereIn('photo_status', ['tracer_pending', 'cgp_pending'])->count();
-       $violations = $tracerViolations + $cgpViolations;
-       $compliance = $totalPending > 0 ? round((($totalPending - $violations) / $totalPending) * 100, 1) : 100;
+        $totalPending = PhotoApproval::whereIn('photo_status', ['tracer_pending', 'cgp_pending'])->count();
+        $violations = $tracerViolations + $cgpViolations;
+        $compliance = $totalPending > 0 ? round((($totalPending - $violations) / $totalPending) * 100, 1) : 100;
 
-       return [
-           'tracer_violations' => $tracerViolations,
-           'cgp_violations' => $cgpViolations,
-           'total_violations' => $violations,
-           'compliance_percentage' => $compliance,
-       ];
-   }
+        return [
+            'tracer_violations' => $tracerViolations,
+            'cgp_violations' => $cgpViolations,
+            'total_violations' => $violations,
+            'compliance_percentage' => $compliance,
+        ];
+    }
 
-   /**
-    * Get pipe length statistics from SK data
-    * Important: Pipes exceeding 15m threshold will incur additional charges
-    */
-   private function getPipeLengthStats(): array
-   {
-       $threshold = 15; // 15 meter threshold for additional charges
+    /**
+     * Get pipe length statistics from SK data
+     * Important: Pipes exceeding 15m threshold will incur additional charges
+     */
+    private function getPipeLengthStats(): array
+    {
+        $threshold = 15; // 15 meter threshold for additional charges
 
-       // Get all SK data with valid pipe length
-       $skWithPipe = SkData::whereNotNull('panjang_pipa_gl_medium_m')
-           ->where('panjang_pipa_gl_medium_m', '>', 0)
-           ->get(['panjang_pipa_gl_medium_m']);
+        // Get all SK data with valid pipe length
+        $skWithPipe = SkData::whereNotNull('panjang_pipa_gl_medium_m')
+            ->where('panjang_pipa_gl_medium_m', '>', 0)
+            ->get(['panjang_pipa_gl_medium_m']);
 
-       $total = $skWithPipe->count();
+        $total = $skWithPipe->count();
 
-       if ($total === 0) {
-           return [
-               'average_length' => 0,
-               'total_length' => 0,
-               'total_sk' => 0,
-               'exceed_threshold' => 0,
-               'threshold' => $threshold,
-           ];
-       }
+        if ($total === 0) {
+            return [
+                'average_length' => 0,
+                'total_length' => 0,
+                'total_sk' => 0,
+                'exceed_threshold' => 0,
+                'threshold' => $threshold,
+            ];
+        }
 
-       $average = $skWithPipe->avg('panjang_pipa_gl_medium_m');
-       $totalLength = $skWithPipe->sum('panjang_pipa_gl_medium_m');
-       $exceedCount = $skWithPipe->where('panjang_pipa_gl_medium_m', '>', $threshold)->count();
+        $average = $skWithPipe->avg('panjang_pipa_gl_medium_m');
+        $totalLength = $skWithPipe->sum('panjang_pipa_gl_medium_m');
+        $exceedCount = $skWithPipe->where('panjang_pipa_gl_medium_m', '>', $threshold)->count();
 
-       return [
-           'average_length' => round($average, 2),
-           'total_length' => round($totalLength, 2),
-           'total_sk' => $total,
-           'exceed_threshold' => $exceedCount,
-           'threshold' => $threshold,
-       ];
-   }
+        return [
+            'average_length' => round($average, 2),
+            'total_length' => round($totalLength, 2),
+            'total_sk' => $total,
+            'exceed_threshold' => $exceedCount,
+            'threshold' => $threshold,
+        ];
+    }
 
-   /**
-    * Get detail list of SK that exceed pipe length threshold
-    */
-   public function getPipeExceedDetail(Request $request): JsonResponse
-   {
-       try {
-           $threshold = 15;
+    /**
+     * Get detail list of SK that exceed pipe length threshold
+     */
+    public function getPipeExceedDetail(Request $request): JsonResponse
+    {
+        try {
+            $threshold = 15;
 
-           // Get SK data - exclude nomor_sk if column doesn't exist in database
-           $exceedSk = SkData::with('calonPelanggan:reff_id_pelanggan,nama_pelanggan,alamat,kelurahan,no_telepon')
-               ->whereNotNull('panjang_pipa_gl_medium_m')
-               ->where('panjang_pipa_gl_medium_m', '>', $threshold)
-               ->orderBy('panjang_pipa_gl_medium_m', 'desc')
-               ->get([
-                   'id',
-                   'reff_id_pelanggan',
-                   'panjang_pipa_gl_medium_m',
-                   'tanggal_instalasi',
-                   'module_status'
-               ]);
+            // Get SK data - exclude nomor_sk if column doesn't exist in database
+            $exceedSk = SkData::with('calonPelanggan:reff_id_pelanggan,nama_pelanggan,alamat,kelurahan,no_telepon')
+                ->whereNotNull('panjang_pipa_gl_medium_m')
+                ->where('panjang_pipa_gl_medium_m', '>', $threshold)
+                ->orderBy('panjang_pipa_gl_medium_m', 'desc')
+                ->get([
+                    'id',
+                    'reff_id_pelanggan',
+                    'panjang_pipa_gl_medium_m',
+                    'tanggal_instalasi',
+                    'module_status',
+                ]);
 
-           $data = $exceedSk->map(function ($sk) use ($threshold) {
-               $excess = $sk->panjang_pipa_gl_medium_m - $threshold;
-               return [
-                   'id' => $sk->id,
-                   'reff_id' => $sk->reff_id_pelanggan,
-                   'nama_pelanggan' => $sk->calonPelanggan?->nama_pelanggan ?? 'N/A',
-                   'alamat' => $sk->calonPelanggan?->alamat ?? 'N/A',
-                   'kelurahan' => $sk->calonPelanggan?->kelurahan ?? 'N/A',
-                   'no_telepon' => $sk->calonPelanggan?->no_telepon ?? 'N/A',
-                   'panjang_pipa' => $sk->panjang_pipa_gl_medium_m,
-                   'excess_length' => round($excess, 2),
-                   'tanggal_instalasi' => $sk->tanggal_instalasi?->format('d M Y') ?? '-',
-                   'status' => $sk->module_status,
-               ];
-           });
+            $data = $exceedSk->map(function ($sk) use ($threshold) {
+                $excess = $sk->panjang_pipa_gl_medium_m - $threshold;
 
-           return response()->json([
-               'success' => true,
-               'data' => $data,
-               'total' => $data->count(),
-               'threshold' => $threshold,
-           ]);
-       } catch (Exception $e) {
-           Log::error('Error getting pipe exceed detail', [
-               'error' => $e->getMessage(),
-               'trace' => $e->getTraceAsString()
-           ]);
-           return response()->json(['success' => false, 'message' => 'Terjadi kesalahan: ' . $e->getMessage()], 500);
-       }
-   }
+                return [
+                    'id' => $sk->id,
+                    'reff_id' => $sk->reff_id_pelanggan,
+                    'nama_pelanggan' => $sk->calonPelanggan?->nama_pelanggan ?? 'N/A',
+                    'alamat' => $sk->calonPelanggan?->alamat ?? 'N/A',
+                    'kelurahan' => $sk->calonPelanggan?->kelurahan ?? 'N/A',
+                    'no_telepon' => $sk->calonPelanggan?->no_telepon ?? 'N/A',
+                    'panjang_pipa' => $sk->panjang_pipa_gl_medium_m,
+                    'excess_length' => round($excess, 2),
+                    'tanggal_instalasi' => $sk->tanggal_instalasi?->format('d M Y') ?? '-',
+                    'status' => $sk->module_status,
+                ];
+            });
+
+            return response()->json([
+                'success' => true,
+                'data' => $data,
+                'total' => $data->count(),
+                'threshold' => $threshold,
+            ]);
+        } catch (Exception $e) {
+            Log::error('Error getting pipe exceed detail', [
+                'error' => $e->getMessage(),
+                'trace' => $e->getTraceAsString(),
+            ]);
+
+            return response()->json(['success' => false, 'message' => 'Terjadi kesalahan: '.$e->getMessage()], 500);
+        }
+    }
 
     private function resolveFilters(Request $request): array
     {
@@ -519,14 +524,24 @@ class DashboardController extends Controller implements HasMiddleware
         } elseif (is_int($this->activeProjectId)) {
             $query->where('project_id', $this->activeProjectId);
         }
-        if ($this->activeKecamatan) $query->where('kecamatan', $this->activeKecamatan);
-        if ($from) $query->where('created_at', '>=', $from);
-        if ($to) $query->where('created_at', '<=', $to);
-        if ($kelurahan) $query->where('kelurahan', $kelurahan);
-        if ($padukuhan) $query->where('padukuhan', $padukuhan);
+        if ($this->activeKecamatan) {
+            $query->where('kecamatan', $this->activeKecamatan);
+        }
+        if ($from) {
+            $query->where('created_at', '>=', $from);
+        }
+        if ($to) {
+            $query->where('created_at', '<=', $to);
+        }
+        if ($kelurahan) {
+            $query->where('kelurahan', $kelurahan);
+        }
+        if ($padukuhan) {
+            $query->where('padukuhan', $padukuhan);
+        }
     }
 
-   public function getInstallationTrend(Request $request): JsonResponse
+    public function getInstallationTrend(Request $request): JsonResponse
     {
         try {
             $period = $request->input('period', 'daily');
@@ -611,13 +626,14 @@ class DashboardController extends Controller implements HasMiddleware
                     'datasets' => $datasets,
                     'period' => $period,
                     'total_days' => $days,
-                ]
+                ],
             ]);
         } catch (Exception $e) {
             Log::error('Installation trend error', [
                 'error' => $e->getMessage(),
-                'trace' => $e->getTraceAsString()
+                'trace' => $e->getTraceAsString(),
             ]);
+
             return response()->json(['success' => false, 'message' => $e->getMessage()], 500);
         }
     }
@@ -656,64 +672,64 @@ class DashboardController extends Controller implements HasMiddleware
         return $this->fillMissingPeriods($results->toArray(), $startDate, $endDate, $period);
     }
 
+    private function fillMissingPeriods(array $data, Carbon $startDate, Carbon $endDate, string $period): array
+    {
+        $filled = [];
+        $current = $startDate->copy();
+        $maxIterations = 400;
+        $iterations = 0;
 
-private function fillMissingPeriods(array $data, Carbon $startDate, Carbon $endDate, string $period): array
-{
-    $filled = [];
-    $current = $startDate->copy();
-    $maxIterations = 400;
-    $iterations = 0;
+        while ($current <= $endDate && $iterations < $maxIterations) {
+            $key = match ($period) {
+                'daily' => $current->format('Y-m-d'),
+                'weekly' => $current->format('oW'),
+                'monthly' => $current->format('Y-m'),
+                default => $current->format('Y-m-d'),
+            };
 
-    while ($current <= $endDate && $iterations < $maxIterations) {
-        $key = match ($period) {
-            'daily' => $current->format('Y-m-d'),
-            'weekly' => $current->format('oW'),
-            'monthly' => $current->format('Y-m'),
-            default => $current->format('Y-m-d'),
-        };
+            $filled[] = (int) ($data[$key] ?? 0);
 
-        $filled[] = (int) ($data[$key] ?? 0);
+            $current = match ($period) {
+                'daily' => $current->addDay(),
+                'weekly' => $current->addWeek(),
+                'monthly' => $current->addMonth(),
+                default => $current->addDay(),
+            };
 
-        $current = match ($period) {
-            'daily' => $current->addDay(),
-            'weekly' => $current->addWeek(),
-            'monthly' => $current->addMonth(),
-            default => $current->addDay(),
-        };
+            $iterations++;
+        }
 
-        $iterations++;
+        return $filled;
     }
 
-    return $filled;
-}
+    private function generateDateLabels(Carbon $startDate, Carbon $endDate, string $period): array
+    {
+        $labels = [];
+        $current = $startDate->copy();
+        $maxIterations = 400;
+        $iterations = 0;
 
-private function generateDateLabels(Carbon $startDate, Carbon $endDate, string $period): array
-{
-    $labels = [];
-    $current = $startDate->copy();
-    $maxIterations = 400;
-    $iterations = 0;
+        while ($current <= $endDate && $iterations < $maxIterations) {
+            $labels[] = match ($period) {
+                'daily' => $current->format('M j'),
+                'weekly' => 'Week '.$current->weekOfYear,
+                'monthly' => $current->format('M Y'),
+                default => $current->format('M j'),
+            };
 
-    while ($current <= $endDate && $iterations < $maxIterations) {
-        $labels[] = match ($period) {
-            'daily' => $current->format('M j'),
-            'weekly' => 'Week ' . $current->weekOfYear,
-            'monthly' => $current->format('M Y'),
-            default => $current->format('M j'),
-        };
+            $current = match ($period) {
+                'daily' => $current->addDay(),
+                'weekly' => $current->addWeek(),
+                'monthly' => $current->addMonth(),
+                default => $current->addDay(),
+            };
 
-        $current = match ($period) {
-            'daily' => $current->addDay(),
-            'weekly' => $current->addWeek(),
-            'monthly' => $current->addMonth(),
-            default => $current->addDay(),
-        };
+            $iterations++;
+        }
 
-        $iterations++;
+        return $labels;
     }
 
-    return $labels;
-}
     public function getActivityMetrics(Request $request): JsonResponse
     {
         try {
@@ -737,6 +753,7 @@ private function generateDateLabels(Carbon $startDate, Carbon $endDate, string $
             return response()->json(['success' => true, 'data' => $data]);
         } catch (Exception $e) {
             Log::error('Activity metrics error', ['error' => $e->getMessage()]);
+
             return response()->json(['success' => false, 'message' => 'Terjadi kesalahan'], 500);
         }
     }
@@ -823,27 +840,27 @@ private function generateDateLabels(Carbon $startDate, Carbon $endDate, string $
 
         // Return ONLY minimal data for initial load - detail loaded on click (lazy loading)
         $customers = $query->select([
-                'reff_id_pelanggan', // This is the primary key
-                'project_id',
-                'nama_pelanggan', // Added for search functionality
-                'kecamatan',
-                'kelurahan',
-                'padukuhan',
-                'latitude',
-                'longitude',
-                'status',
-                'progress_status'
-            ])
+            'reff_id_pelanggan', // This is the primary key
+            'project_id',
+            'nama_pelanggan', // Added for search functionality
+            'kecamatan',
+            'kelurahan',
+            'padukuhan',
+            'latitude',
+            'longitude',
+            'status',
+            'progress_status',
+        ])
             ->limit(1000) // Increased limit since we're loading minimal data
             ->get();
 
         Log::info('Raw customers count from query:', ['count' => $customers->count()]);
 
         $filtered = $customers->filter(function ($customer) {
-                // Only include customers with valid coordinates
-                return $customer->latitude && $customer->longitude
-                    && $customer->latitude != 0 && $customer->longitude != 0;
-            })
+            // Only include customers with valid coordinates
+            return $customer->latitude && $customer->longitude
+                && $customer->latitude != 0 && $customer->longitude != 0;
+        })
             ->map(function ($customer) {
                 return [
                     'id' => $customer->reff_id_pelanggan, // Use reff_id as ID
@@ -885,9 +902,15 @@ private function generateDateLabels(Carbon $startDate, Carbon $endDate, string $
             // Calculate progress
             $totalSteps = 3;
             $completedSteps = 0;
-            if ($skData && $skData->module_status === 'completed') $completedSteps++;
-            if ($srData && $srData->module_status === 'completed') $completedSteps++;
-            if ($gasInData && $gasInData->module_status === 'completed') $completedSteps++;
+            if ($skData && $skData->module_status === 'completed') {
+                $completedSteps++;
+            }
+            if ($srData && $srData->module_status === 'completed') {
+                $completedSteps++;
+            }
+            if ($gasInData && $gasInData->module_status === 'completed') {
+                $completedSteps++;
+            }
             $progressPercentage = round(($completedSteps / $totalSteps) * 100);
 
             return response()->json([
@@ -908,11 +931,12 @@ private function generateDateLabels(Carbon $startDate, Carbon $endDate, string $
                     'coordinates' => [
                         'lat' => (float) $customer->latitude,
                         'lng' => (float) $customer->longitude,
-                    ]
-                ]
+                    ],
+                ],
             ]);
         } catch (Exception $e) {
             Log::error('Error getting marker detail', ['error' => $e->getMessage(), 'customer_id' => $customerId]);
+
             return response()->json(['success' => false, 'message' => 'Failed to load marker detail'], 500);
         }
     }

@@ -20,15 +20,29 @@ class FileStorage extends Model
         'mime_type',
         'file_size',
         'file_hash',
-        'uploaded_by'
+        'uploaded_by',
     ];
 
     // di FileStorage
-    public function owner() { return $this->belongsTo(User::class, 'owner_id'); }
-    public function pelanggan() { return $this->belongsTo(CalonPelanggan::class, 'reff_id_pelanggan', 'reff_id_pelanggan'); }
+    public function owner()
+    {
+        return $this->belongsTo(User::class, 'owner_id');
+    }
 
-    public function scopeByReff($q, $reff) { return $q->where('reff_id_pelanggan', $reff); }
-    public function scopeActive($q) { return $q->where('status','active'); }
+    public function pelanggan()
+    {
+        return $this->belongsTo(CalonPelanggan::class, 'reff_id_pelanggan', 'reff_id_pelanggan');
+    }
+
+    public function scopeByReff($q, $reff)
+    {
+        return $q->where('reff_id_pelanggan', $reff);
+    }
+
+    public function scopeActive($q)
+    {
+        return $q->where('status', 'active');
+    }
 
     public function uploadedByUser()
     {
@@ -45,7 +59,7 @@ class FileStorage extends Model
             $bytes /= 1024;
         }
 
-        return round($bytes, 2) . ' ' . $units[$i];
+        return round($bytes, 2).' '.$units[$i];
     }
 
     public function isImage()

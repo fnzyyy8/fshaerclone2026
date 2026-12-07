@@ -3,9 +3,9 @@
 namespace App\Services;
 
 use App\Models\BaSignature;
+use App\Models\GasInData;
 use App\Models\SkData;
 use App\Models\SrData;
-use App\Models\GasInData;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Log;
@@ -26,7 +26,7 @@ class BeritaAcaraService
         try {
             $sk->loadMissing('calonPelanggan');
 
-            if (!$sk->calonPelanggan) {
+            if (! $sk->calonPelanggan) {
                 throw new \Exception('Data pelanggan tidak ditemukan');
             }
 
@@ -70,18 +70,18 @@ class BeritaAcaraService
             return [
                 'success' => true,
                 'filename' => $filename,
-                'pdf' => $pdf
+                'pdf' => $pdf,
             ];
 
         } catch (\Exception $e) {
             Log::error('Failed to generate SK Berita Acara', [
                 'sk_id' => $sk->id,
-                'error' => $e->getMessage()
+                'error' => $e->getMessage(),
             ]);
 
             return [
                 'success' => false,
-                'message' => $e->getMessage()
+                'message' => $e->getMessage(),
             ];
         }
     }
@@ -94,7 +94,7 @@ class BeritaAcaraService
         try {
             $sr->loadMissing('calonPelanggan');
 
-            if (!$sr->calonPelanggan) {
+            if (! $sr->calonPelanggan) {
                 throw new \Exception('Data pelanggan tidak ditemukan');
             }
 
@@ -138,18 +138,18 @@ class BeritaAcaraService
             return [
                 'success' => true,
                 'filename' => $filename,
-                'pdf' => $pdf
+                'pdf' => $pdf,
             ];
 
         } catch (\Exception $e) {
             Log::error('Failed to generate SR Berita Acara', [
                 'sr_id' => $sr->id,
-                'error' => $e->getMessage()
+                'error' => $e->getMessage(),
             ]);
 
             return [
                 'success' => false,
-                'message' => $e->getMessage()
+                'message' => $e->getMessage(),
             ];
         }
     }
@@ -162,7 +162,7 @@ class BeritaAcaraService
         try {
             $gasIn->loadMissing('calonPelanggan');
 
-            if (!$gasIn->calonPelanggan) {
+            if (! $gasIn->calonPelanggan) {
                 throw new \Exception('Data pelanggan tidak ditemukan');
             }
 
@@ -197,18 +197,18 @@ class BeritaAcaraService
             return [
                 'success' => true,
                 'filename' => $filename,
-                'pdf' => $pdf
+                'pdf' => $pdf,
             ];
 
         } catch (\Exception $e) {
             Log::error('Failed to generate Gas In Berita Acara', [
                 'gas_in_id' => $gasIn->id,
-                'error' => $e->getMessage()
+                'error' => $e->getMessage(),
             ]);
 
             return [
                 'success' => false,
-                'message' => $e->getMessage()
+                'message' => $e->getMessage(),
             ];
         }
     }
@@ -223,14 +223,14 @@ class BeritaAcaraService
             $sr->loadMissing('calonPelanggan');
             $customer = $sr->calonPelanggan;
 
-            if (!$customer) {
+            if (! $customer) {
                 throw new \Exception('Data pelanggan tidak ditemukan pada SR ini');
             }
 
-            $pdfService = app(\App\Services\PdfTemplateService::class);
+            $pdfService = app(PdfTemplateService::class);
             $result = $pdfService->generateBaMgrt($customer);
 
-            if (!$result['success']) {
+            if (! $result['success']) {
                 return $result;
             }
 
@@ -242,18 +242,18 @@ class BeritaAcaraService
                 'success' => true,
                 'filename' => $result['filename'],
                 'path' => $result['path'],
-                'content' => $pdfContent
+                'content' => $pdfContent,
             ];
 
         } catch (\Exception $e) {
             Log::error('Failed to generate MGRT Berita Acara', [
                 'sr_id' => $sr->id,
-                'error' => $e->getMessage()
+                'error' => $e->getMessage(),
             ]);
 
             return [
                 'success' => false,
-                'message' => $e->getMessage()
+                'message' => $e->getMessage(),
             ];
         }
     }
@@ -266,6 +266,7 @@ class BeritaAcaraService
         if (is_numeric($reffId) && strlen($reffId) < 8) {
             return str_pad($reffId, 8, '0', STR_PAD_LEFT);
         }
+
         return $reffId ?? '-';
     }
 
@@ -281,7 +282,7 @@ class BeritaAcaraService
             'Wednesday' => 'Rabu',
             'Thursday' => 'Kamis',
             'Friday' => 'Jumat',
-            'Saturday' => 'Sabtu'
+            'Saturday' => 'Sabtu',
         ];
 
         return $days[$date->format('l')] ?? $date->format('l');
@@ -304,7 +305,7 @@ class BeritaAcaraService
             9 => 'September',
             10 => 'Oktober',
             11 => 'November',
-            12 => 'Desember'
+            12 => 'Desember',
         ];
 
         return $months[$date->month] ?? $date->format('F');
@@ -326,7 +327,7 @@ class BeritaAcaraService
                 $date->format('j'),
                 $date->format('n'),
                 $date->format('Y')
-            )
+            ),
         ];
     }
 }

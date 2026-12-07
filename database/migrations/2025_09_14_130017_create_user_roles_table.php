@@ -23,7 +23,7 @@ return new class extends Migration
                 'gas_in',
                 'cgp',
                 'tracer',
-                'jalur'
+                'jalur',
             ]);
             $table->boolean('is_active')->default(true);
             $table->timestamp('assigned_at')->useCurrent();

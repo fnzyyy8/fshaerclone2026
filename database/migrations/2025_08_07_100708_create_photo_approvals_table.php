@@ -29,7 +29,7 @@ return new class extends Migration
             $table->enum('photo_status', [
                 'draft', 'ai_pending', 'ai_rejected', 'ai_approved',
                 'tracer_pending', 'tracer_rejected', 'tracer_approved',
-                'cgp_pending', 'cgp_rejected', 'cgp_approved'
+                'cgp_pending', 'cgp_rejected', 'cgp_approved',
             ])->default('draft');
             $table->text('rejection_reason')->nullable();
             $table->timestamps();

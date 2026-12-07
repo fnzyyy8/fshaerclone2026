@@ -6,6 +6,7 @@ use App\Jobs\ReorganizeJalurLoweringFolder;
 use App\Models\JalurLoweringData;
 use App\Models\PhotoApproval;
 use App\Services\GoogleDriveService;
+use Carbon\Carbon;
 use Google\Service\Drive;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Log;
@@ -53,15 +54,17 @@ class ReorganizeJalurFolders extends Command
                 $this->checkAllLoweringData($googleDriveService, $dryRun);
             } else {
                 $this->error('Please specify either --lowering-id=ID or --check-all option');
+
                 return 1;
             }
 
         } catch (\Exception $e) {
-            $this->error('Error: ' . $e->getMessage());
+            $this->error('Error: '.$e->getMessage());
             Log::error('Reorganize folders command failed', [
                 'error' => $e->getMessage(),
-                'trace' => $e->getTraceAsString()
+                'trace' => $e->getTraceAsString(),
             ]);
+
             return 1;
         }
 
@@ -72,8 +75,9 @@ class ReorganizeJalurFolders extends Command
     {
         $lowering = JalurLoweringData::with(['lineNumber.cluster'])->find($loweringId);
 
-        if (!$lowering) {
+        if (! $lowering) {
             $this->error("Lowering data with ID {$loweringId} not found");
+
             return;
         }
 
@@ -89,6 +93,7 @@ class ReorganizeJalurFolders extends Command
 
         if ($photos->isEmpty()) {
             $this->warn('No photos found for this lowering data');
+
             return;
         }
 
@@ -97,12 +102,13 @@ class ReorganizeJalurFolders extends Command
         // Detect current folder structure vs expected
         $mismatches = $this->detectFolderMismatches($photos, $lowering, $service);
 
-        if (!$force && empty($mismatches)) {
+        if (! $force && empty($mismatches)) {
             $this->info('No folder mismatches detected');
+
             return;
         }
 
-        if (!empty($mismatches)) {
+        if (! empty($mismatches)) {
             $this->info('Folder mismatches detected:');
             foreach ($mismatches as $mismatch) {
                 $this->line("  Expected: {$mismatch['expected']}");
@@ -112,6 +118,7 @@ class ReorganizeJalurFolders extends Command
 
         if ($dryRun) {
             $this->warn('DRY RUN: Would reorganize folders for this lowering data');
+
             return;
         }
 
@@ -136,20 +143,21 @@ class ReorganizeJalurFolders extends Command
 
             $mismatches = $this->detectFolderMismatches($photos, $lowering, $service);
 
-            if (!empty($mismatches)) {
+            if (! empty($mismatches)) {
                 $mismatched[] = [
                     'lowering' => $lowering,
-                    'mismatches' => $mismatches
+                    'mismatches' => $mismatches,
                 ];
             }
         }
 
         if (empty($mismatched)) {
             $this->info('✅ All folders are properly organized');
+
             return;
         }
 
-        $this->warn("Found " . count($mismatched) . " lowering records with folder mismatches:");
+        $this->warn('Found '.count($mismatched).' lowering records with folder mismatches:');
 
         foreach ($mismatched as $item) {
             $lowering = $item['lowering'];
@@ -194,7 +202,7 @@ class ReorganizeJalurFolders extends Command
                         'photo_id' => $photo->id,
                         'expected' => $expectedPath,
                         'current' => $currentPath,
-                        'url' => $photo->google_drive_url
+                        'url' => $photo->google_drive_url,
                     ];
                 }
             }
@@ -207,7 +215,7 @@ class ReorganizeJalurFolders extends Command
     {
         $clusterName = str_replace(' ', '_', $lowering->lineNumber->cluster->nama_cluster);
         $lineNumber = $lowering->lineNumber->line_number;
-        $date = $lowering->tanggal_jalur instanceof \Carbon\Carbon
+        $date = $lowering->tanggal_jalur instanceof Carbon
             ? $lowering->tanggal_jalur->format('Y-m-d')
             : $lowering->tanggal_jalur;
 
@@ -227,11 +235,11 @@ class ReorganizeJalurFolders extends Command
                 $driveProperty->setAccessible(true);
                 $drive = $driveProperty->getValue($service);
 
-                if (!$drive) {
+                if (! $drive) {
                     // Initialize service if not already done
                     $initMethod = $reflection->getMethod('initialize');
                     $initMethod->setAccessible(true);
-                    if (!$initMethod->invoke($service)) {
+                    if (! $initMethod->invoke($service)) {
                         return null;
                     }
                     $drive = $driveProperty->getValue($service);
@@ -239,18 +247,19 @@ class ReorganizeJalurFolders extends Command
 
                 // Get file metadata from Google Drive
                 $file = $drive->files->get($fileId, [
-                    'fields' => 'parents'
+                    'fields' => 'parents',
                 ]);
 
-                if (!empty($file->parents)) {
+                if (! empty($file->parents)) {
                     $parentId = $file->parents[0];
+
                     return $this->buildFolderPath($parentId, $drive);
                 }
             }
         } catch (\Exception $e) {
             Log::warning('Failed to extract folder path from URL', [
                 'url' => $url,
-                'error' => $e->getMessage()
+                'error' => $e->getMessage(),
             ]);
         }
 
@@ -266,12 +275,12 @@ class ReorganizeJalurFolders extends Command
             // Build path by walking up the hierarchy
             while ($currentId && $currentId !== 'root') {
                 $folder = $drive->files->get($currentId, [
-                    'fields' => 'name,parents'
+                    'fields' => 'name,parents',
                 ]);
 
                 array_unshift($path, $folder->name);
 
-                if (!empty($folder->parents)) {
+                if (! empty($folder->parents)) {
                     $currentId = $folder->parents[0];
                 } else {
                     break;
@@ -287,8 +296,9 @@ class ReorganizeJalurFolders extends Command
         } catch (\Exception $e) {
             Log::warning('Failed to build folder path', [
                 'folder_id' => $folderId,
-                'error' => $e->getMessage()
+                'error' => $e->getMessage(),
             ]);
+
             return null;
         }
     }
@@ -309,17 +319,19 @@ class ReorganizeJalurFolders extends Command
             }
         }
 
-        if (!$oldDate) {
+        if (! $oldDate) {
             $this->warn("Cannot determine old date for lowering ID: {$lowering->id}");
+
             return;
         }
 
-        $newDate = $lowering->tanggal_jalur instanceof \Carbon\Carbon
+        $newDate = $lowering->tanggal_jalur instanceof Carbon
             ? $lowering->tanggal_jalur->format('Y-m-d')
             : $lowering->tanggal_jalur;
 
         if ($oldDate === $newDate) {
             $this->info("Dates match for lowering ID: {$lowering->id}, no reorganization needed");
+
             return;
         }
 

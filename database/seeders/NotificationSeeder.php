@@ -4,8 +4,8 @@ namespace Database\Seeders;
 
 use App\Models\Notification;
 use App\Models\User;
-use Illuminate\Database\Seeder;
 use Carbon\Carbon;
+use Illuminate\Database\Seeder;
 
 class NotificationSeeder extends Seeder
 {
@@ -26,7 +26,7 @@ class NotificationSeeder extends Seeder
                     'reff_id_pelanggan' => 'AER001',
                     'module' => 'sk',
                     'photo_count' => 4,
-                    'url' => '/tracer/photo-review/AER001'
+                    'url' => '/tracer/photo-review/AER001',
                 ],
                 'is_read' => false,
                 'priority' => 'high',
@@ -40,7 +40,7 @@ class NotificationSeeder extends Seeder
                 'data' => [
                     'reff_id_pelanggan' => 'AER001',
                     'pending_hours' => 20,
-                    'sla_limit' => 24
+                    'sla_limit' => 24,
                 ],
                 'is_read' => false,
                 'priority' => 'urgent',
@@ -56,7 +56,7 @@ class NotificationSeeder extends Seeder
                 'data' => [
                     'pending_count' => 3,
                     'modules' => ['sk', 'sr'],
-                    'url' => '/admin/cgp-review'
+                    'url' => '/admin/cgp-review',
                 ],
                 'is_read' => true,
                 'read_at' => Carbon::now()->subMinutes(30),
@@ -75,7 +75,7 @@ class NotificationSeeder extends Seeder
                     'module' => 'mgrt',
                     'rejected_photo' => 'foto_mgrt_url',
                     'rejection_reason' => 'Image quality too low',
-                    'url' => '/sk/resubmit/AER005'
+                    'url' => '/sk/resubmit/AER005',
                 ],
                 'is_read' => false,
                 'priority' => 'high',
@@ -89,7 +89,7 @@ class NotificationSeeder extends Seeder
                 'data' => [
                     'reff_id_pelanggan' => 'AER002',
                     'module' => 'sk',
-                    'completion_date' => Carbon::now()->subDays(5)->toDateString()
+                    'completion_date' => Carbon::now()->subDays(5)->toDateString(),
                 ],
                 'is_read' => true,
                 'read_at' => Carbon::now()->subDays(4),
@@ -107,18 +107,18 @@ class NotificationSeeder extends Seeder
                     'date' => Carbon::now()->subDay()->toDateString(),
                     'completed_modules' => 3,
                     'pending_approvals' => 5,
-                    'new_registrations' => 2
+                    'new_registrations' => 2,
                 ],
                 'is_read' => false,
                 'priority' => 'medium',
                 'created_at' => Carbon::now()->subHours(8),
-            ]
+            ],
         ];
 
         foreach ($notifications as $data) {
             Notification::create($data);
         }
 
-        $this->command->info('Created ' . count($notifications) . ' notification records successfully.');
+        $this->command->info('Created '.count($notifications).' notification records successfully.');
     }
 }

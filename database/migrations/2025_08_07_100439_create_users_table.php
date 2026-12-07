@@ -26,7 +26,7 @@ return new class extends Migration
                 'mgrt',
                 'gas_in',
                 'cgp',
-                'tracer'
+                'tracer',
             ])->default('sk');
             $table->boolean('is_active')->default(true);
             $table->timestamp('last_login')->nullable();

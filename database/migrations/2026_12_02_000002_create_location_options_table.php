@@ -9,7 +9,7 @@ return new class extends Migration
 {
     public function up(): void
     {
-        if (!Schema::hasTable('location_options')) {
+        if (! Schema::hasTable('location_options')) {
             Schema::create('location_options', function (Blueprint $table) {
                 $table->id();
                 $table->string('type', 30)->index(); // provinsi, kota_kabupaten, kecamatan, kelurahan
@@ -30,7 +30,7 @@ return new class extends Migration
 
         if (Schema::hasTable('calon_pelanggan')) {
             foreach (['provinsi', 'kota_kabupaten', 'kecamatan', 'kelurahan'] as $col) {
-                if (!Schema::hasColumn('calon_pelanggan', $col)) {
+                if (! Schema::hasColumn('calon_pelanggan', $col)) {
                     continue;
                 }
                 $values = DB::table('calon_pelanggan')

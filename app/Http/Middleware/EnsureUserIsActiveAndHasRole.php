@@ -12,7 +12,7 @@ class EnsureUserIsActiveAndHasRole
     /**
      * Handle an incoming request.
      *
-     * @param  \Closure(\Illuminate\Http\Request): (\Symfony\Component\HttpFoundation\Response)  $next
+     * @param  Closure(Request): (Response)  $next
      */
     public function handle(Request $request, Closure $next): Response
     {
@@ -23,8 +23,8 @@ class EnsureUserIsActiveAndHasRole
         // 1. Apakah user sudah login? (Auth::check())
         // 2. Apakah status user TIDAK aktif? (! $user->is_active)
         // 3. Apakah user TIDAK punya role sama sekali? ($user->userRoles()->doesntExist())
-        if (!Auth::check() || !$user->is_active || $user->userRoles()->doesntExist()) {
-            
+        if (! Auth::check() || ! $user->is_active || $user->userRoles()->doesntExist()) {
+
             // Jika salah satu syarat tidak terpenuhi, paksa logout
             Auth::logout();
             $request->session()->invalidate();

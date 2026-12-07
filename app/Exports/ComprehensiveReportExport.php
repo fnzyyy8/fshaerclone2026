@@ -3,18 +3,18 @@
 namespace App\Exports;
 
 use App\Models\CalonPelanggan;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Enumerable;
 use Maatwebsite\Excel\Concerns\FromCollection;
+use Maatwebsite\Excel\Concerns\ShouldAutoSize;
 use Maatwebsite\Excel\Concerns\WithHeadings;
 use Maatwebsite\Excel\Concerns\WithMapping;
-use Maatwebsite\Excel\Concerns\WithColumnWidths;
 use Maatwebsite\Excel\Concerns\WithStyles;
-use Maatwebsite\Excel\Concerns\ShouldAutoSize;
-use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
-use PhpOffice\PhpSpreadsheet\Style\Fill;
-use PhpOffice\PhpSpreadsheet\Style\Color;
 use PhpOffice\PhpSpreadsheet\Style\Alignment;
+use PhpOffice\PhpSpreadsheet\Style\Fill;
+use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
 
-class ComprehensiveReportExport implements FromCollection, WithHeadings, WithMapping, WithStyles, ShouldAutoSize
+class ComprehensiveReportExport implements FromCollection, ShouldAutoSize, WithHeadings, WithMapping, WithStyles
 {
     protected $filters;
 
@@ -24,55 +24,55 @@ class ComprehensiveReportExport implements FromCollection, WithHeadings, WithMap
     }
 
     /**
-     * @return \Illuminate\Support\Collection
+     * @return Collection
      */
-    public function collection(): \Illuminate\Support\Enumerable
+    public function collection(): Enumerable
     {
         $query = CalonPelanggan::with([
             'skData',
-            'skData.photoApprovals' => function($q) {
+            'skData.photoApprovals' => function ($q) {
                 $q->where('photo_status', 'cgp_approved')
-                  ->whereNotNull('drive_file_id');
+                    ->whereNotNull('drive_file_id');
             },
             'srData',
-            'srData.photoApprovals' => function($q) {
+            'srData.photoApprovals' => function ($q) {
                 $q->where('photo_status', 'cgp_approved')
-                  ->whereNotNull('drive_file_id');
+                    ->whereNotNull('drive_file_id');
             },
             'gasInData',
-            'gasInData.photoApprovals' => function($q) {
+            'gasInData.photoApprovals' => function ($q) {
                 $q->where('photo_status', 'cgp_approved')
-                  ->whereNotNull('drive_file_id');
-            }
+                    ->whereNotNull('drive_file_id');
+            },
         ])
-        ->where('progress_status', 'done')
-        ->whereHas('skData', function($q) {
-            $q->where('module_status', 'completed');
-        })
-        ->whereHas('srData', function($q) {
-            $q->where('module_status', 'completed');
-        })
-        ->whereHas('gasInData', function($q) {
-            $q->where('module_status', 'completed');
-        });
+            ->where('progress_status', 'done')
+            ->whereHas('skData', function ($q) {
+                $q->where('module_status', 'completed');
+            })
+            ->whereHas('srData', function ($q) {
+                $q->where('module_status', 'completed');
+            })
+            ->whereHas('gasInData', function ($q) {
+                $q->where('module_status', 'completed');
+            });
 
         // Apply filters - FIXED: use same logic as index()
         if (isset($this->filters['search']) && $this->filters['search']) {
             $search = $this->filters['search'];
-            $query->where(function($q) use ($search) {
+            $query->where(function ($q) use ($search) {
                 $q->where('nama_pelanggan', 'like', "%{$search}%")
-                  ->orWhere('reff_id_pelanggan', 'like', "%{$search}%")
-                  ->orWhere('alamat', 'like', "%{$search}%")
-                  ->orWhere('no_telepon', 'like', "%{$search}%");
+                    ->orWhere('reff_id_pelanggan', 'like', "%{$search}%")
+                    ->orWhere('alamat', 'like', "%{$search}%")
+                    ->orWhere('no_telepon', 'like', "%{$search}%");
             });
         }
 
         if (isset($this->filters['kelurahan']) && $this->filters['kelurahan']) {
-            $query->where('kelurahan', 'like', '%' . $this->filters['kelurahan'] . '%');
+            $query->where('kelurahan', 'like', '%'.$this->filters['kelurahan'].'%');
         }
 
         if (isset($this->filters['padukuhan']) && $this->filters['padukuhan']) {
-            $query->where('padukuhan', 'like', '%' . $this->filters['padukuhan'] . '%');
+            $query->where('padukuhan', 'like', '%'.$this->filters['padukuhan'].'%');
         }
 
         if (isset($this->filters['jenis_pelanggan']) && $this->filters['jenis_pelanggan']) {
@@ -90,9 +90,6 @@ class ComprehensiveReportExport implements FromCollection, WithHeadings, WithMap
         return $query->latest('tanggal_registrasi')->get();
     }
 
-    /**
-     * @return array
-     */
     public function headings(): array
     {
         return [
@@ -157,8 +154,7 @@ class ComprehensiveReportExport implements FromCollection, WithHeadings, WithMap
     }
 
     /**
-     * @param mixed $customer
-     * @return array
+     * @param  mixed  $customer
      */
     public function map($customer): array
     {
@@ -227,10 +223,6 @@ class ComprehensiveReportExport implements FromCollection, WithHeadings, WithMap
         ];
     }
 
-    /**
-     * @param Worksheet $sheet
-     * @return array
-     */
     public function styles(Worksheet $sheet): ?array
     {
         return [
@@ -261,7 +253,7 @@ class ComprehensiveReportExport implements FromCollection, WithHeadings, WithMap
             'pengembangan' => 'Pengembangan',
             'penetrasi' => 'Penetrasi',
             'on_the_spot_penetrasi' => 'On The Spot Penetrasi',
-            'on_the_spot_pengembangan' => 'On The Spot Pengembangan'
+            'on_the_spot_pengembangan' => 'On The Spot Pengembangan',
         ];
 
         return $jenisMap[$jenis] ?? $jenis;

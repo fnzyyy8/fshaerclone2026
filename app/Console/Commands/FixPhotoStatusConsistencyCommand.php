@@ -2,9 +2,11 @@
 
 namespace App\Console\Commands;
 
+use App\Models\GasInData;
+use App\Models\PhotoApproval;
+use App\Models\SkData;
+use App\Models\SrData;
 use Illuminate\Console\Command;
-use App\Models\{PhotoApproval, SkData, SrData, GasInData};
-use Illuminate\Support\Facades\DB;
 
 class FixPhotoStatusConsistencyCommand extends Command
 {
@@ -16,7 +18,7 @@ class FixPhotoStatusConsistencyCommand extends Command
     {
         $dryRun = $this->option('dry-run');
         $specificReffId = $this->option('reff-id');
-        
+
         if ($dryRun) {
             $this->info('🔍 DRY RUN MODE - No changes will be made');
         }
@@ -40,24 +42,25 @@ class FixPhotoStatusConsistencyCommand extends Command
 
         if ($inconsistencies->isEmpty()) {
             $this->info('✅ No photo status inconsistencies found!');
+
             return 0;
         }
 
-        $this->warn('⚠️  Found ' . count($inconsistencies) . ' inconsistent groups:');
-        
+        $this->warn('⚠️  Found '.count($inconsistencies).' inconsistent groups:');
+
         $totalFixed = 0;
 
         foreach ($inconsistencies as $inconsistency) {
             $reffId = $inconsistency->reff_id_pelanggan;
             $module = $inconsistency->module_name;
-            
+
             $this->line("\n📋 {$module} - reff_id: {$reffId}");
             $this->line("   Total photos: {$inconsistency->total_photos}");
             $this->line("   Tracer approved: {$inconsistency->tracer_approved_count}");
             $this->line("   CGP pending: {$inconsistency->cgp_pending_count}");
             $this->line("   Inconsistent: {$inconsistency->inconsistent_count}");
 
-            if (!$dryRun) {
+            if (! $dryRun) {
                 // Fix inconsistent photos
                 $fixed = PhotoApproval::where('reff_id_pelanggan', $reffId)
                     ->where('module_name', $module)
@@ -72,9 +75,9 @@ class FixPhotoStatusConsistencyCommand extends Command
             }
         }
 
-        if (!$dryRun) {
+        if (! $dryRun) {
             $this->info("\n✅ Total photos fixed: {$totalFixed}");
-            
+
             // Also check module status consistency
             $this->fixModuleStatusConsistency($specificReffId);
         } else {
@@ -90,8 +93,8 @@ class FixPhotoStatusConsistencyCommand extends Command
 
         $modules = [
             'sk_data' => SkData::class,
-            'sr_data' => SrData::class, 
-            'gas_in_data' => GasInData::class
+            'sr_data' => SrData::class,
+            'gas_in_data' => GasInData::class,
         ];
 
         $totalModuleFixed = 0;
@@ -109,12 +112,12 @@ class FixPhotoStatusConsistencyCommand extends Command
 
             foreach ($inconsistentModules as $moduleData) {
                 $this->line("   🔧 Fixing {$table} - reff_id: {$moduleData->reff_id_pelanggan}");
-                
+
                 $moduleData->update([
                     'status' => 'tracer_approved',
-                    'module_status' => 'cgp_review'
+                    'module_status' => 'cgp_review',
                 ]);
-                
+
                 $totalModuleFixed++;
             }
         }
@@ -122,7 +125,7 @@ class FixPhotoStatusConsistencyCommand extends Command
         if ($totalModuleFixed > 0) {
             $this->info("   ✅ Fixed {$totalModuleFixed} module status inconsistencies");
         } else {
-            $this->info("   ✅ All module statuses are consistent");
+            $this->info('   ✅ All module statuses are consistent');
         }
     }
 }

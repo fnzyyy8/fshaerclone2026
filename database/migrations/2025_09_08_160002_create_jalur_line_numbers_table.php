@@ -28,7 +28,7 @@ return new class extends Migration
             $table->foreign('cluster_id')->references('id')->on('jalur_clusters')->cascadeOnDelete();
             $table->foreign('created_by')->references('id')->on('users')->nullOnDelete();
             $table->foreign('updated_by')->references('id')->on('users')->nullOnDelete();
-            
+
             $table->index(['diameter', 'cluster_id']);
         });
     }

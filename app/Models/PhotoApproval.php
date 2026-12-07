@@ -2,8 +2,10 @@
 
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Model;
+use App\Support\ProjectScope;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class PhotoApproval extends Model
@@ -16,20 +18,21 @@ class PhotoApproval extends Model
     {
         parent::booted();
 
-        static::addGlobalScope('project', function (\Illuminate\Database\Eloquent\Builder $builder) {
-            if (!\App\Support\ProjectScope::shouldRestrict()) {
+        static::addGlobalScope('project', function (Builder $builder) {
+            if (! ProjectScope::shouldRestrict()) {
                 return;
             }
 
-            $ids = \App\Support\ProjectScope::allowedProjectIds();
+            $ids = ProjectScope::allowedProjectIds();
             if (empty($ids)) {
                 $builder->whereRaw('1 = 0');
+
                 return;
             }
 
             $moduleCol = $builder->qualifyColumn('module_name');
-            $reffCol   = $builder->qualifyColumn('reff_id_pelanggan');
-            $recCol    = $builder->qualifyColumn('module_record_id');
+            $reffCol = $builder->qualifyColumn('reff_id_pelanggan');
+            $recCol = $builder->qualifyColumn('module_record_id');
 
             $builder->where(function ($q) use ($ids, $moduleCol, $reffCol, $recCol) {
                 $q->where(function ($custQ) use ($ids, $moduleCol, $reffCol) {
@@ -60,25 +63,26 @@ class PhotoApproval extends Model
             });
         });
     }
+
     protected $guarded = [];
 
     protected $casts = [
-        'ai_confidence_score'  => 'decimal:2',
+        'ai_confidence_score' => 'decimal:2',
         'ai_validation_result' => 'array',
-        'ai_approved_at'       => 'datetime',
-        'tracer_approved_at'   => 'datetime',
-        'tracer_rejected_at'   => 'datetime',
-        'cgp_approved_at'      => 'datetime',
-        'cgp_rejected_at'      => 'datetime',
-        'reverted_at'          => 'datetime',
-        'uploaded_at'          => 'datetime',
-        'organized_at'         => 'datetime',
-        'created_at'           => 'datetime',
-        'updated_at'           => 'datetime',
-        'photo_status'         => 'string',
-        'module_name'          => 'string',
-        'ai_checks'            => 'array',
-        'ai_score'             => 'decimal:2',
+        'ai_approved_at' => 'datetime',
+        'tracer_approved_at' => 'datetime',
+        'tracer_rejected_at' => 'datetime',
+        'cgp_approved_at' => 'datetime',
+        'cgp_rejected_at' => 'datetime',
+        'reverted_at' => 'datetime',
+        'uploaded_at' => 'datetime',
+        'organized_at' => 'datetime',
+        'created_at' => 'datetime',
+        'updated_at' => 'datetime',
+        'photo_status' => 'string',
+        'module_name' => 'string',
+        'ai_checks' => 'array',
+        'ai_score' => 'decimal:2',
     ];
 
     // --------- Relations ---------
@@ -113,19 +117,30 @@ class PhotoApproval extends Model
     }
 
     // --------- Scopes ---------
-    public function scopeByModule($q, string $module) { return $q->where('module_name', $module); }
-    public function scopePendingTracer($q) { return $q->where('photo_status', 'tracer_pending'); }
-    public function scopePendingCgp($q)    { return $q->where('photo_status', 'cgp_pending'); }
+    public function scopeByModule($q, string $module)
+    {
+        return $q->where('module_name', $module);
+    }
+
+    public function scopePendingTracer($q)
+    {
+        return $q->where('photo_status', 'tracer_pending');
+    }
+
+    public function scopePendingCgp($q)
+    {
+        return $q->where('photo_status', 'cgp_pending');
+    }
 
     // --------- Helpers ---------
     public function isAiApproved(): bool
     {
-        return in_array($this->photo_status, ['tracer_pending','tracer_approved','cgp_pending','cgp_approved'], true);
+        return in_array($this->photo_status, ['tracer_pending', 'tracer_approved', 'cgp_pending', 'cgp_approved'], true);
     }
 
     public function isTracerApproved(): bool
     {
-        return in_array($this->photo_status, ['tracer_approved','cgp_pending','cgp_approved'], true);
+        return in_array($this->photo_status, ['tracer_approved', 'cgp_pending', 'cgp_approved'], true);
     }
 
     public function isCgpApproved(): bool

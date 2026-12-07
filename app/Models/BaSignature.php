@@ -2,20 +2,29 @@
 
 namespace App\Models;
 
+use App\Support\ProjectScope;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class BaSignature extends Model
 {
     public const BA_SK = 'ba_sk';
+
     public const BA_SR = 'ba_sr';
+
     public const BA_MGRT = 'ba_mgrt';
+
     public const BA_GAS_IN = 'ba_gas_in';
+
     public const ISO_SK = 'iso_sk';
+
     public const ISO_SR = 'iso_sr';
 
     public const ROLE_PELANGGAN = 'pelanggan';
+
     public const ROLE_PETUGAS = 'petugas';
+
     public const ROLE_INSTALATUR = 'instalatur';
 
     /**
@@ -24,11 +33,11 @@ class BaSignature extends Model
      * @var array<string, string>
      */
     public const OFFICER_SIGNABLE_TYPES = [
-        self::BA_SK   => 'Pelaksana Tugas',
-        self::BA_SR   => 'Pelaksana Tugas',
+        self::BA_SK => 'Pelaksana Tugas',
+        self::BA_SR => 'Pelaksana Tugas',
         self::BA_MGRT => 'Dibuat oleh',
-        self::ISO_SK  => 'Dibuat (PGAS)',
-        self::ISO_SR  => 'Dibuat (PGAS)',
+        self::ISO_SK => 'Dibuat (PGAS)',
+        self::ISO_SR => 'Dibuat (PGAS)',
     ];
 
     protected $table = 'ba_signatures';
@@ -37,14 +46,15 @@ class BaSignature extends Model
     {
         parent::booted();
 
-        static::addGlobalScope('project', function (\Illuminate\Database\Eloquent\Builder $builder) {
-            if (!\App\Support\ProjectScope::shouldRestrict()) {
+        static::addGlobalScope('project', function (Builder $builder) {
+            if (! ProjectScope::shouldRestrict()) {
                 return;
             }
 
-            $ids = \App\Support\ProjectScope::allowedProjectIds();
+            $ids = ProjectScope::allowedProjectIds();
             if (empty($ids)) {
                 $builder->whereRaw('1 = 0');
+
                 return;
             }
 
@@ -176,12 +186,13 @@ class BaSignature extends Model
      */
     public function getAbsolutePath(): string
     {
-        return storage_path('app/' . ltrim($this->signature_path, '/'));
+        return storage_path('app/'.ltrim($this->signature_path, '/'));
     }
 
     public function fileExists(): bool
     {
         $path = $this->getAbsolutePath();
+
         return is_file($path) && filesize($path) > 0;
     }
 
@@ -190,7 +201,7 @@ class BaSignature extends Model
      */
     public function getDataUri(): ?string
     {
-        if (!$this->fileExists()) {
+        if (! $this->fileExists()) {
             return null;
         }
 
@@ -199,6 +210,6 @@ class BaSignature extends Model
             return null;
         }
 
-        return 'data:image/png;base64,' . base64_encode($bytes);
+        return 'data:image/png;base64,'.base64_encode($bytes);
     }
 }

@@ -3,13 +3,13 @@
 namespace App\Console\Commands;
 
 use App\Models\CalonPelanggan;
-use App\Models\SkData;
-use App\Models\SrData;
 use App\Models\GasInData;
 use App\Models\PhotoApproval;
+use App\Models\SkData;
+use App\Models\SrData;
+use Exception;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
-use Exception;
 
 class ChangeModuleStatusCommand extends Command
 {
@@ -36,7 +36,7 @@ class ChangeModuleStatusCommand extends Command
         'tracer_review',
         'cgp_review',
         'completed',
-        'rejected'
+        'rejected',
     ];
 
     /**
@@ -50,15 +50,17 @@ class ChangeModuleStatusCommand extends Command
         $force = $this->option('force');
 
         // Validasi status
-        if (!in_array($targetStatus, self::VALID_STATUSES)) {
-            $this->error("❌ Status tidak valid. Pilihan: " . implode(', ', self::VALID_STATUSES));
+        if (! in_array($targetStatus, self::VALID_STATUSES)) {
+            $this->error('❌ Status tidak valid. Pilihan: '.implode(', ', self::VALID_STATUSES));
+
             return 1;
         }
 
         // Validasi customer exists
         $customer = CalonPelanggan::where('reff_id_pelanggan', $reffId)->first();
-        if (!$customer) {
+        if (! $customer) {
             $this->error("❌ Customer dengan Reff ID '{$reffId}' tidak ditemukan!");
+
             return 1;
         }
 
@@ -68,17 +70,18 @@ class ChangeModuleStatusCommand extends Command
         }
 
         $this->info("🔍 Customer: {$customer->nama_pelanggan} ({$reffId})");
-        $this->info("📋 Modules: " . implode(', ', $modules));
+        $this->info('📋 Modules: '.implode(', ', $modules));
         $this->info("🎯 Target Status: {$targetStatus}");
 
         // Show current status
         $this->newLine();
-        $this->info("📊 Status saat ini:");
+        $this->info('📊 Status saat ini:');
         $this->showCurrentStatus($reffId, $modules);
 
         // Confirmation
-        if (!$force && !$this->confirm("⚠️  Apakah Anda yakin ingin mengubah status ke '{$targetStatus}'?")) {
+        if (! $force && ! $this->confirm("⚠️  Apakah Anda yakin ingin mengubah status ke '{$targetStatus}'?")) {
             $this->info('❌ Operasi dibatalkan.');
+
             return 0;
         }
 
@@ -104,15 +107,15 @@ class ChangeModuleStatusCommand extends Command
 
         // Summary
         $this->newLine();
-        $this->info("🎯 Perubahan selesai!");
+        $this->info('🎯 Perubahan selesai!');
         $this->info("✅ Berhasil: {$changeCount} module(s)");
-        if (!empty($errors)) {
-            $this->error("❌ Error: " . count($errors) . " module(s)");
+        if (! empty($errors)) {
+            $this->error('❌ Error: '.count($errors).' module(s)');
         }
 
         // Show final status
         $this->newLine();
-        $this->info("📊 Status setelah perubahan:");
+        $this->info('📊 Status setelah perubahan:');
         $this->showCurrentStatus($reffId, $modules);
 
         return empty($errors) ? 0 : 1;
@@ -131,15 +134,15 @@ class ChangeModuleStatusCommand extends Command
             if ($model) {
                 $moduleStatus = $model->module_status ?? 'not_started';
                 $photoStatus = $model->overall_photo_status ?? 'draft';
-                $tracerAt = $model->tracer_approved_at ? '✅ ' . $model->tracer_approved_at->format('d/m H:i') : '❌';
-                $cgpAt = $model->cgp_approved_at ? '✅ ' . $model->cgp_approved_at->format('d/m H:i') : '❌';
+                $tracerAt = $model->tracer_approved_at ? '✅ '.$model->tracer_approved_at->format('d/m H:i') : '❌';
+                $cgpAt = $model->cgp_approved_at ? '✅ '.$model->cgp_approved_at->format('d/m H:i') : '❌';
 
                 $rows[] = [
                     strtoupper($module),
                     $moduleStatus,
                     $photoStatus,
                     $tracerAt,
-                    $cgpAt
+                    $cgpAt,
                 ];
             } else {
                 $rows[] = [strtoupper($module), 'tidak ditemukan', '-', '-', '-'];
@@ -157,11 +160,11 @@ class ChangeModuleStatusCommand extends Command
         return DB::transaction(function () use ($reffId, $module, $targetStatus) {
             $model = $this->getModuleModel($reffId, $module);
 
-            if (!$model) {
+            if (! $model) {
                 return [
                     'success' => false,
                     'module' => strtoupper($module),
-                    'message' => 'Data module tidak ditemukan'
+                    'message' => 'Data module tidak ditemukan',
                 ];
             }
 
@@ -197,18 +200,18 @@ class ChangeModuleStatusCommand extends Command
                     break;
 
                 case 'cgp_review':
-                    if (!$model->tracer_approved_at) {
+                    if (! $model->tracer_approved_at) {
                         $updateData['tracer_approved_at'] = now();
                         $updateData['tracer_approved_by'] = 1; // Default user
                     }
                     break;
 
                 case 'completed':
-                    if (!$model->tracer_approved_at) {
+                    if (! $model->tracer_approved_at) {
                         $updateData['tracer_approved_at'] = now();
                         $updateData['tracer_approved_by'] = 1;
                     }
-                    if (!$model->cgp_approved_at) {
+                    if (! $model->cgp_approved_at) {
                         $updateData['cgp_approved_at'] = now();
                         $updateData['cgp_approved_by'] = 1;
                     }
@@ -225,7 +228,7 @@ class ChangeModuleStatusCommand extends Command
                 'tracer_review' => 'tracer_pending',
                 'cgp_review' => 'cgp_pending',
                 'completed' => 'cgp_approved',
-                'rejected' => 'cgp_rejected'
+                'rejected' => 'cgp_rejected',
             ];
 
             $photoUpdate = [
@@ -260,11 +263,11 @@ class ChangeModuleStatusCommand extends Command
 
                 case 'completed':
                     // Set approvals if not exists
-                    if (!isset($photoUpdate['tracer_approved_at'])) {
+                    if (! isset($photoUpdate['tracer_approved_at'])) {
                         $photoUpdate['tracer_approved_at'] = now();
                         $photoUpdate['tracer_user_id'] = 1;
                     }
-                    if (!isset($photoUpdate['cgp_approved_at'])) {
+                    if (! isset($photoUpdate['cgp_approved_at'])) {
                         $photoUpdate['cgp_approved_at'] = now();
                         $photoUpdate['cgp_user_id'] = 1;
                     }
@@ -282,7 +285,7 @@ class ChangeModuleStatusCommand extends Command
             return [
                 'success' => true,
                 'module' => strtoupper($module),
-                'message' => "Status berubah dari '{$oldStatus}' ke '{$targetStatus}'"
+                'message' => "Status berubah dari '{$oldStatus}' ke '{$targetStatus}'",
             ];
         });
     }

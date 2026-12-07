@@ -2,8 +2,8 @@
 
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
-use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
@@ -16,7 +16,7 @@ return new class extends Migration
 
         // Step 1: Hard delete soft deleted records to avoid constraint violations
         $this->cleanupSoftDeleted();
-        
+
         // Step 2: Handle remaining duplicates
         $this->handleDuplicates('sk_data', 'SK');
         $this->handleDuplicates('sr_data', 'SR');
@@ -62,12 +62,12 @@ return new class extends Migration
     private function cleanupSoftDeleted(): void
     {
         $tables = ['sk_data', 'sr_data', 'gas_in_data'];
-        
+
         foreach ($tables as $table) {
             $deleted = DB::table($table)
                 ->whereNotNull('deleted_at')
                 ->delete();
-                
+
             if ($deleted > 0) {
                 echo "  🗑️  Hard deleted {$deleted} soft-deleted records from {$table}\n";
             }
@@ -91,16 +91,17 @@ return new class extends Migration
 
         if (empty($duplicates)) {
             echo "✅ No duplicates found in {$tableName}\n";
+
             return;
         }
 
-        echo "⚠️  Found " . count($duplicates) . " duplicate groups in {$tableName}\n";
+        echo '⚠️  Found '.count($duplicates)." duplicate groups in {$tableName}\n";
 
         $totalCleaned = 0;
 
         foreach ($duplicates as $duplicate) {
             $reffId = $duplicate->reff_id_pelanggan;
-            
+
             // Get all records for this reff_id, ordered by creation date (keep oldest)
             $records = DB::table($tableName)
                 ->where('reff_id_pelanggan', $reffId)
@@ -110,12 +111,12 @@ return new class extends Migration
             if ($records->count() > 1) {
                 // Keep the first (oldest) record, delete the rest
                 $recordsToDelete = $records->skip(1);
-                
+
                 foreach ($recordsToDelete as $record) {
                     DB::table($tableName)
                         ->where('id', $record->id)
                         ->delete();
-                    
+
                     // Also delete related photo_approvals
                     $moduleNameLower = strtolower($moduleName);
                     DB::table('photo_approvals')
@@ -142,12 +143,12 @@ return new class extends Migration
 
         $constraints = [
             'sk_data' => 'unique_sk_reff_id',
-            'sr_data' => 'unique_sr_reff_id', 
-            'gas_in_data' => 'unique_gasin_reff_id'
+            'sr_data' => 'unique_sr_reff_id',
+            'gas_in_data' => 'unique_gasin_reff_id',
         ];
 
         foreach ($constraints as $tableName => $constraintName) {
-            if (!$this->hasUniqueConstraint($tableName, $constraintName)) {
+            if (! $this->hasUniqueConstraint($tableName, $constraintName)) {
                 Schema::table($tableName, function (Blueprint $table) use ($constraintName) {
                     $table->unique('reff_id_pelanggan', $constraintName);
                 });
@@ -163,14 +164,14 @@ return new class extends Migration
      */
     private function hasUniqueConstraint(string $tableName, string $constraintName): bool
     {
-        $constraints = DB::select("
+        $constraints = DB::select('
             SELECT CONSTRAINT_NAME 
             FROM INFORMATION_SCHEMA.KEY_COLUMN_USAGE 
             WHERE TABLE_SCHEMA = DATABASE() 
             AND TABLE_NAME = ? 
             AND CONSTRAINT_NAME = ?
-        ", [$tableName, $constraintName]);
+        ', [$tableName, $constraintName]);
 
-        return !empty($constraints);
+        return ! empty($constraints);
     }
 };

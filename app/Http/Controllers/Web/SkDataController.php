@@ -2,26 +2,29 @@
 
 namespace App\Http\Controllers\Web;
 
+use App\Helpers\ReffIdHelper;
 use App\Http\Controllers\Controller;
+use App\Models\BaSignature;
+use App\Models\CalonPelanggan;
+use App\Models\IsometricDrawing;
+use App\Models\SkData;
+use App\Services\BaSignatureService;
+use App\Services\BeritaAcaraService;
+use App\Services\GoogleDriveService;
+use App\Services\OpenAIService;
+use App\Services\PhotoApprovalService;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Validator;
-use Illuminate\Validation\Rule;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
-use App\Services\OpenAIService;
-use App\Services\PhotoRuleEvaluator;
-use App\Models\SkData;
-use App\Services\PhotoApprovalService;
-use App\Services\BeritaAcaraService;
-use App\Helpers\ReffIdHelper;
+use Illuminate\Validation\Rule;
 
 class SkDataController extends Controller
 {
     public function __construct(
         private ?PhotoApprovalService $photoSvc = null,
-    ) {
-    }
+    ) {}
 
     public function index(Request $r)
     {
@@ -32,7 +35,7 @@ class SkDataController extends Controller
                         $q->whereNotNull('tracer_rejected_at')
                             ->orWhereNotNull('cgp_rejected_at');
                     });
-                }
+                },
             ])
             ->latest('id');
 
@@ -96,7 +99,7 @@ class SkDataController extends Controller
             return response()->json([
                 'success' => true,
                 'data' => $sk,
-                'stats' => $stats
+                'stats' => $stats,
             ]);
         }
 
@@ -109,12 +112,13 @@ class SkDataController extends Controller
             'rejected' => SkData::where('module_status', 'rejected')->count(),
         ];
 
-    return view('sk.index', compact('sk', 'stats'));
+        return view('sk.index', compact('sk', 'stats'));
     }
 
     public function create()
     {
         $photoDefs = $this->buildPhotoDefs('SK');
+
         return view('sk.create', compact('photoDefs'));
     }
 
@@ -122,12 +126,12 @@ class SkDataController extends Controller
     {
         $sk->load(['calonPelanggan', 'photoApprovals', 'files']);
         $photoDefs = $this->buildPhotoDefs('SK');
-        $isometricDrawing = \App\Models\IsometricDrawing::where('reff_id_pelanggan', $sk->reff_id_pelanggan)
+        $isometricDrawing = IsometricDrawing::where('reff_id_pelanggan', $sk->reff_id_pelanggan)
             ->where('module_name', 'sk')
             ->first();
-        $sigService = app(\App\Services\BaSignatureService::class);
-        $isoEditLock = $sigService->getEditLockStatus($sk->reff_id_pelanggan, [\App\Models\BaSignature::ISO_SK]);
-        $materialEditLock = $sigService->getEditLockStatus($sk->reff_id_pelanggan, [\App\Models\BaSignature::ISO_SK, \App\Models\BaSignature::BA_SK]);
+        $sigService = app(BaSignatureService::class);
+        $isoEditLock = $sigService->getEditLockStatus($sk->reff_id_pelanggan, [BaSignature::ISO_SK]);
+        $materialEditLock = $sigService->getEditLockStatus($sk->reff_id_pelanggan, [BaSignature::ISO_SK, BaSignature::BA_SK]);
 
         return view('sk.edit', compact('sk', 'photoDefs', 'isometricDrawing', 'isoEditLock', 'materialEditLock'));
     }
@@ -135,7 +139,7 @@ class SkDataController extends Controller
     public function show(Request $r, SkData $sk)
     {
         $sk->load(['calonPelanggan', 'photoApprovals.tracerUser', 'photoApprovals.cgpUser', 'files', 'tracerApprovedBy', 'cgpApprovedBy']);
-        $isometricDrawing = \App\Models\IsometricDrawing::where('reff_id_pelanggan', $sk->reff_id_pelanggan)
+        $isometricDrawing = IsometricDrawing::where('reff_id_pelanggan', $sk->reff_id_pelanggan)
             ->where('module_name', 'sk')
             ->first();
 
@@ -161,15 +165,15 @@ class SkDataController extends Controller
         ]);
 
         // Check if customer status is batal (using the resolved ID)
-        $customer = \App\Models\CalonPelanggan::where('reff_id_pelanggan', $finalReffId)->first();
+        $customer = CalonPelanggan::where('reff_id_pelanggan', $finalReffId)->first();
         if ($customer && $customer->status === 'batal') {
             return response()->json([
                 'success' => false,
-                'message' => 'Tidak dapat membuat SK untuk customer dengan status batal. Customer ini sudah dibatalkan.'
+                'message' => 'Tidak dapat membuat SK untuk customer dengan status batal. Customer ini sudah dibatalkan.',
             ], 422);
         }
 
-        $materialRules = (new SkData())->getMaterialValidationRules();
+        $materialRules = (new SkData)->getMaterialValidationRules();
 
         $v = Validator::make($r->all(), array_merge([
             'reff_id_pelanggan' => [
@@ -177,12 +181,12 @@ class SkDataController extends Controller
                 'string',
                 'max:50',
                 Rule::exists('calon_pelanggan', 'reff_id_pelanggan'),
-                Rule::unique('sk_data', 'reff_id_pelanggan')->whereNull('deleted_at')
+                Rule::unique('sk_data', 'reff_id_pelanggan')->whereNull('deleted_at'),
             ],
             'tanggal_instalasi' => ['required', 'date'],
             'notes' => ['nullable', 'string'],
         ], $materialRules), [
-            'reff_id_pelanggan.unique' => 'SK untuk reff_id ini sudah ada. Tidak boleh membuat SK duplikat.'
+            'reff_id_pelanggan.unique' => 'SK untuk reff_id ini sudah ada. Tidak boleh membuat SK duplikat.',
         ]);
 
         if ($v->fails()) {
@@ -196,9 +200,9 @@ class SkDataController extends Controller
         if ($existingSk) {
             return response()->json([
                 'success' => false,
-                'message' => 'SK untuk reff_id ' . $r->reff_id_pelanggan . ' sudah ada.',
+                'message' => 'SK untuk reff_id '.$r->reff_id_pelanggan.' sudah ada.',
                 'existing_id' => $existingSk->id,
-                'existing_status' => $existingSk->status
+                'existing_status' => $existingSk->status,
             ], 422);
         }
 
@@ -215,16 +219,16 @@ class SkDataController extends Controller
 
     public function update(Request $r, SkData $sk)
     {
-        if (!$sk->canEdit()) {
+        if (! $sk->canEdit()) {
             return response()->json([
                 'success' => false,
-                'message' => 'Tidak diizinkan untuk mengedit data ini. Status: ' . ($sk->module_status ?? $sk->status)
+                'message' => 'Tidak diizinkan untuk mengedit data ini. Status: '.($sk->module_status ?? $sk->status),
             ], 422);
         }
 
-        $sigLock = app(\App\Services\BaSignatureService::class)->getEditLockStatus(
+        $sigLock = app(BaSignatureService::class)->getEditLockStatus(
             $sk->reff_id_pelanggan,
-            [\App\Models\BaSignature::ISO_SK, \App\Models\BaSignature::BA_SK]
+            [BaSignature::ISO_SK, BaSignature::BA_SK]
         );
         if ($sigLock['locked']) {
             return response()->json([
@@ -251,6 +255,7 @@ class SkDataController extends Controller
         $sk->save();
 
         $this->audit('update', $sk, $old, $sk->toArray());
+
         return response()->json(['success' => true, 'data' => $sk]);
     }
 
@@ -270,7 +275,7 @@ class SkDataController extends Controller
                 if ($photo->storage_path) {
                     // Extract folder path (everything before the filename)
                     $folderPath = dirname($photo->storage_path);
-                    if ($folderPath && $folderPath !== '.' && !in_array($folderPath, $folderPathsToDelete)) {
+                    if ($folderPath && $folderPath !== '.' && ! in_array($folderPath, $folderPathsToDelete)) {
                         $folderPathsToDelete[] = $folderPath;
                     }
                 }
@@ -281,31 +286,31 @@ class SkDataController extends Controller
 
             // Delete folders from Google Drive (this will delete all files in the folders)
             $deletedFolders = 0;
-            if (!empty($folderPathsToDelete)) {
+            if (! empty($folderPathsToDelete)) {
                 $deletedFolders = $this->deleteFoldersFromDrive($folderPathsToDelete);
             }
 
             $this->audit('delete', $sk, $old, [
                 'deleted_folders' => $deletedFolders,
-                'attempted_folders' => count($folderPathsToDelete)
+                'attempted_folders' => count($folderPathsToDelete),
             ]);
 
             return response()->json([
                 'success' => true,
                 'deleted' => true,
                 'files_deleted' => $deletedFolders > 0 ? 'All files in folders' : 0,
-                'folders_deleted' => $deletedFolders
+                'folders_deleted' => $deletedFolders,
             ]);
 
         } catch (\Exception $e) {
             Log::error('SK delete error', [
                 'sk_id' => $sk->id,
-                'error' => $e->getMessage()
+                'error' => $e->getMessage(),
             ]);
 
             return response()->json([
                 'success' => false,
-                'message' => 'Terjadi kesalahan saat menghapus data dan file terkait.'
+                'message' => 'Terjadi kesalahan saat menghapus data dan file terkait.',
             ], 500);
         }
     }
@@ -318,13 +323,13 @@ class SkDataController extends Controller
                 ->whereNull('deleted_at')
                 ->first();
 
-            if (!$sk && ctype_digit($normalizedReff)) {
+            if (! $sk && ctype_digit($normalizedReff)) {
                 $sk = SkData::whereRaw('CAST(reff_id_pelanggan AS UNSIGNED) = ?', [(int) $normalizedReff])
                     ->whereNull('deleted_at')
                     ->first();
             }
 
-            if (!$sk) {
+            if (! $sk) {
                 return redirect()->route('sk.index')
                     ->with('error', "SK dengan Reference ID '{$reffId}' tidak ditemukan.");
             }
@@ -334,7 +339,7 @@ class SkDataController extends Controller
         } catch (\Exception $e) {
             Log::error('SK redirectByReff failed', [
                 'reff_id' => $reffId,
-                'error' => $e->getMessage()
+                'error' => $e->getMessage(),
             ]);
 
             return redirect()->route('sk.index')
@@ -349,8 +354,9 @@ class SkDataController extends Controller
             'slot_type' => ['required', 'string', 'max:100'],
             'module' => ['nullable', 'in:SK'],
         ]);
-        if ($v->fails())
+        if ($v->fails()) {
             return response()->json(['success' => false, 'errors' => $v->errors()], 422);
+        }
 
         $module = (string) $r->input('module', 'SK');
         $slotInput = (string) $r->input('slot_type');
@@ -359,15 +365,15 @@ class SkDataController extends Controller
         $moduleKey = strtoupper($module);
         $slotCfg = (array) (data_get($cfgAll, "modules.$moduleKey.slots.$slotInput") ?? []);
 
-        if (!$slotCfg) {
+        if (! $slotCfg) {
             return response()->json(['success' => false, 'message' => "Slot tidak dikenal: {$slotInput}"], 422);
         }
 
         $customPrompt = $slotCfg['prompt'] ?? null;
-        if (!$customPrompt) {
+        if (! $customPrompt) {
             return response()->json([
                 'success' => false,
-                'message' => "Prompt validasi tidak dikonfigurasi untuk slot: {$slotInput}"
+                'message' => "Prompt validasi tidak dikonfigurasi untuk slot: {$slotInput}",
             ], 422);
         }
 
@@ -380,7 +386,7 @@ class SkDataController extends Controller
                 context: [
                     'module' => $moduleKey,
                     'slot' => $slotInput,
-                    'label' => $slotCfg['label'] ?? $slotInput
+                    'label' => $slotCfg['label'] ?? $slotInput,
                 ]
             );
 
@@ -397,23 +403,23 @@ class SkDataController extends Controller
                 ],
                 'message' => $result['passed']
                     ? 'Validasi AI berhasil - foto diterima'
-                    : 'Validasi AI gagal - ' . $result['reason'],
+                    : 'Validasi AI gagal - '.$result['reason'],
                 'debug' => [
                     'prompt_used' => $customPrompt,
                     'raw_response' => $result['raw_response'] ?? null,
-                ]
+                ],
             ]);
 
         } catch (\Exception $e) {
             Log::error('Photo precheck failed', [
                 'slot' => $slotInput,
                 'module' => $moduleKey,
-                'error' => $e->getMessage()
+                'error' => $e->getMessage(),
             ]);
 
             return response()->json([
                 'success' => false,
-                'message' => 'Validasi AI gagal: ' . $e->getMessage(),
+                'message' => 'Validasi AI gagal: '.$e->getMessage(),
                 'ai' => [
                     'passed' => false,
                     'score' => 0,
@@ -421,7 +427,7 @@ class SkDataController extends Controller
                     'messages' => ['Terjadi kesalahan saat validasi AI'],
                     'objects' => [],
                     'rules' => [$slotInput],
-                ]
+                ],
             ], 500);
         }
     }
@@ -436,8 +442,9 @@ class SkDataController extends Controller
             'ai_reason' => ['nullable', 'string'],
             'ai_notes' => ['nullable', 'array'],
         ]);
-        if ($v->fails())
+        if ($v->fails()) {
             return response()->json(['success' => false, 'errors' => $v->errors()], 422);
+        }
 
         $slotParam = (string) $r->input('slot_type');
         $slotSlug = Str::slug($slotParam, '_');
@@ -481,7 +488,7 @@ class SkDataController extends Controller
                 'passed' => (bool) $r->boolean('ai_passed'),
                 'reason' => $r->input('ai_reason', 'No reason provided'),
                 'score' => $r->input('ai_score', 0),
-            ]
+            ],
         ], 201);
     }
 
@@ -496,7 +503,7 @@ class SkDataController extends Controller
             'file_size' => $r->hasFile('file') ? $r->file('file')->getSize() : null,
             'file_mime' => $r->hasFile('file') ? $r->file('file')->getMimeType() : null,
             'slot_type' => $r->input('slot_type'),
-            'request_data' => array_keys($r->all())
+            'request_data' => array_keys($r->all()),
         ]);
 
         $v = Validator::make($r->all(), [
@@ -508,8 +515,9 @@ class SkDataController extends Controller
             Log::warning('SkData uploadDraft validation failed', [
                 'sk_id' => $sk->id,
                 'reff_id' => $sk->reff_id_pelanggan,
-                'errors' => $v->errors()->toArray()
+                'errors' => $v->errors()->toArray(),
             ]);
+
             return response()->json(['success' => false, 'errors' => $v->errors()], 422);
         }
 
@@ -537,16 +545,17 @@ class SkDataController extends Controller
                 meta: $meta
             );
 
-            if (!$res['success']) {
+            if (! $res['success']) {
                 Log::warning('SkData uploadDraftOnly service failed', [
                     'sk_id' => $sk->id,
                     'reff_id' => $sk->reff_id_pelanggan,
                     'slot_type' => $slotParam,
-                    'service_message' => $res['message'] ?? 'Unknown error'
+                    'service_message' => $res['message'] ?? 'Unknown error',
                 ]);
+
                 return response()->json([
                     'success' => false,
-                    'message' => $res['message'] ?? 'Upload service failed'
+                    'message' => $res['message'] ?? 'Upload service failed',
                 ], 422);
             }
 
@@ -554,14 +563,14 @@ class SkDataController extends Controller
                 'sk_id' => $sk->id,
                 'reff_id' => $sk->reff_id_pelanggan,
                 'photo_id' => $res['photo_id'] ?? null,
-                'filename' => $targetName
+                'filename' => $targetName,
             ]);
 
             return response()->json([
                 'success' => true,
                 'photo_id' => $res['photo_id'] ?? null,
                 'filename' => $targetName,
-                'message' => 'Upload berhasil tersimpan sebagai draft'
+                'message' => 'Upload berhasil tersimpan sebagai draft',
             ], 201);
 
         } catch (\Exception $e) {
@@ -571,12 +580,12 @@ class SkDataController extends Controller
                 'slot_type' => $slotParam,
                 'error' => $e->getMessage(),
                 'file' => $e->getFile(),
-                'line' => $e->getLine()
+                'line' => $e->getLine(),
             ]);
 
             return response()->json([
                 'success' => false,
-                'message' => 'Terjadi kesalahan saat upload: ' . $e->getMessage()
+                'message' => 'Terjadi kesalahan saat upload: '.$e->getMessage(),
             ], 500);
         }
     }
@@ -595,7 +604,7 @@ class SkDataController extends Controller
 
     public function approveTracer(Request $r, SkData $sk)
     {
-        if (!$sk->canApproveTracer()) {
+        if (! $sk->canApproveTracer()) {
             return response()->json(['success' => false, 'message' => 'Belum siap untuk approval tracer.'], 422);
         }
         $old = $sk->getOriginal();
@@ -605,6 +614,7 @@ class SkDataController extends Controller
         $sk->tracer_notes = $r->input('notes');
         $sk->save();
         $this->audit('approve', $sk, $old, $sk->toArray());
+
         return response()->json(['success' => true, 'data' => $sk]);
     }
 
@@ -619,12 +629,13 @@ class SkDataController extends Controller
         $sk->tracer_notes = $r->input('notes');
         $sk->save();
         $this->audit('reject', $sk, $old, $sk->toArray());
+
         return response()->json(['success' => true, 'data' => $sk]);
     }
 
     public function approveCgp(Request $r, SkData $sk)
     {
-        if (!$sk->canApproveCgp()) {
+        if (! $sk->canApproveCgp()) {
             return response()->json(['success' => false, 'message' => 'Belum siap untuk approval CGP.'], 422);
         }
         $old = $sk->getOriginal();
@@ -643,6 +654,7 @@ class SkDataController extends Controller
         // }
 
         $this->audit('approve', $sk, $old, $sk->toArray());
+
         return response()->json(['success' => true, 'data' => $sk]);
     }
 
@@ -657,12 +669,13 @@ class SkDataController extends Controller
         $sk->cgp_notes = $r->input('notes');
         $sk->save();
         $this->audit('reject', $sk, $old, $sk->toArray());
+
         return response()->json(['success' => true, 'data' => $sk]);
     }
 
     public function schedule(Request $r, SkData $sk)
     {
-        if (!$sk->canSchedule()) {
+        if (! $sk->canSchedule()) {
             return response()->json(['success' => false, 'message' => 'Belum bisa dijadwalkan.'], 422);
         }
 
@@ -670,23 +683,26 @@ class SkDataController extends Controller
             'tanggal_instalasi' => ['required', 'date'],
             'nomor_sk' => ['nullable', 'string', 'max:100', 'unique:sk_data,nomor_sk'],
         ]);
-        if ($v->fails())
+        if ($v->fails()) {
             return response()->json(['success' => false, 'errors' => $v->errors()], 422);
+        }
 
         $old = $sk->getOriginal();
         $sk->fill($v->validated());
-        if (!$sk->nomor_sk)
+        if (! $sk->nomor_sk) {
             $sk->nomor_sk = $this->makeNomor('SK');
+        }
         $sk->status = SkData::STATUS_SCHEDULED;
         $sk->save();
 
         $this->audit('update', $sk, $old, $sk->toArray());
+
         return response()->json(['success' => true, 'data' => $sk]);
     }
 
     public function complete(Request $r, SkData $sk)
     {
-        if (!$sk->canComplete()) {
+        if (! $sk->canComplete()) {
             return response()->json(['success' => false, 'message' => 'Belum bisa diselesaikan.'], 422);
         }
         $old = $sk->getOriginal();
@@ -709,6 +725,7 @@ class SkDataController extends Controller
         }
 
         $this->audit('update', $sk, $old, $sk->toArray());
+
         return response()->json(['success' => true, 'data' => $sk]);
     }
 
@@ -717,10 +734,10 @@ class SkDataController extends Controller
         try {
             $result = $beritaAcaraService->generateSkBeritaAcara($sk);
 
-            if (!$result['success']) {
+            if (! $result['success']) {
                 return response()->json([
                     'success' => false,
-                    'message' => $result['message']
+                    'message' => $result['message'],
                 ], 422);
             }
 
@@ -729,12 +746,12 @@ class SkDataController extends Controller
         } catch (\Exception $e) {
             Log::error('Generate SK Berita Acara failed', [
                 'sk_id' => $sk->id,
-                'error' => $e->getMessage()
+                'error' => $e->getMessage(),
             ]);
 
             return response()->json([
                 'success' => false,
-                'message' => 'Gagal generate Berita Acara: ' . $e->getMessage()
+                'message' => 'Gagal generate Berita Acara: '.$e->getMessage(),
             ], 500);
         }
     }
@@ -745,17 +762,18 @@ class SkDataController extends Controller
         $moduleKey = strtoupper((string) $module);
         $cfgSlots = (array) (
             data_get($cfgAll, "modules.$moduleKey.slots")
-            ?? data_get($cfgAll, 'modules.' . strtolower($module) . '.slots', [])
+            ?? data_get($cfgAll, 'modules.'.strtolower($module).'.slots', [])
         );
 
         $defs = [];
         foreach ($cfgSlots as $key => $rule) {
             $accept = $rule['accept'] ?? ['image/*'];
-            if (is_string($accept))
+            if (is_string($accept)) {
                 $accept = [$accept];
+            }
 
             $checks = collect($rule['checks'] ?? [])
-                ->map(fn($c) => $c['label'] ?? $c['id'] ?? '')
+                ->map(fn ($c) => $c['label'] ?? $c['id'] ?? '')
                 ->filter()->values()->all();
 
             $defs[] = [
@@ -765,6 +783,7 @@ class SkDataController extends Controller
                 'required_objects' => $checks,
             ];
         }
+
         return $defs;
     }
 
@@ -808,7 +827,7 @@ class SkDataController extends Controller
                 ]);
             }
         } catch (\Throwable $e) {
-            Log::error('audit-failed: ' . $e->getMessage());
+            Log::error('audit-failed: '.$e->getMessage());
         }
     }
 
@@ -820,7 +839,7 @@ class SkDataController extends Controller
         $deletedCount = 0;
 
         try {
-            $googleDriveService = app(\App\Services\GoogleDriveService::class);
+            $googleDriveService = app(GoogleDriveService::class);
 
             foreach ($folderPaths as $folderPath) {
                 try {
@@ -830,20 +849,20 @@ class SkDataController extends Controller
                     } else {
                         Log::warning('Failed to delete folder from Google Drive', [
                             'folder_path' => $folderPath,
-                            'reason' => 'Service returned false'
+                            'reason' => 'Service returned false',
                         ]);
                     }
                 } catch (\Exception $e) {
                     Log::warning('Failed to delete folder from Google Drive', [
                         'folder_path' => $folderPath,
-                        'error' => $e->getMessage()
+                        'error' => $e->getMessage(),
                     ]);
                 }
             }
         } catch (\Exception $e) {
             Log::error('Google Drive folder deletion error', [
                 'folder_paths' => $folderPaths,
-                'error' => $e->getMessage()
+                'error' => $e->getMessage(),
             ]);
         }
 
@@ -901,18 +920,18 @@ class SkDataController extends Controller
 
             return response()->json([
                 'success' => true,
-                'rejections' => $rejections
+                'rejections' => $rejections,
             ]);
 
         } catch (\Exception $e) {
             Log::error('Get SK rejection details failed', [
                 'sk_id' => $sk->id,
-                'error' => $e->getMessage()
+                'error' => $e->getMessage(),
             ]);
 
             return response()->json([
                 'success' => false,
-                'message' => 'Failed to load rejection details'
+                'message' => 'Failed to load rejection details',
             ], 500);
         }
     }
@@ -936,14 +955,14 @@ class SkDataController extends Controller
                 $label = $slotConfig['label'] ?? $slotKey;
                 $photo = $uploadedPhotos->get($slotKey);
 
-                if (!$photo) {
+                if (! $photo) {
                     // Photo not uploaded at all
                     $incompleteItems[] = [
                         'slot_key' => $slotKey,
                         'slot_label' => $label,
                         'status' => 'not_uploaded',
                         'reason' => $isRequired ? 'Foto wajib belum diupload' : 'Foto opsional belum diupload',
-                        'is_required' => $isRequired
+                        'is_required' => $isRequired,
                     ];
                 } else {
                     // Check if photo is corrupt (uploaded but file missing/broken)
@@ -956,7 +975,7 @@ class SkDataController extends Controller
                             'status' => 'corrupt',
                             'reason' => 'Foto rusak atau tidak dapat diakses (file corrupt)',
                             'is_required' => $isRequired,
-                            'uploaded_at' => $photo->uploaded_at ? $photo->uploaded_at->format('d/m/Y H:i') : null
+                            'uploaded_at' => $photo->uploaded_at ? $photo->uploaded_at->format('d/m/Y H:i') : null,
                         ];
                     }
                 }
@@ -965,18 +984,18 @@ class SkDataController extends Controller
             return response()->json([
                 'success' => true,
                 'incomplete' => $incompleteItems,
-                'total_count' => count($incompleteItems)
+                'total_count' => count($incompleteItems),
             ]);
 
         } catch (\Exception $e) {
             Log::error('Get SK incomplete details failed', [
                 'sk_id' => $sk->id,
-                'error' => $e->getMessage()
+                'error' => $e->getMessage(),
             ]);
 
             return response()->json([
                 'success' => false,
-                'message' => 'Failed to load incomplete details'
+                'message' => 'Failed to load incomplete details',
             ], 500);
         }
     }
@@ -995,7 +1014,7 @@ class SkDataController extends Controller
             // Find photo approval for this field
             $photo = $photoApprovals->firstWhere('photo_field_name', $photoField);
 
-            if (!$photo) {
+            if (! $photo) {
                 // Photo not uploaded yet
                 $statusDetails[] = [
                     'field' => $photoField,
@@ -1003,7 +1022,7 @@ class SkDataController extends Controller
                     'status' => 'missing',
                     'icon' => 'fa-times-circle',
                     'color' => 'text-red-600',
-                    'bg' => 'bg-red-50'
+                    'bg' => 'bg-red-50',
                 ];
             } else {
                 // Check if photo has valid storage_path with filename
@@ -1014,7 +1033,7 @@ class SkDataController extends Controller
                 // 1. Has file extension (e.g., .jpg, .png, .pdf)
                 // 2. Has dot in basename (even without extension, e.g., "file.")
                 // 3. Has timestamp pattern (e.g., _20251004_131955)
-                $hasValidFile = !empty($storagePath) && (
+                $hasValidFile = ! empty($storagePath) && (
                     pathinfo($storagePath, PATHINFO_EXTENSION) !== '' ||
                     strpos($basename, '.') !== false ||
                     preg_match('/_\d{8}_\d{6}/', $basename)
@@ -1029,7 +1048,7 @@ class SkDataController extends Controller
                         'icon' => 'fa-check-circle',
                         'color' => 'text-green-600',
                         'bg' => 'bg-green-50',
-                        'ai_status' => $photo->ai_status ?? null
+                        'ai_status' => $photo->ai_status ?? null,
                     ];
                 } else {
                     // Photo record exists but file is corrupted/missing (only folder path or no extension)
@@ -1039,7 +1058,7 @@ class SkDataController extends Controller
                         'status' => 'corrupted',
                         'icon' => 'fa-exclamation-triangle',
                         'color' => 'text-yellow-600',
-                        'bg' => 'bg-yellow-50'
+                        'bg' => 'bg-yellow-50',
                     ];
                 }
             }
@@ -1071,5 +1090,4 @@ class SkDataController extends Controller
 
         return $labels[$fieldName] ?? ucwords(str_replace('_', ' ', $fieldName));
     }
-
 }

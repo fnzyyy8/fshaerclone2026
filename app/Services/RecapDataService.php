@@ -89,7 +89,7 @@ class RecapDataService
             'GasIn - Foto BA Gas In',
             'GasIn - Foto Bubble Test',
             'GasIn - Foto Regulator',
-            'GasIn - Foto Kompor Menyala'
+            'GasIn - Foto Kompor Menyala',
         ];
     }
 
@@ -103,6 +103,7 @@ class RecapDataService
             // Note: The 'No' column will be populated by SystemToSheetSyncController automatically
             $data[] = $this->mapCustomerRow($customer);
         }
+
         return $data;
     }
 
@@ -119,12 +120,12 @@ class RecapDataService
             'pengembangan' => 'Pengembangan',
             'penetrasi' => 'Penetrasi',
             'on_the_spot_penetrasi' => 'On The Spot Penetrasi',
-            'on_the_spot_pengembangan' => 'On The Spot Pengembangan'
+            'on_the_spot_pengembangan' => 'On The Spot Pengembangan',
         ];
 
         return [
             // Prepend single quote directly to prevent scientific notation in Google Sheets
-            "'" . '00' . $customer->reff_id_pelanggan,
+            "'".'00'.$customer->reff_id_pelanggan,
             $customer->nama_pelanggan,
             $customer->alamat,
             $customer->no_telepon,
@@ -206,27 +207,28 @@ class RecapDataService
 
     private function getEvidenceHyperlink($moduleData, string $photoFieldName): string
     {
-        if (!$moduleData || !$moduleData->photoApprovals) {
+        if (! $moduleData || ! $moduleData->photoApprovals) {
             return '';
         }
 
         $photo = $moduleData->photoApprovals->firstWhere('photo_field_name', $photoFieldName);
 
-        if (!$photo || (!$photo->drive_file_id && !$photo->photo_url)) {
+        if (! $photo || (! $photo->drive_file_id && ! $photo->photo_url)) {
             return '';
         }
 
         // Return standard HYPERLINK formula
         if ($photo->drive_file_id) {
             $url = "https://drive.google.com/file/d/{$photo->drive_file_id}/view";
-            return '=HYPERLINK("' . $url . '"; "Lihat Foto")';
+
+            return '=HYPERLINK("'.$url.'"; "Lihat Foto")';
         }
 
         $url = rtrim($photo->photo_url ?? '', '/');
-        if (!empty($url)) {
-            return '=HYPERLINK("' . $url . '"; "Lihat Foto")';
+        if (! empty($url)) {
+            return '=HYPERLINK("'.$url.'"; "Lihat Foto")';
         }
-        
+
         return '';
     }
 

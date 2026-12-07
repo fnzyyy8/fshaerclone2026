@@ -23,12 +23,12 @@ class UserSignatureController extends Controller
     {
         $user = $request->user();
 
-        if ($user->hasSignature() || !$user->hasAnyRole(AuthController::SIGNATURE_PROMPT_ROLES)) {
+        if ($user->hasSignature() || ! $user->hasAnyRole(AuthController::SIGNATURE_PROMPT_ROLES)) {
             return redirect(AuthController::resolveHomeUrlFor($user));
         }
 
         return view('auth.signature-setup', [
-            'user'    => $user,
+            'user' => $user,
             'nextUrl' => route('module.selector'),
         ]);
     }
@@ -54,12 +54,12 @@ class UserSignatureController extends Controller
         try {
             if ($mode === 'upload') {
                 $request->validate([
-                    'signature_file'  => ['required', 'file', 'mimes:png,jpg,jpeg,webp', 'max:2048'],
+                    'signature_file' => ['required', 'file', 'mimes:png,jpg,jpeg,webp', 'max:2048'],
                     'remove_white_bg' => ['nullable', 'boolean'],
                 ], [
                     'signature_file.required' => 'Pilih file gambar tanda tangan terlebih dahulu.',
-                    'signature_file.mimes'    => 'Format file harus PNG, JPG, JPEG, atau WEBP.',
-                    'signature_file.max'      => 'Ukuran file maksimal 2MB.',
+                    'signature_file.mimes' => 'Format file harus PNG, JPG, JPEG, atau WEBP.',
+                    'signature_file.max' => 'Ukuran file maksimal 2MB.',
                 ]);
 
                 $removeWhiteBg = $request->boolean('remove_white_bg', true);
@@ -79,22 +79,22 @@ class UserSignatureController extends Controller
             return response()->json([
                 'success' => true,
                 'message' => 'Tanda tangan Anda berhasil disimpan.',
-                'data'    => [
+                'data' => [
                     'has_signature' => $user->hasSignature(),
-                    'image_url'     => $user->getSignatureImageUrl(),
-                    'updated_at'    => $user->signature_updated_at?->format('d/m/Y H:i'),
+                    'image_url' => $user->getSignatureImageUrl(),
+                    'updated_at' => $user->signature_updated_at?->format('d/m/Y H:i'),
                 ],
             ]);
         } catch (ValidationException $e) {
             return response()->json([
                 'success' => false,
                 'message' => collect($e->errors())->flatten()->first() ?? 'Data tanda tangan tidak valid.',
-                'errors'  => $e->errors(),
+                'errors' => $e->errors(),
             ], 422);
         } catch (\Throwable $e) {
             return response()->json([
                 'success' => false,
-                'message' => 'Gagal menyimpan tanda tangan: ' . $e->getMessage(),
+                'message' => 'Gagal menyimpan tanda tangan: '.$e->getMessage(),
             ], 500);
         }
     }
@@ -118,12 +118,12 @@ class UserSignatureController extends Controller
     public function image(Request $request)
     {
         $user = $request->user();
-        if (!$user || !$user->hasSignature()) {
+        if (! $user || ! $user->hasSignature()) {
             abort(404, 'Tanda tangan belum tersedia.');
         }
 
         return response()->file($user->getSignatureAbsolutePath(), [
-            'Content-Type'  => 'image/png',
+            'Content-Type' => 'image/png',
             'Cache-Control' => 'no-store, no-cache, must-revalidate, max-age=0',
         ]);
     }

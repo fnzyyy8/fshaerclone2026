@@ -5,17 +5,18 @@ namespace App\Imports;
 use App\Models\JalurCluster;
 use App\Models\JalurLineNumber;
 use Illuminate\Support\Collection;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Validator;
 use Maatwebsite\Excel\Concerns\ToCollection;
-use Maatwebsite\Excel\Concerns\WithHeadingRow;
 use Maatwebsite\Excel\Concerns\WithChunkReading;
+use Maatwebsite\Excel\Concerns\WithHeadingRow;
 
-class JalurMc0Import implements ToCollection, WithHeadingRow, WithChunkReading
+class JalurMc0Import implements ToCollection, WithChunkReading, WithHeadingRow
 {
     private bool $dryRun;
+
     private array $results = ['success' => 0, 'updated' => 0, 'created' => 0, 'skipped' => 0, 'failed' => []];
 
     public function __construct(bool $dryRun = false)
@@ -34,26 +35,29 @@ class JalurMc0Import implements ToCollection, WithHeadingRow, WithChunkReading
             $excelRowNumber = $index + 2; // Excel row (header is row 1)
 
             // Skip empty rows
-            if (empty(array_filter($row->toArray(), fn($v) => $v !== null && $v !== ''))) {
+            if (empty(array_filter($row->toArray(), fn ($v) => $v !== null && $v !== ''))) {
                 $this->results['skipped']++;
+
                 continue;
             }
 
             try {
                 [$isValid, $data, $errors] = $this->validateRow($row->toArray(), $excelRowNumber);
 
-                if (!$isValid) {
+                if (! $isValid) {
                     $this->results['failed'][] = [
                         'row' => $excelRowNumber,
                         'errors' => $errors,
-                        'data' => $row->toArray()
+                        'data' => $row->toArray(),
                     ];
+
                     continue;
                 }
 
                 if ($this->dryRun) {
                     // Dry run mode - just validate without updating
                     $this->results['success']++;
+
                     continue;
                 }
 
@@ -71,13 +75,13 @@ class JalurMc0Import implements ToCollection, WithHeadingRow, WithChunkReading
             } catch (\Exception $e) {
                 Log::error("Error processing MC-0 row {$excelRowNumber}", [
                     'error' => $e->getMessage(),
-                    'trace' => $e->getTraceAsString()
+                    'trace' => $e->getTraceAsString(),
                 ]);
 
                 $this->results['failed'][] = [
                     'row' => $excelRowNumber,
                     'errors' => [$e->getMessage()],
-                    'data' => $row->toArray()
+                    'data' => $row->toArray(),
                 ];
             }
         }
@@ -118,7 +122,7 @@ class JalurMc0Import implements ToCollection, WithHeadingRow, WithChunkReading
         // Custom validation: cluster must exist
         $validator->after(function ($validator) use ($clusterCode) {
             $cluster = JalurCluster::where('code_cluster', $clusterCode)->first();
-            if (!$cluster) {
+            if (! $cluster) {
                 $validator->errors()->add('cluster_code', "Cluster dengan code '{$clusterCode}' tidak ditemukan.");
             }
         });
@@ -139,7 +143,7 @@ class JalurMc0Import implements ToCollection, WithHeadingRow, WithChunkReading
             $cluster = JalurCluster::where('code_cluster', $data['cluster_code'])->firstOrFail();
 
             // 2. Generate full line number
-            $fullLineNumber = $data['diameter'] . '-' . $data['cluster_code'] . '-LN' . $data['line_number_suffix'];
+            $fullLineNumber = $data['diameter'].'-'.$data['cluster_code'].'-LN'.$data['line_number_suffix'];
 
             // 3. Find or create line number
             $lineNumber = JalurLineNumber::where('line_number', $fullLineNumber)->first();
@@ -160,17 +164,17 @@ class JalurMc0Import implements ToCollection, WithHeadingRow, WithChunkReading
 
                 $isUpdate = true;
 
-                Log::info("MC-0 updated for existing line number", [
+                Log::info('MC-0 updated for existing line number', [
                     'row' => $excelRowNumber,
                     'line_number' => $fullLineNumber,
-                    'mc_0' => $data['mc_0']
+                    'mc_0' => $data['mc_0'],
                 ]);
 
             } else {
                 // Create new line number with MC-0
                 $lineNumber = JalurLineNumber::create([
                     'line_number' => $fullLineNumber,
-                    'line_code' => 'LN' . $data['line_number_suffix'],
+                    'line_code' => 'LN'.$data['line_number_suffix'],
                     'cluster_id' => $cluster->id,
                     'diameter' => (string) $data['diameter'],
                     'estimasi_panjang' => $data['mc_0'],
@@ -181,10 +185,10 @@ class JalurMc0Import implements ToCollection, WithHeadingRow, WithChunkReading
                     'updated_by' => Auth::id(),
                 ]);
 
-                Log::info("New line number created with MC-0", [
+                Log::info('New line number created with MC-0', [
                     'row' => $excelRowNumber,
                     'line_number' => $fullLineNumber,
-                    'mc_0' => $data['mc_0']
+                    'mc_0' => $data['mc_0'],
                 ]);
             }
 

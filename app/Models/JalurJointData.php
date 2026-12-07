@@ -2,7 +2,9 @@
 
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Model;
+use App\Services\FolderOrganizationService;
+use App\Support\ProjectScope;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -18,13 +20,14 @@ class JalurJointData extends BaseModuleModel
     {
         parent::booted();
 
-        static::addGlobalScope('project', function (\Illuminate\Database\Eloquent\Builder $builder) {
-            if (!\App\Support\ProjectScope::shouldRestrict()) {
+        static::addGlobalScope('project', function (Builder $builder) {
+            if (! ProjectScope::shouldRestrict()) {
                 return;
             }
-            $ids = \App\Support\ProjectScope::allowedProjectIds();
+            $ids = ProjectScope::allowedProjectIds();
             if (empty($ids)) {
                 $builder->whereRaw('1 = 0');
+
                 return;
             }
             $builder->whereIn($builder->qualifyColumn('cluster_id'), function ($sub) use ($ids) {
@@ -32,6 +35,7 @@ class JalurJointData extends BaseModuleModel
             });
         });
     }
+
     protected $guarded = [];
 
     protected $casts = [
@@ -50,7 +54,6 @@ class JalurJointData extends BaseModuleModel
     {
         return $this->belongsTo(JalurFittingType::class, 'fitting_type_id');
     }
-
 
     public function lineNumber(): BelongsTo
     {
@@ -152,7 +155,7 @@ class JalurJointData extends BaseModuleModel
 
     public function approveByTracer(int $userId, ?string $notes = null): bool
     {
-        if (!$this->canApproveByTracer()) {
+        if (! $this->canApproveByTracer()) {
             return false;
         }
 
@@ -168,7 +171,7 @@ class JalurJointData extends BaseModuleModel
 
     public function approveByCgp(int $userId, ?string $notes = null): bool
     {
-        if (!$this->canApproveByCgp()) {
+        if (! $this->canApproveByCgp()) {
             return false;
         }
 
@@ -181,14 +184,14 @@ class JalurJointData extends BaseModuleModel
 
         // Reorganize photos to jalur_joint_approved folder after CGP approval
         try {
-            $folderOrgService = app(\App\Services\FolderOrganizationService::class);
+            $folderOrgService = app(FolderOrganizationService::class);
 
             // Determine line_number_id for folder organization
             // Priority: 1) line_number_id (FK), 2) lookup from joint_line_from
             $lineNumberId = $this->line_number_id;
 
-            if (!$lineNumberId && $this->joint_line_from) {
-                $lineNumber = \App\Models\JalurLineNumber::where('line_number', $this->joint_line_from)->first();
+            if (! $lineNumberId && $this->joint_line_from) {
+                $lineNumber = JalurLineNumber::where('line_number', $this->joint_line_from)->first();
                 $lineNumberId = $lineNumber?->id;
             }
 
@@ -203,12 +206,12 @@ class JalurJointData extends BaseModuleModel
                     'joint_id' => $this->id,
                     'line_number_id' => $lineNumberId,
                     'date' => $this->tanggal_joint->format('Y-m-d'),
-                    'result' => $result
+                    'result' => $result,
                 ]);
             } else {
                 \Log::warning('Cannot reorganize joint photos - no line_number_id found', [
                     'joint_id' => $this->id,
-                    'joint_line_from' => $this->joint_line_from
+                    'joint_line_from' => $this->joint_line_from,
                 ]);
             }
         } catch (\Exception $e) {
@@ -217,7 +220,7 @@ class JalurJointData extends BaseModuleModel
                 'joint_id' => $this->id,
                 'line_number_id' => $this->line_number_id ?? null,
                 'error' => $e->getMessage(),
-                'trace' => $e->getTraceAsString()
+                'trace' => $e->getTraceAsString(),
             ]);
         }
 
@@ -242,6 +245,7 @@ class JalurJointData extends BaseModuleModel
             } else {
                 $this->status_laporan = 'draft';
             }
+
             return 'draft';
         }
 
@@ -294,8 +298,8 @@ class JalurJointData extends BaseModuleModel
                     'cgp_approved' => $cgpApproved,
                     'tracer_rejected' => $tracerRejected,
                     'cgp_rejected' => $cgpRejected,
-                    'pending' => $pending
-                ]
+                    'pending' => $pending,
+                ],
             ]);
         }
 
@@ -305,6 +309,7 @@ class JalurJointData extends BaseModuleModel
     public function parseJointLines(): array
     {
         $lines = explode(' -> ', $this->joint_line_to_line);
+
         return [
             'from' => $lines[0] ?? '',
             'to' => $lines[1] ?? '',
@@ -313,11 +318,11 @@ class JalurJointData extends BaseModuleModel
 
     public function getFormattedJointLineAttribute(): string
     {
-        $base = $this->joint_line_from . ' → ' . $this->joint_line_to;
+        $base = $this->joint_line_from.' → '.$this->joint_line_to;
 
         // Add optional line for Equal Tee (3-way connection)
         if ($this->joint_line_optional && $this->isEqualTee()) {
-            $base .= ' → ' . $this->joint_line_optional;
+            $base .= ' → '.$this->joint_line_optional;
         }
 
         return $base;
@@ -352,7 +357,7 @@ class JalurJointData extends BaseModuleModel
         $cluster = JalurCluster::find($clusterId);
         $fitting = JalurFittingType::find($fittingTypeId);
 
-        if (!$cluster || !$fitting) {
+        if (! $cluster || ! $fitting) {
             throw new \Exception('Invalid cluster or fitting type');
         }
 

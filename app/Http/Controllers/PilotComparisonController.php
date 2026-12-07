@@ -2,20 +2,25 @@
 
 namespace App\Http\Controllers;
 
-use Illuminate\Http\Request;
-use App\Models\PilotComparison;
-use App\Models\Pilot;
+use App\Exports\PilotComparisonExport;
 use App\Models\CalonPelanggan;
-use App\Models\SkData;
-use App\Models\SrData;
 use App\Models\GasInData;
 use App\Models\PhotoApproval;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Str;
-use PhpOffice\PhpSpreadsheet\IOFactory;
+use App\Models\Pilot;
+use App\Models\PilotComparison;
+use App\Models\SkData;
+use App\Models\SrData;
 use Carbon\Carbon;
-use Maatwebsite\Excel\Facades\Excel;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Support\Str;
+use Illuminate\View\View;
+use Maatwebsite\Excel\Facades\Excel;
+use PhpOffice\PhpSpreadsheet\Cell\Coordinate;
+use PhpOffice\PhpSpreadsheet\Cell\DataType;
+use PhpOffice\PhpSpreadsheet\IOFactory;
+use PhpOffice\PhpSpreadsheet\Shared\Date;
 
 class PilotComparisonController extends Controller
 {
@@ -95,10 +100,11 @@ class PilotComparisonController extends Controller
             $spreadsheetId = $this->extractSpreadsheetId($url);
             $debugInfo['spreadsheet_id'] = $spreadsheetId;
 
-            if (!$spreadsheetId) {
+            if (! $spreadsheetId) {
                 if ($debugMode) {
                     return $this->showDebugInfo($debugInfo, 'Spreadsheet ID tidak ditemukan di URL', null);
                 }
+
                 return redirect()->back()
                     ->with('error', 'URL Google Sheets tidak valid. Pastikan URL dalam format yang benar.')
                     ->withInput();
@@ -108,7 +114,7 @@ class PilotComparisonController extends Controller
             $exportUrl = "https://docs.google.com/spreadsheets/d/{$spreadsheetId}/export?format=xlsx";
 
             // Add sheet selector (gid has priority)
-            if (!empty($sheetGid)) {
+            if (! empty($sheetGid)) {
                 $exportUrl .= "&gid={$sheetGid}";
             }
 
@@ -119,7 +125,7 @@ class PilotComparisonController extends Controller
             $debugInfo['file_size'] = strlen($excelData);
 
             // Save to temporary file for PhpSpreadsheet
-            $tempFile = tempnam(sys_get_temp_dir(), 'pilot_') . '.xlsx';
+            $tempFile = tempnam(sys_get_temp_dir(), 'pilot_').'.xlsx';
             file_put_contents($tempFile, $excelData);
             $debugInfo['temp_file'] = $tempFile;
 
@@ -159,7 +165,7 @@ class PilotComparisonController extends Controller
 
             // If debug mode, show debug info even if there's data
             if ($debugMode) {
-                return $this->showDebugInfo($debugInfo, null, 'Data berhasil di-parse! Total: ' . count($pilotData) . ' records');
+                return $this->showDebugInfo($debugInfo, null, 'Data berhasil di-parse! Total: '.count($pilotData).' records');
             }
 
             // Save data directly to database
@@ -189,16 +195,16 @@ class PilotComparisonController extends Controller
                 DB::commit();
 
                 // Prepare success message with warnings if any
-                $successMessage = 'Data PILOT berhasil diimport dan disimpan! Total: ' . $savedCount . ' records';
+                $successMessage = 'Data PILOT berhasil diimport dan disimpan! Total: '.$savedCount.' records';
 
                 if (count($dateIssues) > 0) {
-                    $successMessage .= '<br><br><strong>Peringatan:</strong> ' . count($dateIssues) . ' tanggal gagal di-parse dan disimpan sebagai NULL:';
+                    $successMessage .= '<br><br><strong>Peringatan:</strong> '.count($dateIssues).' tanggal gagal di-parse dan disimpan sebagai NULL:';
                     $successMessage .= '<ul>';
                     foreach (array_slice($dateIssues, 0, 10) as $issue) {
-                        $successMessage .= '<li>Row ' . $issue['row'] . ' - ' . $issue['nama'] . ' (' . $issue['id_reff'] . '): ' . $issue['field'] . ' = "' . $issue['original_value'] . '"</li>';
+                        $successMessage .= '<li>Row '.$issue['row'].' - '.$issue['nama'].' ('.$issue['id_reff'].'): '.$issue['field'].' = "'.$issue['original_value'].'"</li>';
                     }
                     if (count($dateIssues) > 10) {
-                        $successMessage .= '<li>... dan ' . (count($dateIssues) - 10) . ' lainnya</li>';
+                        $successMessage .= '<li>... dan '.(count($dateIssues) - 10).' lainnya</li>';
                     }
                     $successMessage .= '</ul>';
                 }
@@ -215,7 +221,7 @@ class PilotComparisonController extends Controller
 
         } catch (\Exception $e) {
             return redirect()->back()
-                ->with('error', 'Terjadi kesalahan saat mengakses Google Sheets: ' . $e->getMessage())
+                ->with('error', 'Terjadi kesalahan saat mengakses Google Sheets: '.$e->getMessage())
                 ->withInput();
         }
     }
@@ -227,7 +233,7 @@ class PilotComparisonController extends Controller
     {
         $debugData = session('pilot_debug');
 
-        if (!$debugData) {
+        if (! $debugData) {
             return redirect()->route('pilot-comparison.create')
                 ->with('error', 'Tidak ada data debug. Silakan coba import lagi dengan Debug Mode.');
         }
@@ -242,7 +248,7 @@ class PilotComparisonController extends Controller
     /**
      * Show debug information for troubleshooting
      */
-    private function showDebugInfo(array $debugInfo, ?string $errorMessage = null, ?string $successMessage = null): \Illuminate\View\View
+    private function showDebugInfo(array $debugInfo, ?string $errorMessage = null, ?string $successMessage = null): View
     {
         return view('pilot-comparison.debug', [
             'debugInfo' => $debugInfo,
@@ -281,12 +287,11 @@ class PilotComparisonController extends Controller
 
         if (curl_errno($ch)) {
             $error = curl_error($ch);
-            throw new \Exception("Failed to download Google Sheets: " . $error);
+            throw new \Exception('Failed to download Google Sheets: '.$error);
         }
 
-
         if ($httpCode !== 200) {
-            throw new \Exception("Failed to access Google Sheets. HTTP Code: " . $httpCode . ". Pastikan sheet dapat diakses publik atau dengan link.");
+            throw new \Exception('Failed to access Google Sheets. HTTP Code: '.$httpCode.'. Pastikan sheet dapat diakses publik atau dengan link.');
         }
 
         return $response;
@@ -309,12 +314,11 @@ class PilotComparisonController extends Controller
 
         if (curl_errno($ch)) {
             $error = curl_error($ch);
-            throw new \Exception("Failed to download Google Sheets: " . $error);
+            throw new \Exception('Failed to download Google Sheets: '.$error);
         }
 
-
         if ($httpCode !== 200) {
-            throw new \Exception("Failed to access Google Sheets. HTTP Code: " . $httpCode . ". Pastikan sheet dapat diakses publik atau dengan link.");
+            throw new \Exception('Failed to access Google Sheets. HTTP Code: '.$httpCode.'. Pastikan sheet dapat diakses publik atau dengan link.');
         }
 
         return $response;
@@ -335,7 +339,7 @@ class PilotComparisonController extends Controller
 
         // If it's just a number (backward compatibility)
         if (is_numeric($input)) {
-            return range(1, (int)$input);
+            return range(1, (int) $input);
         }
 
         $skipRows = [];
@@ -348,16 +352,16 @@ class PilotComparisonController extends Controller
                 // Range: "1-5" or "7-10"
                 $range = explode('-', $part);
                 if (count($range) === 2 && is_numeric($range[0]) && is_numeric($range[1])) {
-                    $start = (int)$range[0];
-                    $end = (int)$range[1];
+                    $start = (int) $range[0];
+                    $end = (int) $range[1];
                     for ($i = $start; $i <= $end; $i++) {
                         $skipRows[] = $i;
                     }
                 }
             } else {
                 // Single number: "3" or "5"
-                if (!empty($part) && is_numeric($part)) {
-                    $skipRows[] = (int)$part;
+                if (! empty($part) && is_numeric($part)) {
+                    $skipRows[] = (int) $part;
                 }
             }
         }
@@ -392,17 +396,17 @@ class PilotComparisonController extends Controller
                     $end = trim($range[1]);
 
                     // Convert letters to column indices
-                    $startIndex = \PhpOffice\PhpSpreadsheet\Cell\Coordinate::columnIndexFromString($start);
-                    $endIndex = \PhpOffice\PhpSpreadsheet\Cell\Coordinate::columnIndexFromString($end);
+                    $startIndex = Coordinate::columnIndexFromString($start);
+                    $endIndex = Coordinate::columnIndexFromString($end);
 
                     // Add all columns in range
                     for ($i = $startIndex; $i <= $endIndex; $i++) {
-                        $skipColumns[] = \PhpOffice\PhpSpreadsheet\Cell\Coordinate::stringFromColumnIndex($i);
+                        $skipColumns[] = Coordinate::stringFromColumnIndex($i);
                     }
                 }
             } else {
                 // Single column: "A" or "B"
-                if (!empty($part) && preg_match('/^[A-Z]+$/', $part)) {
+                if (! empty($part) && preg_match('/^[A-Z]+$/', $part)) {
                     $skipColumns[] = $part;
                 }
             }
@@ -419,7 +423,7 @@ class PilotComparisonController extends Controller
         $spreadsheet = IOFactory::load($filePath);
 
         // Select sheet by name or use active sheet
-        if (!empty($sheetName)) {
+        if (! empty($sheetName)) {
             try {
                 $sheet = $spreadsheet->getSheetByName($sheetName);
             } catch (\Exception $e) {
@@ -435,18 +439,18 @@ class PilotComparisonController extends Controller
         $highestColumn = $sheet->getHighestColumn();
 
         // Convert skipRows to array if it's an integer (backward compatibility)
-        if (!is_array($skipRows)) {
+        if (! is_array($skipRows)) {
             $skipRowsArray = $skipRows > 0 ? range(1, $skipRows) : [];
         } else {
             $skipRowsArray = $skipRows;
         }
 
         // Convert skipColumns to array if it's an integer (backward compatibility)
-        if (!is_array($skipColumns)) {
+        if (! is_array($skipColumns)) {
             // Old format: number of columns to skip from left (e.g., 2 = skip A,B)
             $skipColumnsArray = [];
             for ($i = 1; $i <= $skipColumns; $i++) {
-                $skipColumnsArray[] = \PhpOffice\PhpSpreadsheet\Cell\Coordinate::stringFromColumnIndex($i);
+                $skipColumnsArray[] = Coordinate::stringFromColumnIndex($i);
             }
         } else {
             $skipColumnsArray = $skipColumns;
@@ -458,11 +462,11 @@ class PilotComparisonController extends Controller
             $rowData = [];
             $columnIndex = 'A';
             while ($columnIndex <= $highestColumn) {
-                $cell = $sheet->getCell($columnIndex . $row);
+                $cell = $sheet->getCell($columnIndex.$row);
 
                 // Get value to preserve original format and avoid scientific notation
-                if (\PhpOffice\PhpSpreadsheet\Shared\Date::isDateTime($cell)) {
-                    $cellValue = \PhpOffice\PhpSpreadsheet\Shared\Date::excelToDateTimeObject($cell->getValue())->format('Y-m-d');
+                if (Date::isDateTime($cell)) {
+                    $cellValue = Date::excelToDateTimeObject($cell->getValue())->format('Y-m-d');
                 } else {
                     // Check if cell has hyperlink - if yes, use the hyperlink URL instead of cell value
                     $hyperlink = $cell->getHyperlink();
@@ -471,9 +475,9 @@ class PilotComparisonController extends Controller
                     } else {
                         $dataType = $cell->getDataType();
 
-                        if ($dataType === \PhpOffice\PhpSpreadsheet\Cell\DataType::TYPE_STRING) {
+                        if ($dataType === DataType::TYPE_STRING) {
                             $cellValue = $cell->getCalculatedValue();
-                        } elseif ($dataType === \PhpOffice\PhpSpreadsheet\Cell\DataType::TYPE_NUMERIC) {
+                        } elseif ($dataType === DataType::TYPE_NUMERIC) {
                             $rawValue = $cell->getValue();
 
                             // Check for custom number format that preserves leading zeros
@@ -509,7 +513,7 @@ class PilotComparisonController extends Controller
                 } elseif ($cellValue === null) {
                     $cellValue = '';
                 } else {
-                    $cellValue = trim((string)$cellValue);
+                    $cellValue = trim((string) $cellValue);
                 }
 
                 $rowData[] = $cellValue;
@@ -532,18 +536,18 @@ class PilotComparisonController extends Controller
             $columns = [];
             $hasData = false;
 
-            $maxColIndex = \PhpOffice\PhpSpreadsheet\Cell\Coordinate::columnIndexFromString($highestColumn);
+            $maxColIndex = Coordinate::columnIndexFromString($highestColumn);
 
             for ($colIndex = 1; $colIndex <= $maxColIndex; $colIndex++) {
-                $columnLetter = \PhpOffice\PhpSpreadsheet\Cell\Coordinate::stringFromColumnIndex($colIndex);
+                $columnLetter = Coordinate::stringFromColumnIndex($colIndex);
 
                 // Skip this column if it's in the skip array
-                if (!in_array($columnLetter, $skipColumnsArray)) {
-                    $cell = $sheet->getCell($columnLetter . $row);
+                if (! in_array($columnLetter, $skipColumnsArray)) {
+                    $cell = $sheet->getCell($columnLetter.$row);
 
                     // Handle date values first (before getting value)
-                    if (\PhpOffice\PhpSpreadsheet\Shared\Date::isDateTime($cell)) {
-                        $cellValue = \PhpOffice\PhpSpreadsheet\Shared\Date::excelToDateTimeObject($cell->getValue())->format('Y-m-d');
+                    if (Date::isDateTime($cell)) {
+                        $cellValue = Date::excelToDateTimeObject($cell->getValue())->format('Y-m-d');
                     } else {
                         // Check if cell has hyperlink - if yes, use the hyperlink URL instead of cell value
                         $hyperlink = $cell->getHyperlink();
@@ -553,11 +557,11 @@ class PilotComparisonController extends Controller
                             $dataType = $cell->getDataType();
 
                             // For string cells (including numbers stored as text), use calculated value
-                            if ($dataType === \PhpOffice\PhpSpreadsheet\Cell\DataType::TYPE_STRING) {
+                            if ($dataType === DataType::TYPE_STRING) {
                                 $cellValue = $cell->getCalculatedValue();
                             }
                             // For numeric cells, get the raw value and format with full precision
-                            elseif ($dataType === \PhpOffice\PhpSpreadsheet\Cell\DataType::TYPE_NUMERIC) {
+                            elseif ($dataType === DataType::TYPE_NUMERIC) {
                                 $rawValue = $cell->getValue();
 
                                 // Check for custom number format that preserves leading zeros
@@ -593,19 +597,19 @@ class PilotComparisonController extends Controller
                     if (is_array($cellValue) || is_object($cellValue)) {
                         $cellValue = '';
                     } else {
-                        $cellValue = $cellValue !== null ? trim((string)$cellValue) : '';
+                        $cellValue = $cellValue !== null ? trim((string) $cellValue) : '';
                     }
 
                     $columns[] = $cellValue;
 
-                    if (!empty($cellValue)) {
+                    if (! empty($cellValue)) {
                         $hasData = true;
                     }
                 }
             }
 
             // Skip empty rows
-            if (!$hasData) {
+            if (! $hasData) {
                 continue;
             }
 
@@ -721,7 +725,7 @@ class PilotComparisonController extends Controller
         // Calculate first data row for debugging info
         $firstDataRow = 1;
         foreach (range(1, $highestRow) as $row) {
-            if (!in_array($row, $skipRowsArray)) {
+            if (! in_array($row, $skipRowsArray)) {
                 $firstDataRow = $row;
                 break;
             }
@@ -730,7 +734,7 @@ class PilotComparisonController extends Controller
         // Get sample first row data for debugging
         $sampleFirstRow = [];
         $sampleColumnsCount = 0;
-        if (!empty($data)) {
+        if (! empty($data)) {
             // Get first data row columns array before mapping
             $row = $firstDataRow;
             while (in_array($row, $skipRowsArray) && $row <= $highestRow) {
@@ -738,15 +742,15 @@ class PilotComparisonController extends Controller
             }
 
             $columns = [];
-            $maxColIndex = \PhpOffice\PhpSpreadsheet\Cell\Coordinate::columnIndexFromString($highestColumn);
+            $maxColIndex = Coordinate::columnIndexFromString($highestColumn);
             for ($colIndex = 1; $colIndex <= $maxColIndex; $colIndex++) {
-                $columnLetter = \PhpOffice\PhpSpreadsheet\Cell\Coordinate::stringFromColumnIndex($colIndex);
-                if (!in_array($columnLetter, $skipColumnsArray)) {
-                    $cell = $sheet->getCell($columnLetter . $row);
+                $columnLetter = Coordinate::stringFromColumnIndex($colIndex);
+                if (! in_array($columnLetter, $skipColumnsArray)) {
+                    $cell = $sheet->getCell($columnLetter.$row);
 
                     // Get value to preserve original format and avoid scientific notation
-                    if (\PhpOffice\PhpSpreadsheet\Shared\Date::isDateTime($cell)) {
-                        $cellValue = \PhpOffice\PhpSpreadsheet\Shared\Date::excelToDateTimeObject($cell->getValue())->format('Y-m-d');
+                    if (Date::isDateTime($cell)) {
+                        $cellValue = Date::excelToDateTimeObject($cell->getValue())->format('Y-m-d');
                     } else {
                         // Check if cell has hyperlink - if yes, use the hyperlink URL instead of cell value
                         $hyperlink = $cell->getHyperlink();
@@ -755,9 +759,9 @@ class PilotComparisonController extends Controller
                         } else {
                             $dataType = $cell->getDataType();
 
-                            if ($dataType === \PhpOffice\PhpSpreadsheet\Cell\DataType::TYPE_STRING) {
+                            if ($dataType === DataType::TYPE_STRING) {
                                 $cellValue = $cell->getCalculatedValue();
-                            } elseif ($dataType === \PhpOffice\PhpSpreadsheet\Cell\DataType::TYPE_NUMERIC) {
+                            } elseif ($dataType === DataType::TYPE_NUMERIC) {
                                 $rawValue = $cell->getValue();
 
                                 // Check for custom number format that preserves leading zeros
@@ -787,7 +791,7 @@ class PilotComparisonController extends Controller
                         }
                     }
 
-                    $cellValue = $cellValue !== null ? trim((string)$cellValue) : '';
+                    $cellValue = $cellValue !== null ? trim((string) $cellValue) : '';
                     $columns[] = $cellValue;
                 }
             }
@@ -796,10 +800,10 @@ class PilotComparisonController extends Controller
 
             // Debug: Show which columns are being read
             $columnsRead = [];
-            $maxColIndex = \PhpOffice\PhpSpreadsheet\Cell\Coordinate::columnIndexFromString($highestColumn);
+            $maxColIndex = Coordinate::columnIndexFromString($highestColumn);
             for ($i = 1; $i <= $maxColIndex; $i++) {
-                $colLetter = \PhpOffice\PhpSpreadsheet\Cell\Coordinate::stringFromColumnIndex($i);
-                if (!in_array($colLetter, $skipColumnsArray)) {
+                $colLetter = Coordinate::stringFromColumnIndex($i);
+                if (! in_array($colLetter, $skipColumnsArray)) {
                     $columnsRead[] = $colLetter;
                 }
             }
@@ -815,15 +819,15 @@ class PilotComparisonController extends Controller
             }
 
             $rowData = ['_row_number' => $row];
-            $maxColIndex = \PhpOffice\PhpSpreadsheet\Cell\Coordinate::columnIndexFromString($highestColumn);
+            $maxColIndex = Coordinate::columnIndexFromString($highestColumn);
             for ($colIndex = 1; $colIndex <= $maxColIndex; $colIndex++) {
-                $columnLetter = \PhpOffice\PhpSpreadsheet\Cell\Coordinate::stringFromColumnIndex($colIndex);
-                if (!in_array($columnLetter, $skipColumnsArray)) {
-                    $cell = $sheet->getCell($columnLetter . $row);
+                $columnLetter = Coordinate::stringFromColumnIndex($colIndex);
+                if (! in_array($columnLetter, $skipColumnsArray)) {
+                    $cell = $sheet->getCell($columnLetter.$row);
 
                     // Get value to preserve original format and avoid scientific notation
-                    if (\PhpOffice\PhpSpreadsheet\Shared\Date::isDateTime($cell)) {
-                        $cellValue = \PhpOffice\PhpSpreadsheet\Shared\Date::excelToDateTimeObject($cell->getValue())->format('Y-m-d');
+                    if (Date::isDateTime($cell)) {
+                        $cellValue = Date::excelToDateTimeObject($cell->getValue())->format('Y-m-d');
                     } else {
                         // Check if cell has hyperlink - if yes, use the hyperlink URL instead of cell value
                         $hyperlink = $cell->getHyperlink();
@@ -832,9 +836,9 @@ class PilotComparisonController extends Controller
                         } else {
                             $dataType = $cell->getDataType();
 
-                            if ($dataType === \PhpOffice\PhpSpreadsheet\Cell\DataType::TYPE_STRING) {
+                            if ($dataType === DataType::TYPE_STRING) {
                                 $cellValue = $cell->getCalculatedValue();
-                            } elseif ($dataType === \PhpOffice\PhpSpreadsheet\Cell\DataType::TYPE_NUMERIC) {
+                            } elseif ($dataType === DataType::TYPE_NUMERIC) {
                                 $rawValue = $cell->getValue();
 
                                 // Check for custom number format that preserves leading zeros
@@ -864,7 +868,7 @@ class PilotComparisonController extends Controller
                         }
                     }
 
-                    $cellValue = $cellValue !== null ? trim((string)$cellValue) : '';
+                    $cellValue = $cellValue !== null ? trim((string) $cellValue) : '';
                     $rowData[] = $cellValue;
                 }
             }
@@ -892,6 +896,7 @@ class PilotComparisonController extends Controller
     private function parseCsvDataWithSkipAndInfo(string $csvData, int $skipRows = 0): array
     {
         $result = $this->parseCsvDataWithSkipInternal($csvData, $skipRows);
+
         return [
             'data' => $result['data'],
             'auto_skip_count' => $result['auto_skip_count'],
@@ -906,6 +911,7 @@ class PilotComparisonController extends Controller
     private function parseCsvDataWithSkip(string $csvData, int $skipRows = 0): array
     {
         $result = $this->parseCsvDataWithSkipInternal($csvData, $skipRows);
+
         return $result['data'];
     }
 
@@ -943,16 +949,17 @@ class PilotComparisonController extends Controller
         $headers = str_getcsv($headerLine);
 
         // Clean and normalize headers
-        $headers = array_map(function($header) {
+        $headers = array_map(function ($header) {
             // Remove line breaks and extra spaces from header
             $header = preg_replace('/\s+/', ' ', $header);
+
             return trim(strtolower($header));
         }, $headers);
 
         // Remove empty headers and reindex
         $cleanHeaders = [];
         foreach ($headers as $index => $header) {
-            if (!empty($header)) {
+            if (! empty($header)) {
                 $cleanHeaders[$index] = $header;
             }
         }
@@ -983,13 +990,13 @@ class PilotComparisonController extends Controller
             // Skip if all values are empty
             $hasData = false;
             foreach ($record as $value) {
-                if (!empty($value)) {
+                if (! empty($value)) {
                     $hasData = true;
                     break;
                 }
             }
 
-            if (!$hasData) {
+            if (! $hasData) {
                 continue;
             }
 
@@ -1016,7 +1023,7 @@ class PilotComparisonController extends Controller
             ];
 
             // Only add if has reff_id
-            if (!empty($processedRecord['reff_id_pelanggan'])) {
+            if (! empty($processedRecord['reff_id_pelanggan'])) {
                 $data[] = $processedRecord;
             }
         }
@@ -1064,7 +1071,7 @@ class PilotComparisonController extends Controller
 
         } catch (\Exception $e) {
             return redirect()->back()
-                ->with('error', 'Terjadi kesalahan saat membaca file: ' . $e->getMessage())
+                ->with('error', 'Terjadi kesalahan saat membaca file: '.$e->getMessage())
                 ->withInput();
         }
     }
@@ -1076,7 +1083,7 @@ class PilotComparisonController extends Controller
     {
         $previewData = session('pilot_preview');
 
-        if (!$previewData) {
+        if (! $previewData) {
             return redirect()->route('pilot-comparison.create')
                 ->with('error', 'Tidak ada data preview. Silakan upload file terlebih dahulu.');
         }
@@ -1092,8 +1099,8 @@ class PilotComparisonController extends Controller
         $fileName = $previewData['original_name'];
 
         // Get column names from first record, exclude raw_data
-        $columns = !empty($pilotData) ? array_keys($pilotData[0]) : [];
-        $columns = array_filter($columns, function($col) {
+        $columns = ! empty($pilotData) ? array_keys($pilotData[0]) : [];
+        $columns = array_filter($columns, function ($col) {
             return $col !== 'raw_data';
         });
 
@@ -1136,7 +1143,7 @@ class PilotComparisonController extends Controller
 
                     $pilot['batch_id'] = $batchId;
                     $pilot['uploaded_by'] = $userId;
-                    \App\Models\Pilot::create($pilot);
+                    Pilot::create($pilot);
                     $savedCount++;
                 }
 
@@ -1151,16 +1158,16 @@ class PilotComparisonController extends Controller
                 session()->forget('pilot_preview');
 
                 // Prepare success message with warnings if any
-                $successMessage = 'Data PILOT berhasil diupload! Total: ' . $savedCount . ' records';
+                $successMessage = 'Data PILOT berhasil diupload! Total: '.$savedCount.' records';
 
                 if (count($dateIssues) > 0) {
-                    $successMessage .= '<br><br><strong>Peringatan:</strong> ' . count($dateIssues) . ' tanggal gagal di-parse dan disimpan sebagai NULL:';
+                    $successMessage .= '<br><br><strong>Peringatan:</strong> '.count($dateIssues).' tanggal gagal di-parse dan disimpan sebagai NULL:';
                     $successMessage .= '<ul>';
                     foreach (array_slice($dateIssues, 0, 10) as $issue) {
-                        $successMessage .= '<li>Row ' . $issue['row'] . ' - ' . $issue['nama'] . ' (' . $issue['id_reff'] . '): ' . $issue['field'] . ' = "' . $issue['original_value'] . '"</li>';
+                        $successMessage .= '<li>Row '.$issue['row'].' - '.$issue['nama'].' ('.$issue['id_reff'].'): '.$issue['field'].' = "'.$issue['original_value'].'"</li>';
                     }
                     if (count($dateIssues) > 10) {
-                        $successMessage .= '<li>... dan ' . (count($dateIssues) - 10) . ' lainnya</li>';
+                        $successMessage .= '<li>... dan '.(count($dateIssues) - 10).' lainnya</li>';
                     }
                     $successMessage .= '</ul>';
                 }
@@ -1178,7 +1185,7 @@ class PilotComparisonController extends Controller
                 }
 
                 return redirect()->back()
-                    ->with('error', 'Terjadi kesalahan: ' . $e->getMessage());
+                    ->with('error', 'Terjadi kesalahan: '.$e->getMessage());
             }
         }
 
@@ -1213,8 +1220,9 @@ class PilotComparisonController extends Controller
 
         } catch (\Exception $e) {
             DB::rollBack();
+
             return redirect()->back()
-                ->with('error', 'Terjadi kesalahan: ' . $e->getMessage())
+                ->with('error', 'Terjadi kesalahan: '.$e->getMessage())
                 ->withInput();
         }
     }
@@ -1239,14 +1247,15 @@ class PilotComparisonController extends Controller
                     $pilot->padukuhan, $pilot->penetrasi_pengembangan,
                     $pilot->keterangan, $pilot->batal, $pilot->keterangan_batal,
                     $pilot->anomali, $pilot->tanggal_terpasang_sk,
-                    $pilot->tanggal_terpasang_sr, $pilot->tanggal_terpasang_gas_in
+                    $pilot->tanggal_terpasang_sr, $pilot->tanggal_terpasang_gas_in,
                 ])));
+
                 return $pilot;
             });
 
         // Get batch summary
-        $summary = (object)[
-            'total' => $allPilots->count()
+        $summary = (object) [
+            'total' => $allPilots->count(),
         ];
 
         return view('pilot-comparison.show', compact('allPilots', 'batch', 'summary'));
@@ -1278,16 +1287,17 @@ class PilotComparisonController extends Controller
                         'nama' => $pilot->nama,
                         'alamat' => $pilot->alamat,
                         'status' => 'Perlu generate reff_id',
-                        'action_needed' => 'Generate reff_id baru'
+                        'action_needed' => 'Generate reff_id baru',
                     ];
+
                     continue;
                 }
 
                 // Check if exists in database
-                $existsInDb = \App\Models\CalonPelanggan::where('reff_id_pelanggan', $pilot->id_reff)->exists();
+                $existsInDb = CalonPelanggan::where('reff_id_pelanggan', $pilot->id_reff)->exists();
 
                 // Category 2: Reff ID ada di pilot tapi belum ada di database
-                if (!$existsInDb) {
+                if (! $existsInDb) {
                     $results['new_customers'][] = [
                         'pilot_id' => $pilot->id,
                         'reff_id' => $pilot->id_reff,
@@ -1297,7 +1307,7 @@ class PilotComparisonController extends Controller
                         'tanggal_sr' => $pilot->tanggal_terpasang_sr,
                         'tanggal_gas_in' => $pilot->tanggal_terpasang_gas_in,
                         'status' => 'Pelanggan baru, belum ada di database',
-                        'action_needed' => 'Insert ke calon_pelanggan'
+                        'action_needed' => 'Insert ke calon_pelanggan',
                     ];
 
                     // SKIP incomplete installation check untuk pelanggan baru
@@ -1305,19 +1315,19 @@ class PilotComparisonController extends Controller
                 } else {
                     // Category 3 & 4: Exists in database - check for incomplete installation & date differences
                     // Syarat: Reff_id ADA di database DAN minimal ada 1 tanggal di pilot
-                    $hasPilotDate = !empty($pilot->tanggal_terpasang_sk) ||
-                                    !empty($pilot->tanggal_terpasang_sr) ||
-                                    !empty($pilot->tanggal_terpasang_gas_in);
+                    $hasPilotDate = ! empty($pilot->tanggal_terpasang_sk) ||
+                                    ! empty($pilot->tanggal_terpasang_sr) ||
+                                    ! empty($pilot->tanggal_terpasang_gas_in);
 
                     // Skip jika tidak ada tanggal sama sekali di pilot
-                    if (!$hasPilotDate) {
+                    if (! $hasPilotDate) {
                         continue;
                     }
 
-                    $pelanggan = \App\Models\CalonPelanggan::where('reff_id_pelanggan', $pilot->id_reff)->first();
-                    $skData = \App\Models\SkData::where('reff_id_pelanggan', $pilot->id_reff)->first();
-                    $srData = \App\Models\SrData::where('reff_id_pelanggan', $pilot->id_reff)->first();
-                    $gasInData = \App\Models\GasInData::where('reff_id_pelanggan', $pilot->id_reff)->first();
+                    $pelanggan = CalonPelanggan::where('reff_id_pelanggan', $pilot->id_reff)->first();
+                    $skData = SkData::where('reff_id_pelanggan', $pilot->id_reff)->first();
+                    $srData = SrData::where('reff_id_pelanggan', $pilot->id_reff)->first();
+                    $gasInData = GasInData::where('reff_id_pelanggan', $pilot->id_reff)->first();
 
                     // Build incomplete data with status for each field
                     $incompleteData = [
@@ -1337,8 +1347,8 @@ class PilotComparisonController extends Controller
                     $hasIssue = false;
 
                     // Check SK
-                    if (!empty($pilot->tanggal_terpasang_sk)) {
-                        if (!$skData || empty($skData->tanggal_instalasi)) {
+                    if (! empty($pilot->tanggal_terpasang_sk)) {
+                        if (! $skData || empty($skData->tanggal_instalasi)) {
                             // Ada di pilot tapi belum ada di database
                             $incompleteData['sk_status'] = 'missing_db';
                             $hasIssue = true;
@@ -1355,8 +1365,8 @@ class PilotComparisonController extends Controller
                     }
 
                     // Check SR
-                    if (!empty($pilot->tanggal_terpasang_sr)) {
-                        if (!$srData || empty($srData->tanggal_pemasangan)) {
+                    if (! empty($pilot->tanggal_terpasang_sr)) {
+                        if (! $srData || empty($srData->tanggal_pemasangan)) {
                             // Ada di pilot tapi belum ada di database
                             $incompleteData['sr_status'] = 'missing_db';
                             $hasIssue = true;
@@ -1373,8 +1383,8 @@ class PilotComparisonController extends Controller
                     }
 
                     // Check Gas In
-                    if (!empty($pilot->tanggal_terpasang_gas_in)) {
-                        if (!$gasInData || empty($gasInData->tanggal_gas_in)) {
+                    if (! empty($pilot->tanggal_terpasang_gas_in)) {
+                        if (! $gasInData || empty($gasInData->tanggal_gas_in)) {
                             // Ada di pilot tapi belum ada di database
                             $incompleteData['gas_in_status'] = 'missing_db';
                             $hasIssue = true;
@@ -1405,17 +1415,23 @@ class PilotComparisonController extends Controller
             }
 
             // Sort incomplete by earliest date across all three fields
-            usort($results['incomplete_installation'], function($a, $b) {
+            usort($results['incomplete_installation'], function ($a, $b) {
                 // Get earliest date from each record
                 $aDates = array_filter([$a['tanggal_sk'], $a['tanggal_sr'], $a['tanggal_gas_in']]);
                 $bDates = array_filter([$b['tanggal_sk'], $b['tanggal_sr'], $b['tanggal_gas_in']]);
 
-                $aEarliest = !empty($aDates) ? min($aDates) : null;
-                $bEarliest = !empty($bDates) ? min($bDates) : null;
+                $aEarliest = ! empty($aDates) ? min($aDates) : null;
+                $bEarliest = ! empty($bDates) ? min($bDates) : null;
 
-                if (empty($aEarliest) && empty($bEarliest)) return 0;
-                if (empty($aEarliest)) return 1;
-                if (empty($bEarliest)) return -1;
+                if (empty($aEarliest) && empty($bEarliest)) {
+                    return 0;
+                }
+                if (empty($aEarliest)) {
+                    return 1;
+                }
+                if (empty($bEarliest)) {
+                    return -1;
+                }
 
                 return strcmp($aEarliest, $bEarliest);
             });
@@ -1445,13 +1461,14 @@ class PilotComparisonController extends Controller
 
             return redirect()
                 ->route('pilot-comparison.show', $batch)
-                ->with('success', 'Comparison berhasil! Ditemukan ' . count($results['new_customers']) . ' pelanggan baru, ' . count($results['date_differences']) . ' perbedaan tanggal.')
+                ->with('success', 'Comparison berhasil! Ditemukan '.count($results['new_customers']).' pelanggan baru, '.count($results['date_differences']).' perbedaan tanggal.')
                 ->with('comparison_results', $results);
 
         } catch (\Exception $e) {
             DB::rollBack();
+
             return redirect()->back()
-                ->with('error', 'Terjadi kesalahan saat comparison: ' . $e->getMessage());
+                ->with('error', 'Terjadi kesalahan saat comparison: '.$e->getMessage());
         }
     }
 
@@ -1466,11 +1483,15 @@ class PilotComparisonController extends Controller
 
         foreach ($pilots as $pilot) {
             $reffId = $pilot->id_reff;
-            if (empty($reffId)) continue;
+            if (empty($reffId)) {
+                continue;
+            }
 
             // Check if exists in database
             $pelanggan = CalonPelanggan::where('reff_id_pelanggan', $reffId)->first();
-            if (!$pelanggan) continue; // Skip pelanggan baru
+            if (! $pelanggan) {
+                continue;
+            } // Skip pelanggan baru
 
             // Get SK/SR/Gas In data
             $skData = SkData::where('reff_id_pelanggan', $reffId)->first();
@@ -1478,7 +1499,9 @@ class PilotComparisonController extends Controller
             $gasInData = GasInData::where('reff_id_pelanggan', $reffId)->first();
 
             $hasAnyModule = $skData || $srData || $gasInData;
-            if (!$hasAnyModule) continue; // Skip jika tidak ada modul sama sekali
+            if (! $hasAnyModule) {
+                continue;
+            } // Skip jika tidak ada modul sama sekali
 
             // Prepare record data
             $record = [
@@ -1497,7 +1520,7 @@ class PilotComparisonController extends Controller
             $uploadedPhotos = PhotoApproval::where('reff_id_pelanggan', $reffId)
                 ->get()
                 ->groupBy('module_name')
-                ->map(fn($items) => $items->pluck('photo_field_name')->toArray())
+                ->map(fn ($items) => $items->pluck('photo_field_name')->toArray())
                 ->toArray();
 
             // Define required evidence fields for each module (using slot names from config/aergas_photos.php)
@@ -1529,7 +1552,7 @@ class PilotComparisonController extends Controller
             if ($skData) {
                 $skUploaded = $uploadedPhotos['sk'] ?? [];
                 foreach ($skRequiredFields as $fieldName => $label) {
-                    if (!in_array($fieldName, $skUploaded)) {
+                    if (! in_array($fieldName, $skUploaded)) {
                         $record['sk_missing_evidence'][] = $label;
                     }
                 }
@@ -1539,7 +1562,7 @@ class PilotComparisonController extends Controller
             if ($srData) {
                 $srUploaded = $uploadedPhotos['sr'] ?? [];
                 foreach ($srRequiredFields as $fieldName => $label) {
-                    if (!in_array($fieldName, $srUploaded)) {
+                    if (! in_array($fieldName, $srUploaded)) {
                         $record['sr_missing_evidence'][] = $label;
                     }
                 }
@@ -1549,16 +1572,16 @@ class PilotComparisonController extends Controller
             if ($gasInData) {
                 $gasInUploaded = $uploadedPhotos['gas_in'] ?? [];
                 foreach ($gasInRequiredFields as $fieldName => $label) {
-                    if (!in_array($fieldName, $gasInUploaded)) {
+                    if (! in_array($fieldName, $gasInUploaded)) {
                         $record['gas_in_missing_evidence'][] = $label;
                     }
                 }
             }
 
             // Only add if there's at least one missing evidence
-            $hasIncomplete = !empty($record['sk_missing_evidence']) ||
-                           !empty($record['sr_missing_evidence']) ||
-                           !empty($record['gas_in_missing_evidence']);
+            $hasIncomplete = ! empty($record['sk_missing_evidence']) ||
+                           ! empty($record['sr_missing_evidence']) ||
+                           ! empty($record['gas_in_missing_evidence']);
 
             if ($hasIncomplete) {
                 $evidenceIncomplete[] = $record;
@@ -1599,15 +1622,16 @@ class PilotComparisonController extends Controller
             if ($deletedComparisonsCount > 0) {
                 $message .= ", {$deletedComparisonsCount} data comparison";
             }
-            $message .= ")";
+            $message .= ')';
 
             return redirect()
                 ->route('pilot-comparison.index')
                 ->with('success', $message);
         } catch (\Exception $e) {
             DB::rollBack();
+
             return redirect()->back()
-                ->with('error', 'Terjadi kesalahan: ' . $e->getMessage());
+                ->with('error', 'Terjadi kesalahan: '.$e->getMessage());
         }
     }
 
@@ -1619,8 +1643,8 @@ class PilotComparisonController extends Controller
         $comparisons = PilotComparison::where('batch_id', $batch)->get();
 
         return Excel::download(
-            new \App\Exports\PilotComparisonExport($comparisons),
-            'pilot-comparison-' . $batch . '.xlsx'
+            new PilotComparisonExport($comparisons),
+            'pilot-comparison-'.$batch.'.xlsx'
         );
     }
 
@@ -1692,12 +1716,13 @@ class PilotComparisonController extends Controller
         try {
             // If it's an Excel date serial number
             if (is_numeric($dateValue)) {
-                $date = \PhpOffice\PhpSpreadsheet\Shared\Date::excelToDateTimeObject($dateValue);
+                $date = Date::excelToDateTimeObject($dateValue);
+
                 return $date->format('Y-m-d');
             }
 
             // Normalize the date string
-            $dateValue = trim((string)$dateValue);
+            $dateValue = trim((string) $dateValue);
 
             // Convert Indonesian month names to English
             $monthMap = [
@@ -1751,7 +1776,7 @@ class PilotComparisonController extends Controller
             // Replace Indonesian/typo month names with English
             foreach ($monthMap as $indonesian => $english) {
                 if (stripos($dateValueLower, $indonesian) !== false) {
-                    $dateValue = preg_replace('/\b' . $indonesian . '\b/i', $english, $dateValue);
+                    $dateValue = preg_replace('/\b'.$indonesian.'\b/i', $english, $dateValue);
                     break;
                 }
             }
@@ -1780,10 +1805,12 @@ class PilotComparisonController extends Controller
 
             // Fallback: Try Carbon parse
             $date = Carbon::parse($dateValue);
+
             return $date->format('Y-m-d');
         } catch (\Exception $e) {
             // Log the failed date parsing for debugging
-            \Log::warning("Failed to parse date: " . $dateValue . " - Error: " . $e->getMessage());
+            \Log::warning('Failed to parse date: '.$dateValue.' - Error: '.$e->getMessage());
+
             return null;
         }
     }
@@ -1793,9 +1820,10 @@ class PilotComparisonController extends Controller
      */
     private function parseInteger($value): ?int
     {
-        if (empty($value) || !is_numeric($value)) {
+        if (empty($value) || ! is_numeric($value)) {
             return null;
         }
+
         return (int) $value;
     }
 
@@ -1818,7 +1846,7 @@ class PilotComparisonController extends Controller
                 $parsedValue = $record[$parsedField] ?? null;
 
                 // Check if original has value but parsed is null
-                if (!empty($originalValue) && is_null($parsedValue)) {
+                if (! empty($originalValue) && is_null($parsedValue)) {
                     $issues[] = [
                         'row' => $rowNumber,
                         'id_reff' => $record['id_reff'] ?? 'Unknown',
@@ -1848,7 +1876,7 @@ class PilotComparisonController extends Controller
             // Find in database
             $pelanggan = CalonPelanggan::where('reff_id_pelanggan', $reffId)->first();
 
-            if (!$pelanggan) {
+            if (! $pelanggan) {
                 // Not found in database
                 $results[] = PilotComparison::create([
                     'batch_id' => $batchId,
@@ -1866,6 +1894,7 @@ class PilotComparisonController extends Controller
                     'differences' => ['missing' => 'Data tidak ditemukan di database'],
                     'uploaded_by' => $userId,
                 ]);
+
                 continue;
             }
 

@@ -6,7 +6,6 @@ use App\Http\Controllers\Controller;
 use App\Models\BaSignature;
 use App\Models\CalonPelanggan;
 use App\Models\GasInData;
-use App\Models\SkData;
 use App\Models\SrData;
 use App\Services\BaSignatureService;
 use App\Services\BeritaAcaraService;
@@ -76,7 +75,7 @@ class BaSignatureController extends Controller
         $this->authorizeBaType($request, $baType);
 
         $readiness = $this->signatureService->checkReadiness($customer, $baType);
-        if (!$readiness['ready']) {
+        if (! $readiness['ready']) {
             return response()->json([
                 'success' => false,
                 'message' => $readiness['reason'] ?? 'Dokumen belum siap untuk ditandatangani.',
@@ -96,7 +95,7 @@ class BaSignatureController extends Controller
         // Mencegah non-admin menimpa/mengganti tanda tangan yang sudah ada
         if (
             $this->signatureService->hasSignature($customer->reff_id_pelanggan, $baType, $signerRole)
-            && !$request->user()->isAdminLike()
+            && ! $request->user()->isAdminLike()
         ) {
             return response()->json([
                 'success' => false,
@@ -110,6 +109,7 @@ class BaSignatureController extends Controller
             && $this->signatureService->hasSignature($customer->reff_id_pelanggan, $baType, BaSignature::ROLE_PETUGAS)
         ) {
             $fnLabel = BaSignature::officerFunctionLabel($baType);
+
             return response()->json([
                 'success' => false,
                 'message' => "Tanda tangan pelanggan tidak dapat diubah sebelum tanda tangan {$fnLabel} dibatalkan terlebih dahulu.",
@@ -136,7 +136,7 @@ class BaSignatureController extends Controller
 
             return response()->json([
                 'success' => true,
-                'message' => 'Tanda tangan ' . BaSignature::shortLabelFor($baType) . ' berhasil disimpan.',
+                'message' => 'Tanda tangan '.BaSignature::shortLabelFor($baType).' berhasil disimpan.',
                 'data' => $statuses[$baType] ?? null,
             ]);
         } catch (ValidationException $e) {
@@ -148,7 +148,7 @@ class BaSignatureController extends Controller
         } catch (\Throwable $e) {
             return response()->json([
                 'success' => false,
-                'message' => 'Gagal menyimpan tanda tangan: ' . $e->getMessage(),
+                'message' => 'Gagal menyimpan tanda tangan: '.$e->getMessage(),
             ], 500);
         }
     }
@@ -159,14 +159,14 @@ class BaSignatureController extends Controller
      */
     public function destroy(Request $request, CalonPelanggan $customer, string $baType): JsonResponse
     {
-        if (!$request->user()->isAdminLike()) {
+        if (! $request->user()->isAdminLike()) {
             return response()->json([
                 'success' => false,
                 'message' => 'Pembatalan tanda tangan hanya dapat dilakukan oleh Admin atau Super Admin.',
             ], 403);
         }
 
-        if (!BaSignature::isValidType($baType)) {
+        if (! BaSignature::isValidType($baType)) {
             abort(404, 'Jenis Berita Acara tidak dikenal.');
         }
 
@@ -182,7 +182,7 @@ class BaSignatureController extends Controller
             return response()->json([
                 'success' => false,
                 'message' => collect($e->errors())->flatten()->first() ?? 'Pembatalan tanda tangan tidak diizinkan.',
-                'errors'  => $e->errors(),
+                'errors' => $e->errors(),
             ], 422);
         }
 
@@ -198,9 +198,9 @@ class BaSignatureController extends Controller
         $pendingCount = $this->signatureService->countPendingOfficerTasks($request->user()->id);
 
         return response()->json([
-            'success'       => true,
-            'message'       => 'Tanda tangan ' . $roleLabel . ' untuk ' . BaSignature::shortLabelFor($baType) . ' berhasil dibatalkan.',
-            'data'          => $statuses[$baType] ?? null,
+            'success' => true,
+            'message' => 'Tanda tangan '.$roleLabel.' untuk '.BaSignature::shortLabelFor($baType).' berhasil dibatalkan.',
+            'data' => $statuses[$baType] ?? null,
             'pending_count' => $pendingCount,
         ]);
     }
@@ -215,7 +215,7 @@ class BaSignatureController extends Controller
         $role = $request->query('role', BaSignature::ROLE_PELANGGAN);
         $sig = $this->signatureService->getSignature($customer->reff_id_pelanggan, $baType, $role);
 
-        if (!$sig || !$sig->fileExists()) {
+        if (! $sig || ! $sig->fileExists()) {
             abort(404, 'Tanda tangan tidak ditemukan.');
         }
 
@@ -239,7 +239,7 @@ class BaSignatureController extends Controller
         $this->authorizeBaType($request, $baType);
 
         $readiness = $this->signatureService->checkReadiness($customer, $baType);
-        if (!$readiness['ready']) {
+        if (! $readiness['ready']) {
             $reason = $readiness['reason'] ?? 'Dokumen belum siap untuk di-preview.';
             if ($request->expectsJson() || $request->ajax()) {
                 return response()->json([
@@ -263,26 +263,26 @@ class BaSignatureController extends Controller
             }
 
             $result = $pdfTemplateService->generateBaSk($customer, false);
-            if (!$result['success']) {
+            if (! $result['success']) {
                 abort(422, $result['message'] ?? 'Gagal memuat preview BA SK.');
             }
 
             return response()->file($result['path'], [
                 'Content-Type' => 'application/pdf',
-                'Content-Disposition' => 'inline; filename="' . $result['filename'] . '"',
+                'Content-Disposition' => 'inline; filename="'.$result['filename'].'"',
                 'Cache-Control' => 'no-store, no-cache, must-revalidate, max-age=0',
             ])->deleteFileAfterSend(true);
         }
 
         if ($baType === BaSignature::BA_MGRT) {
             $result = $pdfTemplateService->generateBaMgrt($customer, false);
-            if (!$result['success']) {
+            if (! $result['success']) {
                 abort(422, $result['message'] ?? 'Gagal memuat preview BA MGRT.');
             }
 
             return response()->file($result['path'], [
                 'Content-Type' => 'application/pdf',
-                'Content-Disposition' => 'inline; filename="' . $result['filename'] . '"',
+                'Content-Disposition' => 'inline; filename="'.$result['filename'].'"',
                 'Cache-Control' => 'no-store, no-cache, must-revalidate, max-age=0',
             ])->deleteFileAfterSend(true);
         }
@@ -294,7 +294,7 @@ class BaSignatureController extends Controller
             ]), fn (SrData $m) => $m->setRelation('calonPelanggan', $customer));
 
             $result = $beritaAcaraService->generateSrBeritaAcara($sr, false);
-            if (!$result['success']) {
+            if (! $result['success']) {
                 abort(422, $result['message'] ?? 'Gagal memuat preview BA SR.');
             }
 
@@ -309,7 +309,7 @@ class BaSignatureController extends Controller
             ]), fn (GasInData $m) => $m->setRelation('calonPelanggan', $customer));
 
             $result = $beritaAcaraService->generateGasInBeritaAcara($gasIn, false);
-            if (!$result['success']) {
+            if (! $result['success']) {
                 abort(422, $result['message'] ?? 'Gagal memuat preview BA Gas In.');
             }
 
@@ -318,6 +318,7 @@ class BaSignatureController extends Controller
 
         if (in_array($baType, [BaSignature::ISO_SK, BaSignature::ISO_SR], true)) {
             $isoModule = $baType === BaSignature::ISO_SK ? 'sk' : 'sr';
+
             return app(IsometricDrawingController::class)->pdf($request, $customer->reff_id_pelanggan, $isoModule);
         }
 
@@ -326,15 +327,15 @@ class BaSignatureController extends Controller
 
     protected function authorizeBaType(Request $request, string $baType): void
     {
-        if (!BaSignature::isValidType($baType)) {
+        if (! BaSignature::isValidType($baType)) {
             abort(404, 'Jenis Berita Acara tidak dikenal.');
         }
 
         $meta = BaSignature::registry()[$baType];
         $allowedDocTypes = $request->user()->allowedDocumentTypes();
 
-        if (!in_array($meta['doc_type'], $allowedDocTypes, true)) {
-            abort(403, 'Anda tidak memiliki akses untuk tanda tangan ' . $meta['short_label'] . '.');
+        if (! in_array($meta['doc_type'], $allowedDocTypes, true)) {
+            abort(403, 'Anda tidak memiliki akses untuk tanda tangan '.$meta['short_label'].'.');
         }
     }
 }

@@ -97,13 +97,13 @@ class FileStorageSeeder extends Seeder
                 'file_size' => 2097152, // 2MB
                 'file_hash' => hash('sha256', 'mgrt_foundation_aer005_content'),
                 'uploaded_by' => $mgrtUser->id,
-            ]
+            ],
         ];
 
         foreach ($fileStorages as $data) {
             FileStorage::create($data);
         }
 
-        $this->command->info('Created ' . count($fileStorages) . ' file storage records successfully.');
+        $this->command->info('Created '.count($fileStorages).' file storage records successfully.');
     }
 }

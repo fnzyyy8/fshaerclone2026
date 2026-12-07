@@ -5,7 +5,8 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
-return new class extends Migration {
+return new class extends Migration
+{
     public function up(): void
     {
         Schema::table('calon_pelanggan', function (Blueprint $table) {
@@ -13,7 +14,7 @@ return new class extends Migration {
             $table->string('padukuhan', 120)->nullable()->after('kelurahan');
 
             // kalau kolom lama tidak dipakai lagi, boleh di-drop:
-            if (Schema::hasColumn('calon_pelanggan','wilayah_area')) {
+            if (Schema::hasColumn('calon_pelanggan', 'wilayah_area')) {
                 $table->dropColumn('wilayah_area');
             }
         });
@@ -23,7 +24,7 @@ return new class extends Migration {
     {
         Schema::table('calon_pelanggan', function (Blueprint $table) {
             // rollback
-            $table->dropColumn(['kelurahan','padukuhan']);
+            $table->dropColumn(['kelurahan', 'padukuhan']);
             // $table->string('wilayah_area',100)->nullable();
         });
     }

@@ -2,10 +2,9 @@
 
 namespace App\Console\Commands;
 
-use Illuminate\Console\Command;
-use App\Models\JalurLineNumber;
 use App\Models\JalurJointData;
-use Illuminate\Support\Facades\DB;
+use App\Models\JalurLineNumber;
+use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Log;
 
 class SyncJalurJointCount extends Command
@@ -25,7 +24,7 @@ class SyncJalurJointCount extends Command
         $dryRun = $this->option('dry-run');
         $force = $this->option('force');
 
-        $this->info("Jalur Joint Count Sync");
+        $this->info('Jalur Joint Count Sync');
         $this->newLine();
 
         // Build query
@@ -39,7 +38,7 @@ class SyncJalurJointCount extends Command
         if ($specificCluster) {
             $query->whereHas('cluster', function ($q) use ($specificCluster) {
                 $q->where('code_cluster', $specificCluster)
-                  ->orWhere('nama_cluster', 'like', "%{$specificCluster}%");
+                    ->orWhere('nama_cluster', 'like', "%{$specificCluster}%");
             });
             $this->info("Filtering: Cluster = {$specificCluster}");
         }
@@ -47,16 +46,18 @@ class SyncJalurJointCount extends Command
         $lineNumbers = $query->get();
 
         if ($lineNumbers->isEmpty()) {
-            $this->warn("No line numbers found with the specified criteria.");
+            $this->warn('No line numbers found with the specified criteria.');
+
             return 0;
         }
 
         $this->info("Found {$lineNumbers->count()} line numbers to process");
         $this->newLine();
 
-        if (!$dryRun && !$force) {
-            if (!$this->confirm('Do you want to proceed with syncing joint counts?')) {
+        if (! $dryRun && ! $force) {
+            if (! $this->confirm('Do you want to proceed with syncing joint counts?')) {
                 $this->info('Sync cancelled.');
+
                 return 0;
             }
         }
@@ -90,7 +91,7 @@ class SyncJalurJointCount extends Command
             if ($changed) {
                 $stats['updated']++;
 
-                if (!$dryRun) {
+                if (! $dryRun) {
                     $lineNumber->update([
                         'total_joint_from' => $counts['from'],
                         'total_joint_to' => $counts['to'],
@@ -98,9 +99,9 @@ class SyncJalurJointCount extends Command
                         'total_joint' => $counts['total'],
                     ]);
 
-                    Log::info("Joint count synced", [
+                    Log::info('Joint count synced', [
                         'line_number' => $lineNumber->line_number,
-                        'counts' => $counts
+                        'counts' => $counts,
                     ]);
                 }
             } else {
@@ -139,8 +140,8 @@ class SyncJalurJointCount extends Command
         // Total is unique count (a joint might use the same line multiple times)
         $total = JalurJointData::where(function ($query) use ($lineNumber) {
             $query->where('joint_line_from', $lineNumber)
-                  ->orWhere('joint_line_to', $lineNumber)
-                  ->orWhere('joint_line_optional', $lineNumber);
+                ->orWhere('joint_line_to', $lineNumber)
+                ->orWhere('joint_line_optional', $lineNumber);
         })->count();
 
         return [
@@ -153,9 +154,9 @@ class SyncJalurJointCount extends Command
 
     private function displaySummary(array $stats, bool $dryRun): void
     {
-        $this->info("=" . str_repeat("=", 60));
-        $this->info("Summary");
-        $this->info("=" . str_repeat("=", 60));
+        $this->info('='.str_repeat('=', 60));
+        $this->info('Summary');
+        $this->info('='.str_repeat('=', 60));
 
         $this->table(
             ['Metric', 'Count'],

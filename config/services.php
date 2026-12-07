@@ -102,7 +102,7 @@ return [
             'image/jpg',
             'image/gif',
             'image/webp',
-            'application/pdf'
+            'application/pdf',
         ],
         'sla_tracer_hours' => env('AERGAS_SLA_TRACER_HOURS', 24),
         'sla_cgp_hours' => env('AERGAS_SLA_CGP_HOURS', 48),

@@ -4,19 +4,16 @@ namespace App\Http\Controllers\Web;
 
 use App\Http\Controllers\Controller;
 use App\Models\CalonPelanggan;
-use App\Models\SkData;
-use App\Models\SrData;
-use App\Models\GasInData;
-use App\Models\PhotoApproval;
+use App\Services\ComprehensiveExportService;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 
 class ComprehensiveReportController extends Controller
 {
-    private \App\Services\ComprehensiveExportService $exportService;
+    private ComprehensiveExportService $exportService;
 
-    public function __construct(\App\Services\ComprehensiveExportService $exportService)
+    public function __construct(ComprehensiveExportService $exportService)
     {
         $this->exportService = $exportService;
     }
@@ -57,7 +54,7 @@ class ComprehensiveReportController extends Controller
                 'gasInData.photoApprovals' => function ($q) {
                     $q->where('photo_status', 'cgp_approved')
                         ->whereNotNull('drive_file_id');
-                }
+                },
             ])
                 ->where('progress_status', 'done')
                 ->whereHas('skData', function ($q) {
@@ -82,11 +79,11 @@ class ComprehensiveReportController extends Controller
             }
 
             if ($filters['kelurahan']) {
-                $query->where('kelurahan', 'like', '%' . $filters['kelurahan'] . '%');
+                $query->where('kelurahan', 'like', '%'.$filters['kelurahan'].'%');
             }
 
             if ($filters['padukuhan']) {
-                $query->where('padukuhan', 'like', '%' . $filters['padukuhan'] . '%');
+                $query->where('padukuhan', 'like', '%'.$filters['padukuhan'].'%');
             }
 
             if ($filters['jenis_pelanggan']) {
@@ -126,7 +123,7 @@ class ComprehensiveReportController extends Controller
                 'total_customers' => CalonPelanggan::count(),
                 'completion_rate' => CalonPelanggan::count() > 0
                     ? round(($query->count() / CalonPelanggan::count()) * 100, 1)
-                    : 0
+                    : 0,
             ];
 
             // For AJAX requests
@@ -135,7 +132,7 @@ class ComprehensiveReportController extends Controller
                     'success' => true,
                     'data' => $customers,
                     'stats' => $stats,
-                    'filters' => $filters
+                    'filters' => $filters,
                 ]);
             }
 
@@ -157,7 +154,7 @@ class ComprehensiveReportController extends Controller
                 'kelurahanList' => collect(),
                 'padukuhanList' => collect(),
                 'filters' => $filters ?? [],
-                'stats' => ['total_completed' => 0, 'total_customers' => 0, 'completion_rate' => 0]
+                'stats' => ['total_completed' => 0, 'total_customers' => 0, 'completion_rate' => 0],
             ]);
         }
     }
@@ -170,25 +167,26 @@ class ComprehensiveReportController extends Controller
 
             if ($customers->isEmpty()) {
                 Log::warning('No customers found for export with current filters');
+
                 return back()->with('error', 'Tidak ada data pelanggan yang sesuai filter');
             }
 
             $spreadsheet = $this->exportService->generateSpreadsheet($customers);
-            $filename = 'Laporan_Lengkap_' . now()->format('Y-m-d_His') . '.xlsx';
+            $filename = 'Laporan_Lengkap_'.now()->format('Y-m-d_His').'.xlsx';
 
             return $this->downloadSpreadsheet($spreadsheet, $filename);
 
         } catch (\Exception $e) {
             Log::error('Export failed', [
                 'error' => $e->getMessage(),
-                'trace' => $e->getTraceAsString()
+                'trace' => $e->getTraceAsString(),
             ]);
 
             if (config('app.debug')) {
                 throw $e;
             }
 
-            return back()->with('error', 'Gagal export data: ' . $e->getMessage());
+            return back()->with('error', 'Gagal export data: '.$e->getMessage());
         }
     }
 
@@ -210,6 +208,7 @@ class ComprehensiveReportController extends Controller
         }
 
         Log::info('Export called with filters:', $filters);
+
         return $filters;
     }
 
@@ -230,12 +229,12 @@ class ComprehensiveReportController extends Controller
             'gasInData.photoApprovals' => function ($q) {
                 $q->where('photo_status', 'cgp_approved')
                     ->whereNotNull('drive_file_id');
-            }
+            },
         ])
             ->where('progress_status', 'done')
-            ->whereHas('skData', fn($q) => $q->where('module_status', 'completed'))
-            ->whereHas('srData', fn($q) => $q->where('module_status', 'completed'))
-            ->whereHas('gasInData', fn($q) => $q->where('module_status', 'completed'));
+            ->whereHas('skData', fn ($q) => $q->where('module_status', 'completed'))
+            ->whereHas('srData', fn ($q) => $q->where('module_status', 'completed'))
+            ->whereHas('gasInData', fn ($q) => $q->where('module_status', 'completed'));
 
         $this->applyFilters($query, $filters);
         $customers = $query->latest('tanggal_registrasi')->get();
@@ -261,11 +260,11 @@ class ComprehensiveReportController extends Controller
         }
 
         if ($filters['kelurahan']) {
-            $query->where('kelurahan', 'like', '%' . $filters['kelurahan'] . '%');
+            $query->where('kelurahan', 'like', '%'.$filters['kelurahan'].'%');
         }
 
         if ($filters['padukuhan']) {
-            $query->where('padukuhan', 'like', '%' . $filters['padukuhan'] . '%');
+            $query->where('padukuhan', 'like', '%'.$filters['padukuhan'].'%');
         }
 
         if ($filters['jenis_pelanggan']) {
@@ -283,11 +282,11 @@ class ComprehensiveReportController extends Controller
 
     private function downloadSpreadsheet($spreadsheet, string $filename)
     {
-        $writer = new \PhpOffice\PhpSpreadsheet\Writer\Xlsx($spreadsheet);
+        $writer = new Xlsx($spreadsheet);
         $temp_file = tempnam(sys_get_temp_dir(), 'excel');
         $writer->save($temp_file);
 
-        if (!file_exists($temp_file) || filesize($temp_file) === 0) {
+        if (! file_exists($temp_file) || filesize($temp_file) === 0) {
             throw new \Exception('Failed to generate Excel file');
         }
 
@@ -295,7 +294,7 @@ class ComprehensiveReportController extends Controller
 
         return response()->download($temp_file, $filename, [
             'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-            'Content-Disposition' => 'attachment; filename="' . $filename . '"',
+            'Content-Disposition' => 'attachment; filename="'.$filename.'"',
             'Cache-Control' => 'max-age=0',
         ])->deleteFileAfterSend(true);
     }

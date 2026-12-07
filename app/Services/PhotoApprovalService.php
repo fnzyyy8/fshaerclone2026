@@ -2,20 +2,23 @@
 
 namespace App\Services;
 
-use App\Models\PhotoApproval;
-use App\Models\CalonPelanggan;
-use App\Models\User;
 use App\Models\AuditLog;
-use App\Models\SrData; // perbaiki case (bukan SRData)
+use App\Models\BaReview;
+use App\Models\CalonPelanggan;
+use App\Models\FileStorage;
+use App\Models\GasInData; // perbaiki case (bukan SRData)
+use App\Models\JalurJointData;
+use App\Models\JalurLoweringData;
+use App\Models\PhotoApproval;
 use App\Models\SkData;
-use App\Models\GasInData;
-use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Storage;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Auth;
-use Illuminate\Http\UploadedFile;
+use App\Models\SrData;
+use App\Models\User;
 use Carbon\Carbon;
 use Exception;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 
 class PhotoApprovalService
 {
@@ -24,8 +27,7 @@ class PhotoApprovalService
         private OpenAIService $openAIService,
         private NotificationService $notificationService,
         private ?FileUploadService $uploader = null
-    ) {
-    }
+    ) {}
 
     /* =========================================================================================
      |  ENDPOINT ORKESTRA: Upload → AI Checks → Simpan PhotoApproval → Recalc status modul
@@ -49,7 +51,7 @@ class PhotoApprovalService
         $slotKey = $aliases[$slotIncoming] ?? $slotIncoming;
 
         $slotCfg = $cfg['modules'][$moduleKey]['slots'][$slotKey] ?? null;
-        if (!$slotCfg) {
+        if (! $slotCfg) {
             return ['success' => false, 'message' => "Slot tidak dikenal: {$slotIncoming} → {$slotKey}"];
         }
 
@@ -59,10 +61,10 @@ class PhotoApprovalService
             if ($moduleKey === 'SR') {
                 $sr = SrData::where('reff_id_pelanggan', $reffId)->first();
                 foreach ($requires as $fieldName) {
-                    if (!$sr || is_null($sr->{$fieldName}) || $sr->{$fieldName} === '') {
+                    if (! $sr || is_null($sr->{$fieldName}) || $sr->{$fieldName} === '') {
                         return [
                             'success' => false,
-                            'message' => "Field '{$fieldName}' wajib diisi sebelum upload foto '{$slotCfg['label']}'."
+                            'message' => "Field '{$fieldName}' wajib diisi sebelum upload foto '{$slotCfg['label']}'.",
                         ];
                     }
                 }
@@ -92,7 +94,7 @@ class PhotoApprovalService
             customerName: $customerName
         );
 
-        if (!$up || empty($up['url'])) {
+        if (! $up || empty($up['url'])) {
             return ['success' => false, 'message' => 'Upload gagal'];
         }
 
@@ -192,18 +194,19 @@ class PhotoApprovalService
             'module' => $moduleKey,
             'slotIncoming' => $slotIncoming,
             'slotKey' => $slotKey,
-            'slotCfg_exists' => !is_null($slotCfg),
+            'slotCfg_exists' => ! is_null($slotCfg),
             'available_slots' => array_keys($cfg['modules'][$moduleKey]['slots'] ?? []),
-            'available_aliases' => $aliases
+            'available_aliases' => $aliases,
         ]);
 
-        if (!$slotCfg) {
+        if (! $slotCfg) {
             Log::error('PhotoApprovalService slot not found', [
                 'module' => $moduleKey,
                 'slotIncoming' => $slotIncoming,
                 'slotKey' => $slotKey,
-                'available_slots' => array_keys($cfg['modules'][$moduleKey]['slots'] ?? [])
+                'available_slots' => array_keys($cfg['modules'][$moduleKey]['slots'] ?? []),
             ]);
+
             return ['success' => false, 'message' => "Slot tidak dikenal: {$slotIncoming} → {$slotKey}"];
         }
 
@@ -229,7 +232,7 @@ class PhotoApprovalService
             options: ['target_name' => $targetFileName]
         );
 
-        if (!$up || empty($up['url'])) {
+        if (! $up || empty($up['url'])) {
             return ['success' => false, 'message' => 'Upload gagal'];
         }
 
@@ -266,15 +269,15 @@ class PhotoApprovalService
             ]
         );
 
-        if (!empty($up['file_storage_id'])) {
+        if (! empty($up['file_storage_id'])) {
             try {
-                $fs = \App\Models\FileStorage::find($up['file_storage_id']);
+                $fs = FileStorage::find($up['file_storage_id']);
                 if ($fs) {
                     $fs->ai_status = 'pending';
                     $fs->save();
                 }
             } catch (\Throwable $e) {
-                Log::warning('file_storage update ai_status failed: ' . $e->getMessage());
+                Log::warning('file_storage update ai_status failed: '.$e->getMessage());
             }
         }
 
@@ -311,10 +314,12 @@ class PhotoApprovalService
             $pa = PhotoApproval::findOrFail($photoApprovalId);
             $user = User::findOrFail($userId);
 
-            if (!$user->isTracer() && !$user->isAdmin())
+            if (! $user->isTracer() && ! $user->isAdmin()) {
                 throw new Exception('Unauthorized: Only Tracer or Admin can approve photos');
-            if ($pa->photo_status !== 'tracer_pending')
+            }
+            if ($pa->photo_status !== 'tracer_pending') {
                 throw new Exception("Photo is not in tracer_pending status. Current: {$pa->photo_status}");
+            }
 
             $old = $pa->photo_status;
             $pa->update([
@@ -327,18 +332,18 @@ class PhotoApprovalService
             $this->createAuditLog($userId, 'tracer_approved', 'PhotoApproval', $pa->id, $pa->reff_id_pelanggan, [
                 'old_status' => $old,
                 'new_status' => 'cgp_pending',
-                'notes' => $notes
+                'notes' => $notes,
             ]);
 
             // Skip notifications for jalur modules as they don't have customer association
-            if (!in_array($pa->module_name, ['jalur_lowering', 'jalur_joint'])) {
+            if (! in_array($pa->module_name, ['jalur_lowering', 'jalur_joint'])) {
                 $this->notificationService->notifyAdminCgpReview($pa->reff_id_pelanggan, $pa->module_name);
                 // Telegram notification removed - only send on rejection
             }
 
             DB::commit();
             // Skip recalc for jalur modules as they don't have customer association
-            if (!in_array($pa->module_name, ['jalur_lowering', 'jalur_joint'])) {
+            if (! in_array($pa->module_name, ['jalur_lowering', 'jalur_joint'])) {
                 $this->recalcModule($pa->reff_id_pelanggan, $pa->module_name);
             }
 
@@ -357,10 +362,12 @@ class PhotoApprovalService
             $pa = PhotoApproval::findOrFail($photoApprovalId);
             $user = User::findOrFail($userId);
 
-            if (!$user->isTracer() && !$user->isAdmin())
+            if (! $user->isTracer() && ! $user->isAdmin()) {
                 throw new Exception('Unauthorized: Only Tracer or Admin can reject photos');
-            if ($pa->photo_status !== 'tracer_pending')
+            }
+            if ($pa->photo_status !== 'tracer_pending') {
                 throw new Exception("Photo is not in tracer_pending status. Current: {$pa->photo_status}");
+            }
 
             $old = $pa->photo_status;
             $pa->update([
@@ -374,14 +381,14 @@ class PhotoApprovalService
             $this->createAuditLog($userId, 'tracer_rejected', 'PhotoApproval', $pa->id, $pa->reff_id_pelanggan, [
                 'old_status' => $old,
                 'new_status' => 'tracer_rejected',
-                'rejection_reason' => $reason
+                'rejection_reason' => $reason,
             ]);
 
             $this->handlePhotoRejection($pa, $user->full_name, $reason);
 
             DB::commit();
             // Skip recalc for jalur modules as they don't have customer association
-            if (!in_array($pa->module_name, ['jalur_lowering', 'jalur_joint'])) {
+            if (! in_array($pa->module_name, ['jalur_lowering', 'jalur_joint'])) {
                 $this->recalcModule($pa->reff_id_pelanggan, $pa->module_name);
             }
 
@@ -400,10 +407,12 @@ class PhotoApprovalService
             $pa = PhotoApproval::findOrFail($photoApprovalId);
             $user = User::findOrFail($userId);
 
-            if (!$user->isAdminLike() && !$user->isCgp())
+            if (! $user->isAdminLike() && ! $user->isCgp()) {
                 throw new Exception('Unauthorized: Only Admin/Super Admin can perform CGP approval');
-            if (!in_array($pa->photo_status, ['tracer_approved', 'cgp_pending']))
+            }
+            if (! in_array($pa->photo_status, ['tracer_approved', 'cgp_pending'])) {
                 throw new Exception("Photo is not ready for CGP approval. Current: {$pa->photo_status}");
+            }
 
             $old = $pa->photo_status;
             $pa->update([
@@ -416,11 +425,11 @@ class PhotoApprovalService
             $this->createAuditLog($userId, 'cgp_approved', 'PhotoApproval', $pa->id, $pa->reff_id_pelanggan, [
                 'old_status' => $old,
                 'new_status' => 'cgp_approved',
-                'notes' => $notes
+                'notes' => $notes,
             ]);
 
             // Skip completion check and notifications for jalur modules as they don't have customer association
-            if (!in_array($pa->module_name, ['jalur_lowering', 'jalur_joint'])) {
+            if (! in_array($pa->module_name, ['jalur_lowering', 'jalur_joint'])) {
                 $this->checkModuleCompletion($pa->reff_id_pelanggan, $pa->module_name);
                 $this->notificationService->notifyPhotoApproved($pa->reff_id_pelanggan, $pa->module_name, $pa->photo_field_name);
                 // Telegram notification removed - only send on rejection
@@ -460,10 +469,12 @@ class PhotoApprovalService
             $pa = PhotoApproval::findOrFail($photoApprovalId);
             $user = User::findOrFail($userId);
 
-            if (!$user->isAdminLike() && !$user->isCgp())
+            if (! $user->isAdminLike() && ! $user->isCgp()) {
                 throw new Exception('Unauthorized: Only Admin/Super Admin can perform CGP rejection');
-            if (!in_array($pa->photo_status, ['tracer_approved', 'cgp_pending']))
+            }
+            if (! in_array($pa->photo_status, ['tracer_approved', 'cgp_pending'])) {
                 throw new Exception("Photo is not ready for CGP rejection. Current: {$pa->photo_status}");
+            }
 
             $old = $pa->photo_status;
             $pa->update([
@@ -478,10 +489,10 @@ class PhotoApprovalService
             $this->createAuditLog($userId, 'cgp_rejected', 'PhotoApproval', $pa->id, $pa->reff_id_pelanggan, [
                 'old_status' => $old,
                 'new_status' => 'cgp_rejected',
-                'rejection_reason' => $reason
+                'rejection_reason' => $reason,
             ]);
 
-            $this->handlePhotoRejection($pa, $user->full_name . ' (CGP)', $reason);
+            $this->handlePhotoRejection($pa, $user->full_name.' (CGP)', $reason);
 
             DB::commit();
 
@@ -513,7 +524,7 @@ class PhotoApprovalService
         try {
             $cgp = User::findOrFail($cgpId);
 
-            if (!$cgp->isAdmin() && !$cgp->isSuperAdmin() && !$cgp->isCgp()) {
+            if (! $cgp->isAdmin() && ! $cgp->isSuperAdmin() && ! $cgp->isCgp()) {
                 throw new Exception('Unauthorized: Only CGP can perform this action');
             }
 
@@ -534,9 +545,9 @@ class PhotoApprovalService
 
             $baReviewService = app(BaReviewService::class);
             $pendingBaCount = BaReviewService::tableExists()
-                ? \App\Models\BaReview::where('reff_id_pelanggan', $moduleData->reff_id_pelanggan)
+                ? BaReview::where('reff_id_pelanggan', $moduleData->reff_id_pelanggan)
                     ->where('module_name', strtolower($module))
-                    ->where('review_status', \App\Models\BaReview::STATUS_CGP_PENDING)
+                    ->where('review_status', BaReview::STATUS_CGP_PENDING)
                     ->count()
                 : 0;
 
@@ -553,14 +564,14 @@ class PhotoApprovalService
                     'cgp_user_id' => $cgpId,
                     'cgp_approved_at' => now(),
                     'cgp_notes' => $notes,
-                    'photo_status' => 'cgp_approved'
+                    'photo_status' => 'cgp_approved',
                 ]);
 
                 $this->createAuditLog($cgpId, 'cgp_approved', 'PhotoApproval', $photo->id, $photo->reff_id_pelanggan, [
                     'old_status' => $oldStatus,
                     'new_status' => 'cgp_approved',
                     'notes' => $notes,
-                    'batch_approval' => true
+                    'batch_approval' => true,
                 ]);
 
                 $approved[] = $photo->id;
@@ -613,7 +624,7 @@ class PhotoApprovalService
                 'module' => $module,
                 'module_id' => $moduleData->id ?? null,
                 'cgp_id' => $cgpId,
-                'error' => $e->getMessage()
+                'error' => $e->getMessage(),
             ]);
             throw $e;
         }
@@ -655,7 +666,7 @@ class PhotoApprovalService
                         break;
 
                     default:
-                        throw new Exception('Unsupported action: ' . $action);
+                        throw new Exception('Unsupported action: '.$action);
                 }
             } catch (\Throwable $e) {
                 $results[] = ['id' => (int) $id, 'success' => false, 'message' => $e->getMessage()];
@@ -695,13 +706,13 @@ class PhotoApprovalService
         $slotKey = $aliases[$slotIncoming] ?? $slotIncoming;
 
         $slotCfg = $cfg['modules'][$moduleKey]['slots'][$slotKey] ?? null;
-        if (!$slotCfg) {
+        if (! $slotCfg) {
             return ['success' => false, 'message' => "Slot tidak dikenal: {$slotIncoming} → {$slotKey}"];
         }
 
         // 2) (opsional) hapus foto lama di slot yang sama
         $replaceSameSlot = (bool) ($cfg['modules'][$moduleKey]['replace_same_slot'] ?? true);
-        $uploader = $this->uploader ?? app(\App\Services\FileUploadService::class);
+        $uploader = $this->uploader ?? app(FileUploadService::class);
         if ($replaceSameSlot) {
             try {
                 // GANTI BAGIAN INI:
@@ -733,7 +744,7 @@ class PhotoApprovalService
             options: ['target_name' => $targetFileName] // ← tambahkan di service uploader
         );
 
-        if (!$up || empty($up['url'])) {
+        if (! $up || empty($up['url'])) {
             return ['success' => false, 'message' => 'Upload gagal'];
         }
 
@@ -749,8 +760,8 @@ class PhotoApprovalService
                 'id' => $slotKey,
                 'passed' => $aiPassed,
                 'confidence' => ($aiScore ?? 0) / 100,
-                'reason' => $aiReason
-            ]
+                'reason' => $aiReason,
+            ],
         ];
 
         $photoStatus = $aiPassed ? 'tracer_pending' : 'ai_rejected';
@@ -791,15 +802,15 @@ class PhotoApprovalService
 
         // Update FileStorage.ai_status (kalau ada)
         try {
-            if (!empty($up['file_storage_id'])) {
-                $fs = \App\Models\FileStorage::find($up['file_storage_id']);
+            if (! empty($up['file_storage_id'])) {
+                $fs = FileStorage::find($up['file_storage_id']);
                 if ($fs) {
                     $fs->ai_status = $aiPassed ? 'passed' : 'failed';
                     $fs->save();
                 }
             }
         } catch (\Throwable $e) {
-            Log::warning('file_storage update ai_status failed: ' . $e->getMessage());
+            Log::warning('file_storage update ai_status failed: '.$e->getMessage());
         }
 
         // 5) Clear module approvals when photo is re-uploaded
@@ -840,26 +851,30 @@ class PhotoApprovalService
         ];
     }
 
-
     /* ===================== Stats (tetap) ===================== */
     public function getPhotoApprovalStats(array $filters = []): array
     {
         $q = PhotoApproval::query();
 
         $module = $filters['module_name'] ?? $filters['module'] ?? null;
-        if (!empty($module))
+        if (! empty($module)) {
             $q->where('module_name', $module);
-        if (!empty($filters['status']))
+        }
+        if (! empty($filters['status'])) {
             $q->where('photo_status', $filters['status']);
-        if (!empty($filters['reff_id_pelanggan']))
-            $q->where('reff_id_pelanggan', 'like', '%' . $filters['reff_id_pelanggan'] . '%');
+        }
+        if (! empty($filters['reff_id_pelanggan'])) {
+            $q->where('reff_id_pelanggan', 'like', '%'.$filters['reff_id_pelanggan'].'%');
+        }
 
-        $from = !empty($filters['date_from']) ? Carbon::parse($filters['date_from'])->startOfDay() : null;
-        $to = !empty($filters['date_to']) ? Carbon::parse($filters['date_to'])->endOfDay() : null;
-        if ($from)
+        $from = ! empty($filters['date_from']) ? Carbon::parse($filters['date_from'])->startOfDay() : null;
+        $to = ! empty($filters['date_to']) ? Carbon::parse($filters['date_to'])->endOfDay() : null;
+        if ($from) {
             $q->where('created_at', '>=', $from);
-        if ($to)
+        }
+        if ($to) {
             $q->where('created_at', '<=', $to);
+        }
 
         $total = (clone $q)->count();
         $pendingAi = (clone $q)->where('photo_status', 'ai_pending')->count();
@@ -928,15 +943,16 @@ class PhotoApprovalService
     {
         try {
             // Get slot configuration and custom prompt
-            $cfg = config('aergas_photos.modules.' . $moduleKey . '.slots.' . $slotKey);
-            if (!$cfg || empty($cfg['prompt'])) {
+            $cfg = config('aergas_photos.modules.'.$moduleKey.'.slots.'.$slotKey);
+            if (! $cfg || empty($cfg['prompt'])) {
                 Log::warning('No custom prompt found for slot', ['module' => $moduleKey, 'slot' => $slotKey]);
+
                 return [
                     'status' => 'failed',
                     'score' => 0,
                     'reason' => 'Prompt konfigurasi tidak ditemukan untuk slot ini',
                     'notes' => ['No prompt configured'],
-                    'failed' => [$slotKey]
+                    'failed' => [$slotKey],
                 ];
             }
 
@@ -947,7 +963,7 @@ class PhotoApprovalService
                     'score' => 100,
                     'reason' => 'PDF file - manual review required',
                     'notes' => ['PDF auto-pass'],
-                    'failed' => []
+                    'failed' => [],
                 ];
             }
 
@@ -958,7 +974,7 @@ class PhotoApprovalService
                 context: [
                     'module' => $moduleKey,
                     'slot' => $slotKey,
-                    'label' => $cfg['label'] ?? $slotKey
+                    'label' => $cfg['label'] ?? $slotKey,
                 ]
             );
 
@@ -974,24 +990,24 @@ class PhotoApprovalService
                         'id' => $slotKey,
                         'passed' => $result['passed'],
                         'confidence' => $result['confidence'],
-                        'reason' => $result['reason']
-                    ]
-                ]
+                        'reason' => $result['reason'],
+                    ],
+                ],
             ];
 
         } catch (Exception $e) {
             Log::error('AI validation with prompt failed', [
                 'module' => $moduleKey,
                 'slot' => $slotKey,
-                'error' => $e->getMessage()
+                'error' => $e->getMessage(),
             ]);
 
             return [
                 'status' => 'failed',
                 'score' => 0,
-                'reason' => 'AI validation error: ' . $e->getMessage(),
+                'reason' => 'AI validation error: '.$e->getMessage(),
                 'notes' => ['AI validation error'],
-                'failed' => [$slotKey]
+                'failed' => [$slotKey],
             ];
         }
     }
@@ -1000,7 +1016,7 @@ class PhotoApprovalService
     {
         try {
             // Skip notifications for jalur modules as they don't have customer association
-            if (!in_array($pa->module_name, ['jalur_lowering', 'jalur_joint'])) {
+            if (! in_array($pa->module_name, ['jalur_lowering', 'jalur_joint'])) {
                 $this->telegramService->sendPhotoRejectionAlert($pa->reff_id_pelanggan, $pa->module_name, $pa->photo_field_name, $by, $reason);
                 $this->notificationService->notifyPhotoRejection($pa->reff_id_pelanggan, $pa->module_name, $pa->photo_field_name, $reason);
             }
@@ -1013,8 +1029,9 @@ class PhotoApprovalService
     {
         try {
             $class = $this->resolveModuleModelClass($moduleSlug);
-            if (!$class)
+            if (! $class) {
                 return;
+            }
 
             $m = $class::where('reff_id_pelanggan', $reffId)->first();
             if ($m && method_exists($m, 'syncModuleStatusFromPhotos')) {
@@ -1032,8 +1049,9 @@ class PhotoApprovalService
     {
         try {
             $class = $this->resolveModuleModelClass($moduleSlug);
-            if (!$class)
+            if (! $class) {
                 return;
+            }
 
             $m = $class::find($moduleRecordId);
             if ($m && method_exists($m, 'syncModuleStatusFromPhotos')) {
@@ -1048,8 +1066,9 @@ class PhotoApprovalService
     {
         try {
             $class = $this->resolveModuleModelClass($moduleSlug);
-            if (!$class)
+            if (! $class) {
                 return;
+            }
 
             $m = $class::where('reff_id_pelanggan', $reffId)->first();
             if ($m && method_exists($m, 'clearModuleApprovals')) {
@@ -1069,12 +1088,14 @@ class PhotoApprovalService
     {
         try {
             $class = $this->resolveModuleModelClass($moduleSlug);
-            if (!$class)
+            if (! $class) {
                 return;
+            }
 
             $mod = $class::where('reff_id_pelanggan', $reffId)->first();
-            if (!$mod || !method_exists($mod, 'getRequiredPhotos'))
+            if (! $mod || ! method_exists($mod, 'getRequiredPhotos')) {
                 return;
+            }
 
             $required = (array) $mod->getRequiredPhotos();
             $done = PhotoApproval::where('reff_id_pelanggan', $reffId)
@@ -1089,7 +1110,7 @@ class PhotoApprovalService
                 $mod->update([
                     'status' => 'completed',
                     'module_status' => 'completed',
-                    'overall_photo_status' => 'completed'
+                    'overall_photo_status' => 'completed',
                 ]);
                 try {
                     $this->notificationService->notifyModuleCompletion($reffId, $moduleSlug);
@@ -1106,8 +1127,9 @@ class PhotoApprovalService
     {
         try {
             $c = CalonPelanggan::find($reffId);
-            if (!$c)
+            if (! $c) {
                 return;
+            }
 
             $next = [
                 'sk' => 'sr',
@@ -1132,8 +1154,8 @@ class PhotoApprovalService
             'sk' => SkData::class,
             'sr' => SrData::class,
             'gas_in' => GasInData::class,
-            'jalur_lowering' => \App\Models\JalurLoweringData::class,
-            'jalur_joint' => \App\Models\JalurJointData::class,
+            'jalur_lowering' => JalurLoweringData::class,
+            'jalur_joint' => JalurJointData::class,
             default => null,
         };
     }
@@ -1172,7 +1194,6 @@ class PhotoApprovalService
             return null;
         }
     }
-
 
     // --- LEGACY STUB: supaya tidak memutus pemanggil lama ---
     public function processAIValidation(string $reffId, string $module, string $photoField, string $photoUrl, ?int $uploadedBy = null): PhotoApproval
@@ -1232,8 +1253,8 @@ class PhotoApprovalService
                 'photo_status' => $photoStatus,
                 'rejection_reason' => $ai['status'] === 'failed' ? $ai['reason'] : null,
             ]);
-        } catch (\Exception $e) {
-            Log::error("AI validation failed for {$moduleSlug}: " . $e->getMessage());
+        } catch (Exception $e) {
+            Log::error("AI validation failed for {$moduleSlug}: ".$e->getMessage());
             // Keep as ai_pending if AI validation fails
         }
 
@@ -1253,8 +1274,8 @@ class PhotoApprovalService
      */
     public function runAIReviewForModule($moduleData, string $module): array
     {
-        if (!$moduleData) {
-            throw new Exception("Module data not found");
+        if (! $moduleData) {
+            throw new Exception('Module data not found');
         }
 
         // Get all uploaded photos for this module (regardless of status)
@@ -1292,7 +1313,7 @@ class PhotoApprovalService
                     'success' => true,
                     'ai_status' => $aiResult['status'] ?? 'passed',
                     'confidence' => $aiResult['confidence'] ?? 0,
-                    'notes' => $aiResult['notes'] ?? null
+                    'notes' => $aiResult['notes'] ?? null,
                 ];
 
                 $processed++;
@@ -1300,14 +1321,14 @@ class PhotoApprovalService
             } catch (Exception $e) {
                 Log::error('AI Review failed for photo', [
                     'photo_id' => $photo->id,
-                    'error' => $e->getMessage()
+                    'error' => $e->getMessage(),
                 ]);
 
                 $results[] = [
                     'photo_id' => $photo->id,
                     'photo_field_name' => $photo->photo_field_name,
                     'success' => false,
-                    'error' => $e->getMessage()
+                    'error' => $e->getMessage(),
                 ];
             }
         }
@@ -1315,7 +1336,7 @@ class PhotoApprovalService
         return [
             'total_photos' => $photos->count(),
             'processed' => $processed,
-            'results' => $results
+            'results' => $results,
         ];
     }
 
@@ -1328,7 +1349,7 @@ class PhotoApprovalService
         try {
             $tracer = User::findOrFail($tracerId);
 
-            if (!$tracer->isAdmin() && !$tracer->isSuperAdmin() && !$tracer->isTracer()) {
+            if (! $tracer->isAdmin() && ! $tracer->isSuperAdmin() && ! $tracer->isTracer()) {
                 throw new Exception('Unauthorized: Only Admin can perform this action');
             }
 
@@ -1339,13 +1360,13 @@ class PhotoApprovalService
                 'tracer_user_id' => $tracerId,
                 'tracer_approved_at' => now(),
                 'tracer_notes' => $notes,
-                'photo_status' => 'tracer_approved'
+                'photo_status' => 'tracer_approved',
             ]);
 
             $this->createAuditLog($tracerId, 'tracer_approved', 'PhotoApproval', $photo->id, $photo->reff_id_pelanggan, [
                 'old_status' => $oldStatus,
                 'new_status' => 'tracer_approved',
-                'notes' => $notes
+                'notes' => $notes,
             ]);
 
             DB::commit();
@@ -1374,7 +1395,7 @@ class PhotoApprovalService
             Log::error('Approve by tracer failed', [
                 'photo_id' => $photo->id,
                 'tracer_id' => $tracerId,
-                'error' => $e->getMessage()
+                'error' => $e->getMessage(),
             ]);
             throw $e;
         }
@@ -1389,7 +1410,7 @@ class PhotoApprovalService
         try {
             $tracer = User::findOrFail($tracerId);
 
-            if (!$tracer->isAdmin() && !$tracer->isSuperAdmin() && !$tracer->isTracer()) {
+            if (! $tracer->isAdmin() && ! $tracer->isSuperAdmin() && ! $tracer->isTracer()) {
                 throw new Exception('Unauthorized: Only Admin can perform this action');
             }
 
@@ -1401,17 +1422,17 @@ class PhotoApprovalService
                 'tracer_rejected_at' => now(),
                 'tracer_notes' => $notes,
                 'photo_status' => 'tracer_rejected',
-                'rejection_reason' => $notes
+                'rejection_reason' => $notes,
             ]);
 
             $this->createAuditLog($tracerId, 'tracer_rejected', 'PhotoApproval', $photo->id, $photo->reff_id_pelanggan, [
                 'old_status' => $oldStatus,
                 'new_status' => 'tracer_rejected',
-                'rejection_reason' => $notes
+                'rejection_reason' => $notes,
             ]);
 
             // Handle rejection (notifications, etc.)
-            $this->handlePhotoRejection($photo, $tracer->full_name . ' (Tracer)', $notes ?? '');
+            $this->handlePhotoRejection($photo, $tracer->full_name.' (Tracer)', $notes ?? '');
 
             DB::commit();
 
@@ -1433,7 +1454,7 @@ class PhotoApprovalService
             Log::error('Reject by tracer failed', [
                 'photo_id' => $photo->id,
                 'tracer_id' => $tracerId,
-                'error' => $e->getMessage()
+                'error' => $e->getMessage(),
             ]);
             throw $e;
         }
@@ -1448,7 +1469,7 @@ class PhotoApprovalService
         try {
             $tracer = User::findOrFail($tracerId);
 
-            if (!$tracer->isAdmin() && !$tracer->isSuperAdmin() && !$tracer->isTracer()) {
+            if (! $tracer->isAdmin() && ! $tracer->isSuperAdmin() && ! $tracer->isTracer()) {
                 throw new Exception('Unauthorized: Only Admin can perform this action');
             }
 
@@ -1462,9 +1483,9 @@ class PhotoApprovalService
 
             $baReviewService = app(BaReviewService::class);
             $pendingBaCount = BaReviewService::tableExists()
-                ? \App\Models\BaReview::where('reff_id_pelanggan', $moduleData->reff_id_pelanggan)
+                ? BaReview::where('reff_id_pelanggan', $moduleData->reff_id_pelanggan)
                     ->where('module_name', strtolower($module))
-                    ->where('review_status', \App\Models\BaReview::STATUS_TRACER_PENDING)
+                    ->where('review_status', BaReview::STATUS_TRACER_PENDING)
                     ->count()
                 : 0;
 
@@ -1481,14 +1502,14 @@ class PhotoApprovalService
                     'tracer_user_id' => $tracerId,
                     'tracer_approved_at' => now(),
                     'tracer_notes' => $notes,
-                    'photo_status' => 'tracer_approved' // Set to tracer_approved first
+                    'photo_status' => 'tracer_approved', // Set to tracer_approved first
                 ]);
 
                 $this->createAuditLog($tracerId, 'tracer_approved', 'PhotoApproval', $photo->id, $photo->reff_id_pelanggan, [
                     'old_status' => $oldStatus,
                     'new_status' => 'tracer_approved',
                     'notes' => $notes,
-                    'batch_approval' => true
+                    'batch_approval' => true,
                 ]);
 
                 $approved[] = $photo->id;
@@ -1522,7 +1543,7 @@ class PhotoApprovalService
             return [
                 'approved_photos' => $approved,
                 'total_approved' => count($approved),
-                'module_status' => $moduleData->fresh()->module_status
+                'module_status' => $moduleData->fresh()->module_status,
             ];
 
         } catch (Exception $e) {
@@ -1531,7 +1552,7 @@ class PhotoApprovalService
                 'module' => $module,
                 'module_id' => $moduleData->id ?? null,
                 'tracer_id' => $tracerId,
-                'error' => $e->getMessage()
+                'error' => $e->getMessage(),
             ]);
             throw $e;
         }
@@ -1546,7 +1567,7 @@ class PhotoApprovalService
         try {
             $tracer = User::findOrFail($tracerId);
 
-            if (!$tracer->isAdmin() && !$tracer->isSuperAdmin() && !$tracer->isTracer()) {
+            if (! $tracer->isAdmin() && ! $tracer->isSuperAdmin() && ! $tracer->isTracer()) {
                 throw new Exception('Unauthorized: Only Admin/Tracer can perform this action');
             }
 
@@ -1556,14 +1577,14 @@ class PhotoApprovalService
                 'tracer_approved_by' => null,
                 'tracer_notes' => $notes,
                 'module_status' => 'rejected',
-                'overall_photo_status' => 'rejected'
+                'overall_photo_status' => 'rejected',
             ]);
 
             // Create audit log for module rejection
             $this->createAuditLog($tracerId, 'module_rejected_by_tracer', get_class($moduleData), $moduleData->id, $moduleData->reff_id_pelanggan, [
                 'module' => $module,
                 'reason' => 'incomplete_photos',
-                'notes' => $notes
+                'notes' => $notes,
             ]);
 
             DB::commit();
@@ -1571,7 +1592,7 @@ class PhotoApprovalService
             return [
                 'success' => true,
                 'module_status' => 'rejected',
-                'message' => 'Module rejected due to incomplete/missing required photos'
+                'message' => 'Module rejected due to incomplete/missing required photos',
             ];
 
         } catch (Exception $e) {
@@ -1580,7 +1601,7 @@ class PhotoApprovalService
                 'module' => $module,
                 'module_id' => $moduleData->id ?? null,
                 'tracer_id' => $tracerId,
-                'error' => $e->getMessage()
+                'error' => $e->getMessage(),
             ]);
             throw $e;
         }
@@ -1645,7 +1666,7 @@ class PhotoApprovalService
                 Log::info('Auto-promoted to cgp_pending', [
                     'module' => $module,
                     'reff_id' => $moduleData->reff_id_pelanggan,
-                    'photos_updated' => $updated
+                    'photos_updated' => $updated,
                 ]);
 
                 // Recalc module status to update to cgp_review
@@ -1654,14 +1675,14 @@ class PhotoApprovalService
                 Log::info('Not ready for cgp_pending promotion', [
                     'module' => $module,
                     'reff_id' => $moduleData->reff_id_pelanggan,
-                    'reason' => !$allRequiredUploaded ? 'missing_uploads' : 'missing_approvals'
+                    'reason' => ! $allRequiredUploaded ? 'missing_uploads' : 'missing_approvals',
                 ]);
             }
         } catch (Exception $e) {
             Log::warning('Failed to auto-promote to cgp_pending', [
                 'module' => $module,
                 'reff_id' => $moduleData->reff_id_pelanggan ?? null,
-                'error' => $e->getMessage()
+                'error' => $e->getMessage(),
             ]);
         }
     }
@@ -1692,8 +1713,9 @@ class PhotoApprovalService
         } catch (Exception $e) {
             Log::error('Failed to calculate incremental progress', [
                 'reff_id' => $reffId,
-                'error' => $e->getMessage()
+                'error' => $e->getMessage(),
             ]);
+
             return 0;
         }
     }
@@ -1766,16 +1788,16 @@ class PhotoApprovalService
                     'old_progress_status' => $oldProgressStatus,
                     'new_progress_status' => $newProgressStatus,
                     'progress_percentage' => $progressPercentage,
-                    'sk_approved' => $skApproved . '/5',
-                    'sr_approved' => $srApproved . '/6',
-                    'gas_in_approved' => $gasInApproved . '/4'
+                    'sk_approved' => $skApproved.'/5',
+                    'sr_approved' => $srApproved.'/6',
+                    'gas_in_approved' => $gasInApproved.'/4',
                 ]);
             }
 
         } catch (Exception $e) {
             Log::error('Failed to update customer incremental progress', [
                 'reff_id' => $customer->reff_id_pelanggan ?? null,
-                'error' => $e->getMessage()
+                'error' => $e->getMessage(),
             ]);
         }
     }
@@ -1787,13 +1809,14 @@ class PhotoApprovalService
     {
         try {
             return match (strtolower($module)) {
-                'sk' => \App\Models\SkData::where('reff_id_pelanggan', $reffId)->whereNull('deleted_at')->first(),
-                'sr' => \App\Models\SrData::where('reff_id_pelanggan', $reffId)->whereNull('deleted_at')->first(),
-                'gas_in' => \App\Models\GasInData::where('reff_id_pelanggan', $reffId)->whereNull('deleted_at')->first(),
+                'sk' => SkData::where('reff_id_pelanggan', $reffId)->whereNull('deleted_at')->first(),
+                'sr' => SrData::where('reff_id_pelanggan', $reffId)->whereNull('deleted_at')->first(),
+                'gas_in' => GasInData::where('reff_id_pelanggan', $reffId)->whereNull('deleted_at')->first(),
                 default => null
             };
         } catch (Exception $e) {
             Log::error('Failed to get module data', ['module' => $module, 'reff_id' => $reffId]);
+
             return null;
         }
     }
@@ -1816,7 +1839,7 @@ class PhotoApprovalService
                 $customPrompt,
                 [
                     'module' => $photo->module_name,
-                    'slot' => $photo->photo_field_name
+                    'slot' => $photo->photo_field_name,
                 ]
             );
 
@@ -1828,13 +1851,13 @@ class PhotoApprovalService
                 'confidence' => $score,
                 'notes' => $result['reason'] ?? 'AI analysis completed',
                 'checks' => $result['checks'] ?? [],
-                'detailed_analysis' => $result['raw_response'] ?? null
+                'detailed_analysis' => $result['raw_response'] ?? null,
             ];
 
         } catch (Exception $e) {
             Log::warning('AI Analysis failed, using fallback', [
                 'photo_id' => $photo->id,
-                'error' => $e->getMessage()
+                'error' => $e->getMessage(),
             ]);
 
             // Fallback: assume passed with moderate confidence
@@ -1843,7 +1866,7 @@ class PhotoApprovalService
                 'confidence' => 70,
                 'notes' => 'AI service unavailable - manual review recommended',
                 'checks' => [],
-                'detailed_analysis' => null
+                'detailed_analysis' => null,
             ];
         }
     }
@@ -1857,18 +1880,18 @@ class PhotoApprovalService
             'sk' => [
                 'foto_sebelum_pekerjaan' => 'Analyze if the photo shows the area before SK work begins, looking for gas pipes, safety conditions, and workspace clarity.',
                 'foto_material_sk' => 'Verify that all SK materials are visible and properly arranged in the photo.',
-                'foto_hasil_pekerjaan' => 'Check if the completed SK work meets installation standards and safety requirements.'
+                'foto_hasil_pekerjaan' => 'Check if the completed SK work meets installation standards and safety requirements.',
             ],
             'sr' => [
                 'foto_sebelum_pekerjaan' => 'Analyze if the photo shows the area before SR work begins, checking for existing installations and work area.',
                 'foto_material_sr' => 'Verify that all SR materials are visible and properly arranged in the photo.',
-                'foto_hasil_pekerjaan' => 'Check if the completed SR work meets installation standards and connection requirements.'
+                'foto_hasil_pekerjaan' => 'Check if the completed SR work meets installation standards and connection requirements.',
             ],
             'gas_in' => [
                 'foto_sebelum_pekerjaan' => 'Analyze if the photo shows the area before gas-in work begins.',
                 'foto_material_gas_in' => 'Verify that all gas-in materials and equipment are visible in the photo.',
-                'foto_hasil_pekerjaan' => 'Check if the completed gas-in work meets safety and operational standards.'
-            ]
+                'foto_hasil_pekerjaan' => 'Check if the completed gas-in work meets safety and operational standards.',
+            ],
         ];
 
         return $prompts[$moduleType][$photoType] ?? "Analyze this {$photoType} photo for {$moduleType} module to ensure it meets quality and safety standards.";
@@ -1885,7 +1908,7 @@ class PhotoApprovalService
             $user = User::findOrFail($userId);
 
             // Authorization check
-            if (!$user->isAdminLike() && !$user->isCgp()) {
+            if (! $user->isAdminLike() && ! $user->isCgp()) {
                 throw new Exception('Unauthorized: Only Admin/CGP can revert approvals');
             }
 
@@ -1901,7 +1924,7 @@ class PhotoApprovalService
                 $hoursSinceApproval = $photo->cgp_approved_at->diffInHours(now());
 
                 // If beyond time window, require super admin
-                if ($hoursSinceApproval > $revertWindowHours && !$user->isSuperAdmin()) {
+                if ($hoursSinceApproval > $revertWindowHours && ! $user->isSuperAdmin()) {
                     throw new Exception("Revert window expired ({$revertWindowHours} hours). Only Super Admin can revert.");
                 }
             }
@@ -1933,16 +1956,16 @@ class PhotoApprovalService
                 $folderService = app(FolderOrganizationService::class);
                 $revertResult = $folderService->revertPhotoOrganization($photo);
 
-                if (!$revertResult['success']) {
+                if (! $revertResult['success']) {
                     Log::warning('Photo organization revert failed but approval was reverted', [
                         'photo_id' => $photo->id,
-                        'revert_error' => $revertResult['error'] ?? 'Unknown error'
+                        'revert_error' => $revertResult['error'] ?? 'Unknown error',
                     ]);
                 }
             } catch (Exception $e) {
                 Log::warning('Exception during photo organization revert', [
                     'photo_id' => $photo->id,
-                    'error' => $e->getMessage()
+                    'error' => $e->getMessage(),
                 ]);
             }
 
@@ -1958,7 +1981,7 @@ class PhotoApprovalService
             DB::commit();
 
             // Recalculate module status and customer progress
-            if (!in_array($photo->module_name, ['jalur_lowering', 'jalur_joint'])) {
+            if (! in_array($photo->module_name, ['jalur_lowering', 'jalur_joint'])) {
                 $this->recalcModule($photo->reff_id_pelanggan, $photo->module_name);
 
                 // Update customer progress (decremental)
@@ -1972,7 +1995,7 @@ class PhotoApprovalService
                 'photo_id' => $photo->id,
                 'reff_id' => $photo->reff_id_pelanggan,
                 'reverted_by' => $user->name,
-                'reason' => $reason
+                'reason' => $reason,
             ]);
 
             return [
@@ -1988,7 +2011,7 @@ class PhotoApprovalService
             Log::error('Failed to revert CGP approval', [
                 'photo_id' => $photoApprovalId,
                 'user_id' => $userId,
-                'error' => $e->getMessage()
+                'error' => $e->getMessage(),
             ]);
 
             return [
@@ -2008,27 +2031,27 @@ class PhotoApprovalService
                 'total' => 0,
                 'sk' => 0,
                 'sr' => 0,
-                'gas_in' => 0
+                'gas_in' => 0,
             ],
             'photos_ready' => [
                 'total' => 0,
                 'sk' => 0,
                 'sr' => 0,
-                'gas_in' => 0
+                'gas_in' => 0,
             ],
             'approved' => [
                 'total' => 0,
-                'today' => 0
+                'today' => 0,
             ],
             'rejected' => [
                 'total' => 0,
                 'today' => 0,
                 'tracer_rejected' => 0, // Total breakdown
-                'cgp_rejected' => 0     // Total breakdown
-            ]
+                'cgp_rejected' => 0,     // Total breakdown
+            ],
         ];
 
-        $today = \Carbon\Carbon::today();
+        $today = Carbon::today();
 
         if ($role === 'tracer') {
             // 1. Photos Ready (Tracer Pending + Draft)

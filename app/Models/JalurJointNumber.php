@@ -2,8 +2,10 @@
 
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Model;
+use App\Support\ProjectScope;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class JalurJointNumber extends Model
@@ -16,13 +18,14 @@ class JalurJointNumber extends Model
     {
         parent::booted();
 
-        static::addGlobalScope('project', function (\Illuminate\Database\Eloquent\Builder $builder) {
-            if (!\App\Support\ProjectScope::shouldRestrict()) {
+        static::addGlobalScope('project', function (Builder $builder) {
+            if (! ProjectScope::shouldRestrict()) {
                 return;
             }
-            $ids = \App\Support\ProjectScope::allowedProjectIds();
+            $ids = ProjectScope::allowedProjectIds();
             if (empty($ids)) {
                 $builder->whereRaw('1 = 0');
+
                 return;
             }
             $builder->whereIn($builder->qualifyColumn('cluster_id'), function ($sub) use ($ids) {
@@ -30,6 +33,7 @@ class JalurJointNumber extends Model
             });
         });
     }
+
     protected $guarded = [];
 
     protected $casts = [
@@ -93,9 +97,9 @@ class JalurJointNumber extends Model
     public function scopeForSelection($query, int $clusterId, int $fittingTypeId)
     {
         return $query->byCluster($clusterId)
-                    ->byFittingType($fittingTypeId)
-                    ->available()
-                    ->orderBy('joint_code');
+            ->byFittingType($fittingTypeId)
+            ->available()
+            ->orderBy('joint_code');
     }
 
     // Helper methods
@@ -121,13 +125,19 @@ class JalurJointNumber extends Model
 
     public function getStatusLabelAttribute(): string
     {
-        if (!$this->is_active) return 'Tidak Aktif';
+        if (! $this->is_active) {
+            return 'Tidak Aktif';
+        }
+
         return $this->is_used ? 'Digunakan' : 'Tersedia';
     }
 
     public function getStatusColorAttribute(): string
     {
-        if (!$this->is_active) return 'gray';
+        if (! $this->is_active) {
+            return 'gray';
+        }
+
         return $this->is_used ? 'red' : 'green';
     }
 }

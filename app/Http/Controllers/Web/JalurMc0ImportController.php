@@ -2,9 +2,9 @@
 
 namespace App\Http\Controllers\Web;
 
+use App\Exports\JalurMc0TemplateExport;
 use App\Http\Controllers\Controller;
 use App\Imports\JalurMc0Import;
-use App\Exports\JalurMc0TemplateExport;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -26,8 +26,8 @@ class JalurMc0ImportController extends Controller
     public function downloadTemplate()
     {
         return Excel::download(
-            new JalurMc0TemplateExport(),
-            'template_jalur_mc0_' . date('Y-m-d') . '.xlsx'
+            new JalurMc0TemplateExport,
+            'template_jalur_mc0_'.date('Y-m-d').'.xlsx'
         );
     }
 
@@ -46,16 +46,16 @@ class JalurMc0ImportController extends Controller
 
             // Ensure temp-imports directory exists
             $tempDir = storage_path('app/temp-imports');
-            if (!file_exists($tempDir)) {
+            if (! file_exists($tempDir)) {
                 mkdir($tempDir, 0755, true);
                 Log::info('Created temp-imports directory', ['path' => $tempDir]);
             }
 
             // Save file to temp storage for later use with unique name
-            $tempFileName = time() . '_' . uniqid() . '_' . $file->getClientOriginalName();
+            $tempFileName = time().'_'.uniqid().'_'.$file->getClientOriginalName();
 
             // Use copy instead of storeAs for better reliability
-            $destinationPath = $tempDir . DIRECTORY_SEPARATOR . $tempFileName;
+            $destinationPath = $tempDir.DIRECTORY_SEPARATOR.$tempFileName;
             $saved = copy($filePath, $destinationPath);
 
             Log::info('MC-0 file save attempt', [
@@ -66,7 +66,7 @@ class JalurMc0ImportController extends Controller
                 'directory_writable' => is_writable($tempDir),
             ]);
 
-            if (!$saved || !file_exists($destinationPath)) {
+            if (! $saved || ! file_exists($destinationPath)) {
                 throw new \Exception('Gagal menyimpan file temporary. Silakan coba lagi.');
             }
 
@@ -79,17 +79,17 @@ class JalurMc0ImportController extends Controller
             return view('jalur.mc0.import-preview', [
                 'results' => $results,
                 'fileName' => $file->getClientOriginalName(),
-                'tempFilePath' => 'temp-imports/' . $tempFileName, // Relative path from storage/app
+                'tempFilePath' => 'temp-imports/'.$tempFileName, // Relative path from storage/app
             ]);
 
         } catch (\Exception $e) {
             Log::error('MC-0 import preview failed', [
                 'error' => $e->getMessage(),
-                'trace' => $e->getTraceAsString()
+                'trace' => $e->getTraceAsString(),
             ]);
 
             return back()
-                ->with('error', 'Gagal memproses file: ' . $e->getMessage())
+                ->with('error', 'Gagal memproses file: '.$e->getMessage())
                 ->withInput();
         }
     }
@@ -102,9 +102,9 @@ class JalurMc0ImportController extends Controller
         // Check if coming from preview (with temp file) or direct upload
         if ($request->has('temp_file_path')) {
             // Import from temp file (from preview)
-            $tempFilePath = storage_path('app/' . $request->input('temp_file_path'));
+            $tempFilePath = storage_path('app/'.$request->input('temp_file_path'));
 
-            if (!file_exists($tempFilePath)) {
+            if (! file_exists($tempFilePath)) {
                 return redirect()
                     ->route('jalur.mc0.import.index')
                     ->with('error', 'File temporary tidak ditemukan. Silakan upload ulang.');
@@ -150,8 +150,8 @@ class JalurMc0ImportController extends Controller
                 $message .= ", {$results['skipped']} baris dikosongkan";
             }
 
-            if (!empty($results['failed'])) {
-                $message .= ", " . count($results['failed']) . " baris gagal";
+            if (! empty($results['failed'])) {
+                $message .= ', '.count($results['failed']).' baris gagal';
             }
 
             return redirect()
@@ -162,11 +162,11 @@ class JalurMc0ImportController extends Controller
         } catch (\Exception $e) {
             Log::error('MC-0 import execution failed', [
                 'error' => $e->getMessage(),
-                'trace' => $e->getTraceAsString()
+                'trace' => $e->getTraceAsString(),
             ]);
 
             return back()
-                ->with('error', 'Gagal mengimport data: ' . $e->getMessage())
+                ->with('error', 'Gagal mengimport data: '.$e->getMessage())
                 ->withInput();
         }
     }

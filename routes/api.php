@@ -103,13 +103,12 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
                 ->name('destroy');
         });
 
-//        Route::prefix('sk')->name('sk.')->group(function () {
-//            Route::middleware('role:sk,admin,super_admin')->group(function () {
-//                Route::get('/', SkDataController::class)->name('index');
-//
-//            });
-//        });
-
+        //        Route::prefix('sk')->name('sk.')->group(function () {
+        //            Route::middleware('role:sk,admin,super_admin')->group(function () {
+        //                Route::get('/', SkDataController::class)->name('index');
+        //
+        //            });
+        //        });
 
         // ---------------- SK / SR / Gas In ----------------
         $modules = [

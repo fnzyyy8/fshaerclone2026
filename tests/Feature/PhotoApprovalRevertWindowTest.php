@@ -16,26 +16,26 @@ class PhotoApprovalRevertWindowTest extends TestCase
     private function approvedPhoto(\DateTimeInterface $approvedAt): PhotoApproval
     {
         CalonPelanggan::create([
-            'reff_id_pelanggan'  => '900001',
-            'nama_pelanggan'     => 'Pelanggan Uji',
-            'alamat'             => 'Jl. Uji No. 1',
-            'no_telepon'         => '081200000000',
-            'rt'                 => '1',
-            'rw'                 => '1',
-            'kelurahan'          => 'Uji',
-            'kecamatan'          => 'Uji',
-            'status'             => 'lanjut',
-            'progress_status'    => 'sk',
+            'reff_id_pelanggan' => '900001',
+            'nama_pelanggan' => 'Pelanggan Uji',
+            'alamat' => 'Jl. Uji No. 1',
+            'no_telepon' => '081200000000',
+            'rt' => '1',
+            'rw' => '1',
+            'kelurahan' => 'Uji',
+            'kecamatan' => 'Uji',
+            'status' => 'lanjut',
+            'progress_status' => 'sk',
             'tanggal_registrasi' => now(),
         ]);
 
         return PhotoApproval::create([
             'reff_id_pelanggan' => '900001',
-            'module_name'       => 'sk',
-            'photo_field_name'  => 'foto_pneumatic_start_sk',
-            'photo_url'         => 'https://example.test/photo.jpg',
-            'photo_status'      => 'cgp_approved',
-            'cgp_approved_at'   => $approvedAt,
+            'module_name' => 'sk',
+            'photo_field_name' => 'foto_pneumatic_start_sk',
+            'photo_url' => 'https://example.test/photo.jpg',
+            'photo_status' => 'cgp_approved',
+            'cgp_approved_at' => $approvedAt,
         ]);
     }
 

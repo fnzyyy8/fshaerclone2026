@@ -2,16 +2,18 @@
 
 namespace App\Exports;
 
+use Carbon\Carbon;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Enumerable;
 use Maatwebsite\Excel\Concerns\FromCollection;
+use Maatwebsite\Excel\Concerns\WithColumnWidths;
 use Maatwebsite\Excel\Concerns\WithHeadings;
 use Maatwebsite\Excel\Concerns\WithMapping;
 use Maatwebsite\Excel\Concerns\WithStyles;
-use Maatwebsite\Excel\Concerns\WithColumnWidths;
-use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
 use PhpOffice\PhpSpreadsheet\Style\Fill;
-use Illuminate\Support\Collection;
+use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
 
-class PilotComparisonExport implements FromCollection, WithHeadings, WithMapping, WithStyles, WithColumnWidths
+class PilotComparisonExport implements FromCollection, WithColumnWidths, WithHeadings, WithMapping, WithStyles
 {
     protected $comparisons;
 
@@ -21,9 +23,9 @@ class PilotComparisonExport implements FromCollection, WithHeadings, WithMapping
     }
 
     /**
-     * @return \Illuminate\Support\Collection
+     * @return Collection
      */
-    public function collection(): \Illuminate\Support\Enumerable
+    public function collection(): Enumerable
     {
         return collect($this->comparisons);
     }
@@ -60,11 +62,11 @@ class PilotComparisonExport implements FromCollection, WithHeadings, WithMapping
     public function map($comparison): array
     {
         $differences = '';
-        if (!empty($comparison->differences) && is_array($comparison->differences)) {
+        if (! empty($comparison->differences) && is_array($comparison->differences)) {
             $diffs = [];
             foreach ($comparison->differences as $field => $diff) {
                 if (isset($diff['pilot']) && isset($diff['db'])) {
-                    $diffs[] = ucfirst(str_replace('_', ' ', $field)) . ': ' . $diff['pilot'] . ' → ' . $diff['db'];
+                    $diffs[] = ucfirst(str_replace('_', ' ', $field)).': '.$diff['pilot'].' → '.$diff['db'];
                 }
             }
             $differences = implode('; ', $diffs);
@@ -75,12 +77,12 @@ class PilotComparisonExport implements FromCollection, WithHeadings, WithMapping
             $comparison->nama_pelanggan ?? '-',
             $comparison->alamat ?? '-',
             $comparison->getStatusLabel(),
-            $comparison->pilot_tanggal_sk ? \Carbon\Carbon::parse($comparison->pilot_tanggal_sk)->format('d/m/Y') : '-',
-            $comparison->db_tanggal_sk ? \Carbon\Carbon::parse($comparison->db_tanggal_sk)->format('d/m/Y') : '-',
-            $comparison->pilot_tanggal_sr ? \Carbon\Carbon::parse($comparison->pilot_tanggal_sr)->format('d/m/Y') : '-',
-            $comparison->db_tanggal_sr ? \Carbon\Carbon::parse($comparison->db_tanggal_sr)->format('d/m/Y') : '-',
-            $comparison->pilot_tanggal_gas_in ? \Carbon\Carbon::parse($comparison->pilot_tanggal_gas_in)->format('d/m/Y') : '-',
-            $comparison->db_tanggal_gas_in ? \Carbon\Carbon::parse($comparison->db_tanggal_gas_in)->format('d/m/Y') : '-',
+            $comparison->pilot_tanggal_sk ? Carbon::parse($comparison->pilot_tanggal_sk)->format('d/m/Y') : '-',
+            $comparison->db_tanggal_sk ? Carbon::parse($comparison->db_tanggal_sk)->format('d/m/Y') : '-',
+            $comparison->pilot_tanggal_sr ? Carbon::parse($comparison->pilot_tanggal_sr)->format('d/m/Y') : '-',
+            $comparison->db_tanggal_sr ? Carbon::parse($comparison->db_tanggal_sr)->format('d/m/Y') : '-',
+            $comparison->pilot_tanggal_gas_in ? Carbon::parse($comparison->pilot_tanggal_gas_in)->format('d/m/Y') : '-',
+            $comparison->db_tanggal_gas_in ? Carbon::parse($comparison->db_tanggal_gas_in)->format('d/m/Y') : '-',
             $comparison->pilot_status_sk ?? '-',
             $comparison->db_status_sk ?? '-',
             $comparison->pilot_status_sr ?? '-',
@@ -101,7 +103,7 @@ class PilotComparisonExport implements FromCollection, WithHeadings, WithMapping
                 'font' => ['bold' => true, 'size' => 12],
                 'fill' => [
                     'fillType' => Fill::FILL_SOLID,
-                    'startColor' => ['rgb' => '4472C4']
+                    'startColor' => ['rgb' => '4472C4'],
                 ],
                 'font' => ['color' => ['rgb' => 'FFFFFF'], 'bold' => true],
             ],

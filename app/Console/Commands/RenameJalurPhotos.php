@@ -2,9 +2,11 @@
 
 namespace App\Console\Commands;
 
-use Illuminate\Console\Command;
+use App\Models\JalurJointData;
+use App\Models\JalurLoweringData;
 use App\Models\PhotoApproval;
 use App\Services\GoogleDriveService;
+use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Log;
 
 class RenameJalurPhotos extends Command
@@ -28,9 +30,13 @@ class RenameJalurPhotos extends Command
     protected $description = 'Rename old jalur photo files to new descriptive format';
 
     private GoogleDriveService $googleDriveService;
+
     private int $processedCount = 0;
+
     private int $renamedCount = 0;
+
     private int $skippedCount = 0;
+
     private int $errorCount = 0;
 
     /**
@@ -44,25 +50,26 @@ class RenameJalurPhotos extends Command
         $limit = (int) $this->option('limit');
         $debug = $this->option('debug');
 
-        $this->info("🔧 Jalur Photo Renaming Tool");
-        $this->info("━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━");
-        $this->info("Module: " . strtoupper($module));
-        $this->info("Mode: " . ($dryRun ? "DRY RUN (no changes)" : "LIVE (will rename files)"));
+        $this->info('🔧 Jalur Photo Renaming Tool');
+        $this->info('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
+        $this->info('Module: '.strtoupper($module));
+        $this->info('Mode: '.($dryRun ? 'DRY RUN (no changes)' : 'LIVE (will rename files)'));
         if ($limit > 0) {
             $this->info("Limit: {$limit} files");
         }
         if ($debug) {
-            $this->info("Debug: ENABLED");
+            $this->info('Debug: ENABLED');
         }
         $this->newLine();
 
         if ($dryRun) {
-            $this->warn("⚠️  DRY RUN MODE - No files will be renamed");
+            $this->warn('⚠️  DRY RUN MODE - No files will be renamed');
             $this->newLine();
         }
 
-        if (!$dryRun && !$this->confirm('This will rename files in Google Drive. Continue?')) {
+        if (! $dryRun && ! $this->confirm('This will rename files in Google Drive. Continue?')) {
             $this->info('Operation cancelled.');
+
             return 0;
         }
 
@@ -77,13 +84,13 @@ class RenameJalurPhotos extends Command
 
         // Summary
         $this->newLine();
-        $this->info("━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━");
-        $this->info("📊 Summary:");
+        $this->info('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
+        $this->info('📊 Summary:');
         $this->info("   Total Processed: {$this->processedCount}");
         $this->info("   ✅ Renamed: {$this->renamedCount}");
         $this->info("   ⏭️  Skipped: {$this->skippedCount}");
         $this->info("   ❌ Errors: {$this->errorCount}");
-        $this->info("━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━");
+        $this->info('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
 
         return 0;
     }
@@ -99,7 +106,7 @@ class RenameJalurPhotos extends Command
             $withDriveId = PhotoApproval::where('module_name', $moduleName)->whereNotNull('drive_file_id')->count();
             $withoutDriveId = $total - $withDriveId;
 
-            $this->warn("🔍 Debug Info:");
+            $this->warn('🔍 Debug Info:');
             $this->info("   Total photos: {$total}");
             $this->info("   With drive_file_id: {$withDriveId}");
             $this->info("   Without drive_file_id: {$withoutDriveId}");
@@ -113,10 +120,10 @@ class RenameJalurPhotos extends Command
                 // Old naming patterns - specifically looking for timestamp pattern
                 $q->where('storage_path', 'LIKE', '%foto_evidence_%')
                     ->where(function ($q2) {
-                    // Must NOT start with LOWERING_ or JOINT_ (new format)
-                    $q2->where('storage_path', 'NOT LIKE', '%LOWERING_%')
-                        ->where('storage_path', 'NOT LIKE', '%JOINT_%');
-                });
+                        // Must NOT start with LOWERING_ or JOINT_ (new format)
+                        $q2->where('storage_path', 'NOT LIKE', '%LOWERING_%')
+                            ->where('storage_path', 'NOT LIKE', '%JOINT_%');
+                    });
             });
 
         if ($limit > 0) {
@@ -131,6 +138,7 @@ class RenameJalurPhotos extends Command
 
         if ($photos->isEmpty()) {
             $this->info("   No photos to rename for {$moduleName}");
+
             return;
         }
 
@@ -147,19 +155,21 @@ class RenameJalurPhotos extends Command
                 // Check if already has new format
                 if ($this->hasNewFormat($photo, $moduleName)) {
                     $this->skippedCount++;
+
                     continue;
                 }
 
                 // Generate new filename
                 $newFilename = $this->generateNewFilename($photo, $moduleName);
 
-                if (!$newFilename) {
+                if (! $newFilename) {
                     $this->skippedCount++;
+
                     continue;
                 }
 
                 // Rename file in Google Drive
-                if (!$dryRun) {
+                if (! $dryRun) {
                     $this->renameFileInDrive($photo, $newFilename);
                 }
 
@@ -167,7 +177,7 @@ class RenameJalurPhotos extends Command
 
             } catch (\Exception $e) {
                 $this->errorCount++;
-                Log::error("Failed to rename photo {$photo->id}: " . $e->getMessage());
+                Log::error("Failed to rename photo {$photo->id}: ".$e->getMessage());
             }
         }
 
@@ -179,7 +189,7 @@ class RenameJalurPhotos extends Command
     {
         $storagePath = $photo->storage_path;
 
-        if (!$storagePath) {
+        if (! $storagePath) {
             return false;
         }
 
@@ -204,7 +214,7 @@ class RenameJalurPhotos extends Command
                 return $this->generateJointFilename($photo);
             }
         } catch (\Exception $e) {
-            Log::warning("Could not generate filename for photo {$photo->id}: " . $e->getMessage());
+            Log::warning("Could not generate filename for photo {$photo->id}: ".$e->getMessage());
         }
 
         return null;
@@ -212,9 +222,9 @@ class RenameJalurPhotos extends Command
 
     private function generateLoweringFilename(PhotoApproval $photo): ?string
     {
-        $lowering = \App\Models\JalurLoweringData::find($photo->module_record_id);
+        $lowering = JalurLoweringData::find($photo->module_record_id);
 
-        if (!$lowering || !$lowering->lineNumber) {
+        if (! $lowering || ! $lowering->lineNumber) {
             return null;
         }
 
@@ -232,9 +242,9 @@ class RenameJalurPhotos extends Command
 
     private function generateJointFilename(PhotoApproval $photo): ?string
     {
-        $joint = \App\Models\JalurJointData::find($photo->module_record_id);
+        $joint = JalurJointData::find($photo->module_record_id);
 
-        if (!$joint) {
+        if (! $joint) {
             return null;
         }
 
@@ -259,18 +269,18 @@ class RenameJalurPhotos extends Command
             if ($result) {
                 // Update storage_path in database
                 $oldPath = $photo->storage_path;
-                $newPath = dirname($oldPath) . '/' . $newFilename;
+                $newPath = dirname($oldPath).'/'.$newFilename;
 
                 $photo->update([
                     'storage_path' => $newPath,
-                    'stored_filename' => $newFilename
+                    'stored_filename' => $newFilename,
                 ]);
 
                 Log::info("Renamed photo {$photo->id}: {$oldPath} → {$newPath}");
             }
 
         } catch (\Exception $e) {
-            Log::error("Failed to rename file in Drive for photo {$photo->id}: " . $e->getMessage());
+            Log::error("Failed to rename file in Drive for photo {$photo->id}: ".$e->getMessage());
             throw $e;
         }
     }

@@ -8,6 +8,7 @@ use Illuminate\Console\Command;
 class CreateTestUser extends Command
 {
     protected $signature = 'user:create-test';
+
     protected $description = 'Create test user for development';
 
     public function handle()
@@ -19,15 +20,15 @@ class CreateTestUser extends Command
                 'full_name' => 'Test User Development',
                 'username' => 'testuser',
                 'password' => bcrypt('password'),
-                'is_active' => true
+                'is_active' => true,
             ]
         );
 
         $user->assignRole('admin');
 
-        $this->info('Test user created/found: ' . $user->email);
+        $this->info('Test user created/found: '.$user->email);
         $this->info('Password: password');
-        $this->info('Role: ' . $user->role);
+        $this->info('Role: '.$user->role);
 
         return 0;
     }

@@ -8,7 +8,7 @@ return new class extends Migration
 {
     public function up(): void
     {
-        if (!Schema::hasTable('isometric_drawings')) {
+        if (! Schema::hasTable('isometric_drawings')) {
             Schema::create('isometric_drawings', function (Blueprint $table) {
                 $table->id();
                 $table->string('reff_id_pelanggan', 50);

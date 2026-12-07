@@ -2,8 +2,8 @@
 
 namespace App\Observers;
 
-use App\Models\JalurLineNumber;
 use App\Jobs\SyncLineNumberToGoogleSheets;
+use App\Models\JalurLineNumber;
 use Illuminate\Support\Facades\Log;
 
 class JalurLineNumberObserver

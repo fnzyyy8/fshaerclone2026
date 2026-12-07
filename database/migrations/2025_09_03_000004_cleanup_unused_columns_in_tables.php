@@ -2,8 +2,8 @@
 
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
-use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
@@ -17,7 +17,7 @@ return new class extends Migration
             // These columns were added but not used in forms/views anymore
             $table->dropColumn([
                 'panjang_pipa_pe_m',
-                'panjang_casing_crossing_m'
+                'panjang_casing_crossing_m',
             ]);
         });
 
@@ -43,7 +43,7 @@ return new class extends Migration
             // Ignore if already updated
         }
 
-        // Update file_storages enum to remove old modules if still exists  
+        // Update file_storages enum to remove old modules if still exists
         try {
             DB::statement("ALTER TABLE file_storages MODIFY COLUMN module_name ENUM('sk', 'sr', 'gas_in') NOT NULL");
         } catch (Exception $e) {

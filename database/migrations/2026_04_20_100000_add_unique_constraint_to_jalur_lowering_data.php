@@ -19,12 +19,12 @@ return new class extends Migration
         if ($duplicates->isNotEmpty()) {
             $samples = $duplicates->take(5)->map(function ($d) {
                 return "line={$d->line_number_id}, tgl={$d->tanggal_jalur}, tipe={$d->tipe_bongkaran}, "
-                    . "lowering={$d->penggelaran}, bongkaran={$d->bongkaran}, kedalaman={$d->kedalaman_lowering} ({$d->total}x)";
+                    ."lowering={$d->penggelaran}, bongkaran={$d->bongkaran}, kedalaman={$d->kedalaman_lowering} ({$d->total}x)";
             })->implode(' | ');
 
-            throw new \Exception(
-                "Terdapat " . $duplicates->count() . " kombinasi duplikat di jalur_lowering_data. "
-                . "Bersihkan data duplikat terlebih dahulu sebelum migrate. Contoh: " . $samples
+            throw new Exception(
+                'Terdapat '.$duplicates->count().' kombinasi duplikat di jalur_lowering_data. '
+                .'Bersihkan data duplikat terlebih dahulu sebelum migrate. Contoh: '.$samples
             );
         }
 

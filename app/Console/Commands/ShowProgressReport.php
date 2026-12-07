@@ -2,12 +2,13 @@
 
 namespace App\Console\Commands;
 
-use Illuminate\Console\Command;
 use App\Models\CalonPelanggan;
+use Illuminate\Console\Command;
 
 class ShowProgressReport extends Command
 {
     protected $signature = 'customer:progress-report';
+
     protected $description = 'Show detailed progress status report for all customers';
 
     public function handle()
@@ -28,7 +29,7 @@ class ShowProgressReport extends Command
             'sk' => 25,
             'sr' => 50,
             'gas_in' => 75,
-            'done' => 100
+            'done' => 100,
         ];
 
         foreach ($progressMap as $status => $percentage) {
@@ -42,7 +43,7 @@ class ShowProgressReport extends Command
                 $count,
                 $this->getProgressBar($percent, 30),
                 "{$percent}%",
-                "{$percentage}% Progress"
+                "{$percentage}% Progress",
             ];
         }
 
@@ -61,7 +62,7 @@ class ShowProgressReport extends Command
             ->get();
 
         if ($doneCustomers->count() > 0) {
-            $this->info("CUSTOMERS WITH 100% COMPLETION (DONE):");
+            $this->info('CUSTOMERS WITH 100% COMPLETION (DONE):');
             $this->line(str_repeat('-', 70));
 
             $doneData = [];
@@ -80,7 +81,7 @@ class ShowProgressReport extends Command
                     $sk?->module_status ?? 'N/A',
                     $sr?->module_status ?? 'N/A',
                     $gasIn?->module_status ?? 'N/A',
-                    $allCompleted ? '✓' : '✗'
+                    $allCompleted ? '✓' : '✗',
                 ];
             }
 
@@ -117,7 +118,8 @@ class ShowProgressReport extends Command
     {
         $filled = (int) round(($percentage / 100) * $width);
         $empty = $width - $filled;
-        return str_repeat('█', $filled) . str_repeat('░', $empty);
+
+        return str_repeat('█', $filled).str_repeat('░', $empty);
     }
 
     private function countValidProgress(): int

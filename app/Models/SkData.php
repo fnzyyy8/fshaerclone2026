@@ -2,12 +2,13 @@
 
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\SoftDeletes;
-use Illuminate\Database\Eloquent\Relations\HasMany;
+use App\Services\BaSignatureService;
+use Carbon\Carbon;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Facades\Schema;
-use App\Models\FileStorage;
-use App\Models\PhotoApproval;
 
 /**
  * Class SkData
@@ -18,14 +19,14 @@ use App\Models\PhotoApproval;
  * @property string $status
  * @property string|null $module_status
  * @property string|null $overall_photo_status
- * @property \Carbon\Carbon|null $tanggal_instalasi
+ * @property Carbon|null $tanggal_instalasi
  * @property string|null $notes
  * @property string|null $ai_overall_status
- * @property \Carbon\Carbon|null $ai_checked_at
- * @property \Carbon\Carbon|null $tracer_approved_at
+ * @property Carbon|null $ai_checked_at
+ * @property Carbon|null $tracer_approved_at
  * @property int|null $tracer_approved_by
  * @property string|null $tracer_notes
- * @property \Carbon\Carbon|null $cgp_approved_at
+ * @property Carbon|null $cgp_approved_at
  * @property int|null $cgp_approved_by
  * @property string|null $cgp_notes
  * @property int|null $created_by
@@ -41,19 +42,18 @@ use App\Models\PhotoApproval;
  * @property int|null $qty_double_nipple_1_2
  * @property int|null $qty_seal_tape
  * @property int|null $qty_tee_1_2
- * @property int|null $jumlah_tungku  optional, printed in BA SK "Jumlah Tungku"
- * @property \Carbon\Carbon|null $created_at
- * @property \Carbon\Carbon|null $updated_at
- * @property \Carbon\Carbon|null $deleted_at
- *
- * @property-read \App\Models\CalonPelanggan|null $calonPelanggan
- * @property-read \App\Models\User|null $createdBy
- * @property-read \App\Models\User|null $updatedBy
- * @property-read \App\Models\User|null $tracerApprovedBy
- * @property-read \App\Models\User|null $cgpApprovedBy
- * @property-read \Illuminate\Database\Eloquent\Collection|\App\Models\PhotoApproval[] $photoApprovals
- * @property-read \Illuminate\Database\Eloquent\Collection|\App\Models\FileStorage[] $files
- * @property-read \Illuminate\Database\Eloquent\Collection|\App\Models\AuditLog[] $auditLogs
+ * @property int|null $jumlah_tungku optional, printed in BA SK "Jumlah Tungku"
+ * @property Carbon|null $created_at
+ * @property Carbon|null $updated_at
+ * @property Carbon|null $deleted_at
+ * @property-read CalonPelanggan|null $calonPelanggan
+ * @property-read User|null $createdBy
+ * @property-read User|null $updatedBy
+ * @property-read User|null $tracerApprovedBy
+ * @property-read User|null $cgpApprovedBy
+ * @property-read Collection|PhotoApproval[] $photoApprovals
+ * @property-read Collection|FileStorage[] $files
+ * @property-read Collection|AuditLog[] $auditLogs
  * @property-read string $status_badge
  * @property-read array $material_summary
  */
@@ -67,21 +67,29 @@ class SkData extends BaseModuleModel
 
         static::deleted(function (SkData $sk) {
             if ($sk->reff_id_pelanggan) {
-                app(\App\Services\BaSignatureService::class)
+                app(BaSignatureService::class)
                     ->deleteAllForCustomer($sk->reff_id_pelanggan, [BaSignature::BA_SK]);
             }
         });
     }
 
-    public const STATUS_DRAFT            = 'draft';
+    public const STATUS_DRAFT = 'draft';
+
     public const STATUS_READY_FOR_TRACER = 'ready_for_tracer';
-    public const STATUS_TRACER_APPROVED  = 'tracer_approved';
-    public const STATUS_TRACER_REJECTED  = 'tracer_rejected';
-    public const STATUS_CGP_APPROVED     = 'cgp_approved';
-    public const STATUS_CGP_REJECTED     = 'cgp_rejected';
-    public const STATUS_SCHEDULED        = 'approved_scheduled';
-    public const STATUS_COMPLETED        = 'completed';
-    public const STATUS_CANCELED         = 'canceled';
+
+    public const STATUS_TRACER_APPROVED = 'tracer_approved';
+
+    public const STATUS_TRACER_REJECTED = 'tracer_rejected';
+
+    public const STATUS_CGP_APPROVED = 'cgp_approved';
+
+    public const STATUS_CGP_REJECTED = 'cgp_rejected';
+
+    public const STATUS_SCHEDULED = 'approved_scheduled';
+
+    public const STATUS_COMPLETED = 'completed';
+
+    public const STATUS_CANCELED = 'canceled';
 
     protected $table = 'sk_data';
 
@@ -185,6 +193,7 @@ class SkData extends BaseModuleModel
         if (Schema::hasColumn('file_storages', 'sk_data_id')) {
             return $this->hasMany(FileStorage::class, 'sk_data_id');
         }
+
         return $this->hasMany(FileStorage::class, 'reff_id_pelanggan', 'reff_id_pelanggan');
     }
 
@@ -193,6 +202,7 @@ class SkData extends BaseModuleModel
         if (Schema::hasColumn('photo_approvals', 'sk_data_id')) {
             return $this->hasMany(PhotoApproval::class, 'sk_data_id');
         }
+
         return $this->hasMany(PhotoApproval::class, 'reff_id_pelanggan', 'reff_id_pelanggan')
             ->where('module_name', 'sk');
     }
@@ -205,16 +215,16 @@ class SkData extends BaseModuleModel
     public function getStatusBadgeAttribute(): string
     {
         return match ($this->status) {
-            self::STATUS_DRAFT            => 'secondary',
+            self::STATUS_DRAFT => 'secondary',
             self::STATUS_READY_FOR_TRACER => 'info',
-            self::STATUS_TRACER_APPROVED  => 'primary',
-            self::STATUS_TRACER_REJECTED  => 'danger',
-            self::STATUS_CGP_APPROVED     => 'success',
-            self::STATUS_CGP_REJECTED     => 'danger',
-            self::STATUS_SCHEDULED        => 'warning',
-            self::STATUS_COMPLETED        => 'success',
-            self::STATUS_CANCELED         => 'dark',
-            default                       => 'secondary',
+            self::STATUS_TRACER_APPROVED => 'primary',
+            self::STATUS_TRACER_REJECTED => 'danger',
+            self::STATUS_CGP_APPROVED => 'success',
+            self::STATUS_CGP_REJECTED => 'danger',
+            self::STATUS_SCHEDULED => 'warning',
+            self::STATUS_COMPLETED => 'success',
+            self::STATUS_CANCELED => 'dark',
+            default => 'secondary',
         };
     }
 
@@ -241,7 +251,7 @@ class SkData extends BaseModuleModel
         $details = [];
         foreach ($items as $key => $value) {
             // Skip if value is null, 0, 0.00, or empty
-            if (is_null($value) || $value === 0 || $value === 0.00 || $value === '' || (float)$value == 0) {
+            if (is_null($value) || $value === 0 || $value === 0.00 || $value === '' || (float) $value == 0) {
                 continue;
             }
 
@@ -249,7 +259,7 @@ class SkData extends BaseModuleModel
             $details[] = [
                 'label' => $label,
                 'value' => $value,
-                'unit' => str_contains($key, 'panjang_') ? 'm' : 'pcs'
+                'unit' => str_contains($key, 'panjang_') ? 'm' : 'pcs',
             ];
         }
 
@@ -299,6 +309,7 @@ class SkData extends BaseModuleModel
                 }
             }
         }
+
         return true;
     }
 
@@ -344,11 +355,13 @@ class SkData extends BaseModuleModel
     public function canEdit(): bool
     {
         $user = auth()->user();
-        if (!$user) return false;
+        if (! $user) {
+            return false;
+        }
 
         // Super admin dan admin selalu bisa edit (kecuali yang sudah completed)
         if ($user->hasAnyRole(['super_admin', 'admin'])) {
-            return !in_array($this->module_status, ['completed']);
+            return ! in_array($this->module_status, ['completed']);
         }
 
         // Tracer bisa edit yang rejected untuk perbaikan
@@ -367,7 +380,7 @@ class SkData extends BaseModuleModel
     public function recomputeAiOverallStatus(): void
     {
         $module = strtoupper($this->getModuleName());
-        $min = (int) config('aergas_photos.modules.' . $module . '.min_required_slots', 0);
+        $min = (int) config('aergas_photos.modules.'.$module.'.min_required_slots', 0);
 
         $passed = $this->photoApprovals()
             ->where('ai_status', 'passed')
@@ -379,7 +392,7 @@ class SkData extends BaseModuleModel
     public function isAllPhotosPassed(): bool
     {
         $module = strtoupper($this->getModuleName());
-        $min = (int) config('aergas_photos.modules.' . $module . '.min_required_slots', 0);
+        $min = (int) config('aergas_photos.modules.'.$module.'.min_required_slots', 0);
 
         $passed = $this->photoApprovals()
             ->where('ai_status', 'passed')
@@ -412,6 +425,6 @@ class SkData extends BaseModuleModel
 
     public function canComplete(): bool
     {
-        return $this->status === self::STATUS_SCHEDULED && !empty($this->tanggal_instalasi);
+        return $this->status === self::STATUS_SCHEDULED && ! empty($this->tanggal_instalasi);
     }
 }

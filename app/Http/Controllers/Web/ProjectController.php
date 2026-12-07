@@ -8,6 +8,7 @@ use App\Models\Project;
 use App\Models\ProjectSpk;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -278,7 +279,7 @@ class ProjectController extends Controller
     {
         if ($request->filled('expected_updated_at') && $project->updated_at) {
             try {
-                $expected = \Illuminate\Support\Carbon::parse((string) $request->input('expected_updated_at'));
+                $expected = Carbon::parse((string) $request->input('expected_updated_at'));
                 if ($project->updated_at->getTimestamp() > $expected->getTimestamp()) {
                     return response()->json([
                         'success' => false,

@@ -6,11 +6,9 @@ use App\Http\Controllers\Controller;
 use App\Models\JalurCluster;
 use App\Models\JalurLineNumber;
 use Illuminate\Http\Request;
-use Illuminate\Validation\Rule;
 
 class JalurLineNumberController extends Controller
 {
-
     public function index(Request $request)
     {
         $query = JalurLineNumber::query()->with(['cluster', 'createdBy']);
@@ -40,7 +38,7 @@ class JalurLineNumberController extends Controller
     public function create()
     {
         $clusters = JalurCluster::active()->get();
-        
+
         return view('jalur.line_numbers.create', compact('clusters'));
     }
 
@@ -56,15 +54,15 @@ class JalurLineNumberController extends Controller
         ]);
 
         $cluster = JalurCluster::findOrFail($validated['cluster_id']);
-        
+
         // Generate line number: diameter-clustercode-LNnomor
-        $lineNumber = $validated['diameter'] . '-' . $cluster->code_cluster . '-LN' . $validated['nomor_line'];
+        $lineNumber = $validated['diameter'].'-'.$cluster->code_cluster.'-LN'.$validated['nomor_line'];
 
         // Check if line number already exists
         if (JalurLineNumber::where('line_number', $lineNumber)->exists()) {
             return back()
                 ->withInput()
-                ->withErrors(['nomor_line' => 'Line number ' . $lineNumber . ' sudah ada.']);
+                ->withErrors(['nomor_line' => 'Line number '.$lineNumber.' sudah ada.']);
         }
 
         // Create line number record
@@ -73,7 +71,7 @@ class JalurLineNumberController extends Controller
             'line_number' => $lineNumber,
             'diameter' => $validated['diameter'],
             'nama_jalan' => $validated['nama_jalan'],
-            'line_code' => 'LN' . $validated['nomor_line'], // Store the LN code
+            'line_code' => 'LN'.$validated['nomor_line'], // Store the LN code
             'estimasi_panjang' => $validated['estimasi_panjang'],
             'keterangan' => $validated['keterangan'] ?? null,
             'created_by' => auth()->id(),
@@ -82,7 +80,7 @@ class JalurLineNumberController extends Controller
 
         return redirect()
             ->route('jalur.line-numbers.index')
-            ->with('success', 'Line number ' . $lineNumber . ' berhasil dibuat.');
+            ->with('success', 'Line number '.$lineNumber.' berhasil dibuat.');
     }
 
     public function show(JalurLineNumber $lineNumber)
@@ -91,7 +89,7 @@ class JalurLineNumberController extends Controller
             'cluster',
             'loweringData.tracerApprover',
             'loweringData.cgpApprover',
-            'createdBy'
+            'createdBy',
         ]);
 
         $stats = [
@@ -110,11 +108,11 @@ class JalurLineNumberController extends Controller
         $lineNumber->load([
             'cluster',
             'loweringData',
-            'createdBy'
+            'createdBy',
         ]);
-        
+
         $clusters = JalurCluster::active()->get();
-        
+
         return view('jalur.line_numbers.edit', compact('lineNumber', 'clusters'));
     }
 
@@ -162,7 +160,7 @@ class JalurLineNumberController extends Controller
             'notes' => 'nullable|string|max:500',
         ]);
 
-        if (!$lineNumber->canUpdateMC100()) {
+        if (! $lineNumber->canUpdateMC100()) {
             return back()->with('error', 'MC-100 hanya dapat diupdate jika sudah ada data lowering.');
         }
 
@@ -180,12 +178,12 @@ class JalurLineNumberController extends Controller
     public function toggleStatus(JalurLineNumber $lineNumber)
     {
         $lineNumber->update([
-            'is_active' => !$lineNumber->is_active,
+            'is_active' => ! $lineNumber->is_active,
             'updated_by' => auth()->id(),
         ]);
 
         $status = $lineNumber->is_active ? 'diaktifkan' : 'dinonaktifkan';
-        
+
         return back()->with('success', "Line number berhasil {$status}.");
     }
 
@@ -211,9 +209,9 @@ class JalurLineNumberController extends Controller
         }
 
         $lineNumbers = $query->select([
-                'id', 'line_number', 'diameter', 'status_line', 
-                'estimasi_panjang', 'actual_mc100', 'cluster_id'
-            ])
+            'id', 'line_number', 'diameter', 'status_line',
+            'estimasi_panjang', 'actual_mc100', 'cluster_id',
+        ])
             ->orderBy('line_number')
             ->get();
 

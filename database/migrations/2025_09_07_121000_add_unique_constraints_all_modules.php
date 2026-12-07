@@ -2,8 +2,8 @@
 
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
-use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
@@ -17,19 +17,19 @@ return new class extends Migration
         $this->handleDuplicates('gas_in_data', 'GAS_IN');
 
         // Add unique constraints (skip if already exists)
-        if (!$this->hasUniqueConstraint('sk_data', 'unique_sk_reff_id')) {
+        if (! $this->hasUniqueConstraint('sk_data', 'unique_sk_reff_id')) {
             Schema::table('sk_data', function (Blueprint $table) {
                 $table->unique('reff_id_pelanggan', 'unique_sk_reff_id');
             });
         }
 
-        if (!$this->hasUniqueConstraint('sr_data', 'unique_sr_reff_id')) {
+        if (! $this->hasUniqueConstraint('sr_data', 'unique_sr_reff_id')) {
             Schema::table('sr_data', function (Blueprint $table) {
                 $table->unique('reff_id_pelanggan', 'unique_sr_reff_id');
             });
         }
 
-        if (!$this->hasUniqueConstraint('gas_in_data', 'unique_gasin_reff_id')) {
+        if (! $this->hasUniqueConstraint('gas_in_data', 'unique_gasin_reff_id')) {
             Schema::table('gas_in_data', function (Blueprint $table) {
                 $table->unique('reff_id_pelanggan', 'unique_gasin_reff_id');
             });
@@ -72,16 +72,17 @@ return new class extends Migration
 
         if (empty($duplicates)) {
             echo "✅ No duplicates found in {$tableName}\n";
+
             return;
         }
 
-        echo "⚠️  Found " . count($duplicates) . " duplicate groups in {$tableName}\n";
+        echo '⚠️  Found '.count($duplicates)." duplicate groups in {$tableName}\n";
 
         $totalCleaned = 0;
 
         foreach ($duplicates as $duplicate) {
             $reffId = $duplicate->reff_id_pelanggan;
-            
+
             // Get all records for this reff_id, ordered by creation date (keep oldest)
             $records = DB::table($tableName)
                 ->where('reff_id_pelanggan', $reffId)
@@ -92,12 +93,12 @@ return new class extends Migration
             if ($records->count() > 1) {
                 // Keep the first (oldest) record, soft delete the rest
                 $recordsToDelete = $records->skip(1);
-                
+
                 foreach ($recordsToDelete as $record) {
                     DB::table($tableName)
                         ->where('id', $record->id)
                         ->update(['deleted_at' => now()]);
-                    
+
                     // Also delete related photo_approvals for newer records (hard delete - no soft deletes)
                     $moduleNameLower = strtolower($moduleName);
                     $deletedPhotos = DB::table('photo_approvals')
@@ -120,14 +121,14 @@ return new class extends Migration
      */
     private function hasUniqueConstraint(string $tableName, string $constraintName): bool
     {
-        $constraints = DB::select("
+        $constraints = DB::select('
             SELECT CONSTRAINT_NAME 
             FROM INFORMATION_SCHEMA.KEY_COLUMN_USAGE 
             WHERE TABLE_SCHEMA = DATABASE() 
             AND TABLE_NAME = ? 
             AND CONSTRAINT_NAME = ?
-        ", [$tableName, $constraintName]);
+        ', [$tableName, $constraintName]);
 
-        return !empty($constraints);
+        return ! empty($constraints);
     }
 };

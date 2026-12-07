@@ -9,6 +9,7 @@ use App\Exports\JalurJointTemplateExport;
 use App\Exports\JalurLoweringTemplateExport;
 use App\Exports\JalurMc0TemplateExport;
 use App\Exports\PilotComparisonExport;
+use App\Imports\CalonPelangganImport;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Maatwebsite\Excel\Excel as ExcelFormat;
 use Maatwebsite\Excel\Facades\Excel;
@@ -27,13 +28,13 @@ class ExcelExportSmokeTest extends TestCase
     public static function exports(): array
     {
         return [
-            'calon pelanggan template' => [fn () => new CalonPelangganTemplateExport()],
-            'jalur joint template'     => [fn () => new JalurJointTemplateExport()],
-            'jalur lowering template'  => [fn () => new JalurLoweringTemplateExport()],
-            'jalur mc0 template'       => [fn () => new JalurMc0TemplateExport()],
-            'gas in export'            => [fn () => new GasInExport()],
-            'comprehensive report'     => [fn () => new ComprehensiveReportExport()],
-            'pilot comparison'         => [fn () => new PilotComparisonExport([])],
+            'calon pelanggan template' => [fn () => new CalonPelangganTemplateExport],
+            'jalur joint template' => [fn () => new JalurJointTemplateExport],
+            'jalur lowering template' => [fn () => new JalurLoweringTemplateExport],
+            'jalur mc0 template' => [fn () => new JalurMc0TemplateExport],
+            'gas in export' => [fn () => new GasInExport],
+            'comprehensive report' => [fn () => new ComprehensiveReportExport],
+            'pilot comparison' => [fn () => new PilotComparisonExport([])],
         ];
     }
 
@@ -69,10 +70,10 @@ class ExcelExportSmokeTest extends TestCase
     public function test_customer_template_round_trips_through_the_import(): void
     {
         $path = tempnam(sys_get_temp_dir(), 'xlsx').'.xlsx';
-        file_put_contents($path, Excel::raw(new CalonPelangganTemplateExport(), ExcelFormat::XLSX));
+        file_put_contents($path, Excel::raw(new CalonPelangganTemplateExport, ExcelFormat::XLSX));
 
         try {
-            $import = new \App\Imports\CalonPelangganImport(dryRun: true);
+            $import = new CalonPelangganImport(dryRun: true);
             Excel::import($import, $path);
 
             $results = $import->getResults();
