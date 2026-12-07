@@ -16,6 +16,7 @@
 use App\Http\Controllers\Api\ModuleController;
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\BroadcastController;
+use App\Http\Controllers\Api\V1\ClientErrorController;
 use App\Http\Controllers\Api\V1\ProjectController;
 use App\Http\Controllers\Web\CalonPelangganController;
 use App\Http\Controllers\Web\GasInDataController;
@@ -30,6 +31,11 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
     Route::post('/auth/login', [AuthController::class, 'login'])
         ->middleware('throttle:10,1')
         ->name('auth.login');
+
+    // Error reports from the app, also before sign-in (written to the `mobile` log).
+    Route::post('/client-errors', [ClientErrorController::class, 'store'])
+        ->middleware('throttle:20,1')
+        ->name('client-errors.store');
 
     Route::middleware(['auth:sanctum', 'api.active', 'throttle:120,1', HandleIdempotencyKey::class])->group(function () {
 
