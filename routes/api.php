@@ -13,12 +13,12 @@
 | Approval, PDF and admin actions stay web-only.
 */
 
-use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\ModuleController;
+use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\BroadcastController;
+use App\Http\Controllers\Api\V1\ProjectController;
 use App\Http\Controllers\Web\CalonPelangganController;
 use App\Http\Controllers\Web\GasInDataController;
-use App\Http\Controllers\Web\ProjectController;
 use App\Http\Controllers\Web\SkDataController;
 use App\Http\Controllers\Web\SrDataController;
 use App\Http\Middleware\HandleIdempotencyKey;
@@ -46,22 +46,22 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
                 ->whereNumber('broadcast')->name('image');
         });
 
-        // Form helpers
-        Route::get('/projects', [ModuleController::class, 'projects'])->name('projects.index');
-        Route::post('/projects', [ProjectController::class, 'store'])
-            ->middleware('role:super_admin')
-            ->name('projects.store');
-        Route::middleware('role:super_admin')->group(function () {
-            Route::get('/projects/{project}', [ProjectController::class, 'apiShow'])
-                ->whereNumber('project')->name('projects.show');
-            Route::put('/projects/{project}', [ProjectController::class, 'apiUpdate'])
-                ->whereNumber('project')->name('projects.update');
-            Route::delete('/projects/{project}', [ProjectController::class, 'apiDestroy'])
-                ->whereNumber('project')->name('projects.destroy');
-        });
-        Route::get('/projects/{project}/regions', [ProjectController::class, 'regionsJson'])
+        // Projects: list and region tree for everyone, changes for super admins
+        Route::get('/projects', [ProjectController::class, 'index'])->name('projects.index');
+        Route::get('/projects/{project}/regions', [ProjectController::class, 'regions'])
             ->whereNumber('project')
             ->name('projects.regions');
+        Route::middleware('role:super_admin')->group(function () {
+            Route::post('/projects', [ProjectController::class, 'store'])->name('projects.store');
+            Route::get('/projects/{project}', [ProjectController::class, 'show'])
+                ->whereNumber('project')->name('projects.show');
+            Route::put('/projects/{project}', [ProjectController::class, 'update'])
+                ->whereNumber('project')->name('projects.update');
+            Route::delete('/projects/{project}', [ProjectController::class, 'destroy'])
+                ->whereNumber('project')->name('projects.destroy');
+        });
+
+        // Form helpers
         Route::get('/modules/{module}/form', [ModuleController::class, 'form'])
             ->whereIn('module', ['sk', 'sr', 'gas-in'])
             ->name('modules.form');
