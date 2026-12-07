@@ -77,6 +77,18 @@ return [
             'permission' => 0664,
         ],
 
+        // Errors reported by the mobile app (POST /api/v1/client-errors), kept apart from
+        // server errors so they read on their own in the Log Viewer.
+        'mobile' => [
+            'driver' => 'daily',
+            'path' => storage_path('logs/mobile.log'),
+            'level' => 'debug',
+            'days' => env('LOG_MOBILE_DAYS', 30),
+            'replace_placeholders' => true,
+            // Group-writable: see docker/entrypoint.prod.sh (setgid storage/logs).
+            'permission' => 0664,
+        ],
+
         'slack' => [
             'driver' => 'slack',
             'url' => env('LOG_SLACK_WEBHOOK_URL'),
