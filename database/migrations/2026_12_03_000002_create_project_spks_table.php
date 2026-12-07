@@ -9,7 +9,7 @@ return new class extends Migration
 {
     public function up(): void
     {
-        if (!Schema::hasTable('project_spks')) {
+        if (! Schema::hasTable('project_spks')) {
             Schema::create('project_spks', function (Blueprint $table) {
                 $table->id();
                 $table->unsignedBigInteger('project_id');
@@ -31,22 +31,22 @@ return new class extends Migration
                 $existing = DB::table('projects')
                     ->where(function ($q) {
                         $q->whereNotNull('nomor_spk')->where('nomor_spk', '!=', '')
-                          ->orWhereNotNull('spk_file_path');
+                            ->orWhereNotNull('spk_file_path');
                     })
                     ->get(['id', 'nomor_spk', 'spk_file_path', 'spk_original_name']);
 
                 $now = now();
                 foreach ($existing as $proj) {
                     DB::table('project_spks')->insert([
-                        'project_id'    => $proj->id,
-                        'judul_spk'     => 'SPK Pertama',
-                        'nomor_spk'     => $proj->nomor_spk,
-                        'keterangan'    => null,
-                        'file_path'     => $proj->spk_file_path,
+                        'project_id' => $proj->id,
+                        'judul_spk' => 'SPK Pertama',
+                        'nomor_spk' => $proj->nomor_spk,
+                        'keterangan' => null,
+                        'file_path' => $proj->spk_file_path,
                         'original_name' => $proj->spk_original_name,
-                        'urutan'        => 0,
-                        'created_at'    => $now,
-                        'updated_at'    => $now,
+                        'urutan' => 0,
+                        'created_at' => $now,
+                        'updated_at' => $now,
                     ]);
                 }
             }

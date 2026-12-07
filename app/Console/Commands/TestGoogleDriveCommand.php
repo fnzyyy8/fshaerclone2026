@@ -3,12 +3,13 @@
 namespace App\Console\Commands;
 
 use App\Services\GoogleDriveService;
-use Illuminate\Console\Command;
 use Exception;
+use Illuminate\Console\Command;
 
 class TestGoogleDriveCommand extends Command
 {
     protected $signature = 'test:google-drive {--detailed}';
+
     protected $description = 'Test Google Drive service connection and configuration';
 
     public function handle()
@@ -29,7 +30,7 @@ class TestGoogleDriveCommand extends Command
         foreach ($configs as $key => $value) {
             if ($value) {
                 if ($key === 'GOOGLE_DRIVE_CLIENT_SECRET' || $key === 'GOOGLE_DRIVE_REFRESH_TOKEN') {
-                    $masked = substr($value, 0, 10) . '...' . substr($value, -5);
+                    $masked = substr($value, 0, 10).'...'.substr($value, -5);
                     $this->line("✓ {$key}: {$masked}");
                 } else {
                     $this->line("✓ {$key}: {$value}");
@@ -43,7 +44,7 @@ class TestGoogleDriveCommand extends Command
         // Test 2: Try to instantiate GoogleDriveService
         $this->info('=== 2. Service Instantiation ===');
         try {
-            $service = new GoogleDriveService();
+            $service = new GoogleDriveService;
             $this->line('✓ GoogleDriveService instantiated successfully');
         } catch (Exception $e) {
             $this->error('✗ Failed to instantiate GoogleDriveService:');
@@ -54,6 +55,7 @@ class TestGoogleDriveCommand extends Command
                 $this->error('Stack trace:');
                 $this->error($e->getTraceAsString());
             }
+
             return 1;
         }
 
@@ -104,7 +106,7 @@ class TestGoogleDriveCommand extends Command
         try {
             $stats = $service->getStorageStats();
             $this->line("Used: {$stats['used_human']}");
-            $this->line("Limit: " . ($stats['limit'] ? $this->formatBytes($stats['limit']) : 'Unlimited'));
+            $this->line('Limit: '.($stats['limit'] ? $this->formatBytes($stats['limit']) : 'Unlimited'));
         } catch (Exception $e) {
             $this->error('✗ Storage stats failed:');
             $this->error($e->getMessage());
@@ -112,15 +114,19 @@ class TestGoogleDriveCommand extends Command
 
         $this->newLine();
         $this->info('Google Drive test completed.');
+
         return 0;
     }
 
     private function formatBytes($bytes)
     {
-        if ($bytes <= 0) return '0 B';
+        if ($bytes <= 0) {
+            return '0 B';
+        }
         $units = ['B', 'KB', 'MB', 'GB', 'TB'];
         $i = (int) floor(log($bytes, 1024));
         $i = min($i, count($units) - 1);
-        return round($bytes / (1024 ** $i), 2) . ' ' . $units[$i];
+
+        return round($bytes / (1024 ** $i), 2).' '.$units[$i];
     }
 }

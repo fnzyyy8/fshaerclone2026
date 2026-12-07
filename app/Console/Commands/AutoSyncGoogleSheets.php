@@ -2,11 +2,11 @@
 
 namespace App\Console\Commands;
 
-use Illuminate\Console\Command;
-use App\Services\GoogleSyncRunnerService;
 use App\Services\GoogleSheetSettingsService;
-use Illuminate\Support\Facades\Log;
+use App\Services\GoogleSyncRunnerService;
 use Carbon\Carbon;
+use Illuminate\Console\Command;
+use Illuminate\Support\Facades\Log;
 
 class AutoSyncGoogleSheets extends Command
 {
@@ -30,13 +30,14 @@ class AutoSyncGoogleSheets extends Command
     public function handle(GoogleSyncRunnerService $runner, GoogleSheetSettingsService $settingsService)
     {
         $settings = $settingsService->getSettings();
-        $this->info("Settings Loaded: " . json_encode($settings));
-        \Log::info("Settings Loaded: ", $settings);
+        $this->info('Settings Loaded: '.json_encode($settings));
+        \Log::info('Settings Loaded: ', $settings);
 
         // 1. Check if Enabled
         if (empty($settings['auto_sync_enabled']) || $settings['auto_sync_enabled'] == false || empty($settings['spreadsheet_id']) || empty($settings['sheet_name'])) {
-            $this->info("Bypassed: Disabled or Missing Configs");
-            \Log::info("Bypassed: Disabled or Missing Configs");
+            $this->info('Bypassed: Disabled or Missing Configs');
+            \Log::info('Bypassed: Disabled or Missing Configs');
+
             return 0; // Silently skip
         }
 
@@ -47,10 +48,11 @@ class AutoSyncGoogleSheets extends Command
         if ($syncMode === 'daily') {
             $targetTime = $settings['sync_time'] ?? '00:00';
             $now = now()->timezone('Asia/Jakarta');
-            
+
             // 1. Is it too early in the day?
             if ($now->format('H:i') < $targetTime) {
                 $this->info("Bypassed: Daily Sync is scheduled later at {$targetTime} (Server time: {$now->format('H:i')} WIB)");
+
                 return 0; // Skip
             }
 
@@ -59,6 +61,7 @@ class AutoSyncGoogleSheets extends Command
                 $lastSyncedJkt = $lastSynced->copy()->timezone('Asia/Jakarta');
                 if ($lastSyncedJkt->isSameDay($now) && $lastSyncedJkt->format('H:i') >= $targetTime) {
                     $this->info("Bypassed: Daily Sync already executed today at {$lastSyncedJkt->format('H:i')} WIB (Target: {$targetTime} WIB)");
+
                     return 0; // Already synced today exactly on schedule
                 }
             }
@@ -70,7 +73,7 @@ class AutoSyncGoogleSheets extends Command
             }
         }
 
-        $this->info("Starting auto-sync to Sheets...");
+        $this->info('Starting auto-sync to Sheets...');
 
         try {
             // Extracted runner
@@ -80,14 +83,14 @@ class AutoSyncGoogleSheets extends Command
             // Mark Success
             $settingsService->markSyncSuccess();
             $this->info("Successfully synced $totalSynced rows.");
-            
+
             return 0;
         } catch (\Exception $e) {
             Log::error('Auto-sync failed', ['error' => $e->getMessage()]);
             // Mark Fail
             $settingsService->markSyncFailed($e->getMessage());
-            $this->error('Merge failed: ' . $e->getMessage());
-            
+            $this->error('Merge failed: '.$e->getMessage());
+
             return 1;
         }
     }

@@ -2,8 +2,11 @@
 
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Model;
+use App\Services\BaReviewService;
+use App\Support\ProjectScope;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
@@ -27,19 +30,20 @@ abstract class BaseModuleModel extends Model
     {
         parent::booted();
 
-        static::addGlobalScope('project', function (\Illuminate\Database\Eloquent\Builder $builder) {
-            if (!\App\Support\ProjectScope::shouldRestrict()) {
+        static::addGlobalScope('project', function (Builder $builder) {
+            if (! ProjectScope::shouldRestrict()) {
                 return;
             }
 
             $module = $builder->getModel()->getModuleName();
-            if (!in_array($module, ['sk', 'sr', 'gas_in', 'validasi'], true)) {
+            if (! in_array($module, ['sk', 'sr', 'gas_in', 'validasi'], true)) {
                 return;
             }
 
-            $ids = \App\Support\ProjectScope::allowedProjectIds();
+            $ids = ProjectScope::allowedProjectIds();
             if (empty($ids)) {
                 $builder->whereRaw('1 = 0');
+
                 return;
             }
 
@@ -52,22 +56,22 @@ abstract class BaseModuleModel extends Model
     }
 
     public const MODULE_STATUSES = [
-        'not_started','draft','ai_validation','tracer_review','cgp_review','completed','rejected',
+        'not_started', 'draft', 'ai_validation', 'tracer_review', 'cgp_review', 'completed', 'rejected',
     ];
 
     public const OVERALL_PHOTO_STATUSES = [
-        'draft','ai_validation','tracer_review','cgp_review','completed','rejected',
+        'draft', 'ai_validation', 'tracer_review', 'cgp_review', 'completed', 'rejected',
     ];
 
     protected array $approvalCasts = [
         'tracer_approved_at' => 'datetime',
-        'cgp_approved_at'    => 'datetime',
+        'cgp_approved_at' => 'datetime',
     ];
 
     public function getCasts(): array
     {
         return array_merge(parent::getCasts(), $this->approvalCasts, [
-            'module_status'        => 'string',
+            'module_status' => 'string',
             'overall_photo_status' => 'string',
         ]);
     }
@@ -110,15 +114,30 @@ abstract class BaseModuleModel extends Model
 
     // -------------------- Scopes --------------------
 
-    public function scopeByReff($q, string $reff) { return $q->where('reff_id_pelanggan', $reff); }
+    public function scopeByReff($q, string $reff)
+    {
+        return $q->where('reff_id_pelanggan', $reff);
+    }
 
-    public function scopeCompleted($q) { return $q->where('module_status', 'completed'); }
+    public function scopeCompleted($q)
+    {
+        return $q->where('module_status', 'completed');
+    }
 
-    public function scopePendingApproval($q) { return $q->whereIn('module_status', ['tracer_review','cgp_review']); }
+    public function scopePendingApproval($q)
+    {
+        return $q->whereIn('module_status', ['tracer_review', 'cgp_review']);
+    }
 
-    public function scopeStatus($q, string $status) { return $q->where('module_status', $status); }
+    public function scopeStatus($q, string $status)
+    {
+        return $q->where('module_status', $status);
+    }
 
-    public function scopeOverallStatus($q, string $status) { return $q->where('overall_photo_status', $status); }
+    public function scopeOverallStatus($q, string $status)
+    {
+        return $q->where('overall_photo_status', $status);
+    }
 
     // -------------------- Foto helpers --------------------
 
@@ -126,7 +145,10 @@ abstract class BaseModuleModel extends Model
      * Map alias nama foto lama → nama kanonik (override di child jika perlu).
      * Contoh di SK: ['foto_berita_acara_url' => 'foto_berita_acara', ...]
      */
-    protected function photoFieldAliases(): array { return []; }
+    protected function photoFieldAliases(): array
+    {
+        return [];
+    }
 
     /**
      * Hitung ulang overall_photo_status dari tabel photo_approvals sesuai required photos.
@@ -134,25 +156,30 @@ abstract class BaseModuleModel extends Model
     public function recalcOverallPhotoStatus(): string
     {
         $required = collect($this->getRequiredPhotos())->filter()->values();
-        if ($required->isEmpty()) return 'completed';
+        if ($required->isEmpty()) {
+            return 'completed';
+        }
 
         $aliases = $this->photoFieldAliases();
 
         $rows = $this->photoApprovals()
-            ->get(['photo_field_name','photo_status'])
+            ->get(['photo_field_name', 'photo_status'])
             ->mapWithKeys(function ($r) use ($aliases) {
                 $key = $aliases[$r->photo_field_name] ?? $r->photo_field_name;
+
                 return [$key => $r->photo_status];
             });
 
         // ada foto wajib yang belum pernah diupload
-        if ($required->some(fn($f) => !isset($rows[$f]))) return 'draft';
+        if ($required->some(fn ($f) => ! isset($rows[$f]))) {
+            return 'draft';
+        }
 
         $statuses = $rows->only(...$required)->values();
 
         // Gabungkan status review Berita Acara (generated BA) milik modul ini agar wajib direview Tracer & CGP
         $baStatuses = collect();
-        if (\App\Services\BaReviewService::tableExists() && in_array($this->getModuleName(), ['sk', 'sr', 'gas_in'], true)) {
+        if (BaReviewService::tableExists() && in_array($this->getModuleName(), ['sk', 'sr', 'gas_in'], true)) {
             $baStatuses = $this->baReviews()->pluck('review_status');
         }
 
@@ -171,16 +198,16 @@ abstract class BaseModuleModel extends Model
         }
 
         // All photos AND all generated BAs CGP approved = completed
-        $allPhotosCgpApproved = $statuses->every(fn($s) => $s === 'cgp_approved');
-        $allBaCgpApproved = $baStatuses->every(fn($s) => $s === 'cgp_approved');
+        $allPhotosCgpApproved = $statuses->every(fn ($s) => $s === 'cgp_approved');
+        $allBaCgpApproved = $baStatuses->every(fn ($s) => $s === 'cgp_approved');
         if ($allPhotosCgpApproved && $allBaCgpApproved) {
             return 'completed';
         }
 
         // CGP review: ONLY if ALL required photos AND ALL generated BAs are at least cgp_pending
         // (i.e. ALL have been approved by tracer)
-        $allTracerApproved = $statuses->every(fn($s) => in_array($s, ['cgp_pending', 'cgp_approved']))
-            && $baStatuses->every(fn($s) => in_array($s, ['cgp_pending', 'cgp_approved']));
+        $allTracerApproved = $statuses->every(fn ($s) => in_array($s, ['cgp_pending', 'cgp_approved']))
+            && $baStatuses->every(fn ($s) => in_array($s, ['cgp_pending', 'cgp_approved']));
         if ($allTracerApproved && ($statuses->contains('cgp_pending') || $baStatuses->contains('cgp_pending'))) {
             return 'cgp_review';
         }
@@ -207,10 +234,13 @@ abstract class BaseModuleModel extends Model
     public function canSubmit(): bool
     {
         $statuses = collect($this->getAllPhotosStatus())->values();
-        if ($statuses->isEmpty()) return true;
+        if ($statuses->isEmpty()) {
+            return true;
+        }
 
-        $ok = ['ai_approved','tracer_pending','tracer_approved','cgp_pending','cgp_approved'];
-        return $statuses->every(fn($s) => in_array($s, $ok, true));
+        $ok = ['ai_approved', 'tracer_pending', 'tracer_approved', 'cgp_pending', 'cgp_approved'];
+
+        return $statuses->every(fn ($s) => in_array($s, $ok, true));
     }
 
     /**
@@ -222,16 +252,16 @@ abstract class BaseModuleModel extends Model
         $overall = $this->recalcOverallPhotoStatus();
 
         $map = [
-            'draft'         => 'draft',
+            'draft' => 'draft',
             'ai_validation' => 'ai_validation',
             'tracer_review' => 'tracer_review',
-            'cgp_review'    => 'cgp_review',
-            'completed'     => 'completed',
-            'rejected'      => 'rejected',
+            'cgp_review' => 'cgp_review',
+            'completed' => 'completed',
+            'rejected' => 'rejected',
         ];
 
         $this->overall_photo_status = $overall;
-        $this->module_status        = $map[$overall] ?? 'draft';
+        $this->module_status = $map[$overall] ?? 'draft';
 
         // Auto-set tracer_approved_at when status becomes cgp_review (all photos tracer-approved)
         // Only set if currently NULL (don't overwrite existing approval)
@@ -248,7 +278,9 @@ abstract class BaseModuleModel extends Model
             }
         }
 
-        if ($save) $this->save();
+        if ($save) {
+            $this->save();
+        }
 
         return $this->module_status;
     }
@@ -266,33 +298,35 @@ abstract class BaseModuleModel extends Model
         $this->cgp_approved_by = null;
         $this->cgp_notes = null;
 
-        if ($save) $this->save();
+        if ($save) {
+            $this->save();
+        }
     }
 
     public function getModuleStatusLabelAttribute(): string
     {
         return match ($this->module_status) {
-            'not_started'   => 'Belum Mulai',
-            'draft'         => 'Draft',
+            'not_started' => 'Belum Mulai',
+            'draft' => 'Draft',
             'ai_validation' => 'Validasi AI',
             'tracer_review' => 'Menunggu Tracer',
-            'cgp_review'    => 'Menunggu CGP',
-            'completed'     => 'Selesai',
-            'rejected'      => 'Ditolak',
-            default         => ucfirst(str_replace('_', ' ', (string) $this->module_status)),
+            'cgp_review' => 'Menunggu CGP',
+            'completed' => 'Selesai',
+            'rejected' => 'Ditolak',
+            default => ucfirst(str_replace('_', ' ', (string) $this->module_status)),
         };
     }
 
     public function getOverallPhotoStatusLabelAttribute(): string
     {
         return match ($this->overall_photo_status) {
-            'draft'         => 'Draft',
+            'draft' => 'Draft',
             'ai_validation' => 'Validasi AI',
             'tracer_review' => 'Menunggu Tracer',
-            'cgp_review'    => 'Menunggu CGP',
-            'completed'     => 'Selesai',
-            'rejected'      => 'Ditolak',
-            default         => ucfirst(str_replace('_', ' ', (string) $this->overall_photo_status)),
+            'cgp_review' => 'Menunggu CGP',
+            'completed' => 'Selesai',
+            'rejected' => 'Ditolak',
+            default => ucfirst(str_replace('_', ' ', (string) $this->overall_photo_status)),
         };
     }
 
@@ -302,14 +336,17 @@ abstract class BaseModuleModel extends Model
     public function getAllPhotosStatus(): array
     {
         $required = collect($this->getRequiredPhotos())->filter()->values();
-        if ($required->isEmpty()) return [];
+        if ($required->isEmpty()) {
+            return [];
+        }
 
         $aliases = $this->photoFieldAliases();
 
         $rows = $this->photoApprovals()
-            ->get(['photo_field_name','photo_status'])
+            ->get(['photo_field_name', 'photo_status'])
             ->mapWithKeys(function ($r) use ($aliases) {
                 $key = $aliases[$r->photo_field_name] ?? $r->photo_field_name;
+
                 return [$key => $r->photo_status];
             });
 
@@ -317,6 +354,7 @@ abstract class BaseModuleModel extends Model
         foreach ($required as $name) {
             $out[$name] = $rows[$name] ?? 'draft';
         }
+
         return $out;
     }
 
@@ -327,11 +365,11 @@ abstract class BaseModuleModel extends Model
     {
         $moduleUpper = strtoupper($this->getModuleName());
         $configSlots = config("aergas_photos.modules.{$moduleUpper}.slots", []);
-        $requiredSlots = collect($configSlots)->filter(fn($slot) => $slot['required'] ?? false)->keys();
-        
+        $requiredSlots = collect($configSlots)->filter(fn ($slot) => $slot['required'] ?? false)->keys();
+
         $existingSlots = $this->photoApprovals()
             ->pluck('photo_field_name');
-        
+
         return $requiredSlots->diff($existingSlots)->values()->toArray();
     }
 
@@ -342,28 +380,28 @@ abstract class BaseModuleModel extends Model
     {
         $moduleUpper = strtoupper($this->getModuleName());
         $configSlots = config("aergas_photos.modules.{$moduleUpper}.slots", []);
-        
+
         $existingPhotos = $this->photoApprovals()
             ->get()
             ->keyBy('photo_field_name');
-        
+
         $result = [];
         foreach ($configSlots as $slotKey => $slotConfig) {
             $photo = $existingPhotos->get($slotKey);
-            
+
             $result[$slotKey] = [
                 'label' => $slotConfig['label'],
                 'required' => $slotConfig['required'] ?? false,
-                'uploaded' => !is_null($photo),
+                'uploaded' => ! is_null($photo),
                 'status' => $photo?->photo_status ?? 'missing',
                 'photo_id' => $photo?->id,
                 'photo_url' => $photo?->photo_url,
                 'uploaded_at' => $photo?->uploaded_at?->format('d/m/Y H:i'),
-                'approved_by_tracer' => !is_null($photo?->tracer_approved_at),
-                'approved_by_cgp' => !is_null($photo?->cgp_approved_at),
+                'approved_by_tracer' => ! is_null($photo?->tracer_approved_at),
+                'approved_by_cgp' => ! is_null($photo?->cgp_approved_at),
             ];
         }
-        
+
         return $result;
     }
 
@@ -382,11 +420,11 @@ abstract class BaseModuleModel extends Model
     {
         $moduleUpper = strtoupper($this->getModuleName());
         $configSlots = config("aergas_photos.modules.{$moduleUpper}.slots", []);
-        $requiredSlots = collect($configSlots)->filter(fn($slot) => $slot['required'] ?? false);
+        $requiredSlots = collect($configSlots)->filter(fn ($slot) => $slot['required'] ?? false);
         $uploadedSlots = $this->photoApprovals()->count();
         $approvedSlots = $this->photoApprovals()->whereNotNull('cgp_approved_at')->count();
         $missingRequired = $this->getMissingRequiredSlots();
-        
+
         return [
             'total_slots' => count($configSlots),
             'required_slots' => $requiredSlots->count(),
@@ -395,7 +433,7 @@ abstract class BaseModuleModel extends Model
             'approved_slots' => $approvedSlots,
             'missing_required' => $missingRequired,
             'is_complete' => empty($missingRequired),
-            'completion_percentage' => $requiredSlots->count() > 0 
+            'completion_percentage' => $requiredSlots->count() > 0
                 ? round((($requiredSlots->count() - count($missingRequired)) / $requiredSlots->count()) * 100, 1)
                 : 100,
         ];
@@ -403,5 +441,6 @@ abstract class BaseModuleModel extends Model
 
     // Kontrak yang wajib diimplement oleh child:
     abstract public function getModuleName(): string;
+
     abstract public function getRequiredPhotos(): array;
 }

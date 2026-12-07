@@ -3,19 +3,22 @@
 namespace App\Exports;
 
 use App\Models\GasInData;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Enumerable;
 use Maatwebsite\Excel\Concerns\FromCollection;
+use Maatwebsite\Excel\Concerns\ShouldAutoSize;
+use Maatwebsite\Excel\Concerns\WithEvents;
 use Maatwebsite\Excel\Concerns\WithHeadings;
 use Maatwebsite\Excel\Concerns\WithMapping;
 use Maatwebsite\Excel\Concerns\WithStyles;
-use Maatwebsite\Excel\Concerns\ShouldAutoSize;
-use Maatwebsite\Excel\Concerns\WithEvents;
 use Maatwebsite\Excel\Events\AfterSheet;
-use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
-use PhpOffice\PhpSpreadsheet\Style\Fill;
-use PhpOffice\PhpSpreadsheet\Style\Alignment;
 use PhpOffice\PhpSpreadsheet\Cell\Hyperlink;
+use PhpOffice\PhpSpreadsheet\Style\Alignment;
+use PhpOffice\PhpSpreadsheet\Style\Fill;
+use PhpOffice\PhpSpreadsheet\Style\NumberFormat;
+use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
 
-class GasInExport implements FromCollection, WithHeadings, WithMapping, WithStyles, ShouldAutoSize, WithEvents
+class GasInExport implements FromCollection, ShouldAutoSize, WithEvents, WithHeadings, WithMapping, WithStyles
 {
     protected $filters;
 
@@ -25,20 +28,20 @@ class GasInExport implements FromCollection, WithHeadings, WithMapping, WithStyl
     }
 
     /**
-     * @return \Illuminate\Support\Collection
+     * @return Collection
      */
-    public function collection(): \Illuminate\Support\Enumerable
+    public function collection(): Enumerable
     {
         $query = GasInData::with([
             'calonPelanggan',
             'srData:reff_id_pelanggan,no_seri_mgrt,merk_brand_mgrt',
-            'photoApprovals' => function($q) {
+            'photoApprovals' => function ($q) {
                 $q->whereIn('photo_field_name', ['ba_gas_in', 'foto_bubble_test', 'foto_regulator', 'foto_kompor_menyala'])
-                  ->whereNotNull('photo_url');
+                    ->whereNotNull('photo_url');
             },
             'cgpApprovedBy:id,name',
             'createdBy:id,name',
-            'updatedBy:id,name'
+            'updatedBy:id,name',
         ]);
 
         // Filter by tanggal_gas_in
@@ -58,20 +61,17 @@ class GasInExport implements FromCollection, WithHeadings, WithMapping, WithStyl
         // Filter by search (nama, reff_id, alamat, telepon)
         if (isset($this->filters['search']) && $this->filters['search']) {
             $search = $this->filters['search'];
-            $query->whereHas('calonPelanggan', function($q) use ($search) {
+            $query->whereHas('calonPelanggan', function ($q) use ($search) {
                 $q->where('nama_pelanggan', 'like', "%{$search}%")
-                  ->orWhere('reff_id_pelanggan', 'like', "%{$search}%")
-                  ->orWhere('alamat', 'like', "%{$search}%")
-                  ->orWhere('no_telepon', 'like', "%{$search}%");
+                    ->orWhere('reff_id_pelanggan', 'like', "%{$search}%")
+                    ->orWhere('alamat', 'like', "%{$search}%")
+                    ->orWhere('no_telepon', 'like', "%{$search}%");
             });
         }
 
         return $query->orderBy('tanggal_gas_in', 'desc')->get();
     }
 
-    /**
-     * @return array
-     */
     public function headings(): array
     {
         return [
@@ -101,8 +101,7 @@ class GasInExport implements FromCollection, WithHeadings, WithMapping, WithStyl
     }
 
     /**
-     * @param mixed $gasIn
-     * @return array
+     * @param  mixed  $gasIn
      */
     public function map($gasIn): array
     {
@@ -111,7 +110,7 @@ class GasInExport implements FromCollection, WithHeadings, WithMapping, WithStyl
 
         // Format Reff ID dengan prefix "00" agar menjadi 8 digit
         $reffId = $gasIn->reff_id_pelanggan;
-        $formattedReffId = '00' . $reffId; // Tambah prefix 00 di depan
+        $formattedReffId = '00'.$reffId; // Tambah prefix 00 di depan
 
         return [
             $formattedReffId,
@@ -139,10 +138,6 @@ class GasInExport implements FromCollection, WithHeadings, WithMapping, WithStyl
         ];
     }
 
-    /**
-     * @param Worksheet $sheet
-     * @return array
-     */
     public function styles(Worksheet $sheet): ?array
     {
         return [
@@ -171,7 +166,7 @@ class GasInExport implements FromCollection, WithHeadings, WithMapping, WithStyl
     public function registerEvents(): array
     {
         return [
-            AfterSheet::class => function(AfterSheet $event) {
+            AfterSheet::class => function (AfterSheet $event) {
                 $sheet = $event->sheet->getDelegate();
 
                 // 1. Freeze first column (Reff ID) dan header row
@@ -181,9 +176,9 @@ class GasInExport implements FromCollection, WithHeadings, WithMapping, WithStyl
                 $highestRow = $sheet->getHighestRow();
 
                 // 2a. Format kolom A (Reff ID) sebagai TEXT agar prefix "00" tidak hilang
-                $sheet->getStyle('A2:A' . $highestRow)
+                $sheet->getStyle('A2:A'.$highestRow)
                     ->getNumberFormat()
-                    ->setFormatCode(\PhpOffice\PhpSpreadsheet\Style\NumberFormat::FORMAT_TEXT);
+                    ->setFormatCode(NumberFormat::FORMAT_TEXT);
 
                 // 3. Convert URL foto menjadi hyperlink (kolom O, P, Q, R = kolom 15, 16, 17, 18)
                 // Kolom O = Link Foto BA Gas In
@@ -193,20 +188,20 @@ class GasInExport implements FromCollection, WithHeadings, WithMapping, WithStyl
 
                 for ($row = 2; $row <= $highestRow; $row++) {
                     // BA Gas In (kolom O)
-                    $this->createHyperlink($sheet, 'O' . $row);
+                    $this->createHyperlink($sheet, 'O'.$row);
 
                     // Bubble Test (kolom P)
-                    $this->createHyperlink($sheet, 'P' . $row);
+                    $this->createHyperlink($sheet, 'P'.$row);
 
                     // Regulator (kolom Q)
-                    $this->createHyperlink($sheet, 'Q' . $row);
+                    $this->createHyperlink($sheet, 'Q'.$row);
 
                     // Kompor Menyala (kolom R)
-                    $this->createHyperlink($sheet, 'R' . $row);
+                    $this->createHyperlink($sheet, 'R'.$row);
                 }
 
                 // 4. Style untuk link columns (biru dan underline)
-                $sheet->getStyle('O2:R' . $highestRow)->applyFromArray([
+                $sheet->getStyle('O2:R'.$highestRow)->applyFromArray([
                     'font' => [
                         'color' => ['rgb' => '0563C1'],
                         'underline' => true,

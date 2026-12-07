@@ -21,7 +21,7 @@ class IsometricDrawingController extends Controller
     public function show(string $reffId, string $module): JsonResponse
     {
         $module = strtolower($module);
-        if (!in_array($module, ['sk', 'sr'], true)) {
+        if (! in_array($module, ['sk', 'sr'], true)) {
             return response()->json(['success' => false, 'message' => 'Modul tidak valid.'], 422);
         }
 
@@ -32,8 +32,8 @@ class IsometricDrawingController extends Controller
 
         return response()->json([
             'success' => true,
-            'data'    => $drawing,
-            'specs'   => AppSetting::getIsometricAsmeSpecs(),
+            'data' => $drawing,
+            'specs' => AppSetting::getIsometricAsmeSpecs(),
         ]);
     }
 
@@ -43,7 +43,7 @@ class IsometricDrawingController extends Controller
     public function store(Request $request, string $reffId, string $module): JsonResponse
     {
         $module = strtolower($module);
-        if (!in_array($module, ['sk', 'sr'], true)) {
+        if (! in_array($module, ['sk', 'sr'], true)) {
             return response()->json(['success' => false, 'message' => 'Modul tidak valid.'], 422);
         }
 
@@ -60,15 +60,15 @@ class IsometricDrawingController extends Controller
         }
 
         $validated = $request->validate([
-            'drawing_number'      => ['nullable', 'string', 'max:100'],
-            'drawing_json'        => ['required', 'array'],
-            'svg_markup'          => ['required', 'string', 'max:500000'],
-            'bom_json'            => ['nullable', 'array'],
-            'north_angle'         => ['nullable', 'integer', 'in:0,90,180,270'],
-            'design_code'         => ['nullable', 'string', 'max:80'],
-            'revision'            => ['nullable', 'string', 'max:10'],
+            'drawing_number' => ['nullable', 'string', 'max:100'],
+            'drawing_json' => ['required', 'array'],
+            'svg_markup' => ['required', 'string', 'max:500000'],
+            'bom_json' => ['nullable', 'array'],
+            'north_angle' => ['nullable', 'integer', 'in:0,90,180,270'],
+            'design_code' => ['nullable', 'string', 'max:80'],
+            'revision' => ['nullable', 'string', 'max:10'],
             'spec_overrides_json' => ['nullable', 'array'],
-            'notes'               => ['nullable', 'string', 'max:2000'],
+            'notes' => ['nullable', 'string', 'max:2000'],
         ]);
 
         $specs = AppSetting::getIsometricAsmeSpecs();
@@ -82,16 +82,16 @@ class IsometricDrawingController extends Controller
             : $existing?->drawing_number;
 
         $payload = [
-            'drawing_number'      => $inputDrawingNumber,
-            'revision'            => $validated['revision'] ?? ($existing?->revision ?? '0'),
-            'design_code'         => $validated['design_code'] ?? ($specs['design_code'] ?? 'ASME B31.3'),
-            'north_angle'         => (int) ($validated['north_angle'] ?? 0),
-            'drawing_json'        => $validated['drawing_json'],
-            'svg_markup'          => $validated['svg_markup'],
-            'bom_json'            => $validated['bom_json'] ?? [],
+            'drawing_number' => $inputDrawingNumber,
+            'revision' => $validated['revision'] ?? ($existing?->revision ?? '0'),
+            'design_code' => $validated['design_code'] ?? ($specs['design_code'] ?? 'ASME B31.3'),
+            'north_angle' => (int) ($validated['north_angle'] ?? 0),
+            'drawing_json' => $validated['drawing_json'],
+            'svg_markup' => $validated['svg_markup'],
+            'bom_json' => $validated['bom_json'] ?? [],
             'spec_overrides_json' => $validated['spec_overrides_json'] ?? null,
-            'notes'               => $validated['notes'] ?? null,
-            'updated_by'          => Auth::id(),
+            'notes' => $validated['notes'] ?? null,
+            'updated_by' => Auth::id(),
         ];
 
         if ($existing) {
@@ -105,9 +105,9 @@ class IsometricDrawingController extends Controller
         }
 
         return response()->json([
-            'success'     => true,
-            'message'     => 'Gambar Isometrik ' . strtoupper($module) . ' berhasil disimpan.',
-            'data'        => $drawing,
+            'success' => true,
+            'message' => 'Gambar Isometrik '.strtoupper($module).' berhasil disimpan.',
+            'data' => $drawing,
             'preview_url' => route('isometrics.pdf', ['reffId' => $customer->reff_id_pelanggan, 'module' => $module]),
             'download_url' => route('isometrics.pdf', ['reffId' => $customer->reff_id_pelanggan, 'module' => $module, 'download' => 1]),
         ]);
@@ -119,7 +119,7 @@ class IsometricDrawingController extends Controller
     public function pdf(Request $request, string $reffId, string $module)
     {
         $module = strtolower($module);
-        if (!in_array($module, ['sk', 'sr'], true)) {
+        if (! in_array($module, ['sk', 'sr'], true)) {
             abort(404, 'Modul isometrik tidak valid.');
         }
 
@@ -143,11 +143,11 @@ class IsometricDrawingController extends Controller
         $sigService = app(BaSignatureService::class);
         $baType = $module === 'sk' ? BaSignature::ISO_SK : BaSignature::ISO_SR;
         $custSig = $sigService->getSignature($customer->reff_id_pelanggan, $baType, BaSignature::ROLE_PELANGGAN);
-        $offSig  = $sigService->getSignature($customer->reff_id_pelanggan, $baType, BaSignature::ROLE_PETUGAS);
+        $offSig = $sigService->getSignature($customer->reff_id_pelanggan, $baType, BaSignature::ROLE_PETUGAS);
 
         $svgDataUri = null;
-        if ($drawing && !empty($drawing->svg_markup)) {
-            $svgDataUri = 'data:image/svg+xml;base64,' . base64_encode($drawing->svg_markup);
+        if ($drawing && ! empty($drawing->svg_markup)) {
+            $svgDataUri = 'data:image/svg+xml;base64,'.base64_encode($drawing->svg_markup);
         }
 
         $moduleData = $module === 'sk' ? $customer->skData : $customer->srData;
@@ -166,28 +166,28 @@ class IsometricDrawingController extends Controller
             ?: '';
 
         $pdf = Pdf::loadView('documents.isometric-asme-b313', [
-            'customer'            => $customer,
-            'project'             => $customer->project,
-            'module'              => $module,
-            'moduleData'          => $moduleData,
-            'drawing'             => $drawing,
-            'drawingNumber'       => $drawingNumber,
-            'lineNumber'          => $lineNumber,
-            'spoolNumber'         => $spoolNumber,
-            'svgDataUri'          => $svgDataUri,
-            'bomRows'             => $bomRows,
-            'specs'               => $specs,
-            'customerSignature'   => $custSig?->getDataUri(),
-            'customerSignerName'  => $custSig?->signer_name ?: $customer->nama_pelanggan,
-            'customerSignedAt'    => $custSig?->signed_at,
-            'officerSignature'    => $offSig?->getDataUri(),
-            'officerSignerName'   => $offSig?->signer_name
+            'customer' => $customer,
+            'project' => $customer->project,
+            'module' => $module,
+            'moduleData' => $moduleData,
+            'drawing' => $drawing,
+            'drawingNumber' => $drawingNumber,
+            'lineNumber' => $lineNumber,
+            'spoolNumber' => $spoolNumber,
+            'svgDataUri' => $svgDataUri,
+            'bomRows' => $bomRows,
+            'specs' => $specs,
+            'customerSignature' => $custSig?->getDataUri(),
+            'customerSignerName' => $custSig?->signer_name ?: $customer->nama_pelanggan,
+            'customerSignedAt' => $custSig?->signed_at,
+            'officerSignature' => $offSig?->getDataUri(),
+            'officerSignerName' => $offSig?->signer_name
                 ?: ($drawing?->updatedBy?->full_name ?: $drawing?->updatedBy?->name ?: Auth::user()?->full_name ?: Auth::user()?->name),
-            'officerSignedAt'     => $offSig?->signed_at,
-            'checkedByName'       => $checkedByName,
-            'approvedByName'      => $approvedByName,
+            'officerSignedAt' => $offSig?->signed_at,
+            'checkedByName' => $checkedByName,
+            'approvedByName' => $approvedByName,
             'pgnSolutionLogoPath' => public_path('assets/PGN_Solution_Logo.png'),
-            'pertaminaLogoPath'   => public_path('assets/PGN.png'),
+            'pertaminaLogoPath' => public_path('assets/PGN.png'),
         ]);
 
         $pdf->setPaper('A4', 'landscape');
@@ -241,14 +241,14 @@ class IsometricDrawingController extends Controller
             }
 
             $rows[] = [
-                'no'       => $no++,
-                'field'    => $field,
-                'label'    => $meta['label'] ?? $field,
-                'size'     => $meta['size'] ?? '-',
-                'spec'     => $meta['spec'] ?? 'ASME B31.3',
+                'no' => $no++,
+                'field' => $field,
+                'label' => $meta['label'] ?? $field,
+                'size' => $meta['size'] ?? '-',
+                'spec' => $meta['spec'] ?? 'ASME B31.3',
                 'schedule' => $meta['schedule'] ?? '-',
-                'qty'      => $qty,
-                'unit'     => $meta['unit'] ?? 'pcs',
+                'qty' => $qty,
+                'unit' => $meta['unit'] ?? 'pcs',
             ];
         }
 
@@ -261,16 +261,16 @@ class IsometricDrawingController extends Controller
     public function updateAsmeSpecs(Request $request): JsonResponse
     {
         $validated = $request->validate([
-            'design_code'              => ['required', 'string', 'max:120'],
-            'test_standard'            => ['required', 'string', 'max:200'],
-            'pressure_rating'          => ['required', 'string', 'max:150'],
-            'general_notes'            => ['nullable', 'string', 'max:3000'],
-            'materials'                => ['nullable', 'array'],
-            'materials.*.label'        => ['nullable', 'string', 'max:150'],
-            'materials.*.size'         => ['nullable', 'string', 'max:80'],
-            'materials.*.spec'         => ['nullable', 'string', 'max:150'],
-            'materials.*.schedule'     => ['nullable', 'string', 'max:80'],
-            'materials.*.unit'         => ['nullable', 'string', 'max:20'],
+            'design_code' => ['required', 'string', 'max:120'],
+            'test_standard' => ['required', 'string', 'max:200'],
+            'pressure_rating' => ['required', 'string', 'max:150'],
+            'general_notes' => ['nullable', 'string', 'max:3000'],
+            'materials' => ['nullable', 'array'],
+            'materials.*.label' => ['nullable', 'string', 'max:150'],
+            'materials.*.size' => ['nullable', 'string', 'max:80'],
+            'materials.*.spec' => ['nullable', 'string', 'max:150'],
+            'materials.*.schedule' => ['nullable', 'string', 'max:80'],
+            'materials.*.unit' => ['nullable', 'string', 'max:20'],
         ]);
 
         $current = AppSetting::getIsometricAsmeSpecs();
@@ -279,7 +279,7 @@ class IsometricDrawingController extends Controller
         $current['pressure_rating'] = $validated['pressure_rating'];
         $current['general_notes'] = $validated['general_notes'] ?? $current['general_notes'];
 
-        if (!empty($validated['materials'])) {
+        if (! empty($validated['materials'])) {
             foreach ($validated['materials'] as $field => $mat) {
                 if (isset($current['materials'][$field])) {
                     $current['materials'][$field] = array_merge($current['materials'][$field], array_filter($mat, fn ($v) => $v !== null && $v !== ''));
@@ -292,7 +292,7 @@ class IsometricDrawingController extends Controller
         return response()->json([
             'success' => true,
             'message' => 'Spesifikasi Material Isometrik (ASME B31.3) berhasil disimpan.',
-            'data'    => $current,
+            'data' => $current,
         ]);
     }
 }

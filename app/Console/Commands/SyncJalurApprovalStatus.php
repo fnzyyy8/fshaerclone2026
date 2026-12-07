@@ -2,10 +2,9 @@
 
 namespace App\Console\Commands;
 
-use App\Models\JalurLoweringData;
 use App\Models\JalurJointData;
+use App\Models\JalurLoweringData;
 use Illuminate\Console\Command;
-use Illuminate\Support\Facades\DB;
 
 class SyncJalurApprovalStatus extends Command
 {
@@ -44,9 +43,10 @@ class SyncJalurApprovalStatus extends Command
         }
 
         // Confirmation
-        if (!$force && !$dryRun) {
-            if (!$this->confirm('This will update status_laporan for all jalur records based on photo approvals. Continue?')) {
+        if (! $force && ! $dryRun) {
+            if (! $this->confirm('This will update status_laporan for all jalur records based on photo approvals. Continue?')) {
                 $this->error('Operation cancelled.');
+
                 return 1;
             }
         }
@@ -95,7 +95,7 @@ class SyncJalurApprovalStatus extends Command
             $oldStatus = $lowering->status_laporan;
 
             // Call the sync method (with save=false for dry run)
-            $newStatus = $lowering->syncModuleStatusFromPhotos(!$dryRun);
+            $newStatus = $lowering->syncModuleStatusFromPhotos(! $dryRun);
 
             if ($oldStatus !== $newStatus) {
                 $updated++;
@@ -114,7 +114,7 @@ class SyncJalurApprovalStatus extends Command
         if ($updated > 0) {
             $this->table(
                 ['Status', 'Count'],
-                collect($stats)->filter()->map(fn($count, $status) => [$status, $count])->toArray()
+                collect($stats)->filter()->map(fn ($count, $status) => [$status, $count])->toArray()
             );
         }
 
@@ -140,7 +140,7 @@ class SyncJalurApprovalStatus extends Command
             $oldStatus = $joint->status_laporan;
 
             // Call the sync method (with save=false for dry run)
-            $newStatus = $joint->syncModuleStatusFromPhotos(!$dryRun);
+            $newStatus = $joint->syncModuleStatusFromPhotos(! $dryRun);
 
             if ($oldStatus !== $newStatus) {
                 $updated++;
@@ -159,7 +159,7 @@ class SyncJalurApprovalStatus extends Command
         if ($updated > 0) {
             $this->table(
                 ['Status', 'Count'],
-                collect($stats)->filter()->map(fn($count, $status) => [$status, $count])->toArray()
+                collect($stats)->filter()->map(fn ($count, $status) => [$status, $count])->toArray()
             );
         }
 

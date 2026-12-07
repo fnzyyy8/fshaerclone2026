@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Events\ProjectsChanged;
+use App\Support\Realtime;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
@@ -29,11 +31,19 @@ class Project extends Model
     ];
 
     protected $casts = [
-        'tanggal_mulai'        => 'date',
-        'tanggal_selesai'      => 'date',
+        'tanggal_mulai' => 'date',
+        'tanggal_selesai' => 'date',
         'has_padukuhan_detail' => 'boolean',
-        'is_active'            => 'boolean',
+        'is_active' => 'boolean',
     ];
+
+    protected static function booted(): void
+    {
+        // Realtime: open project lists reload (see App\Events\ProjectsChanged).
+        static::created(fn (Project $project) => Realtime::send(fn () => ProjectsChanged::dispatch($project->id, 'created')));
+        static::updated(fn (Project $project) => Realtime::send(fn () => ProjectsChanged::dispatch($project->id, 'updated')));
+        static::deleted(fn (Project $project) => Realtime::send(fn () => ProjectsChanged::dispatch($project->id, 'deleted')));
+    }
 
     public function regions(): HasMany
     {
@@ -90,15 +100,17 @@ class Project extends Model
 
     public function spkAbsolutePath(): ?string
     {
-        if (!$this->spk_file_path) {
+        if (! $this->spk_file_path) {
             return null;
         }
-        return storage_path('app/' . ltrim($this->spk_file_path, '/'));
+
+        return storage_path('app/'.ltrim($this->spk_file_path, '/'));
     }
 
     public function hasSpkFile(): bool
     {
         $path = $this->spkAbsolutePath();
+
         return $path !== null && is_file($path);
     }
 
@@ -115,30 +127,30 @@ class Project extends Model
         foreach ($regions as $r) {
             $prov = trim((string) $r->provinsi);
             $kota = trim((string) $r->kota_kabupaten);
-            $kec  = trim((string) $r->kecamatan);
-            $kel  = trim((string) $r->kelurahan);
-            $pad  = trim((string) ($r->padukuhan ?? ''));
+            $kec = trim((string) $r->kecamatan);
+            $kel = trim((string) $r->kelurahan);
+            $pad = trim((string) ($r->padukuhan ?? ''));
 
             if ($prov === '' || $kota === '' || $kec === '' || $kel === '') {
                 continue;
             }
 
-            if (!isset($tree[$prov][$kota][$kec][$kel])) {
+            if (! isset($tree[$prov][$kota][$kec][$kel])) {
                 $tree[$prov][$kota][$kec][$kel] = [];
             }
 
-            if ($this->has_padukuhan_detail && $pad !== '' && !in_array($pad, $tree[$prov][$kota][$kec][$kel], true)) {
+            if ($this->has_padukuhan_detail && $pad !== '' && ! in_array($pad, $tree[$prov][$kota][$kec][$kel], true)) {
                 $tree[$prov][$kota][$kec][$kel][] = $pad;
             }
         }
 
         return [
-            'project_id'           => $this->id,
-            'nama_proyek'          => $this->nama_proyek,
-            'kode_proyek'          => $this->kode_proyek,
-            'nomor_spk'            => $this->nomor_spk,
+            'project_id' => $this->id,
+            'nama_proyek' => $this->nama_proyek,
+            'kode_proyek' => $this->kode_proyek,
+            'nomor_spk' => $this->nomor_spk,
             'has_padukuhan_detail' => (bool) $this->has_padukuhan_detail,
-            'tree'                 => $tree,
+            'tree' => $tree,
         ];
     }
 
@@ -172,7 +184,7 @@ class Project extends Model
                 && $norm($r->kecamatan) === $ke
                 && $norm($r->kelurahan) === $kl
             ) {
-                if (!$this->has_padukuhan_detail) {
+                if (! $this->has_padukuhan_detail) {
                     return true;
                 }
 
@@ -195,11 +207,11 @@ class Project extends Model
         $regions = $this->relationLoaded('regions') ? $this->regions : $this->regions()->get();
 
         return [
-            'provinsi'       => $regions->pluck('provinsi')->filter()->unique()->values()->all(),
+            'provinsi' => $regions->pluck('provinsi')->filter()->unique()->values()->all(),
             'kota_kabupaten' => $regions->pluck('kota_kabupaten')->filter()->unique()->values()->all(),
-            'kecamatan'      => $regions->pluck('kecamatan')->filter()->unique()->values()->all(),
-            'kelurahan'      => $regions->pluck('kelurahan')->filter()->unique()->values()->all(),
-            'padukuhan'      => $regions->pluck('padukuhan')->filter()->unique()->values()->all(),
+            'kecamatan' => $regions->pluck('kecamatan')->filter()->unique()->values()->all(),
+            'kelurahan' => $regions->pluck('kelurahan')->filter()->unique()->values()->all(),
+            'padukuhan' => $regions->pluck('padukuhan')->filter()->unique()->values()->all(),
         ];
     }
 }

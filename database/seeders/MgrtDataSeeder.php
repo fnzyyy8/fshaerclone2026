@@ -4,8 +4,8 @@ namespace Database\Seeders;
 
 use App\Models\MgrtData;
 use App\Models\User;
-use Illuminate\Database\Seeder;
 use Carbon\Carbon;
+use Illuminate\Database\Seeder;
 
 class MgrtDataSeeder extends Seeder
 {
@@ -36,13 +36,13 @@ class MgrtDataSeeder extends Seeder
                 'cgp_approved_at' => Carbon::now()->subDays(24),
                 'overall_photo_status' => 'completed',
                 'module_status' => 'completed',
-            ]
+            ],
         ];
 
         foreach ($mgrtDataList as $data) {
             MgrtData::create($data);
         }
 
-        $this->command->info('Created ' . count($mgrtDataList) . ' MGRT data records successfully.');
+        $this->command->info('Created '.count($mgrtDataList).' MGRT data records successfully.');
     }
 }

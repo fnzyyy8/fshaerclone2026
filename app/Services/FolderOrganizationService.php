@@ -2,18 +2,20 @@
 
 namespace App\Services;
 
-use App\Models\PhotoApproval;
 use App\Models\CalonPelanggan;
+use App\Models\JalurJointData;
+use App\Models\JalurLineNumber;
+use App\Models\JalurLoweringData;
+use App\Models\PhotoApproval;
+use Exception;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
-use Exception;
 
 class FolderOrganizationService
 {
     public function __construct(
         private ?GoogleDriveService $googleDriveService = null
-    ) {
-    }
+    ) {}
 
     /**
      * Organize photos into dedicated folders after CGP approval
@@ -24,14 +26,14 @@ class FolderOrganizationService
             $moduleUpper = strtoupper($module);
             $moduleSlug = strtolower($module);
 
-            Log::info("Starting photo organization for CGP approved module", [
+            Log::info('Starting photo organization for CGP approved module', [
                 'reff_id' => $reffId,
-                'module' => $moduleUpper
+                'module' => $moduleUpper,
             ]);
 
             // Get customer info
             $customer = CalonPelanggan::where('reff_id_pelanggan', $reffId)->first();
-            if (!$customer) {
+            if (! $customer) {
                 throw new Exception("Customer not found for reff_id: {$reffId}");
             }
 
@@ -59,27 +61,27 @@ class FolderOrganizationService
                     }
                     $results[] = $result;
                 } catch (Exception $e) {
-                    Log::error("Failed to move individual photo", [
+                    Log::error('Failed to move individual photo', [
                         'photo_id' => $photo->id,
                         'reff_id' => $reffId,
-                        'error' => $e->getMessage()
+                        'error' => $e->getMessage(),
                     ]);
 
                     $results[] = [
                         'success' => false,
                         'photo_id' => $photo->id,
                         'slot' => $photo->photo_field_name,
-                        'error' => $e->getMessage()
+                        'error' => $e->getMessage(),
                     ];
                 }
             }
 
-            Log::info("Photo organization completed", [
+            Log::info('Photo organization completed', [
                 'reff_id' => $reffId,
                 'module' => $moduleUpper,
                 'total_photos' => $photos->count(),
                 'successfully_moved' => $moved,
-                'base_folder' => $baseFolder
+                'base_folder' => $baseFolder,
             ]);
 
             return [
@@ -91,21 +93,21 @@ class FolderOrganizationService
                 'successfully_moved' => $moved,
                 'failed_moves' => $photos->count() - $moved,
                 'base_folder' => $baseFolder,
-                'details' => $results
+                'details' => $results,
             ];
 
         } catch (Exception $e) {
-            Log::error("Photo organization failed", [
+            Log::error('Photo organization failed', [
                 'reff_id' => $reffId,
                 'module' => $module,
-                'error' => $e->getMessage()
+                'error' => $e->getMessage(),
             ]);
 
             return [
                 'success' => false,
                 'reff_id' => $reffId,
                 'module' => $module,
-                'error' => $e->getMessage()
+                'error' => $e->getMessage(),
             ];
         }
     }
@@ -121,19 +123,19 @@ class FolderOrganizationService
 
             // Try to extract drive_file_id from photo_url if not available (for old data)
             $driveFileId = $photo->drive_file_id;
-            if (!$driveFileId && $photo->photo_url) {
+            if (! $driveFileId && $photo->photo_url) {
                 // Extract file ID from Google Drive URL
                 if (preg_match('/\/d\/([a-zA-Z0-9_-]+)/', $photo->photo_url, $matches)) {
                     $driveFileId = $matches[1];
                     Log::info('Extracted drive_file_id from photo_url for old data', [
                         'photo_id' => $photo->id,
-                        'extracted_file_id' => $driveFileId
+                        'extracted_file_id' => $driveFileId,
                     ]);
                 } elseif (preg_match('/id=([a-zA-Z0-9_-]+)/', $photo->photo_url, $matches)) {
                     $driveFileId = $matches[1];
                     Log::info('Extracted drive_file_id from photo_url (id parameter) for old data', [
                         'photo_id' => $photo->id,
-                        'extracted_file_id' => $driveFileId
+                        'extracted_file_id' => $driveFileId,
                     ]);
                 }
             }
@@ -142,32 +144,32 @@ class FolderOrganizationService
             $originalFilename = $photo->stored_filename ?? basename($photo->storage_path);
 
             // If filename not available and we have drive_file_id, get it from Google Drive
-            if (!$originalFilename && $driveFileId && $this->canUseDrive()) {
+            if (! $originalFilename && $driveFileId && $this->canUseDrive()) {
                 try {
                     $fileInfo = $this->googleDriveService->getFileInfo($driveFileId);
                     $originalFilename = $fileInfo['name'] ?? null;
                     Log::info('Retrieved filename from Google Drive for old data', [
                         'photo_id' => $photo->id,
                         'drive_file_id' => $driveFileId,
-                        'filename' => $originalFilename
+                        'filename' => $originalFilename,
                     ]);
                 } catch (Exception $e) {
                     Log::warning('Failed to get filename from Google Drive, using fallback', [
                         'photo_id' => $photo->id,
-                        'error' => $e->getMessage()
+                        'error' => $e->getMessage(),
                     ]);
                     $originalFilename = null;
                 }
             }
 
             // Fallback: generate filename from photo field and timestamp
-            if (!$originalFilename) {
+            if (! $originalFilename) {
                 $ext = 'jpg'; // default extension
                 $timestamp = date('Ymd_His');
                 $originalFilename = "{$photo->photo_field_name}_{$timestamp}.{$ext}";
                 Log::info('Using generated filename as fallback', [
                     'photo_id' => $photo->id,
-                    'filename' => $originalFilename
+                    'filename' => $originalFilename,
                 ]);
             }
 
@@ -187,7 +189,7 @@ class FolderOrganizationService
                     Log::info('Database clone detected, copying file instead of moving', [
                         'photo_id' => $photo->id,
                         'drive_file_id' => $driveFileId,
-                        'is_extracted' => !$originalDriveFileId
+                        'is_extracted' => ! $originalDriveFileId,
                     ]);
                     $moveResult = $this->copyFileInDrive($photo, $targetFolder, $targetFilename);
                 } else {
@@ -203,16 +205,16 @@ class FolderOrganizationService
                 $moveResult = $this->moveFileLocal($photo, $targetFolder, $targetFilename);
             }
             // Handle photos with only photo_url but couldn't extract file ID
-            elseif ($photo->photo_url && !$driveFileId) {
+            elseif ($photo->photo_url && ! $driveFileId) {
                 Log::warning("Photo has photo_url but couldn't extract file ID, skipping file operation", [
                     'photo_id' => $photo->id,
-                    'photo_url' => $photo->photo_url
+                    'photo_url' => $photo->photo_url,
                 ]);
 
                 // Mark as organized but don't move file
                 $photo->update([
                     'organized_at' => now(),
-                    'organized_folder' => $targetFolder
+                    'organized_folder' => $targetFolder,
                 ]);
 
                 return [
@@ -221,7 +223,7 @@ class FolderOrganizationService
                     'slot' => $photo->photo_field_name,
                     'skipped' => true,
                     'reason' => 'Could not extract file ID from photo_url',
-                    'target_folder' => $targetFolder
+                    'target_folder' => $targetFolder,
                 ];
             } else {
                 throw new Exception("No valid file location found for photo {$photo->id}");
@@ -235,7 +237,7 @@ class FolderOrganizationService
                     'drive_file_id' => $moveResult['new_drive_id'] ?? $photo->drive_file_id,
                     'drive_link' => $moveResult['new_drive_link'] ?? $photo->drive_link,
                     'organized_at' => now(),
-                    'organized_folder' => $targetFolder
+                    'organized_folder' => $targetFolder,
                 ]);
 
                 return [
@@ -245,18 +247,17 @@ class FolderOrganizationService
                     'old_path' => $photo->storage_path,
                     'new_path' => $moveResult['new_path'],
                     'new_url' => $moveResult['new_url'],
-                    'target_folder' => $targetFolder
+                    'target_folder' => $targetFolder,
                 ];
             }
 
-            throw new Exception("File move operation failed");
-
+            throw new Exception('File move operation failed');
         } catch (Exception $e) {
             return [
                 'success' => false,
                 'photo_id' => $photo->id,
                 'slot' => $photo->photo_field_name,
-                'error' => $e->getMessage()
+                'error' => $e->getMessage(),
             ];
         }
     }
@@ -302,8 +303,8 @@ class FolderOrganizationService
      */
     private function moveFileInDrive(PhotoApproval $photo, string $targetFolder, string $targetFilename): array
     {
-        if (!$this->googleDriveService) {
-            throw new Exception("Google Drive service not available");
+        if (! $this->googleDriveService) {
+            throw new Exception('Google Drive service not available');
         }
 
         // Ensure target folder exists
@@ -322,7 +323,7 @@ class FolderOrganizationService
             'new_path' => "{$targetFolder}/{$targetFilename}",
             'new_url' => $directImageUrl,
             'new_drive_id' => $fileId,
-            'new_drive_link' => $result['webViewLink'] ?? $result['webContentLink'] ?? $directImageUrl
+            'new_drive_link' => $result['webViewLink'] ?? $result['webContentLink'] ?? $directImageUrl,
         ];
     }
 
@@ -333,7 +334,7 @@ class FolderOrganizationService
     {
         $disk = Storage::disk($photo->storage_disk);
 
-        if (!$disk->exists($photo->storage_path)) {
+        if (! $disk->exists($photo->storage_path)) {
             throw new Exception("Original file not found: {$photo->storage_path}");
         }
 
@@ -343,7 +344,7 @@ class FolderOrganizationService
         $disk->makeDirectory(dirname($targetPath));
 
         // Move file
-        if (!$disk->move($photo->storage_path, $targetPath)) {
+        if (! $disk->move($photo->storage_path, $targetPath)) {
             throw new Exception("Failed to move file from {$photo->storage_path} to {$targetPath}");
         }
 
@@ -369,7 +370,7 @@ class FolderOrganizationService
         return [
             'success' => true,
             'new_path' => $targetPath,
-            'new_url' => $newUrl
+            'new_url' => $newUrl,
         ];
     }
 
@@ -378,9 +379,11 @@ class FolderOrganizationService
      */
     private function canUseDrive(): bool
     {
-        if (!$this->googleDriveService)
+        if (! $this->googleDriveService) {
             return false;
+        }
         $root = (string) (config('services.google_drive.folder_id') ?? '');
+
         return $root !== '';
     }
 
@@ -399,14 +402,14 @@ class FolderOrganizationService
      */
     private function copyFileInDrive(PhotoApproval $photo, string $targetFolder, string $targetFilename): array
     {
-        if (!$this->googleDriveService) {
-            throw new Exception("Google Drive service not available");
+        if (! $this->googleDriveService) {
+            throw new Exception('Google Drive service not available');
         }
 
         Log::info('Copying file for database clone scenario', [
             'photo_id' => $photo->id,
             'source_file_id' => $photo->drive_file_id,
-            'target_folder' => $targetFolder
+            'target_folder' => $targetFolder,
         ]);
 
         // Ensure target folder exists
@@ -423,7 +426,7 @@ class FolderOrganizationService
             'photo_id' => $photo->id,
             'old_file_id' => $photo->drive_file_id,
             'new_file_id' => $result['id'],
-            'target_folder' => $targetFolder
+            'target_folder' => $targetFolder,
         ]);
 
         return [
@@ -431,7 +434,7 @@ class FolderOrganizationService
             'new_path' => "{$targetFolder}/{$targetFilename}",
             'new_url' => $result['webViewLink'] ?? $result['webContentLink'] ?? '',
             'new_drive_id' => $result['id'],
-            'new_drive_link' => $result['webViewLink'] ?? $result['webContentLink'] ?? ''
+            'new_drive_link' => $result['webViewLink'] ?? $result['webContentLink'] ?? '',
         ];
     }
 
@@ -441,25 +444,25 @@ class FolderOrganizationService
     public function revertPhotoOrganization(PhotoApproval $photo): array
     {
         try {
-            Log::info("Reverting photo organization", [
+            Log::info('Reverting photo organization', [
                 'photo_id' => $photo->id,
                 'reff_id' => $photo->reff_id_pelanggan,
                 'module' => $photo->module_name,
-                'organized_folder' => $photo->organized_folder
+                'organized_folder' => $photo->organized_folder,
             ]);
 
             // Check if photo was organized
-            if (!$photo->organized_at || !$photo->organized_folder) {
+            if (! $photo->organized_at || ! $photo->organized_folder) {
                 return [
                     'success' => true,
                     'message' => 'Photo was not organized, no revert needed',
-                    'photo_id' => $photo->id
+                    'photo_id' => $photo->id,
                 ];
             }
 
             // Get customer info for original folder structure
             $customer = CalonPelanggan::where('reff_id_pelanggan', $photo->reff_id_pelanggan)->first();
-            if (!$customer) {
+            if (! $customer) {
                 throw new Exception("Customer not found for reff_id: {$photo->reff_id_pelanggan}");
             }
 
@@ -494,14 +497,14 @@ class FolderOrganizationService
                     'drive_file_id' => $result['new_drive_id'] ?? $photo->drive_file_id,
                     'drive_link' => $result['new_drive_link'] ?? $photo->drive_link,
                     'organized_at' => null,
-                    'organized_folder' => null
+                    'organized_folder' => null,
                 ]);
 
-                Log::info("Photo organization reverted successfully", [
+                Log::info('Photo organization reverted successfully', [
                     'photo_id' => $photo->id,
                     'old_folder' => $photo->organized_folder,
                     'new_folder' => $originalFolder,
-                    'new_url' => $result['new_url']
+                    'new_url' => $result['new_url'],
                 ]);
 
                 return [
@@ -510,22 +513,21 @@ class FolderOrganizationService
                     'photo_id' => $photo->id,
                     'old_folder' => $photo->organized_folder,
                     'new_folder' => $originalFolder,
-                    'new_url' => $result['new_url']
+                    'new_url' => $result['new_url'],
                 ];
             }
 
-            throw new Exception("File move operation failed during revert");
-
+            throw new Exception('File move operation failed during revert');
         } catch (Exception $e) {
-            Log::error("Failed to revert photo organization", [
+            Log::error('Failed to revert photo organization', [
                 'photo_id' => $photo->id,
-                'error' => $e->getMessage()
+                'error' => $e->getMessage(),
             ]);
 
             return [
                 'success' => false,
                 'photo_id' => $photo->id,
-                'error' => $e->getMessage()
+                'error' => $e->getMessage(),
             ];
         }
     }
@@ -537,15 +539,15 @@ class FolderOrganizationService
     public function organizeJalurPhotosAfterCgpApproval(int $lineId, string $date, string $moduleType): array
     {
         try {
-            Log::info("Starting jalur photo organization for CGP approved module", [
+            Log::info('Starting jalur photo organization for CGP approved module', [
                 'line_id' => $lineId,
                 'date' => $date,
-                'module_type' => $moduleType
+                'module_type' => $moduleType,
             ]);
 
             // Get line number info
-            $lineNumber = \App\Models\JalurLineNumber::with('cluster')->find($lineId);
-            if (!$lineNumber) {
+            $lineNumber = JalurLineNumber::with('cluster')->find($lineId);
+            if (! $lineNumber) {
                 throw new Exception("Line number not found: {$lineId}");
             }
 
@@ -591,7 +593,7 @@ class FolderOrganizationService
                     'date' => $date,
                     'module_type' => $moduleType,
                     'total_photos_for_this_record' => $allPhotos->count(),
-                    'photo_statuses' => $allPhotos->pluck('photo_status', 'id')->toArray()
+                    'photo_statuses' => $allPhotos->pluck('photo_status', 'id')->toArray(),
                 ]);
 
                 throw new Exception("No CGP approved photos found for line {$lineId} on {$date}");
@@ -616,28 +618,28 @@ class FolderOrganizationService
                     }
                     $results[] = $result;
                 } catch (Exception $e) {
-                    Log::error("Failed to move individual jalur photo", [
+                    Log::error('Failed to move individual jalur photo', [
                         'photo_id' => $photo->id,
                         'line_id' => $lineId,
-                        'error' => $e->getMessage()
+                        'error' => $e->getMessage(),
                     ]);
 
                     $results[] = [
                         'success' => false,
                         'photo_id' => $photo->id,
                         'slot' => $photo->photo_field_name,
-                        'error' => $e->getMessage()
+                        'error' => $e->getMessage(),
                     ];
                 }
             }
 
-            Log::info("Jalur photo organization completed", [
+            Log::info('Jalur photo organization completed', [
                 'line_id' => $lineId,
                 'date' => $date,
                 'module_type' => $moduleType,
                 'total_photos' => $photos->count(),
                 'successfully_moved' => $moved,
-                'base_folder' => $baseFolder
+                'base_folder' => $baseFolder,
             ]);
 
             return [
@@ -651,15 +653,15 @@ class FolderOrganizationService
                 'successfully_moved' => $moved,
                 'failed_moves' => $photos->count() - $moved,
                 'base_folder' => $baseFolder,
-                'details' => $results
+                'details' => $results,
             ];
 
         } catch (Exception $e) {
-            Log::error("Jalur photo organization failed", [
+            Log::error('Jalur photo organization failed', [
                 'line_id' => $lineId,
                 'date' => $date,
                 'module_type' => $moduleType,
-                'error' => $e->getMessage()
+                'error' => $e->getMessage(),
             ]);
 
             return [
@@ -667,7 +669,7 @@ class FolderOrganizationService
                 'line_id' => $lineId,
                 'date' => $date,
                 'module_type' => $moduleType,
-                'error' => $e->getMessage()
+                'error' => $e->getMessage(),
             ];
         }
     }
@@ -679,11 +681,11 @@ class FolderOrganizationService
     public function organizeSingleJalurPhoto(PhotoApproval $photo): array
     {
         try {
-            Log::info("Starting single jalur photo organization", [
+            Log::info('Starting single jalur photo organization', [
                 'photo_id' => $photo->id,
                 'module_name' => $photo->module_name,
                 'module_record_id' => $photo->module_record_id,
-                'photo_status' => $photo->photo_status
+                'photo_status' => $photo->photo_status,
             ]);
 
             // Only organize cgp_approved photos
@@ -693,8 +695,8 @@ class FolderOrganizationService
 
             // Get module data and build folder path
             if ($photo->module_name === 'jalur_lowering') {
-                $moduleData = \App\Models\JalurLoweringData::with('lineNumber.cluster')->find($photo->module_record_id);
-                if (!$moduleData || !$moduleData->lineNumber) {
+                $moduleData = JalurLoweringData::with('lineNumber.cluster')->find($photo->module_record_id);
+                if (! $moduleData || ! $moduleData->lineNumber) {
                     throw new Exception("Lowering data or line number not found for photo {$photo->id}");
                 }
 
@@ -705,8 +707,8 @@ class FolderOrganizationService
                     'jalur_lowering'
                 );
             } else {
-                $moduleData = \App\Models\JalurJointData::with('lineNumber.cluster')->find($photo->module_record_id);
-                if (!$moduleData) {
+                $moduleData = JalurJointData::with('lineNumber.cluster')->find($photo->module_record_id);
+                if (! $moduleData) {
                     throw new Exception("Joint data not found for photo {$photo->id}");
                 }
 
@@ -716,17 +718,17 @@ class FolderOrganizationService
                     $clusterName = $moduleData->lineNumber->cluster->nama_cluster;
                 }
                 // Fallback: use joint_line_from
-                else if ($moduleData->joint_line_from) {
-                    $line = \App\Models\JalurLineNumber::with('cluster')
+                elseif ($moduleData->joint_line_from) {
+                    $line = JalurLineNumber::with('cluster')
                         ->where('line_number', $moduleData->joint_line_from)
                         ->first();
-                    if (!$line) {
+                    if (! $line) {
                         throw new Exception("Could not find line number from joint_line_from: {$moduleData->joint_line_from}");
                     }
                     $lineNumber = $line->line_number;
                     $clusterName = $line->cluster->nama_cluster;
                 } else {
-                    throw new Exception("Joint data has no line_number_id or joint_line_from");
+                    throw new Exception('Joint data has no line_number_id or joint_line_from');
                 }
 
                 $baseFolder = $this->buildJalurOrganizedFolderPath(
@@ -741,25 +743,25 @@ class FolderOrganizationService
             $result = $this->movePhotoToOrganizedFolder($photo, $baseFolder);
 
             if ($result['success']) {
-                Log::info("Single jalur photo organized successfully", [
+                Log::info('Single jalur photo organized successfully', [
                     'photo_id' => $photo->id,
-                    'new_folder' => $baseFolder
+                    'new_folder' => $baseFolder,
                 ]);
             }
 
             return $result;
 
         } catch (Exception $e) {
-            Log::error("Single jalur photo organization failed", [
+            Log::error('Single jalur photo organization failed', [
                 'photo_id' => $photo->id,
                 'module_name' => $photo->module_name,
-                'error' => $e->getMessage()
+                'error' => $e->getMessage(),
             ]);
 
             return [
                 'success' => false,
                 'photo_id' => $photo->id,
-                'error' => $e->getMessage()
+                'error' => $e->getMessage(),
             ];
         }
     }
@@ -774,7 +776,7 @@ class FolderOrganizationService
 
         // jalur_lowering → jalur_lowering_approved
         // jalur_joint → jalur_joint_approved
-        $approvedFolder = $moduleType . '_approved';
+        $approvedFolder = $moduleType.'_approved';
 
         return "{$approvedFolder}/{$clusterSlug}/{$lineNumber}/{$date}";
     }
@@ -785,29 +787,29 @@ class FolderOrganizationService
     public function revertJalurPhotoOrganization(PhotoApproval $photo): array
     {
         try {
-            Log::info("Reverting jalur photo organization", [
+            Log::info('Reverting jalur photo organization', [
                 'photo_id' => $photo->id,
                 'module_name' => $photo->module_name,
-                'organized_folder' => $photo->organized_folder
+                'organized_folder' => $photo->organized_folder,
             ]);
 
             // Check if photo was organized
-            if (!$photo->organized_at || !$photo->organized_folder) {
+            if (! $photo->organized_at || ! $photo->organized_folder) {
                 return [
                     'success' => true,
                     'message' => 'Photo was not organized, no revert needed',
-                    'photo_id' => $photo->id
+                    'photo_id' => $photo->id,
                 ];
             }
 
             // Get module data to reconstruct original folder
             if ($photo->module_name === 'jalur_lowering') {
-                $moduleData = \App\Models\JalurLoweringData::with('lineNumber.cluster')->find($photo->module_record_id);
+                $moduleData = JalurLoweringData::with('lineNumber.cluster')->find($photo->module_record_id);
             } else {
-                $moduleData = \App\Models\JalurJointData::with('cluster')->find($photo->module_record_id);
+                $moduleData = JalurJointData::with('cluster')->find($photo->module_record_id);
             }
 
-            if (!$moduleData) {
+            if (! $moduleData) {
                 throw new Exception("Module data not found for photo {$photo->id}");
             }
 
@@ -851,14 +853,14 @@ class FolderOrganizationService
                     'drive_file_id' => $result['new_drive_id'] ?? $photo->drive_file_id,
                     'drive_link' => $result['new_drive_link'] ?? $photo->drive_link,
                     'organized_at' => null,
-                    'organized_folder' => null
+                    'organized_folder' => null,
                 ]);
 
-                Log::info("Jalur photo organization reverted successfully", [
+                Log::info('Jalur photo organization reverted successfully', [
                     'photo_id' => $photo->id,
                     'old_folder' => $photo->organized_folder,
                     'new_folder' => $originalFolder,
-                    'new_url' => $result['new_url']
+                    'new_url' => $result['new_url'],
                 ]);
 
                 return [
@@ -867,22 +869,21 @@ class FolderOrganizationService
                     'photo_id' => $photo->id,
                     'old_folder' => $photo->organized_folder,
                     'new_folder' => $originalFolder,
-                    'new_url' => $result['new_url']
+                    'new_url' => $result['new_url'],
                 ];
             }
 
-            throw new Exception("File move operation failed during revert");
-
+            throw new Exception('File move operation failed during revert');
         } catch (Exception $e) {
-            Log::error("Failed to revert jalur photo organization", [
+            Log::error('Failed to revert jalur photo organization', [
                 'photo_id' => $photo->id,
-                'error' => $e->getMessage()
+                'error' => $e->getMessage(),
             ]);
 
             return [
                 'success' => false,
                 'photo_id' => $photo->id,
-                'error' => $e->getMessage()
+                'error' => $e->getMessage(),
             ];
         }
     }

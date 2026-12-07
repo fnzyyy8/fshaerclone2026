@@ -3,22 +3,23 @@
 namespace App\Http\Controllers\Web;
 
 use App\Http\Controllers\Controller;
+use App\Models\JalurCluster;
 use App\Models\JalurLineNumber;
 use App\Models\JalurLoweringData;
-use App\Models\JalurCluster;
 use App\Models\PhotoApproval;
-use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Storage;
-use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Log;
 use App\Services\FileUploadService;
 use App\Services\GoogleDriveService;
 use App\Services\PhotoApprovalService;
+use Carbon\Carbon;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 
 class JalurLoweringController extends Controller
 {
-
     public function index(Request $request)
     {
         $query = JalurLoweringData::query()->with(['lineNumber.cluster', 'tracerApprover', 'cgpApprover']);
@@ -77,11 +78,11 @@ class JalurLoweringController extends Controller
 
         // DEBUG: Log all incoming request data
         Log::info('=== LOWERING STORE REQUEST DEBUG ===');
-        Log::info('Tipe Bongkaran: ' . $request->input('tipe_bongkaran'));
-        Log::info('aksesoris_cassing: ' . ($request->has('aksesoris_cassing') ? 'YES - Value: ' . $request->input('aksesoris_cassing') : 'NO'));
-        Log::info('cassing_quantity: ' . ($request->has('cassing_quantity') ? $request->input('cassing_quantity') : 'NOT SENT'));
-        Log::info('cassing_type: ' . ($request->has('cassing_type') ? $request->input('cassing_type') : 'NOT SENT'));
-        Log::info('All request data: ' . json_encode($request->all()));
+        Log::info('Tipe Bongkaran: '.$request->input('tipe_bongkaran'));
+        Log::info('aksesoris_cassing: '.($request->has('aksesoris_cassing') ? 'YES - Value: '.$request->input('aksesoris_cassing') : 'NO'));
+        Log::info('cassing_quantity: '.($request->has('cassing_quantity') ? $request->input('cassing_quantity') : 'NOT SENT'));
+        Log::info('cassing_type: '.($request->has('cassing_type') ? $request->input('cassing_type') : 'NOT SENT'));
+        Log::info('All request data: '.json_encode($request->all()));
 
         // Determine upload method
         $uploadMethod = $request->input('upload_method', 'file');
@@ -163,7 +164,7 @@ class JalurLoweringController extends Controller
 
         // Build complete line number from diameter, cluster code, and suffix
         $cluster = JalurCluster::findOrFail($validated['cluster_id']);
-        $completeLineNumber = $validated['diameter'] . '-' . $cluster->code_cluster . '-LN' . $validated['line_number_suffix'];
+        $completeLineNumber = $validated['diameter'].'-'.$cluster->code_cluster.'-LN'.$validated['line_number_suffix'];
 
         // Check if line number already exists across ALL clusters (should be globally unique)
         $existingLineNumber = JalurLineNumber::where('line_number', $completeLineNumber)->first();
@@ -182,7 +183,7 @@ class JalurLoweringController extends Controller
         } else {
             // Create new line number
             // Extract line_code from suffix (LN + suffix)
-            $lineCode = 'LN' . $validated['line_number_suffix'];
+            $lineCode = 'LN'.$validated['line_number_suffix'];
 
             $lineNumber = JalurLineNumber::create([
                 'line_number' => $completeLineNumber,
@@ -256,8 +257,8 @@ class JalurLoweringController extends Controller
                     // Use same path structure as direct upload
                     $lineNumber = $lowering->lineNumber->line_number;
                     $clusterName = $lowering->lineNumber->cluster->nama_cluster;
-                    $clusterSlug = \Illuminate\Support\Str::slug($clusterName, '_');
-                    $tanggalFolder = \Carbon\Carbon::parse($lowering->tanggal_jalur)->format('Y-m-d');
+                    $clusterSlug = Str::slug($clusterName, '_');
+                    $tanggalFolder = Carbon::parse($lowering->tanggal_jalur)->format('Y-m-d');
                     $customDrivePath = "jalur_lowering/{$clusterSlug}/{$lineNumber}/{$tanggalFolder}";
 
                     // Generate descriptive filename
@@ -287,16 +288,16 @@ class JalurLoweringController extends Controller
                     Log::info('Google Drive photo copied successfully', [
                         'lowering_id' => $lowering->id,
                         'drive_link' => $driveLink,
-                        'result' => $result
+                        'result' => $result,
                     ]);
 
                 } catch (\Exception $e) {
                     Log::error('Failed to copy photo from Google Drive link', [
                         'lowering_id' => $lowering->id,
                         'drive_link' => $driveLink,
-                        'error' => $e->getMessage()
+                        'error' => $e->getMessage(),
                     ]);
-                    throw new \Exception('Gagal mengunduh foto dari Google Drive: ' . $e->getMessage());
+                    throw new \Exception('Gagal mengunduh foto dari Google Drive: '.$e->getMessage());
                 }
             }
 
@@ -309,11 +310,11 @@ class JalurLoweringController extends Controller
 
                     $lineNumber = $lowering->lineNumber->line_number;
                     $clusterName = $lowering->lineNumber->cluster->nama_cluster;
-                    $clusterSlug = \Illuminate\Support\Str::slug($clusterName, '_');
-                    $tanggalFolder = \Carbon\Carbon::parse($lowering->tanggal_jalur)->format('Y-m-d');
+                    $clusterSlug = Str::slug($clusterName, '_');
+                    $tanggalFolder = Carbon::parse($lowering->tanggal_jalur)->format('Y-m-d');
                     $customDrivePath = "jalur_lowering/{$clusterSlug}/{$lineNumber}/{$tanggalFolder}";
 
-                    // Generate descriptive filename  
+                    // Generate descriptive filename
                     $waktu = date('H-i-s');
                     $fieldSlug = 'cassing';
                     $customFileName = "LOWERING_{$lineNumber}_{$tanggalFolder}_{$waktu}_{$fieldSlug}";
@@ -339,14 +340,14 @@ class JalurLoweringController extends Controller
                     Log::info('Google Drive cassing photo copied successfully', [
                         'lowering_id' => $lowering->id,
                         'drive_link' => $cassingDriveLink,
-                        'result' => $result
+                        'result' => $result,
                     ]);
 
                 } catch (\Exception $e) {
                     Log::error('Failed to copy cassing photo from Google Drive link', [
                         'lowering_id' => $lowering->id,
                         'drive_link' => $cassingDriveLink,
-                        'error' => $e->getMessage()
+                        'error' => $e->getMessage(),
                     ]);
                     // Don't throw, just log - cassing photo is optional
                 }
@@ -361,7 +362,7 @@ class JalurLoweringController extends Controller
 
                     $lineNumber = $lowering->lineNumber->line_number;
                     $clusterName = $lowering->lineNumber->cluster->nama_cluster;
-                    $tanggalFolder = \Carbon\Carbon::parse($lowering->tanggal_jalur)->format('Y-m-d');
+                    $tanggalFolder = Carbon::parse($lowering->tanggal_jalur)->format('Y-m-d');
                     $customDrivePath = "JALUR_LOWERING/{$clusterName}/{$lineNumber}/{$tanggalFolder}";
 
                     // Generate descriptive filename
@@ -390,14 +391,14 @@ class JalurLoweringController extends Controller
                     Log::info('Google Drive marker tape photo copied successfully', [
                         'lowering_id' => $lowering->id,
                         'drive_link' => $markerTapeDriveLink,
-                        'result' => $result
+                        'result' => $result,
                     ]);
 
                 } catch (\Exception $e) {
                     Log::error('Failed to copy marker tape photo from Google Drive link', [
                         'lowering_id' => $lowering->id,
                         'drive_link' => $markerTapeDriveLink,
-                        'error' => $e->getMessage()
+                        'error' => $e->getMessage(),
                     ]);
                 }
             }
@@ -411,7 +412,7 @@ class JalurLoweringController extends Controller
 
                     $lineNumber = $lowering->lineNumber->line_number;
                     $clusterName = $lowering->lineNumber->cluster->nama_cluster;
-                    $tanggalFolder = \Carbon\Carbon::parse($lowering->tanggal_jalur)->format('Y-m-d');
+                    $tanggalFolder = Carbon::parse($lowering->tanggal_jalur)->format('Y-m-d');
                     $customDrivePath = "JALUR_LOWERING/{$clusterName}/{$lineNumber}/{$tanggalFolder}";
 
                     // Generate descriptive filename
@@ -440,14 +441,14 @@ class JalurLoweringController extends Controller
                     Log::info('Google Drive concrete slab photo copied successfully', [
                         'lowering_id' => $lowering->id,
                         'drive_link' => $concreteSlabDriveLink,
-                        'result' => $result
+                        'result' => $result,
                     ]);
 
                 } catch (\Exception $e) {
                     Log::error('Failed to copy concrete slab photo from Google Drive link', [
                         'lowering_id' => $lowering->id,
                         'drive_link' => $concreteSlabDriveLink,
-                        'error' => $e->getMessage()
+                        'error' => $e->getMessage(),
                     ]);
                 }
             }
@@ -461,7 +462,7 @@ class JalurLoweringController extends Controller
 
                     $lineNumber = $lowering->lineNumber->line_number;
                     $clusterName = $lowering->lineNumber->cluster->nama_cluster;
-                    $tanggalFolder = \Carbon\Carbon::parse($lowering->tanggal_jalur)->format('Y-m-d');
+                    $tanggalFolder = Carbon::parse($lowering->tanggal_jalur)->format('Y-m-d');
                     $customDrivePath = "jalur_lowering/{$clusterSlug}/{$lineNumber}/{$tanggalFolder}";
 
                     // Generate descriptive filename
@@ -490,14 +491,14 @@ class JalurLoweringController extends Controller
                     Log::info('Google Drive landasan photo copied successfully', [
                         'lowering_id' => $lowering->id,
                         'drive_link' => $landasanDriveLink,
-                        'result' => $result
+                        'result' => $result,
                     ]);
 
                 } catch (\Exception $e) {
                     Log::error('Failed to copy landasan photo from Google Drive link', [
                         'lowering_id' => $lowering->id,
                         'drive_link' => $landasanDriveLink,
-                        'error' => $e->getMessage()
+                        'error' => $e->getMessage(),
                     ]);
                 }
             }
@@ -513,7 +514,7 @@ class JalurLoweringController extends Controller
 
             return back()
                 ->withInput()
-                ->with('error', 'Gagal menyimpan data lowering: ' . $e->getMessage());
+                ->with('error', 'Gagal menyimpan data lowering: '.$e->getMessage());
         }
     }
 
@@ -525,7 +526,7 @@ class JalurLoweringController extends Controller
             'cgpApprover',
             'createdBy',
             'updatedBy',
-            'photoApprovals'
+            'photoApprovals',
         ]);
 
         $photoSlots = $lowering->getSlotCompletionStatus();
@@ -535,7 +536,7 @@ class JalurLoweringController extends Controller
 
     public function edit(JalurLoweringData $lowering)
     {
-        if (!in_array($lowering->status_laporan, ['draft', 'revisi_tracer', 'revisi_cgp'])) {
+        if (! in_array($lowering->status_laporan, ['draft', 'revisi_tracer', 'revisi_cgp'])) {
             return back()->with('error', 'Data lowering ini tidak dapat diedit.');
         }
 
@@ -547,7 +548,7 @@ class JalurLoweringController extends Controller
 
     public function update(Request $request, JalurLoweringData $lowering)
     {
-        if (!in_array($lowering->status_laporan, ['draft', 'revisi_tracer', 'revisi_cgp'])) {
+        if (! in_array($lowering->status_laporan, ['draft', 'revisi_tracer', 'revisi_cgp'])) {
             return back()->with('error', 'Data lowering ini tidak dapat diedit.');
         }
 
@@ -649,8 +650,8 @@ class JalurLoweringController extends Controller
                         // Use same path structure as direct upload
                         $lineNumber = $lowering->lineNumber->line_number;
                         $clusterName = $lowering->lineNumber->cluster->nama_cluster;
-                        $clusterSlug = \Illuminate\Support\Str::slug($clusterName, '_');
-                        $tanggalFolder = \Carbon\Carbon::parse($lowering->tanggal_jalur)->format('Y-m-d');
+                        $clusterSlug = Str::slug($clusterName, '_');
+                        $tanggalFolder = Carbon::parse($lowering->tanggal_jalur)->format('Y-m-d');
                         $customDrivePath = "jalur_lowering/{$clusterSlug}/{$lineNumber}/{$tanggalFolder}";
 
                         // Generate descriptive filename
@@ -702,16 +703,16 @@ class JalurLoweringController extends Controller
                         Log::info('Google Drive photo copied successfully in update', [
                             'lowering_id' => $lowering->id,
                             'drive_link' => $driveLink,
-                            'result' => $result
+                            'result' => $result,
                         ]);
 
                     } catch (\Exception $e) {
                         Log::error('Failed to copy photo from Google Drive link in update', [
                             'lowering_id' => $lowering->id,
                             'drive_link' => $driveLink,
-                            'error' => $e->getMessage()
+                            'error' => $e->getMessage(),
                         ]);
-                        throw new \Exception('Gagal mengunduh foto dari Google Drive: ' . $e->getMessage());
+                        throw new \Exception('Gagal mengunduh foto dari Google Drive: '.$e->getMessage());
                     }
                 }
             }
@@ -725,8 +726,8 @@ class JalurLoweringController extends Controller
 
                     $lineNumber = $lowering->lineNumber->line_number;
                     $clusterName = $lowering->lineNumber->cluster->nama_cluster;
-                    $clusterSlug = \Illuminate\Support\Str::slug($clusterName, '_');
-                    $tanggalFolder = \Carbon\Carbon::parse($lowering->tanggal_jalur)->format('Y-m-d');
+                    $clusterSlug = Str::slug($clusterName, '_');
+                    $tanggalFolder = Carbon::parse($lowering->tanggal_jalur)->format('Y-m-d');
                     $customDrivePath = "jalur_lowering/{$clusterSlug}/{$lineNumber}/{$tanggalFolder}";
 
                     // Generate descriptive filename
@@ -776,19 +777,19 @@ class JalurLoweringController extends Controller
                     Log::info('Google Drive landasan photo copied successfully in update', [
                         'lowering_id' => $lowering->id,
                         'drive_link' => $landasanDriveLink,
-                        'result' => $result
+                        'result' => $result,
                     ]);
 
                 } catch (\Exception $e) {
                     Log::error('Failed to copy landasan photo from Google Drive link in update', [
                         'lowering_id' => $lowering->id,
                         'drive_link' => $landasanDriveLink,
-                        'error' => $e->getMessage()
+                        'error' => $e->getMessage(),
                     ]);
                     // Don't throw logic breaking error, just log and continue or flash warning?
                     // User might want to know.
                     // But for consistency with main photo catch (Line 712 throws Exception).
-                    throw new \Exception('Gagal mengunduh foto Landasan dari Google Drive: ' . $e->getMessage());
+                    throw new \Exception('Gagal mengunduh foto Landasan dari Google Drive: '.$e->getMessage());
                 }
             }
 
@@ -805,7 +806,7 @@ class JalurLoweringController extends Controller
 
             return back()
                 ->withInput()
-                ->with('error', 'Gagal memperbarui data lowering: ' . $e->getMessage());
+                ->with('error', 'Gagal memperbarui data lowering: '.$e->getMessage());
         }
     }
 
@@ -835,14 +836,14 @@ class JalurLoweringController extends Controller
         } catch (\Exception $e) {
             DB::rollBack();
 
-            return back()->with('error', 'Gagal menghapus data lowering: ' . $e->getMessage());
+            return back()->with('error', 'Gagal menghapus data lowering: '.$e->getMessage());
         }
     }
 
     // Approval methods
     public function approveByTracer(Request $request, JalurLoweringData $lowering)
     {
-        if (!$lowering->canApproveByTracer()) {
+        if (! $lowering->canApproveByTracer()) {
             return back()->with('error', 'Data lowering ini tidak dapat di-approve oleh tracer.');
         }
 
@@ -874,7 +875,7 @@ class JalurLoweringController extends Controller
 
     public function approveByCgp(Request $request, JalurLoweringData $lowering)
     {
-        if (!$lowering->canApproveByCgp()) {
+        if (! $lowering->canApproveByCgp()) {
             return back()->with('error', 'Data lowering ini tidak dapat di-approve oleh CGP.');
         }
 
@@ -915,8 +916,8 @@ class JalurLoweringController extends Controller
 
         try {
             $file = $request->file('photo');
-            $fileName = time() . '_' . $file->getClientOriginalName();
-            $path = "jalur/lowering/{$lowering->lineNumber->line_number}/" . $fileName;
+            $fileName = time().'_'.$file->getClientOriginalName();
+            $path = "jalur/lowering/{$lowering->lineNumber->line_number}/".$fileName;
 
             Storage::disk('public')->put($path, file_get_contents($file));
 
@@ -933,7 +934,7 @@ class JalurLoweringController extends Controller
             return back()->with('success', 'Foto berhasil diupload.');
 
         } catch (\Exception $e) {
-            return back()->with('error', 'Gagal upload foto: ' . $e->getMessage());
+            return back()->with('error', 'Gagal upload foto: '.$e->getMessage());
         }
     }
 
@@ -942,7 +943,7 @@ class JalurLoweringController extends Controller
     {
         $clusterId = $request->input('cluster_id');
 
-        if (!$clusterId) {
+        if (! $clusterId) {
             return response()->json([]);
         }
 
@@ -968,7 +969,7 @@ class JalurLoweringController extends Controller
 
                 // Generate descriptive filename
                 $waktu = date('H-i-s');
-                $tanggalFolder = \Carbon\Carbon::parse($lowering->tanggal_jalur)->format('Y-m-d');
+                $tanggalFolder = Carbon::parse($lowering->tanggal_jalur)->format('Y-m-d');
                 $fieldSlug = str_replace(['foto_evidence_', '_'], ['', '-'], $fieldName);
                 $customFileName = "LOWERING_{$lineNumber}_{$tanggalFolder}_{$waktu}_{$fieldSlug}";
 
@@ -978,7 +979,7 @@ class JalurLoweringController extends Controller
 
                     // Buat path custom: jalur_lowering/karanggayam/63-KRG-LN001/2025-09-06/
                     $clusterName = $lowering->lineNumber->cluster->nama_cluster; // Karanggayam
-                    $clusterSlug = \Illuminate\Support\Str::slug($clusterName, '_');
+                    $clusterSlug = Str::slug($clusterName, '_');
                     $customDrivePath = "jalur_lowering/{$clusterSlug}/{$lineNumber}/{$tanggalFolder}";
 
                     // Upload dengan custom path
@@ -1027,18 +1028,18 @@ class JalurLoweringController extends Controller
 
                 } catch (\Exception $e) {
                     // Log error untuk debugging
-                    Log::error("Google Drive upload failed for lowering: " . $e->getMessage());
+                    Log::error('Google Drive upload failed for lowering: '.$e->getMessage());
 
                     // Fallback ke manual storage dengan struktur yang diinginkan
                     $clusterCode = $lowering->lineNumber->cluster->code_cluster;
                     $customPath = "jalur-lowering/{$clusterCode}/{$lineNumber}/{$tanggalFolder}";
-                    $fileName = $customFileName . '.' . strtolower($file->getClientOriginalExtension() ?: 'jpg');
-                    $fullPath = $customPath . '/' . $fileName;
+                    $fileName = $customFileName.'.'.strtolower($file->getClientOriginalExtension() ?: 'jpg');
+                    $fullPath = $customPath.'/'.$fileName;
 
                     // Simpan ke public storage agar bisa diakses
-                    $publicPath = public_path('storage/' . $fullPath);
+                    $publicPath = public_path('storage/'.$fullPath);
                     $directory = dirname($publicPath);
-                    if (!file_exists($directory)) {
+                    if (! file_exists($directory)) {
                         mkdir($directory, 0755, true);
                     }
                     move_uploaded_file($file->getPathname(), $publicPath);
@@ -1089,7 +1090,7 @@ class JalurLoweringController extends Controller
     {
         // If module status is beyond draft, reset it to draft when photo is replaced
         // This ensures consistency between photo status and module status
-        if (!in_array($lowering->status_laporan, ['draft'])) {
+        if (! in_array($lowering->status_laporan, ['draft'])) {
             $lowering->update([
                 'status_laporan' => 'draft',
                 'tracer_approved_by' => null,
@@ -1098,13 +1099,13 @@ class JalurLoweringController extends Controller
                 'cgp_approved_by' => null,
                 'cgp_approved_at' => null,
                 'cgp_notes' => null,
-                'updated_by' => Auth::id()
+                'updated_by' => Auth::id(),
             ]);
 
             Log::info('Module status reset to draft due to photo replacement', [
                 'lowering_id' => $lowering->id,
                 'line_number' => $lowering->lineNumber->line_number,
-                'user_id' => Auth::id()
+                'user_id' => Auth::id(),
             ]);
         }
     }
@@ -1116,14 +1117,14 @@ class JalurLoweringController extends Controller
 
         // Upload file ke folder terakhir
         $ext = strtolower($file->getClientOriginalExtension() ?: 'jpg');
-        $fullFileName = $fileName . '.' . $ext;
+        $fullFileName = $fileName.'.'.$ext;
 
         $uploadResult = $googleDriveService->uploadFile($file, $folderId, $fullFileName);
 
         return [
-            'path' => $customPath . '/' . $fullFileName,
+            'path' => $customPath.'/'.$fullFileName,
             'drive_file_id' => $uploadResult['id'] ?? null,
-            'url' => $uploadResult['webViewLink'] ?? $uploadResult['webContentLink'] ?? null
+            'url' => $uploadResult['webViewLink'] ?? $uploadResult['webContentLink'] ?? null,
         ];
     }
 
@@ -1137,7 +1138,7 @@ class JalurLoweringController extends Controller
 
         if (empty($lineNumber)) {
             return response()->json([
-                'error' => 'Line number is required'
+                'error' => 'Line number is required',
             ], 400);
         }
 

@@ -2,12 +2,12 @@
 
 namespace App\Console\Commands;
 
-use Illuminate\Console\Command;
-use App\Models\JalurLoweringData;
 use App\Models\JalurJointData;
-use App\Models\JalurLineNumber;
 use App\Models\JalurJointNumber;
+use App\Models\JalurLineNumber;
+use App\Models\JalurLoweringData;
 use App\Models\PhotoApproval;
+use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
@@ -34,21 +34,23 @@ class DeleteJalurImportData extends Command
         $force = $this->option('force');
         $all = $this->option('all');
 
-        if (!$date && !$fromDate && !$toDate && !$all) {
-            $this->error("You must specify at least one of: --date, --from-date, --to-date, or --all");
+        if (! $date && ! $fromDate && ! $toDate && ! $all) {
+            $this->error('You must specify at least one of: --date, --from-date, --to-date, or --all');
+
             return 1;
         }
 
         if ($all && ($date || $fromDate || $toDate)) {
-            $this->error("You cannot use --all with date filters.");
+            $this->error('You cannot use --all with date filters.');
+
             return 1;
         }
 
-        $this->info("Jalur Import Data Deletion");
-        $this->info("Module: " . ($module === 'all' ? 'Lowering & Joint' : ucfirst($module)));
+        $this->info('Jalur Import Data Deletion');
+        $this->info('Module: '.($module === 'all' ? 'Lowering & Joint' : ucfirst($module)));
 
         if ($all) {
-            $this->warn("⚠️  DELETING ALL DATA (No Date Filter) ⚠️");
+            $this->warn('⚠️  DELETING ALL DATA (No Date Filter) ⚠️');
         }
         $this->newLine();
 
@@ -76,10 +78,11 @@ class DeleteJalurImportData extends Command
         $this->displaySummary($stats, $dryRun);
 
         // Confirm deletion if not dry-run
-        if (!$dryRun && !$force) {
+        if (! $dryRun && ! $force) {
             $this->newLine();
-            if (!$this->confirm('Do you want to proceed with deletion?')) {
+            if (! $this->confirm('Do you want to proceed with deletion?')) {
                 $this->info('Deletion cancelled.');
+
                 return 0;
             }
 
@@ -92,7 +95,7 @@ class DeleteJalurImportData extends Command
             $this->newLine();
             $this->info('💡 This was a dry run. No data was deleted.');
             $this->info('   Remove --dry-run to actually delete the data.');
-        } else if ($force) {
+        } elseif ($force) {
             $this->performDeletion($stats);
         }
 
@@ -101,7 +104,7 @@ class DeleteJalurImportData extends Command
 
     private function processLowering(?string $date, ?string $fromDate, ?string $toDate, bool $dryRun): array
     {
-        $this->info("📋 Checking Lowering Data (including trashed)...");
+        $this->info('📋 Checking Lowering Data (including trashed)...');
 
         $query = JalurLoweringData::withTrashed();
 
@@ -118,7 +121,7 @@ class DeleteJalurImportData extends Command
 
         $loweringData = $query->with('photoApprovals')->get();
 
-        $this->line("Found " . $loweringData->count() . " lowering records");
+        $this->line('Found '.$loweringData->count().' lowering records');
 
         $photoCount = 0;
         $approvedCount = 0;
@@ -145,29 +148,31 @@ class DeleteJalurImportData extends Command
             'count' => $loweringData->count(),
             'photo_count' => $photoCount,
             'approved_count' => $approvedCount,
-            'ids' => $recordIds
+            'ids' => $recordIds,
         ];
     }
 
     private function processLineNumbers(bool $dryRun): array
     {
-        $this->info("📋 Checking Line Number Data...");
+        $this->info('📋 Checking Line Number Data...');
         $count = JalurLineNumber::count();
         $this->line("Found {$count} line number records");
+
         return ['count' => $count];
     }
 
     private function processJointNumbers(bool $dryRun): array
     {
-        $this->info("📋 Checking Joint Number Data...");
+        $this->info('📋 Checking Joint Number Data...');
         $count = JalurJointNumber::count();
         $this->line("Found {$count} joint number records");
+
         return ['count' => $count];
     }
 
     private function processJoint(?string $date, ?string $fromDate, ?string $toDate, bool $dryRun): array
     {
-        $this->info("📋 Checking Joint Data (including trashed)...");
+        $this->info('📋 Checking Joint Data (including trashed)...');
 
         $query = JalurJointData::withTrashed();
 
@@ -184,7 +189,7 @@ class DeleteJalurImportData extends Command
 
         $jointData = $query->with('photoApprovals')->get();
 
-        $this->line("Found " . $jointData->count() . " joint records");
+        $this->line('Found '.$jointData->count().' joint records');
 
         $photoCount = 0;
         $approvedCount = 0;
@@ -211,18 +216,18 @@ class DeleteJalurImportData extends Command
             'count' => $jointData->count(),
             'photo_count' => $photoCount,
             'approved_count' => $approvedCount,
-            'ids' => $recordIds
+            'ids' => $recordIds,
         ];
     }
 
     private function displaySummary(array $stats, bool $dryRun): void
     {
-        $this->info("=" . str_repeat("=", 60));
-        $this->info("Summary");
-        $this->info("=" . str_repeat("=", 60));
+        $this->info('='.str_repeat('=', 60));
+        $this->info('Summary');
+        $this->info('='.str_repeat('=', 60));
 
         if (isset($stats['lowering'])) {
-            $this->line("Lowering:");
+            $this->line('Lowering:');
             $this->line("  - Records: {$stats['lowering']['count']}");
             $this->line("  - Photos: {$stats['lowering']['photo_count']}");
             if ($stats['lowering']['approved_count'] > 0) {
@@ -231,7 +236,7 @@ class DeleteJalurImportData extends Command
         }
 
         if (isset($stats['joint'])) {
-            $this->line("Joint:");
+            $this->line('Joint:');
             $this->line("  - Records: {$stats['joint']['count']}");
             $this->line("  - Photos: {$stats['joint']['photo_count']}");
             if ($stats['joint']['approved_count'] > 0) {
@@ -240,12 +245,12 @@ class DeleteJalurImportData extends Command
         }
 
         if (isset($stats['line_number'])) {
-            $this->line("Line Numbers:");
+            $this->line('Line Numbers:');
             $this->line("  - Records: {$stats['line_number']['count']}");
         }
 
         if (isset($stats['joint_number'])) {
-            $this->line("Joint Numbers:");
+            $this->line('Joint Numbers:');
             $this->line("  - Records: {$stats['joint_number']['count']}");
         }
 
@@ -274,7 +279,7 @@ class DeleteJalurImportData extends Command
             $deletedPhotos = 0;
 
             // Delete lowering data
-            if (isset($stats['lowering']) && !empty($stats['lowering']['ids'])) {
+            if (isset($stats['lowering']) && ! empty($stats['lowering']['ids'])) {
                 // Delete photos first
                 $photoCount = PhotoApproval::where('module_name', 'jalur_lowering')
                     ->whereIn('module_record_id', $stats['lowering']['ids'])
@@ -289,7 +294,7 @@ class DeleteJalurImportData extends Command
             }
 
             // Delete joint data
-            if (isset($stats['joint']) && !empty($stats['joint']['ids'])) {
+            if (isset($stats['joint']) && ! empty($stats['joint']['ids'])) {
                 // Delete photos first
                 $photoCount = PhotoApproval::where('module_name', 'jalur_joint')
                     ->whereIn('module_record_id', $stats['joint']['ids'])
@@ -305,7 +310,7 @@ class DeleteJalurImportData extends Command
 
             // Delete Line Numbers (Hard Delete as per model)
             if (isset($stats['line_number']) && $stats['line_number']['count'] > 0) {
-                // Disable foreign key checks momentarily to avoid ordering issues if necessary, 
+                // Disable foreign key checks momentarily to avoid ordering issues if necessary,
                 // but standard delete should work if children are gone.
                 // However, we deleted children (Lowering/Joint) above.
                 // CAUTION: MapGeometricFeature and TestPackage might use LineNumber.
@@ -332,23 +337,23 @@ class DeleteJalurImportData extends Command
             DB::commit();
 
             $this->newLine();
-            $this->info("🎉 Deletion completed successfully!");
+            $this->info('🎉 Deletion completed successfully!');
             $this->info("   Total records deleted: {$deletedRecords}");
             $this->info("   Total photos deleted: {$deletedPhotos}");
 
-            Log::info("Jalur import data deleted", [
+            Log::info('Jalur import data deleted', [
                 'records_deleted' => $deletedRecords,
                 'photos_deleted' => $deletedPhotos,
-                'stats' => $stats
+                'stats' => $stats,
             ]);
 
         } catch (\Exception $e) {
             DB::rollBack();
 
-            $this->error("❌ Deletion failed: " . $e->getMessage());
-            Log::error("Failed to delete jalur import data", [
+            $this->error('❌ Deletion failed: '.$e->getMessage());
+            Log::error('Failed to delete jalur import data', [
                 'error' => $e->getMessage(),
-                'trace' => $e->getTraceAsString()
+                'trace' => $e->getTraceAsString(),
             ]);
 
             return;

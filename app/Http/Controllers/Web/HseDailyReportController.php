@@ -7,12 +7,13 @@ use App\Models\HseDailyReport;
 use App\Models\HseEmergencyContact;
 use App\Models\HsePhoto;
 use App\Services\GoogleDriveService;
+use Barryvdh\DomPDF\Facade\Pdf;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
-use Barryvdh\DomPDF\Facade\Pdf;
-use Carbon\Carbon;
 
 class HseDailyReportController extends Controller
 {
@@ -39,9 +40,9 @@ class HseDailyReportController extends Controller
 
         // Search by project name
         if ($request->filled('search')) {
-            $query->where(function($q) use ($request) {
-                $q->where('nama_proyek', 'like', '%' . $request->search . '%')
-                  ->orWhere('catatan', 'like', '%' . $request->search . '%');
+            $query->where(function ($q) use ($request) {
+                $q->where('nama_proyek', 'like', '%'.$request->search.'%')
+                    ->orWhere('catatan', 'like', '%'.$request->search.'%');
             });
         }
 
@@ -118,7 +119,7 @@ class HseDailyReportController extends Controller
             'OMM' => [
                 'Area Semarang' => 'Area Semarang',
                 'Sales' => 'Sales',
-            ]
+            ],
         ];
 
         // Program HSE default
@@ -203,15 +204,15 @@ class HseDailyReportController extends Controller
         $lastJkaKumulatif = HseDailyReport::orderBy('tanggal_laporan', 'desc')
             ->value('jka_kumulatif') ?? 0;
 
-        $projectId = !empty($validated['project_id']) ? (int) $validated['project_id'] : null;
+        $projectId = ! empty($validated['project_id']) ? (int) $validated['project_id'] : null;
         $user = Auth::user();
-        if (!$projectId && !$user->isSuperAdmin()) {
+        if (! $projectId && ! $user->isSuperAdmin()) {
             $userProjects = $user->getProjectIds();
             if (count($userProjects) === 1) {
                 $projectId = $userProjects[0];
             }
         }
-        if ($projectId && !$user->canAccessProject($projectId)) {
+        if ($projectId && ! $user->canAccessProject($projectId)) {
             abort(403, 'Anda tidak memiliki akses ke proyek yang dipilih.');
         }
 
@@ -273,14 +274,14 @@ class HseDailyReportController extends Controller
             }
 
             // Create Program HSE
-            if (!empty($validated['program_hse'])) {
+            if (! empty($validated['program_hse'])) {
                 foreach ($validated['program_hse'] as $program) {
                     $report->programHarian()->create($program);
                 }
             }
 
             // Upload Photos if any
-            if (!empty($validated['photos'])) {
+            if (! empty($validated['photos'])) {
                 $driveService = app(GoogleDriveService::class);
 
                 if ($driveService->isAvailable()) {
@@ -304,7 +305,7 @@ class HseDailyReportController extends Controller
                                 $folderId = $driveService->ensureNestedFolders($folderPath);
 
                                 // Upload to Google Drive
-                                $uploadedFile = new \Illuminate\Http\UploadedFile(
+                                $uploadedFile = new UploadedFile(
                                     $tempPath,
                                     $photoData['filename'],
                                     mime_content_type($tempPath),
@@ -320,7 +321,7 @@ class HseDailyReportController extends Controller
                                     'photo_url' => $result['webViewLink'],
                                     'drive_file_id' => $result['id'],
                                     'drive_link' => $result['webViewLink'],
-                                    'storage_path' => $folderPath . '/' . $photoData['filename'],
+                                    'storage_path' => $folderPath.'/'.$photoData['filename'],
                                     'storage_disk' => 'gdrive',
                                     'keterangan' => $photoData['keterangan'] ?? null,
                                     'uploaded_by' => auth()->id(),
@@ -348,7 +349,7 @@ class HseDailyReportController extends Controller
             DB::commit();
 
             $message = 'Laporan HSE berhasil dibuat!';
-            if (!empty($validated['photos'])) {
+            if (! empty($validated['photos'])) {
                 $photoCount = count($validated['photos']);
                 $message .= " {$photoCount} foto dokumentasi berhasil diupload.";
             }
@@ -361,12 +362,12 @@ class HseDailyReportController extends Controller
             DB::rollBack();
             Log::error('Failed to create HSE report', [
                 'error' => $e->getMessage(),
-                'trace' => $e->getTraceAsString()
+                'trace' => $e->getTraceAsString(),
             ]);
 
             return back()
                 ->withInput()
-                ->withErrors(['error' => 'Gagal membuat laporan: ' . $e->getMessage()]);
+                ->withErrors(['error' => 'Gagal membuat laporan: '.$e->getMessage()]);
         }
     }
 
@@ -382,7 +383,7 @@ class HseDailyReportController extends Controller
             'programHarian',
             'photos',
             'creator',
-            'approver'
+            'approver',
         ])->findOrFail($id);
 
         // Get emergency contacts for display
@@ -404,10 +405,10 @@ class HseDailyReportController extends Controller
         ])->findOrFail($id);
 
         // Check if can edit
-        if (!$report->canEdit()) {
+        if (! $report->canEdit()) {
             return redirect()
                 ->route('hse.daily-reports.show', $report->id)
-                ->withErrors(['error' => 'Laporan tidak dapat diedit karena sudah ' . $report->getStatusLabel()]);
+                ->withErrors(['error' => 'Laporan tidak dapat diedit karena sudah '.$report->getStatusLabel()]);
         }
 
         // Get emergency contacts
@@ -471,7 +472,7 @@ class HseDailyReportController extends Controller
     {
         $report = HseDailyReport::findOrFail($id);
 
-        if (!$report->canEdit()) {
+        if (! $report->canEdit()) {
             return back()->withErrors(['error' => 'Laporan tidak dapat diedit']);
         }
 
@@ -567,14 +568,14 @@ class HseDailyReportController extends Controller
 
             // Update Program HSE
             $report->programHarian()->delete();
-            if (!empty($validated['program_hse'])) {
+            if (! empty($validated['program_hse'])) {
                 foreach ($validated['program_hse'] as $program) {
                     $report->programHarian()->create($program);
                 }
             }
 
             // Handle Photo Deletions
-            if (!empty($validated['delete_photos'])) {
+            if (! empty($validated['delete_photos'])) {
                 $driveService = app(GoogleDriveService::class);
 
                 foreach ($validated['delete_photos'] as $photoId) {
@@ -590,7 +591,7 @@ class HseDailyReportController extends Controller
                             } catch (\Exception $e) {
                                 Log::warning('Failed to delete photo from Drive', [
                                     'photo_id' => $photoId,
-                                    'error' => $e->getMessage()
+                                    'error' => $e->getMessage(),
                                 ]);
                             }
                         }
@@ -602,7 +603,7 @@ class HseDailyReportController extends Controller
             }
 
             // Upload New Photos
-            if (!empty($validated['photos'])) {
+            if (! empty($validated['photos'])) {
                 $driveService = app(GoogleDriveService::class);
 
                 if ($driveService->isAvailable()) {
@@ -626,7 +627,7 @@ class HseDailyReportController extends Controller
                                 $folderId = $driveService->ensureNestedFolders($folderPath);
 
                                 // Upload to Google Drive
-                                $uploadedFile = new \Illuminate\Http\UploadedFile(
+                                $uploadedFile = new UploadedFile(
                                     $tempPath,
                                     $photoData['filename'],
                                     mime_content_type($tempPath),
@@ -642,7 +643,7 @@ class HseDailyReportController extends Controller
                                     'photo_url' => $result['webViewLink'],
                                     'drive_file_id' => $result['id'],
                                     'drive_link' => $result['webViewLink'],
-                                    'storage_path' => $folderPath . '/' . $photoData['filename'],
+                                    'storage_path' => $folderPath.'/'.$photoData['filename'],
                                     'storage_disk' => 'gdrive',
                                     'keterangan' => $photoData['keterangan'] ?? null,
                                     'uploaded_by' => auth()->id(),
@@ -670,14 +671,18 @@ class HseDailyReportController extends Controller
             DB::commit();
 
             $message = 'Laporan HSE berhasil diupdate!';
-            $deleted = !empty($validated['delete_photos']) ? count($validated['delete_photos']) : 0;
-            $uploaded = !empty($validated['photos']) ? count($validated['photos']) : 0;
+            $deleted = ! empty($validated['delete_photos']) ? count($validated['delete_photos']) : 0;
+            $uploaded = ! empty($validated['photos']) ? count($validated['photos']) : 0;
 
             if ($deleted > 0 || $uploaded > 0) {
                 $photoMsg = [];
-                if ($deleted > 0) $photoMsg[] = "{$deleted} foto dihapus";
-                if ($uploaded > 0) $photoMsg[] = "{$uploaded} foto baru diupload";
-                $message .= " " . implode(", ", $photoMsg) . ".";
+                if ($deleted > 0) {
+                    $photoMsg[] = "{$deleted} foto dihapus";
+                }
+                if ($uploaded > 0) {
+                    $photoMsg[] = "{$uploaded} foto baru diupload";
+                }
+                $message .= ' '.implode(', ', $photoMsg).'.';
             }
 
             return redirect()
@@ -688,12 +693,12 @@ class HseDailyReportController extends Controller
             DB::rollBack();
             Log::error('Failed to update HSE report', [
                 'report_id' => $id,
-                'error' => $e->getMessage()
+                'error' => $e->getMessage(),
             ]);
 
             return back()
                 ->withInput()
-                ->withErrors(['error' => 'Gagal update laporan: ' . $e->getMessage()]);
+                ->withErrors(['error' => 'Gagal update laporan: '.$e->getMessage()]);
         }
     }
 
@@ -704,7 +709,7 @@ class HseDailyReportController extends Controller
     {
         $report = HseDailyReport::findOrFail($id);
 
-        if (!$report->canEdit()) {
+        if (! $report->canEdit()) {
             return back()->withErrors(['error' => 'Laporan tidak dapat dihapus']);
         }
 
@@ -725,7 +730,7 @@ class HseDailyReportController extends Controller
         } catch (\Exception $e) {
             Log::error('Failed to delete HSE report', [
                 'report_id' => $id,
-                'error' => $e->getMessage()
+                'error' => $e->getMessage(),
             ]);
 
             return back()->withErrors(['error' => 'Gagal menghapus laporan']);
@@ -739,7 +744,7 @@ class HseDailyReportController extends Controller
     {
         $report = HseDailyReport::findOrFail($id);
 
-        if (!$report->canSubmit()) {
+        if (! $report->canSubmit()) {
             return back()->withErrors(['error' => 'Laporan belum lengkap untuk disubmit']);
         }
 
@@ -757,7 +762,7 @@ class HseDailyReportController extends Controller
     {
         $report = HseDailyReport::findOrFail($id);
 
-        if (!$report->canApprove()) {
+        if (! $report->canApprove()) {
             return back()->withErrors(['error' => 'Laporan tidak dapat diapprove']);
         }
 
@@ -793,7 +798,7 @@ class HseDailyReportController extends Controller
     {
         $report = HseDailyReport::findOrFail($id);
 
-        if (!$report->canEdit()) {
+        if (! $report->canEdit()) {
             return back()->withErrors(['error' => 'Laporan tidak dapat diedit']);
         }
 
@@ -806,7 +811,7 @@ class HseDailyReportController extends Controller
         try {
             $driveService = app(GoogleDriveService::class);
 
-            if (!$driveService->isAvailable()) {
+            if (! $driveService->isAvailable()) {
                 throw new \Exception('Google Drive service tidak tersedia');
             }
 
@@ -816,7 +821,7 @@ class HseDailyReportController extends Controller
 
             // Generate unique filename
             $extension = $request->file('photo')->getClientOriginalExtension();
-            $filename = time() . '_' . uniqid() . '.' . $extension;
+            $filename = time().'_'.uniqid().'.'.$extension;
 
             // Upload to Google Drive
             $result = $driveService->uploadFile($request->file('photo'), $folderId, $filename);
@@ -827,7 +832,7 @@ class HseDailyReportController extends Controller
                 'photo_url' => $result['webViewLink'],
                 'drive_file_id' => $result['id'],
                 'drive_link' => $result['webViewLink'],
-                'storage_path' => $folderPath . '/' . $filename,
+                'storage_path' => $folderPath.'/'.$filename,
                 'storage_disk' => 'gdrive',
                 'keterangan' => $request->keterangan,
                 'uploaded_by' => auth()->id(),
@@ -845,10 +850,10 @@ class HseDailyReportController extends Controller
         } catch (\Exception $e) {
             Log::error('Failed to upload HSE photo', [
                 'report_id' => $id,
-                'error' => $e->getMessage()
+                'error' => $e->getMessage(),
             ]);
 
-            return back()->withErrors(['error' => 'Gagal upload foto: ' . $e->getMessage()]);
+            return back()->withErrors(['error' => 'Gagal upload foto: '.$e->getMessage()]);
         }
     }
 
@@ -859,7 +864,7 @@ class HseDailyReportController extends Controller
     {
         $report = HseDailyReport::findOrFail($id);
 
-        if (!$report->canEdit()) {
+        if (! $report->canEdit()) {
             return back()->withErrors(['error' => 'Laporan tidak dapat diedit']);
         }
 
@@ -894,7 +899,7 @@ class HseDailyReportController extends Controller
             Log::error('Failed to delete HSE photo', [
                 'report_id' => $id,
                 'photo_id' => $photoId,
-                'error' => $e->getMessage()
+                'error' => $e->getMessage(),
             ]);
 
             return back()->withErrors(['error' => 'Gagal menghapus foto']);
@@ -929,7 +934,7 @@ class HseDailyReportController extends Controller
             ->setPaper('a4', 'portrait')
             ->setOption('enable-local-file-access', true);
 
-        $filename = 'Laporan_HSE_' . Carbon::parse($report->tanggal_laporan)->format('Y-m-d') . '.pdf';
+        $filename = 'Laporan_HSE_'.Carbon::parse($report->tanggal_laporan)->format('Y-m-d').'.pdf';
 
         return $pdf->download($filename);
     }
@@ -966,7 +971,7 @@ class HseDailyReportController extends Controller
             ->setPaper('a4', 'portrait')
             ->setOption('enable-local-file-access', true);
 
-        $filename = 'Laporan_HSE_Mingguan_' . $startDate->format('Y-m-d') . '_to_' . $endDate->format('Y-m-d') . '.pdf';
+        $filename = 'Laporan_HSE_Mingguan_'.$startDate->format('Y-m-d').'_to_'.$endDate->format('Y-m-d').'.pdf';
 
         return $pdf->download($filename);
     }
@@ -1011,9 +1016,8 @@ class HseDailyReportController extends Controller
             ->setPaper('a4', 'landscape')
             ->setOption('enable-local-file-access', true);
 
-        $filename = 'Laporan_HSE_Bulanan_' . $date->format('Y-m') . '.pdf';
+        $filename = 'Laporan_HSE_Bulanan_'.$date->format('Y-m').'.pdf';
 
         return $pdf->download($filename);
     }
-
 }

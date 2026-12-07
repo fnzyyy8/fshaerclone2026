@@ -11,8 +11,10 @@
 <p align="center">
   <img src="https://img.shields.io/badge/PHP-8.4-777BB4?logo=php&logoColor=white" alt="PHP 8.4">
   <img src="https://img.shields.io/badge/Laravel-13-FF2D20?logo=laravel&logoColor=white" alt="Laravel 13">
+  <img src="https://img.shields.io/badge/Vue-3-4FC08D?logo=vuedotjs&logoColor=white" alt="Vue 3">
+  <img src="https://img.shields.io/badge/Inertia-3-9553E9?logo=inertia&logoColor=white" alt="Inertia 3">
+  <img src="https://img.shields.io/badge/TypeScript-6-3178C6?logo=typescript&logoColor=white" alt="TypeScript">
   <img src="https://img.shields.io/badge/Tailwind_CSS-4-06B6D4?logo=tailwindcss&logoColor=white" alt="Tailwind CSS 4">
-  <img src="https://img.shields.io/badge/Alpine.js-3-8BC0D0?logo=alpinedotjs&logoColor=white" alt="Alpine.js 3">
   <img src="https://img.shields.io/badge/MySQL-8.4-4479A1?logo=mysql&logoColor=white" alt="MySQL 8.4">
   <img src="https://img.shields.io/badge/Docker-ready-2496ED?logo=docker&logoColor=white" alt="Docker">
 </p>
@@ -70,7 +72,8 @@ Satu pengguna dapat memiliki **lebih dari satu role** sekaligus (lihat [USER_MAN
 ## Tech Stack
 
 - **Backend:** Laravel 13, PHP 8.4, Laravel Sanctum
-- **Frontend:** Blade, Tailwind CSS 4, Alpine.js, Vite, PDF.js
+- **Frontend:** Vue 3 + Inertia v3 + TypeScript, Tailwind CSS 4, shadcn-vue (Reka UI), Vite, PDF.js
+  - Halaman yang belum dimigrasi masih Blade + Alpine.js; status ada di [FRONTEND_MIGRATION.md](FRONTEND_MIGRATION.md)
 - **Database:** MySQL 8.4 (SQLite untuk pengembangan cepat)
 - **Dokumen:** DomPDF, FPDF/FPDI, Maatwebsite Excel
 - **Integrasi:** Google API Client (Drive & Sheets)
@@ -138,6 +141,7 @@ composer run dev
 | --- | --- |
 | `composer run dev` | Menjalankan seluruh environment development. |
 | `npm run build` | Build aset frontend untuk produksi. |
+| `npm run type-check` | Cek tipe TypeScript dan komponen Vue (`vue-tsc`). |
 | `php artisan migrate` | Menjalankan migrasi database. |
 | `php artisan queue:work` | Memproses job antrian. |
 | `php artisan schedule:work` | Menjalankan scheduler secara lokal. |
@@ -166,6 +170,12 @@ Pastikan juga worker queue berjalan (`php artisan queue:work`), misalnya lewat S
 composer test
 # atau
 php artisan test
+
+# Di Docker
+docker compose exec jars-app php artisan test
+
+# Cek tipe frontend
+npm run type-check
 ```
 
 ## Struktur Proyek
@@ -179,7 +189,11 @@ database/
 └── seeders/
 docker/                     # Entrypoint Docker (dev & prod)
 public/assets/              # Logo dan aset statis
-resources/views/            # Tampilan Blade
+resources/
+├── js/
+│   ├── shared/             # Komponen, composable, layout, dan util Vue yang dipakai bersama
+│   └── domains/<domain>/   # Halaman Inertia per domain: pages, components, composables, services, types
+└── views/                  # Blade: app.blade.php (root Inertia), halaman yang belum dimigrasi, template PDF
 routes/
 ├── web.php                 # Rute aplikasi
 └── console.php             # Command & jadwal
@@ -189,6 +203,8 @@ tests/                      # Feature & unit test
 ## Dokumentasi Tambahan
 
 - [CONTRIBUTING.md](CONTRIBUTING.md): alur kerja tim, dari branch, Pull Request, sampai deploy
+- [FRONTEND_MIGRATION.md](FRONTEND_MIGRATION.md): status migrasi Blade → Vue + Inertia dan pola memindahkan halaman
+- [BACKEND_MIGRATION.md](BACKEND_MIGRATION.md): rencana arsitektur backend (Repository → Service → Controller, Form Request, Resource, format JSON standar)
 - [README-Docker.txt](README-Docker.txt): setup Docker lokal dengan MySQL
 - [USER_MANAGEMENT_GUIDE.md](USER_MANAGEMENT_GUIDE.md): manajemen pengguna multi-role
 - [REIMPORT_GUIDE.md](REIMPORT_GUIDE.md): panduan re-import data

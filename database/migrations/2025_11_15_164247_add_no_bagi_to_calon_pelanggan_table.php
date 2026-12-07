@@ -13,7 +13,7 @@ return new class extends Migration
     {
         Schema::table('calon_pelanggan', function (Blueprint $table) {
             // Add no_bagi column (rt and rw already exist)
-            if (!Schema::hasColumn('calon_pelanggan', 'no_bagi')) {
+            if (! Schema::hasColumn('calon_pelanggan', 'no_bagi')) {
                 $table->string('no_bagi', 20)->nullable()->after('no_telepon');
             }
         });

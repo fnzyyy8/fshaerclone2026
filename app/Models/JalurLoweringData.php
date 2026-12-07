@@ -2,7 +2,12 @@
 
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Model;
+use App\Jobs\ReorganizeJalurLoweringFolder;
+use App\Services\FolderOrganizationService;
+use App\Services\GoogleDriveService;
+use App\Support\ProjectScope;
+use Carbon\Carbon;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -15,6 +20,7 @@ class JalurLoweringData extends BaseModuleModel
     private static array $originalDates = [];
 
     protected $table = 'jalur_lowering_data';
+
     protected $guarded = [];
 
     protected $casts = [
@@ -141,6 +147,7 @@ class JalurLoweringData extends BaseModuleModel
     public function shouldShowAksesoris(string $aksesoris): bool
     {
         $required = $this->getAksesorisRequired();
+
         return in_array($aksesoris, $required);
     }
 
@@ -180,28 +187,28 @@ class JalurLoweringData extends BaseModuleModel
         return [
             'tanggal_pemasangan' => [
                 'label' => 'Tanggal Pemasangan',
-                'value' => $this->tanggal_jalur?->format('d M Y')
+                'value' => $this->tanggal_jalur?->format('d M Y'),
             ],
             'lowering' => [
                 'label' => 'Lowering',
                 'value' => $this->penggelaran,
-                'unit' => 'm'
+                'unit' => 'm',
             ],
             'kedalaman' => [
                 'label' => 'Kedalaman',
                 'value' => $this->kedalaman_lowering,
-                'unit' => 'cm'
+                'unit' => 'cm',
             ],
             'tipe_pekerjaan' => [
                 'label' => 'Tipe Pekerjaan',
                 'value' => $this->tipe_bongkaran,
-                'badge_color' => $this->getTipePekerjaanBadgeColor()
+                'badge_color' => $this->getTipePekerjaanBadgeColor(),
             ],
             'jenis_perkerasan' => [
                 'label' => 'Jenis Perkerasan',
                 'value' => $this->tipe_material,
-                'icon' => $this->getJenisPerkerasanIcon()
-            ]
+                'icon' => $this->getJenisPerkerasanIcon(),
+            ],
         ];
     }
 
@@ -243,17 +250,17 @@ class JalurLoweringData extends BaseModuleModel
     {
         return [
             'tanggal_pemasangan' => $this->tanggal_jalur?->format('d M Y'),
-            'lowering' => number_format($this->penggelaran, 2) . ' m',
-            'kedalaman' => $this->kedalaman_lowering . ' cm',
+            'lowering' => number_format($this->penggelaran, 2).' m',
+            'kedalaman' => $this->kedalaman_lowering.' cm',
             'tipe_pekerjaan' => $this->tipe_bongkaran,
             'jenis_perkerasan' => $this->tipe_material ?? '-',
-            'status' => $this->status_label
+            'status' => $this->status_label,
         ];
     }
 
     public function approveByTracer(int $userId, ?string $notes = null): bool
     {
-        if (!$this->canApproveByTracer()) {
+        if (! $this->canApproveByTracer()) {
             return false;
         }
 
@@ -271,7 +278,7 @@ class JalurLoweringData extends BaseModuleModel
 
     public function approveByCgp(int $userId, ?string $notes = null): bool
     {
-        if (!$this->canApproveByCgp()) {
+        if (! $this->canApproveByCgp()) {
             return false;
         }
 
@@ -286,7 +293,7 @@ class JalurLoweringData extends BaseModuleModel
 
         // Reorganize photos to jalur_lowering_approved folder after CGP approval
         try {
-            $folderOrgService = app(\App\Services\FolderOrganizationService::class);
+            $folderOrgService = app(FolderOrganizationService::class);
             $result = $folderOrgService->organizeJalurPhotosAfterCgpApproval(
                 $this->line_number_id,
                 $this->tanggal_jalur->format('Y-m-d'),
@@ -297,7 +304,7 @@ class JalurLoweringData extends BaseModuleModel
                 'lowering_id' => $this->id,
                 'line_number_id' => $this->line_number_id,
                 'date' => $this->tanggal_jalur->format('Y-m-d'),
-                'result' => $result
+                'result' => $result,
             ]);
         } catch (\Exception $e) {
             // Log error but don't fail the approval process
@@ -305,7 +312,7 @@ class JalurLoweringData extends BaseModuleModel
                 'lowering_id' => $this->id,
                 'line_number_id' => $this->line_number_id,
                 'error' => $e->getMessage(),
-                'trace' => $e->getTraceAsString()
+                'trace' => $e->getTraceAsString(),
             ]);
         }
 
@@ -330,6 +337,7 @@ class JalurLoweringData extends BaseModuleModel
             } else {
                 $this->status_laporan = 'draft';
             }
+
             return 'draft';
         }
 
@@ -382,8 +390,8 @@ class JalurLoweringData extends BaseModuleModel
                     'cgp_approved' => $cgpApproved,
                     'tracer_rejected' => $tracerRejected,
                     'cgp_rejected' => $cgpRejected,
-                    'pending' => $pending
-                ]
+                    'pending' => $pending,
+                ],
             ]);
         }
 
@@ -394,13 +402,14 @@ class JalurLoweringData extends BaseModuleModel
     {
         parent::booted();
 
-        static::addGlobalScope('project', function (\Illuminate\Database\Eloquent\Builder $builder) {
-            if (!\App\Support\ProjectScope::shouldRestrict()) {
+        static::addGlobalScope('project', function (Builder $builder) {
+            if (! ProjectScope::shouldRestrict()) {
                 return;
             }
-            $ids = \App\Support\ProjectScope::allowedProjectIds();
+            $ids = ProjectScope::allowedProjectIds();
             if (empty($ids)) {
                 $builder->whereRaw('1 = 0');
+
                 return;
             }
             $builder->whereIn($builder->qualifyColumn('line_number_id'), function ($sub) use ($ids) {
@@ -432,14 +441,14 @@ class JalurLoweringData extends BaseModuleModel
                 $newDate = $lowering->tanggal_jalur->format('Y-m-d');
 
                 // Convert old date to string format if it's a Carbon instance
-                if ($oldDate instanceof \Carbon\Carbon) {
+                if ($oldDate instanceof Carbon) {
                     $oldDate = $oldDate->format('Y-m-d');
                 }
 
                 \Log::info('Date change detected', [
                     'lowering_id' => $lowering->id,
                     'old_date' => $oldDate,
-                    'new_date' => $newDate
+                    'new_date' => $newDate,
                 ]);
 
                 if ($oldDate !== $newDate) {
@@ -463,7 +472,7 @@ class JalurLoweringData extends BaseModuleModel
     {
         try {
             // Only reorganize if there are photos to move
-            $photos = \App\Models\PhotoApproval::where('module_name', 'jalur_lowering')
+            $photos = PhotoApproval::where('module_name', 'jalur_lowering')
                 ->where('module_record_id', $this->id)
                 ->get();
 
@@ -471,8 +480,9 @@ class JalurLoweringData extends BaseModuleModel
                 \Log::info('No photos to reorganize for date change', [
                     'lowering_id' => $this->id,
                     'old_date' => $oldDate,
-                    'new_date' => $newDate
+                    'new_date' => $newDate,
                 ]);
+
                 return;
             }
 
@@ -480,11 +490,11 @@ class JalurLoweringData extends BaseModuleModel
                 'lowering_id' => $this->id,
                 'old_date' => $oldDate,
                 'new_date' => $newDate,
-                'photo_count' => $photos->count()
+                'photo_count' => $photos->count(),
             ]);
 
             // Get Google Drive service
-            $googleDriveService = app(\App\Services\GoogleDriveService::class);
+            $googleDriveService = app(GoogleDriveService::class);
 
             // Run reorganization immediately for better user experience
             $result = $googleDriveService->reorganizeJalurLoweringFiles(
@@ -497,7 +507,7 @@ class JalurLoweringData extends BaseModuleModel
                 'lowering_id' => $this->id,
                 'old_date' => $oldDate,
                 'new_date' => $newDate,
-                'result' => $result
+                'result' => $result,
             ]);
 
         } catch (\Exception $e) {
@@ -506,12 +516,12 @@ class JalurLoweringData extends BaseModuleModel
                 'old_date' => $oldDate,
                 'new_date' => $newDate,
                 'error' => $e->getMessage(),
-                'trace' => $e->getTraceAsString()
+                'trace' => $e->getTraceAsString(),
             ]);
 
             // Fallback: queue the job if immediate execution fails
             try {
-                \App\Jobs\ReorganizeJalurLoweringFolder::dispatch(
+                ReorganizeJalurLoweringFolder::dispatch(
                     $this->id,
                     $oldDate,
                     $newDate
@@ -520,12 +530,12 @@ class JalurLoweringData extends BaseModuleModel
                 \Log::info('Folder reorganization job queued as fallback', [
                     'lowering_id' => $this->id,
                     'old_date' => $oldDate,
-                    'new_date' => $newDate
+                    'new_date' => $newDate,
                 ]);
             } catch (\Exception $jobException) {
                 \Log::error('Failed to queue reorganization job as fallback', [
                     'lowering_id' => $this->id,
-                    'error' => $jobException->getMessage()
+                    'error' => $jobException->getMessage(),
                 ]);
             }
         }

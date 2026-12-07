@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Support\ProjectScope;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -18,13 +20,14 @@ class JalurTestPackage extends Model
     {
         parent::booted();
 
-        static::addGlobalScope('project', function (\Illuminate\Database\Eloquent\Builder $builder) {
-            if (!\App\Support\ProjectScope::shouldRestrict()) {
+        static::addGlobalScope('project', function (Builder $builder) {
+            if (! ProjectScope::shouldRestrict()) {
                 return;
             }
-            $ids = \App\Support\ProjectScope::allowedProjectIds();
+            $ids = ProjectScope::allowedProjectIds();
             if (empty($ids)) {
                 $builder->whereRaw('1 = 0');
+
                 return;
             }
             $builder->whereIn($builder->qualifyColumn('cluster_id'), function ($sub) use ($ids) {

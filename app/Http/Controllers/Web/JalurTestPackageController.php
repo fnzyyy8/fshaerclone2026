@@ -3,9 +3,10 @@
 namespace App\Http\Controllers\Web;
 
 use App\Http\Controllers\Controller;
-use App\Models\JalurTestPackage;
 use App\Models\JalurCluster;
 use App\Models\JalurLineNumber;
+use App\Models\JalurTestPackage;
+use App\Services\GoogleDriveService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -34,6 +35,7 @@ class JalurTestPackageController extends Controller
     public function create()
     {
         $clusters = JalurCluster::all();
+
         return view('jalur.test-package.create', compact('clusters'));
     }
 
@@ -53,7 +55,7 @@ class JalurTestPackageController extends Controller
             ->with([
                 'loweringData' => function ($q) {
                     $q->select('id', 'line_number_id', 'status_laporan', 'panjang_pipa');
-                }
+                },
             ])
             ->get(['id', 'line_number', 'diameter', 'estimasi_panjang']);
 
@@ -66,7 +68,7 @@ class JalurTestPackageController extends Controller
             'cluster_id' => 'required|exists:jalur_clusters,id',
             'test_package_code' => 'required|string|unique:jalur_test_packages,test_package_code',
             'line_number_ids' => 'required|array|min:1',
-            'line_number_ids.*' => 'exists:jalur_line_numbers,id'
+            'line_number_ids.*' => 'exists:jalur_line_numbers,id',
         ]);
 
         try {
@@ -82,7 +84,7 @@ class JalurTestPackageController extends Controller
 
             foreach ($request->line_number_ids as $lineId) {
                 $package->items()->create([
-                    'line_number_id' => $lineId
+                    'line_number_id' => $lineId,
                 ]);
             }
 
@@ -93,8 +95,9 @@ class JalurTestPackageController extends Controller
 
         } catch (\Exception $e) {
             DB::rollBack();
-            Log::error('Failed to create test package: ' . $e->getMessage());
-            return back()->with('error', 'Gagal membuat test package: ' . $e->getMessage());
+            Log::error('Failed to create test package: '.$e->getMessage());
+
+            return back()->with('error', 'Gagal membuat test package: '.$e->getMessage());
         }
     }
 
@@ -103,10 +106,11 @@ class JalurTestPackageController extends Controller
         // Load relationships including loweringData sum if possible, but basic load is fine.
         // We will calculate lengths in the view or via model accessor
         $testPackage->load(['cluster', 'items.lineNumber.loweringData']);
+
         return view('jalur.test-package.show', compact('testPackage'));
     }
 
-    public function updateStep(Request $request, JalurTestPackage $testPackage, \App\Services\GoogleDriveService $driveService)
+    public function updateStep(Request $request, JalurTestPackage $testPackage, GoogleDriveService $driveService)
     {
         // This method handles updates for Flushing, Pneumatic, etc.
         // We can differentiate steps/forms by a hidden input or infer from data.
@@ -152,7 +156,7 @@ class JalurTestPackageController extends Controller
                 $testPackage->{"{$step}_evidence_path"} = $result['webViewLink'];
 
             } catch (\Exception $e) {
-                Log::error("Failed to upload test package evidence to Drive: " . $e->getMessage());
+                Log::error('Failed to upload test package evidence to Drive: '.$e->getMessage());
                 // Fallback to local storage if Drive fails (optional, or just throw error)
                 // For now, let's notify user but maybe save locally as backup?
                 // Let's just create a flash error and fallback local
@@ -160,7 +164,7 @@ class JalurTestPackageController extends Controller
                 $testPackage->{"{$step}_evidence_path"} = $path;
 
                 // We will append warning message in return
-                session()->flash('warning', 'Gagal upload ke Google Drive, file disimpan di server lokal sebagai backup. Error: ' . $e->getMessage());
+                session()->flash('warning', 'Gagal upload ke Google Drive, file disimpan di server lokal sebagai backup. Error: '.$e->getMessage());
             }
         }
 

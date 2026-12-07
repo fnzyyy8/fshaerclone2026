@@ -24,6 +24,7 @@ class BaReviewService
         if ($exists === null) {
             $exists = Schema::hasTable('ba_reviews');
         }
+
         return $exists;
     }
 
@@ -37,12 +38,12 @@ class BaReviewService
         ?int $userId = null,
         bool $resetIfReviewed = false
     ): ?BaReview {
-        if (!self::tableExists() || !BaSignature::isValidType($baType)) {
+        if (! self::tableExists() || ! BaSignature::isValidType($baType)) {
             return null;
         }
 
         $module = BaReview::moduleForBaType($baType);
-        if (!$module) {
+        if (! $module) {
             return null;
         }
 
@@ -51,17 +52,18 @@ class BaReviewService
             ->where('ba_type', $baType)
             ->first();
 
-        if (!$review) {
+        if (! $review) {
             $review = BaReview::create([
                 'reff_id_pelanggan' => $reffId,
-                'module_name'       => $module,
-                'ba_type'           => $baType,
-                'review_status'     => BaReview::STATUS_TRACER_PENDING,
-                'generated_at'      => now(),
-                'generated_by'      => $uid,
+                'module_name' => $module,
+                'ba_type' => $baType,
+                'review_status' => BaReview::STATUS_TRACER_PENDING,
+                'generated_at' => now(),
+                'generated_by' => $uid,
             ]);
 
             $this->recalcModule($reffId, $module);
+
             return $review;
         }
 
@@ -72,22 +74,22 @@ class BaReviewService
 
         if ($shouldReset) {
             $review->update([
-                'review_status'      => BaReview::STATUS_TRACER_PENDING,
-                'tracer_user_id'     => null,
+                'review_status' => BaReview::STATUS_TRACER_PENDING,
+                'tracer_user_id' => null,
                 'tracer_approved_at' => null,
                 'tracer_rejected_at' => null,
-                'tracer_notes'       => null,
-                'cgp_user_id'        => null,
-                'cgp_approved_at'    => null,
-                'cgp_rejected_at'    => null,
-                'cgp_notes'          => null,
-                'generated_at'       => now(),
-                'generated_by'       => $uid ?? $review->generated_by,
+                'tracer_notes' => null,
+                'cgp_user_id' => null,
+                'cgp_approved_at' => null,
+                'cgp_rejected_at' => null,
+                'cgp_notes' => null,
+                'generated_at' => now(),
+                'generated_by' => $uid ?? $review->generated_by,
             ]);
 
             $this->clearModuleApprovals($reffId, $module);
             $this->recalcModule($reffId, $module);
-        } elseif (!$review->generated_at) {
+        } elseif (! $review->generated_at) {
             $review->update([
                 'generated_at' => now(),
                 'generated_by' => $uid ?? $review->generated_by,
@@ -102,7 +104,7 @@ class BaReviewService
      */
     public function removeReview(string $reffId, string $baType): void
     {
-        if (!self::tableExists()) {
+        if (! self::tableExists()) {
             return;
         }
 
@@ -123,7 +125,7 @@ class BaReviewService
      */
     public function removeReviewsForCustomer(string $reffId, ?array $baTypes = null): void
     {
-        if (!self::tableExists()) {
+        if (! self::tableExists()) {
             return;
         }
 
@@ -150,34 +152,34 @@ class BaReviewService
             $review = BaReview::findOrFail($baReviewId);
             $user = User::findOrFail($userId);
 
-            if (!$user->isTracer() && !$user->isAdminLike()) {
+            if (! $user->isTracer() && ! $user->isAdminLike()) {
                 throw new Exception('Unauthorized: Hanya Tracer atau Admin yang dapat menyetujui Berita Acara.');
             }
 
-            if (!in_array($review->review_status, [BaReview::STATUS_TRACER_PENDING, BaReview::STATUS_TRACER_REJECTED, BaReview::STATUS_CGP_REJECTED], true)) {
+            if (! in_array($review->review_status, [BaReview::STATUS_TRACER_PENDING, BaReview::STATUS_TRACER_REJECTED, BaReview::STATUS_CGP_REJECTED], true)) {
                 throw new Exception("Berita Acara tidak dalam status menunggu review Tracer. Status saat ini: {$review->review_status}");
             }
 
             $oldStatus = $review->review_status;
             $review->update([
-                'review_status'      => BaReview::STATUS_CGP_PENDING,
-                'tracer_user_id'     => $userId,
+                'review_status' => BaReview::STATUS_CGP_PENDING,
+                'tracer_user_id' => $userId,
                 'tracer_approved_at' => now(),
                 'tracer_rejected_at' => null,
-                'tracer_notes'       => $notes,
+                'tracer_notes' => $notes,
                 // Reset status CGP jika sebelumnya ditolak CGP
-                'cgp_user_id'        => null,
-                'cgp_approved_at'    => null,
-                'cgp_rejected_at'    => null,
-                'cgp_notes'          => null,
+                'cgp_user_id' => null,
+                'cgp_approved_at' => null,
+                'cgp_rejected_at' => null,
+                'cgp_notes' => null,
             ]);
 
             $this->createAuditLog($userId, 'ba_tracer_approved', BaReview::class, $review->id, $review->reff_id_pelanggan, [
-                'ba_type'    => $review->ba_type,
-                'module'     => $review->module_name,
+                'ba_type' => $review->ba_type,
+                'module' => $review->module_name,
                 'old_status' => $oldStatus,
                 'new_status' => BaReview::STATUS_CGP_PENDING,
-                'notes'      => $notes,
+                'notes' => $notes,
             ]);
 
             DB::commit();
@@ -203,29 +205,29 @@ class BaReviewService
             $review = BaReview::findOrFail($baReviewId);
             $user = User::findOrFail($userId);
 
-            if (!$user->isTracer() && !$user->isAdminLike()) {
+            if (! $user->isTracer() && ! $user->isAdminLike()) {
                 throw new Exception('Unauthorized: Hanya Tracer atau Admin yang dapat menolak Berita Acara.');
             }
 
             $oldStatus = $review->review_status;
             $review->update([
-                'review_status'      => BaReview::STATUS_TRACER_REJECTED,
-                'tracer_user_id'     => $userId,
+                'review_status' => BaReview::STATUS_TRACER_REJECTED,
+                'tracer_user_id' => $userId,
                 'tracer_approved_at' => null,
                 'tracer_rejected_at' => now(),
-                'tracer_notes'       => $reason,
-                'cgp_user_id'        => null,
-                'cgp_approved_at'    => null,
-                'cgp_rejected_at'    => null,
-                'cgp_notes'          => null,
+                'tracer_notes' => $reason,
+                'cgp_user_id' => null,
+                'cgp_approved_at' => null,
+                'cgp_rejected_at' => null,
+                'cgp_notes' => null,
             ]);
 
             $this->createAuditLog($userId, 'ba_tracer_rejected', BaReview::class, $review->id, $review->reff_id_pelanggan, [
-                'ba_type'    => $review->ba_type,
-                'module'     => $review->module_name,
+                'ba_type' => $review->ba_type,
+                'module' => $review->module_name,
                 'old_status' => $oldStatus,
                 'new_status' => BaReview::STATUS_TRACER_REJECTED,
-                'reason'     => $reason,
+                'reason' => $reason,
             ]);
 
             DB::commit();
@@ -251,7 +253,7 @@ class BaReviewService
             $review = BaReview::findOrFail($baReviewId);
             $user = User::findOrFail($userId);
 
-            if (!$user->isCgp() && !$user->isAdminLike()) {
+            if (! $user->isCgp() && ! $user->isAdminLike()) {
                 throw new Exception('Unauthorized: Hanya CGP atau Admin yang dapat menyetujui Berita Acara.');
             }
 
@@ -261,19 +263,19 @@ class BaReviewService
 
             $oldStatus = $review->review_status;
             $review->update([
-                'review_status'   => BaReview::STATUS_CGP_APPROVED,
-                'cgp_user_id'     => $userId,
+                'review_status' => BaReview::STATUS_CGP_APPROVED,
+                'cgp_user_id' => $userId,
                 'cgp_approved_at' => now(),
                 'cgp_rejected_at' => null,
-                'cgp_notes'       => $notes,
+                'cgp_notes' => $notes,
             ]);
 
             $this->createAuditLog($userId, 'ba_cgp_approved', BaReview::class, $review->id, $review->reff_id_pelanggan, [
-                'ba_type'    => $review->ba_type,
-                'module'     => $review->module_name,
+                'ba_type' => $review->ba_type,
+                'module' => $review->module_name,
                 'old_status' => $oldStatus,
                 'new_status' => BaReview::STATUS_CGP_APPROVED,
-                'notes'      => $notes,
+                'notes' => $notes,
             ]);
 
             DB::commit();
@@ -299,7 +301,7 @@ class BaReviewService
             $review = BaReview::findOrFail($baReviewId);
             $user = User::findOrFail($userId);
 
-            if (!$user->isCgp() && !$user->isAdminLike()) {
+            if (! $user->isCgp() && ! $user->isAdminLike()) {
                 throw new Exception('Unauthorized: Hanya CGP atau Admin yang dapat menolak Berita Acara.');
             }
 
@@ -309,19 +311,19 @@ class BaReviewService
 
             $oldStatus = $review->review_status;
             $review->update([
-                'review_status'   => BaReview::STATUS_CGP_REJECTED,
-                'cgp_user_id'     => $userId,
+                'review_status' => BaReview::STATUS_CGP_REJECTED,
+                'cgp_user_id' => $userId,
                 'cgp_approved_at' => null,
                 'cgp_rejected_at' => now(),
-                'cgp_notes'       => $reason,
+                'cgp_notes' => $reason,
             ]);
 
             $this->createAuditLog($userId, 'ba_cgp_rejected', BaReview::class, $review->id, $review->reff_id_pelanggan, [
-                'ba_type'    => $review->ba_type,
-                'module'     => $review->module_name,
+                'ba_type' => $review->ba_type,
+                'module' => $review->module_name,
                 'old_status' => $oldStatus,
                 'new_status' => BaReview::STATUS_CGP_REJECTED,
-                'reason'     => $reason,
+                'reason' => $reason,
             ]);
 
             DB::commit();
@@ -346,7 +348,7 @@ class BaReviewService
             $review = BaReview::findOrFail($baReviewId);
             $user = User::findOrFail($userId);
 
-            if (!$user->isCgp() && !$user->isAdminLike()) {
+            if (! $user->isCgp() && ! $user->isAdminLike()) {
                 throw new Exception('Unauthorized: Hanya CGP atau Admin yang dapat membatalkan approval Berita Acara.');
             }
 
@@ -356,19 +358,19 @@ class BaReviewService
 
             $oldStatus = $review->review_status;
             $review->update([
-                'review_status'   => BaReview::STATUS_CGP_PENDING,
-                'cgp_user_id'     => null,
+                'review_status' => BaReview::STATUS_CGP_PENDING,
+                'cgp_user_id' => null,
                 'cgp_approved_at' => null,
                 'cgp_rejected_at' => null,
-                'cgp_notes'       => 'Reverted: ' . $reason,
+                'cgp_notes' => 'Reverted: '.$reason,
             ]);
 
             $this->createAuditLog($userId, 'ba_cgp_reverted', BaReview::class, $review->id, $review->reff_id_pelanggan, [
-                'ba_type'    => $review->ba_type,
-                'module'     => $review->module_name,
+                'ba_type' => $review->ba_type,
+                'module' => $review->module_name,
                 'old_status' => $oldStatus,
                 'new_status' => BaReview::STATUS_CGP_PENDING,
-                'reason'     => $reason,
+                'reason' => $reason,
             ]);
 
             DB::commit();
@@ -390,7 +392,7 @@ class BaReviewService
      */
     public function approveModulePendingByTracer(string $reffId, string $module, int $userId, ?string $notes = null): array
     {
-        if (!self::tableExists()) {
+        if (! self::tableExists()) {
             return [];
         }
 
@@ -415,7 +417,7 @@ class BaReviewService
      */
     public function approveModulePendingByCgp(string $reffId, string $module, int $userId, ?string $notes = null): array
     {
-        if (!self::tableExists()) {
+        if (! self::tableExists()) {
             return [];
         }
 
@@ -438,7 +440,7 @@ class BaReviewService
      */
     public function areGeneratedBasTracerApproved(string $reffId, string $module): bool
     {
-        if (!self::tableExists()) {
+        if (! self::tableExists()) {
             return true;
         }
 
@@ -458,7 +460,7 @@ class BaReviewService
      */
     public function areGeneratedBasCgpApproved(string $reffId, string $module): bool
     {
-        if (!self::tableExists()) {
+        if (! self::tableExists()) {
             return true;
         }
 
@@ -482,8 +484,8 @@ class BaReviewService
     {
         $reffId = $customer->reff_id_pelanggan;
         $result = [
-            'sk'     => [],
-            'sr'     => [],
+            'sk' => [],
+            'sr' => [],
             'gas_in' => [],
         ];
 
@@ -493,7 +495,7 @@ class BaReviewService
         // Auto-sync jika ada BA yang sudah ditandatangani pelanggan tetapi belum punya row di ba_reviews
         if (self::tableExists()) {
             foreach ($sigStatuses as $baType => $sigInfo) {
-                if (!empty($sigInfo['signed'])) {
+                if (! empty($sigInfo['signed'])) {
                     $this->ensureReviewForGeneratedBa($reffId, $baType, null, false);
                 }
             }
@@ -508,45 +510,45 @@ class BaReviewService
 
         foreach (BaSignature::registry() as $baType => $meta) {
             $module = $meta['module'];
-            if (!isset($result[$module])) {
+            if (! isset($result[$module])) {
                 continue;
             }
 
             /** @var BaReview|null $review */
             $review = $reviews->get($baType);
             $sigInfo = $sigStatuses[$baType] ?? [];
-            $isGenerated = $review !== null || !empty($sigInfo['signed']);
+            $isGenerated = $review !== null || ! empty($sigInfo['signed']);
 
             $result[$module][] = [
-                'id'                          => $review?->id,
-                'ba_type'                     => $baType,
-                'module'                      => $module,
-                'label'                       => $meta['label'],
-                'short_label'                 => $meta['short_label'],
-                'is_generated'                => $isGenerated,
-                'can_preview_and_sign'        => (bool) ($sigInfo['can_preview_and_sign'] ?? false),
-                'blocked_reason'              => $sigInfo['blocked_reason'] ?? null,
-                'review_status'               => $review?->review_status ?? 'not_generated',
-                'status_label'                => $review ? $review->statusLabel() : 'Belum Di-generate / Belum TTD',
-                'preview_url'                 => route('signatures.preview', ['customer' => $reffId, 'baType' => $baType]),
-                'customer_signed'             => (bool) ($sigInfo['signed'] ?? false),
-                'customer_signer_name'        => $sigInfo['signer_name'] ?? null,
-                'customer_signed_at'          => $sigInfo['signed_at_formatted'] ?? null,
-                'is_officer_signable'         => (bool) ($sigInfo['is_officer_signable'] ?? false),
-                'officer_function_label'      => $sigInfo['officer_function_label'] ?? null,
-                'officer_signed'              => (bool) ($sigInfo['officer_signed'] ?? false),
-                'officer_signer_name'         => $sigInfo['officer_signer_name'] ?? null,
-                'officer_signed_at'           => $sigInfo['officer_signed_at_formatted'] ?? null,
-                'generated_at'                => $review?->generated_at?->format('d/m/Y H:i'),
-                'generated_by'                => $review?->generatedBy?->full_name ?: $review?->generatedBy?->name,
-                'tracer_user_name'            => $review?->tracerUser?->full_name ?: $review?->tracerUser?->name,
-                'tracer_approved_at'          => $review?->tracer_approved_at?->format('d/m/Y H:i'),
-                'tracer_rejected_at'          => $review?->tracer_rejected_at?->format('d/m/Y H:i'),
-                'tracer_notes'                => $review?->tracer_notes,
-                'cgp_user_name'               => $review?->cgpUser?->full_name ?: $review?->cgpUser?->name,
-                'cgp_approved_at'             => $review?->cgp_approved_at?->format('d/m/Y H:i'),
-                'cgp_rejected_at'             => $review?->cgp_rejected_at?->format('d/m/Y H:i'),
-                'cgp_notes'                   => $review?->cgp_notes,
+                'id' => $review?->id,
+                'ba_type' => $baType,
+                'module' => $module,
+                'label' => $meta['label'],
+                'short_label' => $meta['short_label'],
+                'is_generated' => $isGenerated,
+                'can_preview_and_sign' => (bool) ($sigInfo['can_preview_and_sign'] ?? false),
+                'blocked_reason' => $sigInfo['blocked_reason'] ?? null,
+                'review_status' => $review?->review_status ?? 'not_generated',
+                'status_label' => $review ? $review->statusLabel() : 'Belum Di-generate / Belum TTD',
+                'preview_url' => route('signatures.preview', ['customer' => $reffId, 'baType' => $baType]),
+                'customer_signed' => (bool) ($sigInfo['signed'] ?? false),
+                'customer_signer_name' => $sigInfo['signer_name'] ?? null,
+                'customer_signed_at' => $sigInfo['signed_at_formatted'] ?? null,
+                'is_officer_signable' => (bool) ($sigInfo['is_officer_signable'] ?? false),
+                'officer_function_label' => $sigInfo['officer_function_label'] ?? null,
+                'officer_signed' => (bool) ($sigInfo['officer_signed'] ?? false),
+                'officer_signer_name' => $sigInfo['officer_signer_name'] ?? null,
+                'officer_signed_at' => $sigInfo['officer_signed_at_formatted'] ?? null,
+                'generated_at' => $review?->generated_at?->format('d/m/Y H:i'),
+                'generated_by' => $review?->generatedBy?->full_name ?: $review?->generatedBy?->name,
+                'tracer_user_name' => $review?->tracerUser?->full_name ?: $review?->tracerUser?->name,
+                'tracer_approved_at' => $review?->tracer_approved_at?->format('d/m/Y H:i'),
+                'tracer_rejected_at' => $review?->tracer_rejected_at?->format('d/m/Y H:i'),
+                'tracer_notes' => $review?->tracer_notes,
+                'cgp_user_name' => $review?->cgpUser?->full_name ?: $review?->cgpUser?->name,
+                'cgp_approved_at' => $review?->cgp_approved_at?->format('d/m/Y H:i'),
+                'cgp_rejected_at' => $review?->cgp_rejected_at?->format('d/m/Y H:i'),
+                'cgp_notes' => $review?->cgp_notes,
             ];
         }
 
@@ -561,7 +563,7 @@ class BaReviewService
      */
     public function getStatusMapForCustomer(string $reffId, ?array $onlyTypes = null): array
     {
-        if (!self::tableExists()) {
+        if (! self::tableExists()) {
             return [];
         }
 
@@ -575,17 +577,17 @@ class BaReviewService
         $map = [];
         foreach ($query->get() as $review) {
             $map[$review->ba_type] = [
-                'id'                 => $review->id,
-                'review_status'      => $review->review_status,
-                'status_label'       => $review->statusLabel(),
+                'id' => $review->id,
+                'review_status' => $review->review_status,
+                'status_label' => $review->statusLabel(),
                 'tracer_approved_at' => $review->tracer_approved_at?->format('d/m/Y H:i'),
                 'tracer_rejected_at' => $review->tracer_rejected_at?->format('d/m/Y H:i'),
-                'tracer_notes'       => $review->tracer_notes,
-                'tracer_user'        => $review->tracerUser?->full_name ?: $review->tracerUser?->name,
-                'cgp_approved_at'    => $review->cgp_approved_at?->format('d/m/Y H:i'),
-                'cgp_rejected_at'    => $review->cgp_rejected_at?->format('d/m/Y H:i'),
-                'cgp_notes'          => $review->cgp_notes,
-                'cgp_user'           => $review->cgpUser?->full_name ?: $review->cgpUser?->name,
+                'tracer_notes' => $review->tracer_notes,
+                'tracer_user' => $review->tracerUser?->full_name ?: $review->tracerUser?->name,
+                'cgp_approved_at' => $review->cgp_approved_at?->format('d/m/Y H:i'),
+                'cgp_rejected_at' => $review->cgp_rejected_at?->format('d/m/Y H:i'),
+                'cgp_notes' => $review->cgp_notes,
+                'cgp_user' => $review->cgpUser?->full_name ?: $review->cgpUser?->name,
             ];
         }
 
@@ -595,10 +597,10 @@ class BaReviewService
     protected function resolveModuleModel(string $reffId, string $module)
     {
         return match (strtolower($module)) {
-            'sk'     => SkData::where('reff_id_pelanggan', $reffId)->first(),
-            'sr'     => SrData::where('reff_id_pelanggan', $reffId)->first(),
+            'sk' => SkData::where('reff_id_pelanggan', $reffId)->first(),
+            'sr' => SrData::where('reff_id_pelanggan', $reffId)->first(),
             'gas_in' => GasInData::where('reff_id_pelanggan', $reffId)->first(),
-            default  => null,
+            default => null,
         };
     }
 
@@ -612,8 +614,8 @@ class BaReviewService
         } catch (\Throwable $e) {
             Log::info('BaReviewService recalcModule soft-failed', [
                 'reff_id' => $reffId,
-                'module'  => $module,
-                'error'   => $e->getMessage(),
+                'module' => $module,
+                'error' => $e->getMessage(),
             ]);
         }
     }
@@ -628,8 +630,8 @@ class BaReviewService
         } catch (\Throwable $e) {
             Log::info('BaReviewService clearModuleApprovals soft-failed', [
                 'reff_id' => $reffId,
-                'module'  => $module,
-                'error'   => $e->getMessage(),
+                'module' => $module,
+                'error' => $e->getMessage(),
             ]);
         }
     }
@@ -638,7 +640,7 @@ class BaReviewService
     {
         try {
             $model = $this->resolveModuleModel($reffId, $module);
-            if (!$model) {
+            if (! $model) {
                 return;
             }
 
@@ -647,8 +649,8 @@ class BaReviewService
         } catch (\Throwable $e) {
             Log::info('BaReviewService promoteModuleToCgpIfReady soft-failed', [
                 'reff_id' => $reffId,
-                'module'  => $module,
-                'error'   => $e->getMessage(),
+                'module' => $module,
+                'error' => $e->getMessage(),
             ]);
         }
     }
@@ -661,8 +663,8 @@ class BaReviewService
         } catch (\Throwable $e) {
             Log::info('BaReviewService checkModuleCompletion soft-failed', [
                 'reff_id' => $reffId,
-                'module'  => $module,
-                'error'   => $e->getMessage(),
+                'module' => $module,
+                'error' => $e->getMessage(),
             ]);
         }
     }
@@ -677,16 +679,16 @@ class BaReviewService
     ): void {
         try {
             AuditLog::create([
-                'user_id'           => $userId,
-                'action'            => $action,
-                'model_type'        => $modelType,
-                'model_id'          => $modelId,
+                'user_id' => $userId,
+                'action' => $action,
+                'model_type' => $modelType,
+                'model_id' => $modelId,
                 'reff_id_pelanggan' => $reffId,
-                'old_values'        => $data['old_values'] ?? null,
-                'new_values'        => $data,
-                'ip_address'        => request()->ip(),
-                'user_agent'        => request()->userAgent(),
-                'description'       => ucwords(str_replace('_', ' ', $action)),
+                'old_values' => $data['old_values'] ?? null,
+                'new_values' => $data,
+                'ip_address' => request()->ip(),
+                'user_agent' => request()->userAgent(),
+                'description' => ucwords(str_replace('_', ' ', $action)),
             ]);
         } catch (\Throwable) {
             // non-fatal

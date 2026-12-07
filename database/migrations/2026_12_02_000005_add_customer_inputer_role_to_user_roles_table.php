@@ -18,7 +18,7 @@ return new class extends Migration
 
     public function up(): void
     {
-        if (!Schema::hasTable('user_roles') || DB::getDriverName() !== 'mysql') {
+        if (! Schema::hasTable('user_roles') || DB::getDriverName() !== 'mysql') {
             return;
         }
 
@@ -27,7 +27,7 @@ return new class extends Migration
 
     public function down(): void
     {
-        if (!Schema::hasTable('user_roles') || DB::getDriverName() !== 'mysql') {
+        if (! Schema::hasTable('user_roles') || DB::getDriverName() !== 'mysql') {
             return;
         }
 

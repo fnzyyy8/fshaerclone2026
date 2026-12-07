@@ -3,9 +3,9 @@
 namespace App\Http\Controllers\Web;
 
 use App\Http\Controllers\Controller;
-use App\Models\JalurJointNumber;
 use App\Models\JalurCluster;
 use App\Models\JalurFittingType;
+use App\Models\JalurJointNumber;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
@@ -55,14 +55,14 @@ class JalurJointNumberController extends Controller
     public function store(Request $request)
     {
         $generationType = $request->input('generation_type', 'single');
-        
+
         $baseRules = [
             'cluster_id' => 'required|exists:jalur_clusters,id',
             'fitting_type_id' => 'required|exists:jalur_fitting_types,id',
             'generation_type' => 'required|in:single,batch',
             'is_active' => 'boolean',
         ];
-        
+
         // Conditional validation based on generation type
         if ($generationType === 'single') {
             $baseRules['nomor_joint'] = 'required|string|max:50';
@@ -70,16 +70,16 @@ class JalurJointNumberController extends Controller
             $baseRules['start_number'] = 'required|integer|min:1|max:999';
             $baseRules['end_number'] = 'required|integer|min:1|max:999|gte:start_number';
         }
-        
+
         // Validate max 50 numbers for batch
         if ($generationType === 'batch') {
             $request->validate([
-                'end_number' => 'max:' . ($request->start_number + 49)
+                'end_number' => 'max:'.($request->start_number + 49),
             ], [
-                'end_number.max' => 'Maksimal 50 nomor dapat dibuat sekaligus.'
+                'end_number.max' => 'Maksimal 50 nomor dapat dibuat sekaligus.',
             ]);
         }
-        
+
         $validated = $request->validate($baseRules);
 
         try {
@@ -87,24 +87,24 @@ class JalurJointNumberController extends Controller
 
             $cluster = JalurCluster::findOrFail($validated['cluster_id']);
             $fittingType = JalurFittingType::findOrFail($validated['fitting_type_id']);
-            
+
             $createdCount = 0;
             $skippedCount = 0;
-            
+
             if ($generationType === 'single') {
                 // Single mode: Parse manual nomor_joint input
                 $nomorJoint = $validated['nomor_joint'];
-                
+
                 // Extract joint code from full nomor joint
                 $expectedPrefix = "{$cluster->code_cluster}-{$fittingType->code_fitting}";
-                if (!str_starts_with($nomorJoint, $expectedPrefix)) {
+                if (! str_starts_with($nomorJoint, $expectedPrefix)) {
                     return back()
                         ->withInput()
                         ->with('error', "Nomor joint harus dimulai dengan {$expectedPrefix}");
                 }
-                
+
                 $jointCode = substr($nomorJoint, strlen($expectedPrefix));
-                
+
                 // Check if already exists
                 if (JalurJointNumber::where('nomor_joint', $nomorJoint)->exists()) {
                     return back()
@@ -121,18 +121,19 @@ class JalurJointNumberController extends Controller
                     'created_by' => auth()->id(),
                     'updated_by' => auth()->id(),
                 ]);
-                
+
                 $createdCount = 1;
-                
+
             } else {
                 // Batch mode: Generate from start_number to end_number
                 for ($i = $validated['start_number']; $i <= $validated['end_number']; $i++) {
                     $jointCode = str_pad($i, 3, '0', STR_PAD_LEFT);
                     $nomorJoint = "{$cluster->code_cluster}-{$fittingType->code_fitting}{$jointCode}";
-                    
+
                     // Check if already exists
                     if (JalurJointNumber::where('nomor_joint', $nomorJoint)->exists()) {
                         $skippedCount++;
+
                         continue;
                     }
 
@@ -145,7 +146,7 @@ class JalurJointNumberController extends Controller
                         'created_by' => auth()->id(),
                         'updated_by' => auth()->id(),
                     ]);
-                    
+
                     $createdCount++;
                 }
             }
@@ -163,10 +164,10 @@ class JalurJointNumberController extends Controller
 
         } catch (\Exception $e) {
             DB::rollBack();
-            
+
             return back()
                 ->withInput()
-                ->with('error', 'Gagal membuat nomor joint: ' . $e->getMessage());
+                ->with('error', 'Gagal membuat nomor joint: '.$e->getMessage());
         }
     }
 
@@ -205,9 +206,9 @@ class JalurJointNumberController extends Controller
         try {
             $cluster = JalurCluster::findOrFail($validated['cluster_id']);
             $fittingType = JalurFittingType::findOrFail($validated['fitting_type_id']);
-            
+
             $nomorJoint = "{$cluster->code_cluster}-{$fittingType->code_fitting}{$validated['joint_code']}";
-            
+
             // Check if nomor joint already exists (except current)
             if (JalurJointNumber::where('nomor_joint', $nomorJoint)->where('id', '!=', $jointNumber->id)->exists()) {
                 return back()
@@ -231,7 +232,7 @@ class JalurJointNumberController extends Controller
         } catch (\Exception $e) {
             return back()
                 ->withInput()
-                ->with('error', 'Gagal memperbarui nomor joint: ' . $e->getMessage());
+                ->with('error', 'Gagal memperbarui nomor joint: '.$e->getMessage());
         }
     }
 
@@ -249,7 +250,7 @@ class JalurJointNumberController extends Controller
                 ->with('success', 'Nomor joint berhasil dihapus.');
 
         } catch (\Exception $e) {
-            return back()->with('error', 'Gagal menghapus nomor joint: ' . $e->getMessage());
+            return back()->with('error', 'Gagal menghapus nomor joint: '.$e->getMessage());
         }
     }
 
@@ -257,7 +258,7 @@ class JalurJointNumberController extends Controller
     {
         try {
             $jointNumber->update([
-                'is_active' => !$jointNumber->is_active,
+                'is_active' => ! $jointNumber->is_active,
                 'updated_by' => auth()->id(),
             ]);
 
@@ -266,7 +267,7 @@ class JalurJointNumberController extends Controller
             return back()->with('success', "Nomor joint berhasil {$status}.");
 
         } catch (\Exception $e) {
-            return back()->with('error', 'Gagal mengubah status nomor joint: ' . $e->getMessage());
+            return back()->with('error', 'Gagal mengubah status nomor joint: '.$e->getMessage());
         }
     }
 
@@ -284,16 +285,17 @@ class JalurJointNumberController extends Controller
 
             $cluster = JalurCluster::findOrFail($validated['cluster_id']);
             $fittingType = JalurFittingType::findOrFail($validated['fitting_type_id']);
-            
+
             $createdCount = 0;
             $skippedCount = 0;
 
             for ($i = $validated['start_number']; $i <= $validated['end_number']; $i++) {
                 $code = str_pad($i, 3, '0', STR_PAD_LEFT);
                 $nomorJoint = "{$cluster->code_cluster}-{$fittingType->code_fitting}{$code}";
-                
+
                 if (JalurJointNumber::where('nomor_joint', $nomorJoint)->exists()) {
                     $skippedCount++;
+
                     continue;
                 }
 
@@ -306,7 +308,7 @@ class JalurJointNumberController extends Controller
                     'created_by' => auth()->id(),
                     'updated_by' => auth()->id(),
                 ]);
-                
+
                 $createdCount++;
             }
 
@@ -321,6 +323,7 @@ class JalurJointNumberController extends Controller
 
         } catch (\Exception $e) {
             DB::rollBack();
+
             return response()->json(['success' => false, 'message' => $e->getMessage()], 500);
         }
     }
@@ -330,8 +333,8 @@ class JalurJointNumberController extends Controller
     {
         $clusterId = $request->input('cluster_id');
         $fittingTypeId = $request->input('fitting_type_id');
-        
-        if (!$clusterId || !$fittingTypeId) {
+
+        if (! $clusterId || ! $fittingTypeId) {
             return response()->json([]);
         }
 
@@ -346,15 +349,15 @@ class JalurJointNumberController extends Controller
     {
         $codes = [];
         $parts = explode(',', $input);
-        
+
         foreach ($parts as $part) {
             $part = trim($part);
-            
+
             // Handle range format "001-010"
             if (preg_match('/^(\d+)-(\d+)$/', $part, $matches)) {
                 $start = (int) $matches[1];
                 $end = (int) $matches[2];
-                
+
                 for ($i = $start; $i <= $end; $i++) {
                     $codes[] = str_pad($i, 3, '0', STR_PAD_LEFT);
                 }
@@ -363,7 +366,7 @@ class JalurJointNumberController extends Controller
                 $codes[] = str_pad($part, 3, '0', STR_PAD_LEFT);
             }
         }
-        
+
         return array_unique($codes);
     }
 }

@@ -7,35 +7,47 @@ use App\Models\JalurLineNumber;
 use App\Models\JalurLoweringData;
 use App\Models\PhotoApproval;
 use App\Services\GoogleDriveService;
+use Carbon\Carbon;
 use Illuminate\Support\Collection;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Support\Str;
 use Maatwebsite\Excel\Concerns\ToCollection;
-use Maatwebsite\Excel\Concerns\WithHeadingRow;
-use Maatwebsite\Excel\Concerns\WithEvents;
 use Maatwebsite\Excel\Concerns\WithChunkReading;
+use Maatwebsite\Excel\Concerns\WithEvents;
+use Maatwebsite\Excel\Concerns\WithHeadingRow;
 use Maatwebsite\Excel\Events\BeforeSheet;
+use PhpOffice\PhpSpreadsheet\Cell\Coordinate;
 use PhpOffice\PhpSpreadsheet\IOFactory;
+use PhpOffice\PhpSpreadsheet\Shared\Date;
 
-class JalurLoweringImport implements ToCollection, WithHeadingRow, WithEvents, WithChunkReading
+class JalurLoweringImport implements ToCollection, WithChunkReading, WithEvents, WithHeadingRow
 {
     private const APPROVED_STATUSES = ['acc_tracer', 'acc_cgp'];
+
     private const NON_KRUSIAL_FIELDS = ['nama_jalan', 'keterangan'];
+
     private const KRUSIAL_FIELDS = [
         'cassing_quantity', 'cassing_type',
         'marker_tape_quantity', 'concrete_slab_quantity', 'landasan_quantity',
     ];
 
     private bool $dryRun;
+
     private bool $forceUpdate;
+
     private bool $allowRecall;
+
     private string $filePath;
+
     private GoogleDriveService $googleDriveService;
 
     private array $hyperlinks = [];
+
     private array $rowMapping = [];
+
     private array $seenKeys = [];
 
     private array $results = [
@@ -66,7 +78,7 @@ class JalurLoweringImport implements ToCollection, WithHeadingRow, WithEvents, W
     {
         return [
             BeforeSheet::class => function () {
-                if (!empty($this->filePath) && file_exists($this->filePath)) {
+                if (! empty($this->filePath) && file_exists($this->filePath)) {
                     $this->extractAllHyperlinks();
                 }
             },
@@ -119,19 +131,19 @@ class JalurLoweringImport implements ToCollection, WithHeadingRow, WithEvents, W
             $worksheet = $spreadsheet->getActiveSheet();
             $highestRow = $worksheet->getHighestRow();
             $highestColumn = $worksheet->getHighestColumn();
-            $highestColumnIndex = \PhpOffice\PhpSpreadsheet\Cell\Coordinate::columnIndexFromString($highestColumn);
+            $highestColumnIndex = Coordinate::columnIndexFromString($highestColumn);
 
             for ($row = 2; $row <= $highestRow; $row++) {
-                $lineNumber = $worksheet->getCell('C' . $row)->getValue();
-                $tanggal = $worksheet->getCell('D' . $row)->getValue();
-                $tipeBongkaran = $worksheet->getCell('F' . $row)->getValue();
-                $lowering = $worksheet->getCell('G' . $row)->getValue();
-                $bongkaran = $worksheet->getCell('H' . $row)->getValue();
-                $kedalaman = $worksheet->getCell('I' . $row)->getValue();
+                $lineNumber = $worksheet->getCell('C'.$row)->getValue();
+                $tanggal = $worksheet->getCell('D'.$row)->getValue();
+                $tipeBongkaran = $worksheet->getCell('F'.$row)->getValue();
+                $lowering = $worksheet->getCell('G'.$row)->getValue();
+                $bongkaran = $worksheet->getCell('H'.$row)->getValue();
+                $kedalaman = $worksheet->getCell('I'.$row)->getValue();
 
                 if ($tanggal && is_numeric($tanggal)) {
                     try {
-                        $tanggal = \PhpOffice\PhpSpreadsheet\Shared\Date::excelToDateTimeObject($tanggal)->format('Y-m-d');
+                        $tanggal = Date::excelToDateTimeObject($tanggal)->format('Y-m-d');
                     } catch (\Exception $e) {
                         // keep original
                     }
@@ -150,17 +162,17 @@ class JalurLoweringImport implements ToCollection, WithHeadingRow, WithEvents, W
                 }
 
                 for ($col = 1; $col <= $highestColumnIndex; $col++) {
-                    $cellCoordinate = \PhpOffice\PhpSpreadsheet\Cell\Coordinate::stringFromColumnIndex($col) . $row;
+                    $cellCoordinate = Coordinate::stringFromColumnIndex($col).$row;
                     $cell = $worksheet->getCell($cellCoordinate);
 
                     if ($cell->getHyperlink() && $cell->getHyperlink()->getUrl()) {
-                        $columnLetter = \PhpOffice\PhpSpreadsheet\Cell\Coordinate::stringFromColumnIndex($col);
+                        $columnLetter = Coordinate::stringFromColumnIndex($col);
                         $this->hyperlinks[$row][$columnLetter] = $cell->getHyperlink()->getUrl();
                     }
                 }
             }
         } catch (\Exception $e) {
-            Log::error("Failed to extract hyperlinks", ['file' => $this->filePath, 'error' => $e->getMessage()]);
+            Log::error('Failed to extract hyperlinks', ['file' => $this->filePath, 'error' => $e->getMessage()]);
         }
     }
 
@@ -178,7 +190,7 @@ class JalurLoweringImport implements ToCollection, WithHeadingRow, WithEvents, W
         ];
 
         $letter = $columnMap[$columnName] ?? null;
-        if (!$letter) {
+        if (! $letter) {
             return null;
         }
 
@@ -190,8 +202,9 @@ class JalurLoweringImport implements ToCollection, WithHeadingRow, WithEvents, W
         foreach ($rows as $index => $row) {
             $rowArr = $row->toArray();
 
-            if (empty(array_filter($rowArr, fn($v) => $v !== null && $v !== ''))) {
+            if (empty(array_filter($rowArr, fn ($v) => $v !== null && $v !== ''))) {
                 $this->results['empty']++;
+
                 continue;
             }
 
@@ -206,7 +219,7 @@ class JalurLoweringImport implements ToCollection, WithHeadingRow, WithEvents, W
             if ($lineNumber && $tanggal && $tipeBongkaranRaw) {
                 if (is_numeric($tanggal)) {
                     try {
-                        $tanggal = \PhpOffice\PhpSpreadsheet\Shared\Date::excelToDateTimeObject($tanggal)->format('Y-m-d');
+                        $tanggal = Date::excelToDateTimeObject($tanggal)->format('Y-m-d');
                     } catch (\Exception $e) {
                         // keep original
                     }
@@ -227,7 +240,7 @@ class JalurLoweringImport implements ToCollection, WithHeadingRow, WithEvents, W
             try {
                 [$isValid, $data, $errors] = $this->validateRow($rowArr, $excelRowNumber);
 
-                if (!$isValid) {
+                if (! $isValid) {
                     $this->results['error'][] = [
                         'row' => $excelRowNumber,
                         'line_number' => $lineNumber,
@@ -235,6 +248,7 @@ class JalurLoweringImport implements ToCollection, WithHeadingRow, WithEvents, W
                         'errors' => $errors,
                         'raw' => $rowArr,
                     ];
+
                     continue;
                 }
 
@@ -312,23 +326,23 @@ class JalurLoweringImport implements ToCollection, WithHeadingRow, WithEvents, W
 
         if (is_numeric($tanggalJalur) && $tanggalJalur > 0) {
             try {
-                $tanggalJalur = \PhpOffice\PhpSpreadsheet\Shared\Date::excelToDateTimeObject($tanggalJalur)->format('Y-m-d');
+                $tanggalJalur = Date::excelToDateTimeObject($tanggalJalur)->format('Y-m-d');
             } catch (\Exception $e) {
-                Log::warning("Failed to convert Excel date", ['value' => $tanggalJalur, 'row' => $excelRowNumber]);
+                Log::warning('Failed to convert Excel date', ['value' => $tanggalJalur, 'row' => $excelRowNumber]);
             }
         }
 
-        if (!empty($kedalaman)) {
+        if (! empty($kedalaman)) {
             $kedalaman = (int) round((float) $kedalaman);
         } else {
             $kedalaman = null;
         }
 
-        if (!empty($concreteSlabQty)) {
+        if (! empty($concreteSlabQty)) {
             $concreteSlabQty = (int) round((float) $concreteSlabQty);
         }
 
-        if (!empty($cassingQty) && empty($cassingType)) {
+        if (! empty($cassingQty) && empty($cassingType)) {
             if ($diameter == 63 || $diameter == 90) {
                 $cassingType = '4_inch';
             } elseif ($diameter == 180) {
@@ -376,7 +390,7 @@ class JalurLoweringImport implements ToCollection, WithHeadingRow, WithEvents, W
             'keterangan' => $keterangan,
         ];
 
-        if (!empty($cassingQty)) {
+        if (! empty($cassingQty)) {
             $rules['cassing_type'] = 'required|in:4_inch,8_inch';
         }
 
@@ -384,7 +398,7 @@ class JalurLoweringImport implements ToCollection, WithHeadingRow, WithEvents, W
         $validator->after(function ($validator) use ($clusterCode) {
             if ($clusterCode) {
                 $cluster = JalurCluster::where('code_cluster', $clusterCode)->first();
-                if (!$cluster) {
+                if (! $cluster) {
                     $validator->errors()->add('cluster_code', "Cluster dengan code '{$clusterCode}' tidak ditemukan.");
                 }
             }
@@ -405,7 +419,7 @@ class JalurLoweringImport implements ToCollection, WithHeadingRow, WithEvents, W
 
     private function classifyAndProcess(array $data, int $excelRowNumber): void
     {
-        $fullLineNumber = $data['diameter'] . '-' . $data['cluster_code'] . '-LN' . $data['line_number_suffix'];
+        $fullLineNumber = $data['diameter'].'-'.$data['cluster_code'].'-LN'.$data['line_number_suffix'];
         $kedalamanKey = $data['kedalaman'] ?? '';
         $dedupKey = implode('|', [
             $fullLineNumber,
@@ -428,12 +442,13 @@ class JalurLoweringImport implements ToCollection, WithHeadingRow, WithEvents, W
                 'first_seen_row' => $this->seenKeys[$dedupKey],
                 'message' => "Kombinasi 6 field sama dengan baris {$this->seenKeys[$dedupKey]} di file ini",
             ];
+
             return;
         }
         $this->seenKeys[$dedupKey] = $excelRowNumber;
 
         $cluster = JalurCluster::where('code_cluster', $data['cluster_code'])->first();
-        if (!$cluster) {
+        if (! $cluster) {
             $this->results['error'][] = [
                 'row' => $excelRowNumber,
                 'line_number' => $fullLineNumber,
@@ -441,6 +456,7 @@ class JalurLoweringImport implements ToCollection, WithHeadingRow, WithEvents, W
                 'errors' => ["Cluster {$data['cluster_code']} tidak ditemukan"],
                 'raw' => $data,
             ];
+
             return;
         }
 
@@ -453,6 +469,7 @@ class JalurLoweringImport implements ToCollection, WithHeadingRow, WithEvents, W
                 'errors' => ["Line Number {$fullLineNumber} sudah digunakan di cluster lain"],
                 'raw' => $data,
             ];
+
             return;
         }
 
@@ -473,7 +490,7 @@ class JalurLoweringImport implements ToCollection, WithHeadingRow, WithEvents, W
             $existing = $query->first();
         }
 
-        if (!$existing) {
+        if (! $existing) {
             $this->results['new'][] = [
                 'row' => $excelRowNumber,
                 'line_number' => $fullLineNumber,
@@ -482,9 +499,10 @@ class JalurLoweringImport implements ToCollection, WithHeadingRow, WithEvents, W
                 'data' => $this->buildPreviewData($data),
             ];
 
-            if (!$this->dryRun) {
+            if (! $this->dryRun) {
                 $this->commitNew($data, $cluster, $lineNumber, $fullLineNumber);
             }
+
             return;
         }
 
@@ -512,6 +530,7 @@ class JalurLoweringImport implements ToCollection, WithHeadingRow, WithEvents, W
                 'status' => $existing->status_laporan,
                 'message' => 'Tidak ada perubahan',
             ];
+
             return;
         }
 
@@ -521,7 +540,7 @@ class JalurLoweringImport implements ToCollection, WithHeadingRow, WithEvents, W
             'line_number' => $fullLineNumber,
             'tanggal' => $data['tanggal_jalur'],
             'tipe_bongkaran' => $data['tipe_bongkaran'],
-            'non_krusial' => array_map(fn($e) => [
+            'non_krusial' => array_map(fn ($e) => [
                 'field' => $e['field'],
                 'old' => $e['old'],
                 'old_type' => gettype($e['old']),
@@ -529,7 +548,7 @@ class JalurLoweringImport implements ToCollection, WithHeadingRow, WithEvents, W
                 'new_type' => gettype($e['new']),
                 'will_apply' => $e['will_apply'],
             ], $diff['non_krusial']),
-            'krusial' => array_map(fn($e) => [
+            'krusial' => array_map(fn ($e) => [
                 'field' => $e['field'],
                 'old' => $e['old'],
                 'old_type' => gettype($e['old']),
@@ -537,7 +556,7 @@ class JalurLoweringImport implements ToCollection, WithHeadingRow, WithEvents, W
                 'new_type' => gettype($e['new']),
                 'will_apply' => $e['will_apply'],
             ], $diff['krusial']),
-            'photos' => array_map(fn($e) => [
+            'photos' => array_map(fn ($e) => [
                 'field' => $e['field'],
                 'old' => $e['old'],
                 'new' => $e['new'],
@@ -546,9 +565,9 @@ class JalurLoweringImport implements ToCollection, WithHeadingRow, WithEvents, W
         ]);
 
         if ($isApproved) {
-            $hasKrusialOrPhoto = !empty($diff['krusial']) || !empty($diff['photos']);
+            $hasKrusialOrPhoto = ! empty($diff['krusial']) || ! empty($diff['photos']);
 
-            if ($hasKrusialOrPhoto && !$this->allowRecall) {
+            if ($hasKrusialOrPhoto && ! $this->allowRecall) {
                 $this->results['skip_approved'][] = [
                     'row' => $excelRowNumber,
                     'line_number' => $fullLineNumber,
@@ -559,6 +578,7 @@ class JalurLoweringImport implements ToCollection, WithHeadingRow, WithEvents, W
                     'diff' => $diff,
                     'message' => 'Record sudah approved — dilindungi (aktifkan Allow Recall untuk force)',
                 ];
+
                 return;
             }
 
@@ -574,9 +594,10 @@ class JalurLoweringImport implements ToCollection, WithHeadingRow, WithEvents, W
                     'message' => 'Akan di-recall ke draft & overwrite — butuh re-approval',
                 ];
 
-                if (!$this->dryRun) {
+                if (! $this->dryRun) {
                     $this->commitRecall($existing, $data, $lineNumber);
                 }
+
                 return;
             }
 
@@ -591,9 +612,10 @@ class JalurLoweringImport implements ToCollection, WithHeadingRow, WithEvents, W
                 'message' => 'Hanya update non-krusial (status approved tetap)',
             ];
 
-            if (!$this->dryRun) {
+            if (! $this->dryRun) {
                 $this->commitUpdate($existing, $data, $diff, onlyNonKrusial: true);
             }
+
             return;
         }
 
@@ -608,7 +630,7 @@ class JalurLoweringImport implements ToCollection, WithHeadingRow, WithEvents, W
             'message' => $this->forceUpdate ? 'Force update (timpa semua)' : 'Update (isi field kosong)',
         ];
 
-        if (!$this->dryRun) {
+        if (! $this->dryRun) {
             $this->commitUpdate($existing, $data, $diff, onlyNonKrusial: false);
         }
     }
@@ -664,6 +686,7 @@ class JalurLoweringImport implements ToCollection, WithHeadingRow, WithEvents, W
         if (in_array($field, ['cassing_quantity', 'marker_tape_quantity', 'landasan_quantity'], true)) {
             return (float) ($old ?? 0) === (float) ($new ?? 0);
         }
+
         return ((string) ($old ?? '')) === ((string) ($new ?? ''));
     }
 
@@ -681,37 +704,38 @@ class JalurLoweringImport implements ToCollection, WithHeadingRow, WithEvents, W
             ],
             'foto_evidence_cassing' => [
                 'link' => $data['cassing_link'] ?? null,
-                'guard' => !empty($data['cassing_quantity']),
+                'guard' => ! empty($data['cassing_quantity']),
             ],
             'foto_evidence_marker_tape' => [
                 'link' => $data['marker_tape_link'] ?? null,
-                'guard' => !empty($data['marker_tape_quantity']),
+                'guard' => ! empty($data['marker_tape_quantity']),
             ],
             'foto_evidence_concrete_slab' => [
                 'link' => $data['concrete_slab_link'] ?? null,
-                'guard' => !empty($data['concrete_slab_quantity']),
+                'guard' => ! empty($data['concrete_slab_quantity']),
             ],
             'foto_evidence_landasan' => [
                 'link' => $data['landasan_link'] ?? null,
-                'guard' => !empty($data['landasan_quantity']),
+                'guard' => ! empty($data['landasan_quantity']),
             ],
         ];
 
         $changes = [];
         foreach ($photoMap as $fieldName => $cfg) {
-            if (!$cfg['guard'] || empty($cfg['link'])) {
+            if (! $cfg['guard'] || empty($cfg['link'])) {
                 continue;
             }
 
             $existingPhoto = $existingPhotos->get($fieldName);
 
-            if (!$existingPhoto) {
+            if (! $existingPhoto) {
                 $changes[] = [
                     'field' => $fieldName,
                     'old' => null,
                     'new' => $cfg['link'],
                     'will_apply' => true,
                 ];
+
                 continue;
             }
 
@@ -749,11 +773,11 @@ class JalurLoweringImport implements ToCollection, WithHeadingRow, WithEvents, W
             'concrete_slab_quantity' => $data['concrete_slab_quantity'] ?? null,
             'landasan_quantity' => $data['landasan_quantity'] ?? null,
             'keterangan' => $data['keterangan'] ?? null,
-            'has_photos' => !empty($data['lowering_link'])
-                || !empty($data['cassing_link'])
-                || !empty($data['marker_tape_link'])
-                || !empty($data['concrete_slab_link'])
-                || !empty($data['landasan_link']),
+            'has_photos' => ! empty($data['lowering_link'])
+                || ! empty($data['cassing_link'])
+                || ! empty($data['marker_tape_link'])
+                || ! empty($data['concrete_slab_link'])
+                || ! empty($data['landasan_link']),
         ];
     }
 
@@ -761,10 +785,10 @@ class JalurLoweringImport implements ToCollection, WithHeadingRow, WithEvents, W
     {
         DB::beginTransaction();
         try {
-            if (!$lineNumber) {
+            if (! $lineNumber) {
                 $lineNumber = JalurLineNumber::create([
                     'line_number' => $fullLineNumber,
-                    'line_code' => 'LN' . $data['line_number_suffix'],
+                    'line_code' => 'LN'.$data['line_number_suffix'],
                     'cluster_id' => $cluster->id,
                     'diameter' => (string) $data['diameter'],
                     'nama_jalan' => $data['nama_jalan'] ?? null,
@@ -777,16 +801,16 @@ class JalurLoweringImport implements ToCollection, WithHeadingRow, WithEvents, W
                 ]);
             } else {
                 $updateData = [];
-                if (!empty($data['nama_jalan'])) {
+                if (! empty($data['nama_jalan'])) {
                     $updateData['nama_jalan'] = $data['nama_jalan'];
                 }
-                if (!empty($data['mc_0'])) {
+                if (! empty($data['mc_0'])) {
                     $updateData['estimasi_panjang'] = $data['mc_0'];
                 }
-                if (!empty($data['mc_100'])) {
+                if (! empty($data['mc_100'])) {
                     $updateData['actual_mc100'] = $data['mc_100'];
                 }
-                if (!empty($updateData)) {
+                if (! empty($updateData)) {
                     $lineNumber->update($updateData);
                 }
             }
@@ -800,14 +824,14 @@ class JalurLoweringImport implements ToCollection, WithHeadingRow, WithEvents, W
                 'penggelaran' => $data['lowering'],
                 'bongkaran' => $data['bongkaran'],
                 'kedalaman_lowering' => $data['kedalaman'],
-                'aksesoris_cassing' => !empty($data['cassing_quantity']),
+                'aksesoris_cassing' => ! empty($data['cassing_quantity']),
                 'cassing_quantity' => $data['cassing_quantity'],
                 'cassing_type' => $data['cassing_type'],
-                'aksesoris_marker_tape' => !empty($data['marker_tape_quantity']),
+                'aksesoris_marker_tape' => ! empty($data['marker_tape_quantity']),
                 'marker_tape_quantity' => $data['marker_tape_quantity'],
-                'aksesoris_concrete_slab' => !empty($data['concrete_slab_quantity']),
+                'aksesoris_concrete_slab' => ! empty($data['concrete_slab_quantity']),
                 'concrete_slab_quantity' => $data['concrete_slab_quantity'],
-                'aksesoris_landasan' => !empty($data['landasan_quantity']),
+                'aksesoris_landasan' => ! empty($data['landasan_quantity']),
                 'landasan_quantity' => $data['landasan_quantity'],
                 'keterangan' => $data['keterangan'],
                 'status_laporan' => 'draft',
@@ -830,35 +854,35 @@ class JalurLoweringImport implements ToCollection, WithHeadingRow, WithEvents, W
         try {
             $updateData = [];
             $applyList = $onlyNonKrusial
-                ? array_filter($diff['non_krusial'], fn($e) => $e['will_apply'])
+                ? array_filter($diff['non_krusial'], fn ($e) => $e['will_apply'])
                 : array_merge(
-                    array_filter($diff['non_krusial'], fn($e) => $e['will_apply']),
-                    array_filter($diff['krusial'], fn($e) => $e['will_apply'])
+                    array_filter($diff['non_krusial'], fn ($e) => $e['will_apply']),
+                    array_filter($diff['krusial'], fn ($e) => $e['will_apply'])
                 );
 
             foreach ($applyList as $entry) {
                 $updateData[$entry['field']] = $entry['new'];
 
                 if ($entry['field'] === 'cassing_quantity') {
-                    $updateData['aksesoris_cassing'] = !empty($entry['new']);
+                    $updateData['aksesoris_cassing'] = ! empty($entry['new']);
                 }
                 if ($entry['field'] === 'marker_tape_quantity') {
-                    $updateData['aksesoris_marker_tape'] = !empty($entry['new']);
+                    $updateData['aksesoris_marker_tape'] = ! empty($entry['new']);
                 }
                 if ($entry['field'] === 'concrete_slab_quantity') {
-                    $updateData['aksesoris_concrete_slab'] = !empty($entry['new']);
+                    $updateData['aksesoris_concrete_slab'] = ! empty($entry['new']);
                 }
                 if ($entry['field'] === 'landasan_quantity') {
-                    $updateData['aksesoris_landasan'] = !empty($entry['new']);
+                    $updateData['aksesoris_landasan'] = ! empty($entry['new']);
                 }
             }
 
-            if (!empty($updateData)) {
+            if (! empty($updateData)) {
                 $updateData['updated_by'] = Auth::id();
                 $existing->update($updateData);
             }
 
-            if (!$onlyNonKrusial) {
+            if (! $onlyNonKrusial) {
                 $this->applyPhotoChanges($existing, $diff['photos']);
             }
 
@@ -882,14 +906,14 @@ class JalurLoweringImport implements ToCollection, WithHeadingRow, WithEvents, W
                 'cgp_approved_by' => null,
                 'cgp_notes' => null,
                 'nama_jalan' => $data['nama_jalan'] ?? $existing->nama_jalan,
-                'aksesoris_cassing' => !empty($data['cassing_quantity']),
+                'aksesoris_cassing' => ! empty($data['cassing_quantity']),
                 'cassing_quantity' => $data['cassing_quantity'],
                 'cassing_type' => $data['cassing_type'],
-                'aksesoris_marker_tape' => !empty($data['marker_tape_quantity']),
+                'aksesoris_marker_tape' => ! empty($data['marker_tape_quantity']),
                 'marker_tape_quantity' => $data['marker_tape_quantity'],
-                'aksesoris_concrete_slab' => !empty($data['concrete_slab_quantity']),
+                'aksesoris_concrete_slab' => ! empty($data['concrete_slab_quantity']),
                 'concrete_slab_quantity' => $data['concrete_slab_quantity'],
-                'aksesoris_landasan' => !empty($data['landasan_quantity']),
+                'aksesoris_landasan' => ! empty($data['landasan_quantity']),
                 'landasan_quantity' => $data['landasan_quantity'],
                 'keterangan' => $data['keterangan'],
                 'updated_by' => Auth::id(),
@@ -928,14 +952,14 @@ class JalurLoweringImport implements ToCollection, WithHeadingRow, WithEvents, W
     {
         $map = [
             'foto_evidence_penggelaran_bongkaran' => ['link' => $data['lowering_link'] ?? null, 'guard' => true],
-            'foto_evidence_cassing' => ['link' => $data['cassing_link'] ?? null, 'guard' => !empty($data['cassing_quantity'])],
-            'foto_evidence_marker_tape' => ['link' => $data['marker_tape_link'] ?? null, 'guard' => !empty($data['marker_tape_quantity'])],
-            'foto_evidence_concrete_slab' => ['link' => $data['concrete_slab_link'] ?? null, 'guard' => !empty($data['concrete_slab_quantity'])],
-            'foto_evidence_landasan' => ['link' => $data['landasan_link'] ?? null, 'guard' => !empty($data['landasan_quantity'])],
+            'foto_evidence_cassing' => ['link' => $data['cassing_link'] ?? null, 'guard' => ! empty($data['cassing_quantity'])],
+            'foto_evidence_marker_tape' => ['link' => $data['marker_tape_link'] ?? null, 'guard' => ! empty($data['marker_tape_quantity'])],
+            'foto_evidence_concrete_slab' => ['link' => $data['concrete_slab_link'] ?? null, 'guard' => ! empty($data['concrete_slab_quantity'])],
+            'foto_evidence_landasan' => ['link' => $data['landasan_link'] ?? null, 'guard' => ! empty($data['landasan_quantity'])],
         ];
 
         foreach ($map as $fieldName => $cfg) {
-            if ($cfg['guard'] && !empty($cfg['link'])) {
+            if ($cfg['guard'] && ! empty($cfg['link'])) {
                 $this->uploadPhotoFromDriveLink($lowering, $fieldName, $cfg['link']);
             }
         }
@@ -944,7 +968,7 @@ class JalurLoweringImport implements ToCollection, WithHeadingRow, WithEvents, W
     private function applyPhotoChanges(JalurLoweringData $lowering, array $photoDiff): void
     {
         foreach ($photoDiff as $change) {
-            if (!$change['will_apply']) {
+            if (! $change['will_apply']) {
                 continue;
             }
 
@@ -961,10 +985,10 @@ class JalurLoweringImport implements ToCollection, WithHeadingRow, WithEvents, W
     {
         $map = [
             'foto_evidence_penggelaran_bongkaran' => $data['lowering_link'] ?? null,
-            'foto_evidence_cassing' => !empty($data['cassing_quantity']) ? ($data['cassing_link'] ?? null) : null,
-            'foto_evidence_marker_tape' => !empty($data['marker_tape_quantity']) ? ($data['marker_tape_link'] ?? null) : null,
-            'foto_evidence_concrete_slab' => !empty($data['concrete_slab_quantity']) ? ($data['concrete_slab_link'] ?? null) : null,
-            'foto_evidence_landasan' => !empty($data['landasan_quantity']) ? ($data['landasan_link'] ?? null) : null,
+            'foto_evidence_cassing' => ! empty($data['cassing_quantity']) ? ($data['cassing_link'] ?? null) : null,
+            'foto_evidence_marker_tape' => ! empty($data['marker_tape_quantity']) ? ($data['marker_tape_link'] ?? null) : null,
+            'foto_evidence_concrete_slab' => ! empty($data['concrete_slab_quantity']) ? ($data['concrete_slab_link'] ?? null) : null,
+            'foto_evidence_landasan' => ! empty($data['landasan_quantity']) ? ($data['landasan_link'] ?? null) : null,
         ];
 
         foreach ($map as $fieldName => $newLink) {
@@ -994,14 +1018,14 @@ class JalurLoweringImport implements ToCollection, WithHeadingRow, WithEvents, W
         try {
             $lineNumberStr = $lowering->lineNumber->line_number;
             $clusterName = $lowering->lineNumber->cluster->nama_cluster;
-            $clusterSlug = \Illuminate\Support\Str::slug($clusterName, '_');
-            $tanggalFolder = \Carbon\Carbon::parse($lowering->tanggal_jalur)->format('Y-m-d');
+            $clusterSlug = Str::slug($clusterName, '_');
+            $tanggalFolder = Carbon::parse($lowering->tanggal_jalur)->format('Y-m-d');
             $customDrivePath = "jalur_lowering/{$clusterSlug}/{$lineNumberStr}/{$tanggalFolder}";
 
             $result = $this->googleDriveService->copyFromDriveLink(
                 $driveLink,
                 $customDrivePath,
-                $fieldName . '_' . time()
+                $fieldName.'_'.time()
             );
 
             PhotoApproval::create([
@@ -1023,7 +1047,7 @@ class JalurLoweringImport implements ToCollection, WithHeadingRow, WithEvents, W
                 'drive_link' => $driveLink,
                 'error' => $e->getMessage(),
             ]);
-            throw new \Exception("Gagal copy foto {$fieldName} dari Google Drive: " . $e->getMessage());
+            throw new \Exception("Gagal copy foto {$fieldName} dari Google Drive: ".$e->getMessage());
         }
     }
 }

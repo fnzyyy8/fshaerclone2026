@@ -26,15 +26,17 @@ class ProjectSpk extends Model
 
     public function absolutePath(): ?string
     {
-        if (!$this->file_path) {
+        if (! $this->file_path) {
             return null;
         }
-        return storage_path('app/' . ltrim($this->file_path, '/'));
+
+        return storage_path('app/'.ltrim($this->file_path, '/'));
     }
 
     public function hasFile(): bool
     {
         $path = $this->absolutePath();
+
         return $path !== null && is_file($path);
     }
 }

@@ -2,12 +2,14 @@
 
 namespace App\Console\Commands;
 
-use Illuminate\Console\Command;
 use App\Models\JalurLoweringData;
-use App\Models\JalurLineNumber;
 use App\Models\PhotoApproval;
-use PhpOffice\PhpSpreadsheet\IOFactory;
+use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Log;
+use PhpOffice\PhpSpreadsheet\Cell\Coordinate;
+use PhpOffice\PhpSpreadsheet\IOFactory;
+use PhpOffice\PhpSpreadsheet\RichText\RichText;
+use PhpOffice\PhpSpreadsheet\Shared\Date;
 
 class DiagnoseJalurPhotoMapping extends Command
 {
@@ -20,6 +22,7 @@ class DiagnoseJalurPhotoMapping extends Command
     protected $description = 'Diagnose photo mapping issues between Excel and database';
 
     private array $hyperlinks = [];
+
     private array $mismatches = [];
 
     public function handle()
@@ -29,8 +32,9 @@ class DiagnoseJalurPhotoMapping extends Command
         $fix = $this->option('fix');
         $dryRun = $this->option('dry-run');
 
-        if (!file_exists($excelFile)) {
+        if (! file_exists($excelFile)) {
             $this->error("Excel file not found: {$excelFile}");
+
             return 1;
         }
 
@@ -38,23 +42,24 @@ class DiagnoseJalurPhotoMapping extends Command
         $this->newLine();
 
         // Step 1: Extract hyperlinks from Excel
-        $this->info("Step 1: Extracting hyperlinks from Excel...");
+        $this->info('Step 1: Extracting hyperlinks from Excel...');
         $this->extractHyperlinks($excelFile);
-        $this->info("Found " . count($this->hyperlinks) . " rows with hyperlinks");
+        $this->info('Found '.count($this->hyperlinks).' rows with hyperlinks');
         $this->newLine();
 
         // Step 2: Compare with database
-        $this->info("Step 2: Comparing with database records...");
+        $this->info('Step 2: Comparing with database records...');
         $this->compareWithDatabase($specificLineNumber);
         $this->newLine();
 
         // Step 3: Display results
         if (empty($this->mismatches)) {
-            $this->info("✅ No mismatches found! All photos are correctly mapped.");
+            $this->info('✅ No mismatches found! All photos are correctly mapped.');
+
             return 0;
         }
 
-        $this->warn("⚠️  Found " . count($this->mismatches) . " mismatches:");
+        $this->warn('⚠️  Found '.count($this->mismatches).' mismatches:');
         $this->newLine();
 
         $this->displayMismatches();
@@ -63,15 +68,15 @@ class DiagnoseJalurPhotoMapping extends Command
         if ($fix || $dryRun) {
             $this->newLine();
             if ($dryRun) {
-                $this->info("🔍 DRY RUN - No changes will be made");
+                $this->info('🔍 DRY RUN - No changes will be made');
             } else {
-                $this->warn("🔧 FIXING mismatched photos...");
+                $this->warn('🔧 FIXING mismatched photos...');
             }
             $this->fixMismatches($dryRun);
         } else {
             $this->newLine();
-            $this->info("💡 To fix these mismatches, run with --fix option");
-            $this->info("   To preview fixes without applying, use --dry-run");
+            $this->info('💡 To fix these mismatches, run with --fix option');
+            $this->info('   To preview fixes without applying, use --dry-run');
         }
 
         return 0;
@@ -85,7 +90,7 @@ class DiagnoseJalurPhotoMapping extends Command
 
             $highestRow = $worksheet->getHighestRow();
             $highestColumn = $worksheet->getHighestColumn();
-            $highestColumnIndex = \PhpOffice\PhpSpreadsheet\Cell\Coordinate::columnIndexFromString($highestColumn);
+            $highestColumnIndex = Coordinate::columnIndexFromString($highestColumn);
 
             $progressBar = $this->output->createProgressBar($highestRow - 1);
             $progressBar->start();
@@ -96,13 +101,13 @@ class DiagnoseJalurPhotoMapping extends Command
                     'row' => $row,
                     'line_number' => null,
                     'tanggal' => null,
-                    'hyperlinks' => []
+                    'hyperlinks' => [],
                 ];
 
                 for ($col = 1; $col <= $highestColumnIndex; $col++) {
-                    $cellCoordinate = \PhpOffice\PhpSpreadsheet\Cell\Coordinate::stringFromColumnIndex($col) . $row;
+                    $cellCoordinate = Coordinate::stringFromColumnIndex($col).$row;
                     $cell = $worksheet->getCell($cellCoordinate);
-                    $columnLetter = \PhpOffice\PhpSpreadsheet\Cell\Coordinate::stringFromColumnIndex($col);
+                    $columnLetter = Coordinate::stringFromColumnIndex($col);
 
                     // Get line_number from column C
                     if ($columnLetter === 'C') {
@@ -112,12 +117,12 @@ class DiagnoseJalurPhotoMapping extends Command
                     // Get tanggal from column D
                     if ($columnLetter === 'D') {
                         $value = $cell->getValue();
-                        if ($value instanceof \PhpOffice\PhpSpreadsheet\RichText\RichText) {
+                        if ($value instanceof RichText) {
                             $value = $value->getPlainText();
                         }
                         if (is_numeric($value)) {
                             // Excel date serial number
-                            $value = \PhpOffice\PhpSpreadsheet\Shared\Date::excelToDateTimeObject($value)->format('Y-m-d');
+                            $value = Date::excelToDateTimeObject($value)->format('Y-m-d');
                         }
                         $rowData['tanggal'] = $value;
                     }
@@ -131,13 +136,13 @@ class DiagnoseJalurPhotoMapping extends Command
                             $fileId = $matches[1];
                             $rowData['hyperlinks'][$columnLetter] = [
                                 'url' => $url,
-                                'file_id' => $fileId
+                                'file_id' => $fileId,
                             ];
                         }
                     }
                 }
 
-                if (!empty($rowData['hyperlinks'])) {
+                if (! empty($rowData['hyperlinks'])) {
                     $this->hyperlinks[$row] = $rowData;
                 }
 
@@ -148,11 +153,11 @@ class DiagnoseJalurPhotoMapping extends Command
             $this->newLine();
 
         } catch (\Exception $e) {
-            $this->error("Failed to extract hyperlinks: " . $e->getMessage());
-            Log::error("Failed to extract hyperlinks", [
+            $this->error('Failed to extract hyperlinks: '.$e->getMessage());
+            Log::error('Failed to extract hyperlinks', [
                 'file' => $filePath,
                 'error' => $e->getMessage(),
-                'trace' => $e->getTraceAsString()
+                'trace' => $e->getTraceAsString(),
             ]);
         }
     }
@@ -202,7 +207,7 @@ class DiagnoseJalurPhotoMapping extends Command
                 }
             }
 
-            if (!$excelMatch) {
+            if (! $excelMatch) {
                 // Record exists in DB but not in Excel
                 continue;
             }
@@ -266,11 +271,11 @@ class DiagnoseJalurPhotoMapping extends Command
             $this->info("Fixing {$mismatch['line_number']} ({$mismatch['tanggal']})...");
 
             if ($dryRun) {
-                $this->line("  Would update photo_url from:");
+                $this->line('  Would update photo_url from:');
                 $this->line("    {$mismatch['actual_url']}");
-                $this->line("  to:");
+                $this->line('  to:');
                 $this->line("    {$mismatch['expected_url']}");
-                $this->line("  Would set drive_file_id = NULL (to trigger re-copy)");
+                $this->line('  Would set drive_file_id = NULL (to trigger re-copy)');
                 $fixed++;
             } else {
                 try {
@@ -282,31 +287,31 @@ class DiagnoseJalurPhotoMapping extends Command
                         $photo->storage_path = null;
                         $photo->save();
 
-                        $this->info("  ✅ Fixed!");
+                        $this->info('  ✅ Fixed!');
                         $fixed++;
                     } else {
-                        $this->error("  ❌ Photo record not found!");
+                        $this->error('  ❌ Photo record not found!');
                         $failed++;
                     }
                 } catch (\Exception $e) {
-                    $this->error("  ❌ Failed: " . $e->getMessage());
+                    $this->error('  ❌ Failed: '.$e->getMessage());
                     $failed++;
                 }
             }
         }
 
         $this->newLine();
-        $this->info("Summary:");
+        $this->info('Summary:');
         $this->info("  Fixed: {$fixed}");
         if ($failed > 0) {
             $this->warn("  Failed: {$failed}");
         }
 
-        if (!$dryRun && $fixed > 0) {
+        if (! $dryRun && $fixed > 0) {
             $this->newLine();
-            $this->info("💡 Next steps:");
-            $this->info("  1. Run: php artisan jalur:fix-photo-copy");
-            $this->info("     This will copy the corrected photos from Google Drive");
+            $this->info('💡 Next steps:');
+            $this->info('  1. Run: php artisan jalur:fix-photo-copy');
+            $this->info('     This will copy the corrected photos from Google Drive');
         }
     }
 }

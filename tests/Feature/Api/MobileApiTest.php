@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Api;
 
+use App\Events\ProjectsChanged;
 use App\Models\Broadcast;
 use App\Models\CalonPelanggan;
 use App\Models\Project;
@@ -10,6 +11,7 @@ use App\Models\User;
 use App\Services\PhotoApprovalService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Storage;
 use Mockery;
 use Tests\TestCase;
@@ -224,6 +226,217 @@ class MobileApiTest extends TestCase
         $this->assertSame('pending', CalonPelanggan::where('reff_id_pelanggan', '00900002')->value('status'));
     }
 
+    public function test_admin_can_edit_customer_from_the_app(): void
+    {
+        $this->customer('900010', 'pending');
+        $token = $this->tokenFor($this->officer('admin'));
+
+        $this->withToken($token)->putJson('/api/v1/customers/900010', [
+            'reff_id_pelanggan' => '900010',
+            'nama_pelanggan' => 'Nama Baru',
+            'no_telepon' => 'bukan-nomor!',
+        ])->assertStatus(422)->assertJsonValidationErrors(['no_telepon']);
+
+        $this->withToken($token)->putJson('/api/v1/customers/900010', [
+            'reff_id_pelanggan' => '900010',
+            'nama_pelanggan' => 'Nama Baru',
+            'no_telepon' => '0812 3456',
+        ])->assertOk()->assertJsonPath('success', true);
+
+        $customer = CalonPelanggan::find('900010');
+        $this->assertSame('Nama Baru', $customer->nama_pelanggan);
+        // Editing data does not validate the customer.
+        $this->assertSame('pending', $customer->status);
+    }
+
+    public function test_customer_inputer_cannot_edit_validate_or_delete(): void
+    {
+        $this->customer('900011', 'pending');
+        $token = $this->tokenFor($this->officer('customer_inputer'));
+
+        $this->withToken($token)->putJson('/api/v1/customers/900011', ['nama_pelanggan' => 'X'])->assertStatus(403);
+        $this->withToken($token)->postJson('/api/v1/customers/900011/validate')->assertStatus(403);
+        $this->withToken($token)->deleteJson('/api/v1/customers/900011')->assertStatus(403);
+    }
+
+    public function test_tracer_can_validate_and_reject_customers(): void
+    {
+        $this->customer('900012', 'pending');
+        $this->customer('900013', 'pending');
+        $token = $this->tokenFor($this->officer('tracer'));
+
+        $this->withToken($token)->postJson('/api/v1/customers/900012/validate', ['notes' => 'Data lengkap'])
+            ->assertOk()->assertJsonPath('success', true);
+        $this->assertSame('lanjut', CalonPelanggan::find('900012')->status);
+
+        // Validating twice is refused.
+        $this->withToken($token)->postJson('/api/v1/customers/900012/validate')->assertStatus(422);
+
+        // Rejecting needs a reason.
+        $this->withToken($token)->postJson('/api/v1/customers/900013/reject', [])
+            ->assertStatus(422)->assertJsonValidationErrors(['notes']);
+        $this->withToken($token)->postJson('/api/v1/customers/900013/reject', ['notes' => 'Alamat di luar jalur'])
+            ->assertOk();
+        $this->assertSame('batal', CalonPelanggan::find('900013')->status);
+    }
+
+    public function test_validation_succeeds_even_when_reverb_is_unreachable(): void
+    {
+        // Reverb not running (e.g. a laptop without `php artisan reverb:start`): nothing listens on port 1.
+        config([
+            'broadcasting.default' => 'reverb',
+            'broadcasting.connections.reverb.key' => 'test-key',
+            'broadcasting.connections.reverb.secret' => 'test-secret',
+            'broadcasting.connections.reverb.app_id' => '1',
+            'broadcasting.connections.reverb.options' => [
+                'host' => '127.0.0.1', 'port' => 1, 'scheme' => 'http', 'useTLS' => false,
+            ],
+        ]);
+        $this->customer('900015', 'pending');
+        $token = $this->tokenFor($this->officer('tracer'));
+
+        $this->withToken($token)->postJson('/api/v1/customers/900015/validate')
+            ->assertOk()
+            ->assertJsonPath('success', true);
+
+        $this->assertSame('lanjut', CalonPelanggan::find('900015')->status);
+    }
+
+    public function test_only_admin_like_can_delete_customer(): void
+    {
+        $this->customer('900014');
+
+        $this->withToken($this->tokenFor($this->officer('tracer')))
+            ->deleteJson('/api/v1/customers/900014')->assertStatus(403);
+
+        $this->app['auth']->forgetGuards();
+        $this->withToken($this->tokenFor($this->officer('admin')))
+            ->deleteJson('/api/v1/customers/900014')->assertOk()->assertJsonPath('success', true);
+
+        $this->assertNull(CalonPelanggan::find('900014'));
+    }
+
+    // ---------------- Projects ----------------
+
+    private function projectPayload(array $overrides = []): array
+    {
+        return array_merge([
+            'nama_proyek' => 'Proyek Mobile',
+            'kode_proyek' => 'mob-001',
+            'nomor_spk' => '001/SPK/2026',
+            'tanggal_mulai' => '2026-12-01',
+            'tanggal_selesai' => '2026-12-31',
+            'regions' => [
+                ['provinsi' => 'DI Yogyakarta', 'kota_kabupaten' => 'Sleman', 'kecamatan' => 'Depok', 'kelurahan' => 'Caturtunggal'],
+            ],
+        ], $overrides);
+    }
+
+    public function test_super_admin_can_create_project_from_the_app(): void
+    {
+        $token = $this->tokenFor($this->officer('super_admin'));
+
+        // The app's offline queue sends multipart fields such as regions[0][provinsi].
+        $this->withToken($token)
+            ->post('/api/v1/projects', $this->projectPayload(), ['Accept' => 'application/json'])
+            ->assertCreated()
+            ->assertJsonPath('success', true)
+            ->assertJsonPath('data.kode_proyek', 'MOB-001');
+
+        $project = Project::where('kode_proyek', 'MOB-001')->firstOrFail();
+        $this->assertSame('Caturtunggal', $project->regions()->value('kelurahan'));
+
+        $this->withToken($token)->getJson('/api/v1/projects')
+            ->assertOk()
+            ->assertJsonFragment(['kode_proyek' => 'MOB-001']);
+    }
+
+    public function test_create_project_validates_duplicate_code_and_regions(): void
+    {
+        $token = $this->tokenFor($this->officer('super_admin'));
+
+        $this->withToken($token)
+            ->postJson('/api/v1/projects', $this->projectPayload(['kode_proyek' => 'API-001', 'regions' => []]))
+            ->assertStatus(422)
+            ->assertJsonValidationErrors(['kode_proyek', 'regions']);
+    }
+
+    public function test_only_super_admin_can_create_project(): void
+    {
+        $token = $this->tokenFor($this->officer('admin'));
+
+        $this->withToken($token)
+            ->postJson('/api/v1/projects', $this->projectPayload())
+            ->assertStatus(403);
+
+        $this->assertFalse(Project::where('kode_proyek', 'MOB-001')->exists());
+    }
+
+    public function test_super_admin_can_edit_project_from_the_app_without_losing_spks(): void
+    {
+        $token = $this->tokenFor($this->officer('super_admin'));
+        $this->withToken($token)->postJson('/api/v1/projects', $this->projectPayload())->assertCreated();
+        $project = Project::where('kode_proyek', 'MOB-001')->firstOrFail();
+        $project->update(['has_padukuhan_detail' => true, 'is_active' => false]);
+        $project->spks()->create(['judul_spk' => 'SPK Pertama', 'urutan' => 0]);
+
+        $this->withToken($token)->getJson("/api/v1/projects/{$project->id}")
+            ->assertOk()
+            ->assertJsonPath('data.tanggal_mulai', '2026-12-01')
+            ->assertJsonPath('data.regions.0.kelurahan', 'Caturtunggal');
+
+        // Same multipart shape as the app's offline queue (POST + _method=PUT).
+        $this->withToken($token)
+            ->post("/api/v1/projects/{$project->id}", $this->projectPayload([
+                '_method' => 'PUT',
+                'nama_proyek' => 'Proyek Mobile Baru',
+                'regions' => [
+                    ['provinsi' => 'DI Yogyakarta', 'kota_kabupaten' => 'Sleman', 'kecamatan' => 'Depok', 'kelurahan' => 'Condongcatur', 'padukuhan' => 'Gejayan'],
+                ],
+            ]), ['Accept' => 'application/json'])
+            ->assertOk()
+            ->assertJsonPath('data.nama_proyek', 'Proyek Mobile Baru');
+
+        $project->refresh();
+        $this->assertSame(1, $project->spks()->count());
+        $this->assertTrue((bool) $project->has_padukuhan_detail);
+        $this->assertFalse((bool) $project->is_active);
+        $this->assertSame('Gejayan', $project->regions()->value('padukuhan'));
+    }
+
+    public function test_project_changes_are_broadcast_for_realtime_lists(): void
+    {
+        Event::fake([ProjectsChanged::class]);
+        $token = $this->tokenFor($this->officer('super_admin'));
+
+        $this->withToken($token)->postJson('/api/v1/projects', $this->projectPayload())->assertCreated();
+        $project = Project::where('kode_proyek', 'MOB-001')->firstOrFail();
+        $this->withToken($token)->deleteJson("/api/v1/projects/{$project->id}")->assertOk();
+
+        Event::assertDispatched(ProjectsChanged::class, fn ($e) => $e->projectId === $project->id && $e->action === 'created');
+        Event::assertDispatched(ProjectsChanged::class, fn ($e) => $e->projectId === $project->id && $e->action === 'deleted');
+    }
+
+    public function test_super_admin_can_delete_project_and_others_cannot(): void
+    {
+        $admin = $this->tokenFor($this->officer('super_admin'));
+        $this->withToken($admin)->postJson('/api/v1/projects', $this->projectPayload())->assertCreated();
+        $project = Project::where('kode_proyek', 'MOB-001')->firstOrFail();
+
+        // The guard remembers the last user between requests in one test; switch users cleanly.
+        $this->app['auth']->forgetGuards();
+        $this->withToken($this->tokenFor($this->officer('admin')))
+            ->deleteJson("/api/v1/projects/{$project->id}")
+            ->assertStatus(403);
+
+        $this->app['auth']->forgetGuards();
+        $this->withToken($admin)->deleteJson("/api/v1/projects/{$project->id}")
+            ->assertOk()
+            ->assertJsonPath('success', true);
+
+        $this->assertSoftDeleted($project);
+    }
+
     // ---------------- SK module ----------------
 
     public function test_sk_cannot_be_created_for_unvalidated_customer(): void
@@ -360,5 +573,72 @@ class MobileApiTest extends TestCase
         $this->withToken($this->tokenFor($other))
             ->getJson("/api/v1/broadcasts/{$broadcast->id}/image")
             ->assertNotFound();
+    }
+
+    public function test_idempotency_key_replays_post_response_without_duplicating_or_failing(): void
+    {
+        $user = $this->officer('customer_inputer');
+        $token = $this->tokenFor($user);
+        $this->project->regions()->create([
+            'provinsi' => 'DI Yogyakarta',
+            'kota_kabupaten' => 'Sleman',
+            'kecamatan' => 'Depok',
+            'kelurahan' => 'Caturtunggal',
+        ]);
+
+        $payload = [
+            'project_id' => $this->project->id,
+            'reff_id_pelanggan' => '12345',
+            'nama_pelanggan' => 'Budi Santoso',
+            'alamat' => 'Jl. Kaliurang Km 5',
+            'no_telepon' => '081234567890',
+            'provinsi' => 'DI Yogyakarta',
+            'kota_kabupaten' => 'Sleman',
+            'kecamatan' => 'Depok',
+            'kelurahan' => 'Caturtunggal',
+        ];
+
+        $first = $this->withToken($token)
+            ->withHeader('Idempotency-Key', 'offline-item-uuid-1')
+            ->postJson('/api/v1/customers', $payload)
+            ->assertCreated();
+
+        $replay = $this->withToken($token)
+            ->withHeader('Idempotency-Key', 'offline-item-uuid-1')
+            ->postJson('/api/v1/customers', $payload)
+            ->assertCreated();
+
+        $replay->assertHeader('X-Idempotent-Replay', 'true')
+            ->assertJsonPath('data.reff_id_pelanggan', $first->json('data.reff_id_pelanggan'));
+
+        $this->assertSame(1, CalonPelanggan::where('reff_id_pelanggan', '00012345')->count());
+
+        $this->withToken($token)
+            ->withHeader('Idempotency-Key', 'offline-item-uuid-1')
+            ->postJson('/api/v1/customers', array_merge($payload, ['nama_pelanggan' => 'Berbeda']))
+            ->assertStatus(409);
+    }
+
+    public function test_optimistic_locking_rejects_stale_expected_updated_at_on_update(): void
+    {
+        $admin = $this->officer('super_admin');
+        $token = $this->tokenFor($admin);
+        $customer = $this->customer('00999888', 'pending');
+        $staleTimestamp = $customer->updated_at->copy()->subMinute()->toIso8601String();
+
+        $this->withToken($token)
+            ->putJson("/api/v1/customers/{$customer->reff_id_pelanggan}", [
+                'nama_pelanggan' => 'Nama Lama Offline',
+                'expected_updated_at' => $staleTimestamp,
+            ])
+            ->assertStatus(409);
+
+        $this->withToken($token)
+            ->putJson("/api/v1/customers/{$customer->reff_id_pelanggan}", [
+                'nama_pelanggan' => 'Nama Baru Valid',
+                'expected_updated_at' => $customer->updated_at->toIso8601String(),
+            ])
+            ->assertOk()
+            ->assertJsonPath('data.nama_pelanggan', 'Nama Baru Valid');
     }
 }

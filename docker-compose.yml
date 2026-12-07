@@ -8,7 +8,7 @@ services:
     ports:
       - "8000:8000"
       - "5173:5173"   # Vite dev server (hot reload)
-      - "8080:8080"
+      - "8080:8080"   # Reverb (realtime WebSocket), started by docker/entrypoint.sh
     environment:
       APP_ENV: local
       APP_DEBUG: "true"
@@ -25,6 +25,8 @@ services:
       # Hot reload: run the Vite dev server instead of a one-off build.
       VITE_DEV_SERVER: "true"
       VITE_DOCKER_DEV: "true"
+      # Realtime: run Reverb next to Laravel (see docker/entrypoint.sh).
+      REVERB_DEV_SERVER: "true"
       # Local-only superadmin, created automatically on startup (APP_ENV=local).
       LOCAL_SUPERADMIN_USERNAME: superadmin
       LOCAL_SUPERADMIN_EMAIL: superadmin@jars.local

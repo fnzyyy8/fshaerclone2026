@@ -2,25 +2,28 @@
 
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Model;
+use App\Support\ProjectScope;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
-use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class JalurCluster extends Model
 {
     use HasFactory;
 
     protected $table = 'jalur_clusters';
+
     protected $guarded = [];
 
     protected static function booted(): void
     {
         parent::booted();
 
-        static::addGlobalScope('project', function (\Illuminate\Database\Eloquent\Builder $builder) {
-            if (\App\Support\ProjectScope::shouldRestrict()) {
-                $ids = \App\Support\ProjectScope::allowedProjectIds();
+        static::addGlobalScope('project', function (Builder $builder) {
+            if (ProjectScope::shouldRestrict()) {
+                $ids = ProjectScope::allowedProjectIds();
                 if (empty($ids)) {
                     $builder->whereRaw('1 = 0');
                 } else {
@@ -68,11 +71,13 @@ class JalurCluster extends Model
 
     public function scopeSearch($query, ?string $term)
     {
-        if (!$term) return $query;
-        
+        if (! $term) {
+            return $query;
+        }
+
         return $query->where(function ($q) use ($term) {
             $q->where('nama_cluster', 'like', "%{$term}%")
-              ->orWhere('code_cluster', 'like', "%{$term}%");
+                ->orWhere('code_cluster', 'like', "%{$term}%");
         });
     }
 

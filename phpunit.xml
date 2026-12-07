@@ -33,8 +33,8 @@
         <server name="PULSE_ENABLED" value="false" force="true"/>
         <server name="TELESCOPE_ENABLED" value="false" force="true"/>
         <server name="NIGHTWATCH_ENABLED" value="false" force="true"/>
-        <env name="APP_ENV" value="testing" force="true"/>
-        <env name="DB_CONNECTION" value="mysql" force="true"/>
-        <env name="DB_DATABASE" value="aergas_testing" force="true"/>
+        <env name="APP_ENV" value="testing"/>
+        <env name="DB_CONNECTION" value="sqlite"/>
+        <env name="DB_DATABASE" value=":memory:"/>
     </php>
 </phpunit>

@@ -41,7 +41,7 @@ class HseEmergencyContact extends Model
         $phone = preg_replace('/[^0-9]/', '', $this->nomor_telepon);
 
         if (strlen($phone) >= 11) {
-            return substr($phone, 0, 4) . '-' . substr($phone, 4, 4) . '-' . substr($phone, 8);
+            return substr($phone, 0, 4).'-'.substr($phone, 4, 4).'-'.substr($phone, 8);
         }
 
         return $this->nomor_telepon;

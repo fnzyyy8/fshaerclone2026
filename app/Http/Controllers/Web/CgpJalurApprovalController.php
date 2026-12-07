@@ -3,21 +3,30 @@
 namespace App\Http\Controllers\Web;
 
 use App\Http\Controllers\Controller;
+use App\Models\JalurCluster;
+use App\Models\JalurJointData;
+use App\Models\JalurLineNumber;
+use App\Models\JalurLoweringData;
+use App\Models\PhotoApproval;
+use App\Services\FolderOrganizationService;
+use App\Services\GoogleDriveService;
+use App\Services\PhotoApprovalService;
+use Carbon\Carbon;
+use Exception;
+use Illuminate\Http\Request;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
-use App\Models\{JalurCluster, JalurLineNumber, JalurLoweringData, JalurJointData, PhotoApproval};
-use App\Services\{PhotoApprovalService, FolderOrganizationService};
-use Illuminate\Http\{Request, JsonResponse};
-use Illuminate\Support\Facades\{DB, Log, Auth};
-use Exception;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 
 class CgpJalurApprovalController extends Controller implements HasMiddleware
 {
     public function __construct(
         private PhotoApprovalService $photoApprovalService,
         private FolderOrganizationService $folderOrganizationService
-    ) {
-    }
+    ) {}
 
     public static function middleware(): array
     {
@@ -44,7 +53,7 @@ class CgpJalurApprovalController extends Controller implements HasMiddleware
                         $q->whereHas('loweringData.photoApprovals', function ($photoQ) {
                             $photoQ->whereIn('photo_status', ['tracer_approved', 'cgp_pending']);
                         });
-                    }
+                    },
                 ])
                 ->whereHas('lineNumbers.loweringData.photoApprovals', function ($q) {
                     // Only show clusters with tracer-approved photos or higher
@@ -58,6 +67,7 @@ class CgpJalurApprovalController extends Controller implements HasMiddleware
                 ->paginate(20)
                 ->through(function ($cluster) {
                     $cluster->approval_stats = $this->getClusterCgpApprovalStats($cluster);
+
                     return $cluster;
                 });
 
@@ -76,16 +86,16 @@ class CgpJalurApprovalController extends Controller implements HasMiddleware
             // Calculate overall stats
             $stats = [
                 'total_clusters' => $clusters->total(),
-                'pending_photos' => $clusters->sum(fn($c) => $c->approval_stats['pending_photos']),
-                'approved_photos' => $clusters->sum(fn($c) => $c->approval_stats['approved_photos']),
-                'rejected_photos' => $clusters->sum(fn($c) => $c->approval_stats['rejected_photos']),
+                'pending_photos' => $clusters->sum(fn ($c) => $c->approval_stats['pending_photos']),
+                'approved_photos' => $clusters->sum(fn ($c) => $c->approval_stats['approved_photos']),
+                'rejected_photos' => $clusters->sum(fn ($c) => $c->approval_stats['rejected_photos']),
             ];
 
             if ($request->ajax() || $request->input('ajax')) {
                 return response()->json([
                     'success' => true,
                     'data' => $clusters,
-                    'stats' => $stats
+                    'stats' => $stats,
                 ]);
             }
 
@@ -97,7 +107,8 @@ class CgpJalurApprovalController extends Controller implements HasMiddleware
             ]);
 
         } catch (Exception $e) {
-            Log::error('CGP jalur clusters error: ' . $e->getMessage());
+            Log::error('CGP jalur clusters error: '.$e->getMessage());
+
             return back()->with('error', 'Terjadi kesalahan saat memuat data');
         }
     }
@@ -161,7 +172,7 @@ class CgpJalurApprovalController extends Controller implements HasMiddleware
                     $joint->joint_line_to === $lineNum ||
                     $joint->joint_line_optional === $lineNum
                 ) {
-                    if (!isset($jointsByLine[$lineNum])) {
+                    if (! isset($jointsByLine[$lineNum])) {
                         $jointsByLine[$lineNum] = collect();
                     }
                     $jointsByLine[$lineNum]->push($joint);
@@ -175,19 +186,19 @@ class CgpJalurApprovalController extends Controller implements HasMiddleware
         $linesWithJointsOnly = [];
         foreach ($jointsByLine as $lineNum => $joints) {
             $lineExists = $allLines->contains('line_number', $lineNum);
-            if (!$lineExists) {
+            if (! $lineExists) {
                 // This line has joints ready for CGP but no lowering data
                 // Only include if:
                 // 1. No search term (show all), OR
                 // 2. Line number matches search term
-                if (!$search || stripos($lineNum, $search) !== false) {
+                if (! $search || stripos($lineNum, $search) !== false) {
                     $linesWithJointsOnly[] = $lineNum;
                 }
             }
         }
 
         // Add lines that only have joint data (respecting search filter)
-        if (!empty($linesWithJointsOnly)) {
+        if (! empty($linesWithJointsOnly)) {
             $additionalLines = $cluster->lineNumbers()
                 ->with(['loweringData.photoApprovals.cgpUser', 'cluster'])
                 ->whereIn('line_number', $linesWithJointsOnly)
@@ -236,6 +247,7 @@ class CgpJalurApprovalController extends Controller implements HasMiddleware
             if (($dateFrom || $dateTo) && $line->approval_stats['total_photos'] === 0) {
                 return false;
             }
+
             return true;
         });
 
@@ -260,6 +272,7 @@ class CgpJalurApprovalController extends Controller implements HasMiddleware
             if (($dateFrom || $dateTo) && $joint->approval_stats['total_photos'] === 0) {
                 return false;
             }
+
             return true;
         });
 
@@ -286,7 +299,7 @@ class CgpJalurApprovalController extends Controller implements HasMiddleware
                 'pending' => 1,
                 'rejected' => 2,
                 'no_evidence' => 3,
-                'approved' => 4
+                'approved' => 4,
             ];
 
             $aPriority = $statusPriority[$a->approval_stats['status']] ?? 99;
@@ -319,7 +332,7 @@ class CgpJalurApprovalController extends Controller implements HasMiddleware
             return $itemArray;
         });
 
-        $items = new \Illuminate\Pagination\LengthAwarePaginator(
+        $items = new LengthAwarePaginator(
             $itemsForPage,
             $sortedItems->count(),
             $perPage,
@@ -332,30 +345,30 @@ class CgpJalurApprovalController extends Controller implements HasMiddleware
             'total_items' => $sortedItems->count(),
             'total_lines' => $sortedItems->where('item_type', 'line')->count(),
             'total_joints' => $sortedItems->where('item_type', 'joint')->count(),
-            'pending_items' => $sortedItems->filter(fn($l) => $l->approval_stats['status'] === 'pending')->count(),
-            'approved_items' => $sortedItems->filter(fn($l) => $l->approval_stats['status'] === 'approved')->count(),
-            'rejected_items' => $sortedItems->filter(fn($l) => $l->approval_stats['status'] === 'rejected')->count(),
-            'no_evidence_items' => $sortedItems->filter(fn($l) => $l->approval_stats['total_photos'] === 0)->count(),
+            'pending_items' => $sortedItems->filter(fn ($l) => $l->approval_stats['status'] === 'pending')->count(),
+            'approved_items' => $sortedItems->filter(fn ($l) => $l->approval_stats['status'] === 'approved')->count(),
+            'rejected_items' => $sortedItems->filter(fn ($l) => $l->approval_stats['status'] === 'rejected')->count(),
+            'no_evidence_items' => $sortedItems->filter(fn ($l) => $l->approval_stats['total_photos'] === 0)->count(),
 
             // Aggregated Photo Stats
-            'total_photos' => $sortedItems->sum(fn($i) => $i->approval_stats['total_photos']),
-            'approved_photos' => $sortedItems->sum(fn($i) => $i->approval_stats['approved_photos']),
-            'pending_photos' => $sortedItems->sum(fn($i) => $i->approval_stats['pending_photos']),
-            'rejected_photos' => $sortedItems->sum(fn($i) => $i->approval_stats['rejected_photos']),
+            'total_photos' => $sortedItems->sum(fn ($i) => $i->approval_stats['total_photos']),
+            'approved_photos' => $sortedItems->sum(fn ($i) => $i->approval_stats['approved_photos']),
+            'pending_photos' => $sortedItems->sum(fn ($i) => $i->approval_stats['pending_photos']),
+            'rejected_photos' => $sortedItems->sum(fn ($i) => $i->approval_stats['rejected_photos']),
 
             // Breakdown Stats
             'breakdown' => [
                 'pending_photos' => [
-                    'line' => $sortedItems->where('item_type', 'line')->sum(fn($i) => $i->approval_stats['pending_photos']),
-                    'joint' => $sortedItems->where('item_type', 'joint')->sum(fn($i) => $i->approval_stats['pending_photos']),
+                    'line' => $sortedItems->where('item_type', 'line')->sum(fn ($i) => $i->approval_stats['pending_photos']),
+                    'joint' => $sortedItems->where('item_type', 'joint')->sum(fn ($i) => $i->approval_stats['pending_photos']),
                 ],
                 'approved_photos' => [
-                    'line' => $sortedItems->where('item_type', 'line')->sum(fn($i) => $i->approval_stats['approved_photos']),
-                    'joint' => $sortedItems->where('item_type', 'joint')->sum(fn($i) => $i->approval_stats['approved_photos']),
+                    'line' => $sortedItems->where('item_type', 'line')->sum(fn ($i) => $i->approval_stats['approved_photos']),
+                    'joint' => $sortedItems->where('item_type', 'joint')->sum(fn ($i) => $i->approval_stats['approved_photos']),
                 ],
                 'rejected_photos' => [
-                    'line' => $sortedItems->where('item_type', 'line')->sum(fn($i) => $i->approval_stats['rejected_photos']),
-                    'joint' => $sortedItems->where('item_type', 'joint')->sum(fn($i) => $i->approval_stats['rejected_photos']),
+                    'line' => $sortedItems->where('item_type', 'line')->sum(fn ($i) => $i->approval_stats['rejected_photos']),
+                    'joint' => $sortedItems->where('item_type', 'joint')->sum(fn ($i) => $i->approval_stats['rejected_photos']),
                 ],
             ],
         ];
@@ -364,7 +377,7 @@ class CgpJalurApprovalController extends Controller implements HasMiddleware
             return response()->json([
                 'success' => true,
                 'data' => $items,
-                'stats' => $stats
+                'stats' => $stats,
             ]);
         }
 
@@ -394,7 +407,7 @@ class CgpJalurApprovalController extends Controller implements HasMiddleware
                     // Only show photos ready for CGP review (tracer_approved and above)
                     $q->whereIn('photo_status', ['tracer_approved', 'cgp_pending', 'cgp_approved', 'cgp_rejected'])
                         ->orderBy('photo_field_name', 'asc');
-                }
+                },
             ])->findOrFail($lineId);
 
             $filterDate = $request->input('filter_date', 'all');
@@ -425,6 +438,7 @@ class CgpJalurApprovalController extends Controller implements HasMiddleware
                         'pending' => $photos->whereIn('photo_status', ['tracer_approved', 'cgp_pending'])->count(),
                         'rejected' => $photos->where('photo_status', 'cgp_rejected')->count(),
                     ];
+
                     return $lowering;
                 });
 
@@ -453,6 +467,7 @@ class CgpJalurApprovalController extends Controller implements HasMiddleware
                         'pending' => $photos->whereIn('photo_status', ['tracer_approved', 'cgp_pending'])->count(),
                         'rejected' => $photos->where('photo_status', 'cgp_rejected')->count(),
                     ];
+
                     return $joint;
                 });
 
@@ -469,7 +484,8 @@ class CgpJalurApprovalController extends Controller implements HasMiddleware
             ]);
 
         } catch (Exception $e) {
-            Log::error('CGP jalur evidence error: ' . $e->getMessage());
+            Log::error('CGP jalur evidence error: '.$e->getMessage());
+
             return back()->with('error', 'Data tidak ditemukan');
         }
     }
@@ -490,7 +506,7 @@ class CgpJalurApprovalController extends Controller implements HasMiddleware
                 'photoApprovals.tracerUser',
                 'photoApprovals.cgpUser',
                 'fittingType',
-                'createdBy'
+                'createdBy',
             ])->findOrFail($jointId);
 
             // Get the lines connected by this joint
@@ -530,7 +546,8 @@ class CgpJalurApprovalController extends Controller implements HasMiddleware
             ]);
 
         } catch (Exception $e) {
-            Log::error('CGP joint evidence error: ' . $e->getMessage());
+            Log::error('CGP joint evidence error: '.$e->getMessage());
+
             return back()->with('error', 'Data joint tidak ditemukan');
         }
     }
@@ -542,7 +559,7 @@ class CgpJalurApprovalController extends Controller implements HasMiddleware
     {
         $request->validate([
             'photo_id' => 'required|integer',
-            'notes' => 'nullable|string|max:1000'
+            'notes' => 'nullable|string|max:1000',
         ]);
 
         try {
@@ -564,30 +581,31 @@ class CgpJalurApprovalController extends Controller implements HasMiddleware
 
                 $organizationResult = $this->folderOrganizationService->organizeSingleJalurPhoto($photoApproval);
 
-                if (!$organizationResult['success']) {
+                if (! $organizationResult['success']) {
                     Log::warning('Photo organization failed but approval succeeded', [
                         'photo_id' => $photoApproval->id,
-                        'error' => $organizationResult['error'] ?? 'Unknown error'
+                        'error' => $organizationResult['error'] ?? 'Unknown error',
                     ]);
                 }
             } catch (Exception $e) {
                 Log::warning('Photo organization failed but approval succeeded', [
                     'photo_id' => $photoApproval->id,
-                    'error' => $e->getMessage()
+                    'error' => $e->getMessage(),
                 ]);
             }
 
             return response()->json([
                 'success' => true,
                 'message' => 'Photo berhasil di-approve',
-                'photo_id' => $photoApproval->id
+                'photo_id' => $photoApproval->id,
             ]);
 
         } catch (Exception $e) {
-            Log::error('CGP jalur approve photo error: ' . $e->getMessage());
+            Log::error('CGP jalur approve photo error: '.$e->getMessage());
+
             return response()->json([
                 'success' => false,
-                'message' => $e->getMessage()
+                'message' => $e->getMessage(),
             ], 400);
         }
     }
@@ -599,7 +617,7 @@ class CgpJalurApprovalController extends Controller implements HasMiddleware
     {
         $request->validate([
             'photo_id' => 'required|integer',
-            'notes' => 'required|string|min:10|max:1000'
+            'notes' => 'required|string|min:10|max:1000',
         ]);
 
         try {
@@ -616,14 +634,15 @@ class CgpJalurApprovalController extends Controller implements HasMiddleware
             return response()->json([
                 'success' => true,
                 'message' => 'Photo berhasil di-reject',
-                'photo_id' => $photoApproval->id
+                'photo_id' => $photoApproval->id,
             ]);
 
         } catch (Exception $e) {
-            Log::error('CGP jalur reject photo error: ' . $e->getMessage());
+            Log::error('CGP jalur reject photo error: '.$e->getMessage());
+
             return response()->json([
                 'success' => false,
-                'message' => $e->getMessage()
+                'message' => $e->getMessage(),
             ], 400);
         }
     }
@@ -669,10 +688,10 @@ class CgpJalurApprovalController extends Controller implements HasMiddleware
                     $approved++;
                 } catch (Exception $e) {
                     $failed++;
-                    $errors[] = "Photo {$photo->id}: " . $e->getMessage();
+                    $errors[] = "Photo {$photo->id}: ".$e->getMessage();
                     Log::warning('Failed to approve photo in batch', [
                         'photo_id' => $photo->id,
-                        'error' => $e->getMessage()
+                        'error' => $e->getMessage(),
                     ]);
                 }
             }
@@ -692,13 +711,13 @@ class CgpJalurApprovalController extends Controller implements HasMiddleware
                 } catch (Exception $e) {
                     Log::warning('Batch photo organization failed but approvals succeeded', [
                         'line_id' => $line->id,
-                        'error' => $e->getMessage()
+                        'error' => $e->getMessage(),
                     ]);
                 }
             }
 
             if ($failed > 0 && $approved === 0) {
-                throw new Exception('Semua foto gagal di-approve: ' . implode(', ', $errors));
+                throw new Exception('Semua foto gagal di-approve: '.implode(', ', $errors));
             }
 
             $message = "Line {$line->line_number} berhasil di-approve ({$approved} foto)";
@@ -711,18 +730,18 @@ class CgpJalurApprovalController extends Controller implements HasMiddleware
                 'message' => $message,
                 'approved_count' => $approved,
                 'failed_count' => $failed,
-                'line_id' => $line->id
+                'line_id' => $line->id,
             ]);
 
         } catch (Exception $e) {
             Log::error('CGP approve line failed', [
                 'line_id' => $request->line_id ?? null,
-                'error' => $e->getMessage()
+                'error' => $e->getMessage(),
             ]);
 
             return response()->json([
                 'success' => false,
-                'message' => $e->getMessage()
+                'message' => $e->getMessage(),
             ], 400);
         }
     }
@@ -735,7 +754,7 @@ class CgpJalurApprovalController extends Controller implements HasMiddleware
         $request->validate([
             'line_id' => 'required|integer',
             'date' => 'required|date',
-            'notes' => 'nullable|string|max:1000'
+            'notes' => 'nullable|string|max:1000',
         ]);
 
         try {
@@ -772,10 +791,10 @@ class CgpJalurApprovalController extends Controller implements HasMiddleware
                     $approved++;
                 } catch (Exception $e) {
                     $failed++;
-                    $errors[] = "Photo {$photo->id}: " . $e->getMessage();
+                    $errors[] = "Photo {$photo->id}: ".$e->getMessage();
                     Log::warning('Failed to approve photo in batch', [
                         'photo_id' => $photo->id,
-                        'error' => $e->getMessage()
+                        'error' => $e->getMessage(),
                     ]);
                 }
             }
@@ -792,13 +811,13 @@ class CgpJalurApprovalController extends Controller implements HasMiddleware
                     Log::warning('Batch photo organization failed but approvals succeeded', [
                         'line_id' => $lineId,
                         'date' => $date,
-                        'error' => $e->getMessage()
+                        'error' => $e->getMessage(),
                     ]);
                 }
             }
 
             if ($failed > 0 && $approved === 0) {
-                throw new Exception('Semua foto gagal di-approve: ' . implode(', ', $errors));
+                throw new Exception('Semua foto gagal di-approve: '.implode(', ', $errors));
             }
 
             $message = "{$approved} foto berhasil di-approve untuk tanggal {$date}";
@@ -809,8 +828,9 @@ class CgpJalurApprovalController extends Controller implements HasMiddleware
             return back()->with('success', $message);
 
         } catch (Exception $e) {
-            Log::error('CGP jalur batch approve error: ' . $e->getMessage());
-            return back()->with('error', 'Terjadi kesalahan: ' . $e->getMessage());
+            Log::error('CGP jalur batch approve error: '.$e->getMessage());
+
+            return back()->with('error', 'Terjadi kesalahan: '.$e->getMessage());
         }
     }
 
@@ -822,7 +842,7 @@ class CgpJalurApprovalController extends Controller implements HasMiddleware
         $request->validate([
             'line_number' => 'required|string',
             'date' => 'required|date',
-            'notes' => 'nullable|string|max:1000'
+            'notes' => 'nullable|string|max:1000',
         ]);
 
         try {
@@ -867,10 +887,10 @@ class CgpJalurApprovalController extends Controller implements HasMiddleware
                     $approved++;
                 } catch (Exception $e) {
                     $failed++;
-                    $errors[] = "Photo {$photo->id}: " . $e->getMessage();
+                    $errors[] = "Photo {$photo->id}: ".$e->getMessage();
                     Log::warning('Failed to approve joint photo in batch', [
                         'photo_id' => $photo->id,
-                        'error' => $e->getMessage()
+                        'error' => $e->getMessage(),
                     ]);
                 }
             }
@@ -891,13 +911,13 @@ class CgpJalurApprovalController extends Controller implements HasMiddleware
                     Log::warning('Joint photo organization failed but approvals succeeded', [
                         'line_number' => $lineNumber,
                         'date' => $date,
-                        'error' => $e->getMessage()
+                        'error' => $e->getMessage(),
                     ]);
                 }
             }
 
             if ($failed > 0 && $approved === 0) {
-                throw new Exception('Semua foto gagal di-approve: ' . implode(', ', $errors));
+                throw new Exception('Semua foto gagal di-approve: '.implode(', ', $errors));
             }
 
             $message = "{$approved} foto joint berhasil di-approve untuk tanggal {$date}";
@@ -908,8 +928,9 @@ class CgpJalurApprovalController extends Controller implements HasMiddleware
             return back()->with('success', $message);
 
         } catch (Exception $e) {
-            Log::error('CGP joint batch approve error: ' . $e->getMessage());
-            return back()->with('error', 'Terjadi kesalahan: ' . $e->getMessage());
+            Log::error('CGP joint batch approve error: '.$e->getMessage());
+
+            return back()->with('error', 'Terjadi kesalahan: '.$e->getMessage());
         }
     }
 
@@ -920,7 +941,7 @@ class CgpJalurApprovalController extends Controller implements HasMiddleware
     {
         $request->validate([
             'line_number' => 'required|string',
-            'notes' => 'nullable|string|max:1000'
+            'notes' => 'nullable|string|max:1000',
         ]);
 
         try {
@@ -963,10 +984,10 @@ class CgpJalurApprovalController extends Controller implements HasMiddleware
                     $approved++;
                 } catch (Exception $e) {
                     $failed++;
-                    $errors[] = "Photo {$photo->id}: " . $e->getMessage();
+                    $errors[] = "Photo {$photo->id}: ".$e->getMessage();
                     Log::warning('Failed to approve joint photo in batch', [
                         'photo_id' => $photo->id,
-                        'error' => $e->getMessage()
+                        'error' => $e->getMessage(),
                     ]);
                 }
             }
@@ -984,7 +1005,7 @@ class CgpJalurApprovalController extends Controller implements HasMiddleware
                         })
                             ->distinct()
                             ->pluck('tanggal_joint')
-                            ->map(fn($date) => \Carbon\Carbon::parse($date)->format('Y-m-d'))
+                            ->map(fn ($date) => Carbon::parse($date)->format('Y-m-d'))
                             ->unique();
 
                         foreach ($uniqueDates as $date) {
@@ -998,13 +1019,13 @@ class CgpJalurApprovalController extends Controller implements HasMiddleware
                 } catch (Exception $e) {
                     Log::warning('Joint photo organization failed but approvals succeeded', [
                         'line_number' => $lineNumber,
-                        'error' => $e->getMessage()
+                        'error' => $e->getMessage(),
                     ]);
                 }
             }
 
             if ($failed > 0 && $approved === 0) {
-                throw new Exception('Semua foto gagal di-approve: ' . implode(', ', $errors));
+                throw new Exception('Semua foto gagal di-approve: '.implode(', ', $errors));
             }
 
             $message = "Line {$lineNumber}: {$approved} foto joint berhasil di-approve";
@@ -1020,10 +1041,11 @@ class CgpJalurApprovalController extends Controller implements HasMiddleware
             ]);
 
         } catch (Exception $e) {
-            Log::error('CGP joint line batch approve error: ' . $e->getMessage());
+            Log::error('CGP joint line batch approve error: '.$e->getMessage());
+
             return response()->json([
                 'success' => false,
-                'message' => $e->getMessage()
+                'message' => $e->getMessage(),
             ], 400);
         }
     }
@@ -1169,7 +1191,7 @@ class CgpJalurApprovalController extends Controller implements HasMiddleware
         // Apply date range filter if provided
         if ($dateFrom || $dateTo) {
             $loweringData = $loweringData->filter(function ($lowering) use ($dateFrom, $dateTo) {
-                if (!$lowering->tanggal_jalur) {
+                if (! $lowering->tanggal_jalur) {
                     return false;
                 }
                 $dateStr = $lowering->tanggal_jalur->format('Y-m-d');
@@ -1180,6 +1202,7 @@ class CgpJalurApprovalController extends Controller implements HasMiddleware
                 if ($dateTo && $dateStr > $dateTo) {
                     return false;
                 }
+
                 return true;
             });
         }
@@ -1193,7 +1216,7 @@ class CgpJalurApprovalController extends Controller implements HasMiddleware
                 'tracer_approved',
                 'cgp_pending',
                 'cgp_approved',
-                'cgp_rejected'
+                'cgp_rejected',
             ]);
 
             foreach ($cgpReadyPhotos as $photo) {
@@ -1258,7 +1281,7 @@ class CgpJalurApprovalController extends Controller implements HasMiddleware
         // Apply date range filter to joint data if provided
         if ($dateFrom || $dateTo) {
             $jointData = $jointData->filter(function ($joint) use ($dateFrom, $dateTo) {
-                if (!$joint->tanggal_joint) {
+                if (! $joint->tanggal_joint) {
                     return false;
                 }
                 $dateStr = $joint->tanggal_joint->format('Y-m-d');
@@ -1269,6 +1292,7 @@ class CgpJalurApprovalController extends Controller implements HasMiddleware
                 if ($dateTo && $dateStr > $dateTo) {
                     return false;
                 }
+
                 return true;
             });
         }
@@ -1282,7 +1306,7 @@ class CgpJalurApprovalController extends Controller implements HasMiddleware
                 'tracer_approved',
                 'cgp_pending',
                 'cgp_approved',
-                'cgp_rejected'
+                'cgp_rejected',
             ]);
 
             foreach ($cgpReadyPhotos as $photo) {
@@ -1338,7 +1362,7 @@ class CgpJalurApprovalController extends Controller implements HasMiddleware
         $rejectionsByUser = [];
         foreach ($rejections as $rejection) {
             $userId = $rejection['user_id'];
-            if (!isset($rejectionsByUser[$userId])) {
+            if (! isset($rejectionsByUser[$userId])) {
                 $rejectionsByUser[$userId] = [
                     'user_id' => $userId,
                     'user_name' => $rejection['user_name'],
@@ -1396,13 +1420,17 @@ class CgpJalurApprovalController extends Controller implements HasMiddleware
         // Apply date range filter if provided
         if ($dateFrom || $dateTo) {
             $loweringData = $loweringData->filter(function ($lowering) use ($dateFrom, $dateTo) {
-                if (!$lowering->tanggal_jalur)
+                if (! $lowering->tanggal_jalur) {
                     return false;
+                }
                 $dateStr = $lowering->tanggal_jalur->format('Y-m-d');
-                if ($dateFrom && $dateStr < $dateFrom)
+                if ($dateFrom && $dateStr < $dateFrom) {
                     return false;
-                if ($dateTo && $dateStr > $dateTo)
+                }
+                if ($dateTo && $dateStr > $dateTo) {
                     return false;
+                }
+
                 return true;
             });
         }
@@ -1414,7 +1442,7 @@ class CgpJalurApprovalController extends Controller implements HasMiddleware
                 'tracer_approved',
                 'cgp_pending',
                 'cgp_approved',
-                'cgp_rejected'
+                'cgp_rejected',
             ]);
 
             foreach ($cgpReadyPhotos as $photo) {
@@ -1491,7 +1519,7 @@ class CgpJalurApprovalController extends Controller implements HasMiddleware
 
         // Apply date filter if provided
         if ($dateFrom || $dateTo) {
-            if (!$joint->tanggal_joint) {
+            if (! $joint->tanggal_joint) {
                 return [
                     'total_photos' => 0,
                     'approved_photos' => 0,
@@ -1521,7 +1549,7 @@ class CgpJalurApprovalController extends Controller implements HasMiddleware
             'tracer_approved',
             'cgp_pending',
             'cgp_approved',
-            'cgp_rejected'
+            'cgp_rejected',
         ]);
 
         foreach ($cgpReadyPhotos as $photo) {
@@ -1555,7 +1583,7 @@ class CgpJalurApprovalController extends Controller implements HasMiddleware
             if ($photoCount > 0) {
                 $workDates[] = [
                     'date' => $dateStr,
-                    'photo_count' => $photoCount
+                    'photo_count' => $photoCount,
                 ];
             }
         }
@@ -1595,7 +1623,7 @@ class CgpJalurApprovalController extends Controller implements HasMiddleware
     {
         $request->validate([
             'photo_id' => 'required|integer|exists:photo_approvals,id',
-            'notes' => 'nullable|string|max:500'
+            'notes' => 'nullable|string|max:500',
         ]);
 
         try {
@@ -1605,7 +1633,7 @@ class CgpJalurApprovalController extends Controller implements HasMiddleware
             if ($photo->photo_status !== 'cgp_approved') {
                 return response()->json([
                     'success' => false,
-                    'message' => 'Only CGP approved photos can be reverted'
+                    'message' => 'Only CGP approved photos can be reverted',
                 ], 400);
             }
 
@@ -1614,22 +1642,22 @@ class CgpJalurApprovalController extends Controller implements HasMiddleware
                 try {
                     $revertResult = $this->folderOrganizationService->revertJalurPhotoOrganization($photo);
 
-                    if (!$revertResult['success']) {
+                    if (! $revertResult['success']) {
                         Log::warning('Failed to revert file organization, but continuing with status revert', [
                             'photo_id' => $photo->id,
-                            'error' => $revertResult['error'] ?? 'Unknown error'
+                            'error' => $revertResult['error'] ?? 'Unknown error',
                         ]);
                     } else {
                         Log::info('File organization reverted successfully', [
                             'photo_id' => $photo->id,
                             'old_folder' => $photo->organized_folder,
-                            'new_folder' => $revertResult['new_folder'] ?? 'original'
+                            'new_folder' => $revertResult['new_folder'] ?? 'original',
                         ]);
                     }
                 } catch (Exception $e) {
                     Log::warning('Exception during file organization revert, continuing with status revert', [
                         'photo_id' => $photo->id,
-                        'error' => $e->getMessage()
+                        'error' => $e->getMessage(),
                     ]);
                 }
             }
@@ -1649,19 +1677,20 @@ class CgpJalurApprovalController extends Controller implements HasMiddleware
             Log::info('CGP photo reverted', [
                 'photo_id' => $photo->id,
                 'reverted_by' => Auth::id(),
-                'notes' => $request->notes
+                'notes' => $request->notes,
             ]);
 
             return response()->json([
                 'success' => true,
-                'message' => 'Photo berhasil di-revert ke Tracer Approved'
+                'message' => 'Photo berhasil di-revert ke Tracer Approved',
             ]);
 
         } catch (Exception $e) {
-            Log::error('CGP revert photo error: ' . $e->getMessage());
+            Log::error('CGP revert photo error: '.$e->getMessage());
+
             return response()->json([
                 'success' => false,
-                'message' => $e->getMessage()
+                'message' => $e->getMessage(),
             ], 422);
         }
     }
@@ -1672,7 +1701,7 @@ class CgpJalurApprovalController extends Controller implements HasMiddleware
     public function replacePhoto(Request $request)
     {
         // Only allow admin/super_admin to replace photos
-        if (!Auth::user()->hasAnyRole(['admin', 'super_admin'])) {
+        if (! Auth::user()->hasAnyRole(['admin', 'super_admin'])) {
             return back()->with('error', 'Unauthorized. Only Admin can replace photos.');
         }
 
@@ -1694,16 +1723,16 @@ class CgpJalurApprovalController extends Controller implements HasMiddleware
                 $moduleData = JalurJointData::with('cluster')->find($photoApproval->module_record_id);
             }
 
-            if (!$moduleData) {
+            if (! $moduleData) {
                 throw new Exception('Module data not found');
             }
 
             // Upload new photo to Google Drive
             $uploadedFile = $request->file('photo');
-            $googleDriveService = app(\App\Services\GoogleDriveService::class);
+            $googleDriveService = app(GoogleDriveService::class);
 
-            if (!$googleDriveService->isAvailable()) {
-                throw new Exception('Google Drive service tidak tersedia: ' . $googleDriveService->getError());
+            if (! $googleDriveService->isAvailable()) {
+                throw new Exception('Google Drive service tidak tersedia: '.$googleDriveService->getError());
             }
 
             // Generate filename
@@ -1744,7 +1773,7 @@ class CgpJalurApprovalController extends Controller implements HasMiddleware
                     'photo_id' => $photoApproval->id,
                     'old_drive_file_id' => $photoApproval->drive_file_id,
                     'old_photo_url' => $photoApproval->photo_url,
-                    'note' => 'Old photo NOT deleted - preserved for audit trail'
+                    'note' => 'Old photo NOT deleted - preserved for audit trail',
                 ]);
             }
 
@@ -1766,7 +1795,7 @@ class CgpJalurApprovalController extends Controller implements HasMiddleware
 
             // Upload new photo to Google Drive with extension
             $ext = strtolower($uploadedFile->getClientOriginalExtension() ?: 'jpg');
-            $fullFileName = $filename . '.' . $ext;
+            $fullFileName = $filename.'.'.$ext;
 
             $uploadResult = $googleDriveService->uploadFile(
                 $uploadedFile,
@@ -1837,30 +1866,35 @@ class CgpJalurApprovalController extends Controller implements HasMiddleware
                 'success' => true,
                 'message' => $message,
                 'old_status' => $oldStatus,
-                'new_status' => 'tracer_pending'
+                'new_status' => 'tracer_pending',
             ]);
 
         } catch (Exception $e) {
             DB::rollBack();
-            Log::error('Replace jalur photo error from CGP interface: ' . $e->getMessage());
+            Log::error('Replace jalur photo error from CGP interface: '.$e->getMessage());
 
             return response()->json([
                 'success' => false,
-                'message' => $e->getMessage()
+                'message' => $e->getMessage(),
             ], 422);
         }
     }
 
     private function determineLineStatus(int $total, int $approved, int $pending, int $rejected): string
     {
-        if ($total === 0)
+        if ($total === 0) {
             return 'no_evidence';
-        if ($rejected > 0)
+        }
+        if ($rejected > 0) {
             return 'rejected';
-        if ($approved === $total)
+        }
+        if ($approved === $total) {
             return 'approved';
-        if ($pending > 0)
+        }
+        if ($pending > 0) {
             return 'pending';
+        }
+
         return 'pending';
     }
 }

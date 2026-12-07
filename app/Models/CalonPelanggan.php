@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Events\CustomersChanged;
 use App\Services\BaSignatureService;
 use App\Support\ProjectScope;
+use App\Support\Realtime;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
@@ -74,9 +75,9 @@ class CalonPelanggan extends Model
 
         // Realtime: open customer lists reload (see App\Events\CustomersChanged).
         // `saved` also fires when save() changed nothing, so skip those.
-        static::created(fn (CalonPelanggan $customer) => CustomersChanged::dispatch($customer->reff_id_pelanggan, 'created'));
-        static::updated(fn (CalonPelanggan $customer) => CustomersChanged::dispatch($customer->reff_id_pelanggan, 'updated'));
-        static::deleted(fn (CalonPelanggan $customer) => CustomersChanged::dispatch($customer->reff_id_pelanggan, 'deleted'));
+        static::created(fn (CalonPelanggan $customer) => Realtime::send(fn () => CustomersChanged::dispatch($customer->reff_id_pelanggan, 'created')));
+        static::updated(fn (CalonPelanggan $customer) => Realtime::send(fn () => CustomersChanged::dispatch($customer->reff_id_pelanggan, 'updated')));
+        static::deleted(fn (CalonPelanggan $customer) => Realtime::send(fn () => CustomersChanged::dispatch($customer->reff_id_pelanggan, 'deleted')));
     }
 
     protected $table = 'calon_pelanggan';

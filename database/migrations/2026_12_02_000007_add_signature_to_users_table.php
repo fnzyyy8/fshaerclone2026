@@ -9,10 +9,10 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('users', function (Blueprint $table) {
-            if (!Schema::hasColumn('users', 'signature_path')) {
+            if (! Schema::hasColumn('users', 'signature_path')) {
                 $table->string('signature_path', 255)->nullable()->after('is_active');
             }
-            if (!Schema::hasColumn('users', 'signature_updated_at')) {
+            if (! Schema::hasColumn('users', 'signature_updated_at')) {
                 $table->timestamp('signature_updated_at')->nullable()->after('signature_path');
             }
         });

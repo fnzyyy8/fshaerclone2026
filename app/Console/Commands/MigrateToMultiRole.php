@@ -32,9 +32,9 @@ class MigrateToMultiRole extends Command
     {
         $this->info('Starting migration to multi-role system...');
 
-        if (!$this->option('force') && UserRole::count() > 0) {
+        if (! $this->option('force') && UserRole::count() > 0) {
             $this->warn('Multi-role data already exists. Use --force to override.');
-            if (!$this->confirm('Continue anyway?')) {
+            if (! $this->confirm('Continue anyway?')) {
                 return 0;
             }
         }
@@ -49,6 +49,7 @@ class MigrateToMultiRole extends Command
 
         if ($users->isEmpty()) {
             $this->warn('No users found to migrate.');
+
             return 0;
         }
 
@@ -64,9 +65,10 @@ class MigrateToMultiRole extends Command
                 DB::beginTransaction();
 
                 // Check if user already has multi-roles
-                if (!$this->option('force') && $user->userRoles()->exists()) {
+                if (! $this->option('force') && $user->userRoles()->exists()) {
                     $skipped++;
                     $bar->advance();
+
                     continue;
                 }
 
@@ -85,7 +87,7 @@ class MigrateToMultiRole extends Command
 
             } catch (\Exception $e) {
                 DB::rollBack();
-                $this->error("Failed to migrate user {$user->id}: " . $e->getMessage());
+                $this->error("Failed to migrate user {$user->id}: ".$e->getMessage());
                 $errors++;
             }
 
@@ -95,15 +97,15 @@ class MigrateToMultiRole extends Command
         $bar->finish();
         $this->newLine(2);
 
-        $this->info("Migration completed:");
+        $this->info('Migration completed:');
         $this->line("✅ Migrated: {$migrated}");
         $this->line("⏭️ Skipped: {$skipped}");
         $this->line("❌ Errors: {$errors}");
 
         if ($migrated > 0) {
             $this->info("\nMulti-role system is now active!");
-            $this->line("Users can now have multiple roles assigned.");
-            $this->line("Use: php artisan role:assign {user_id} {role} to assign additional roles");
+            $this->line('Users can now have multiple roles assigned.');
+            $this->line('Use: php artisan role:assign {user_id} {role} to assign additional roles');
         }
 
         return 0;

@@ -2,16 +2,17 @@
 
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
-use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class JalurFittingType extends Model
 {
     use HasFactory;
 
     protected $table = 'jalur_fitting_types';
+
     protected $guarded = [];
 
     protected $casts = [
@@ -42,28 +43,30 @@ class JalurFittingType extends Model
 
     public function scopeSearch($query, ?string $term)
     {
-        if (!$term) return $query;
-        
+        if (! $term) {
+            return $query;
+        }
+
         return $query->where(function ($q) use ($term) {
             $q->where('nama_fitting', 'like', "%{$term}%")
-              ->orWhere('code_fitting', 'like', "%{$term}%");
+                ->orWhere('code_fitting', 'like', "%{$term}%");
         });
     }
 
     // Helper methods
     public function getNextJointCode(string $clusterCode): string
     {
-        $lastJoint = JalurJointData::where('cluster_id', function($query) use ($clusterCode) {
-                $query->select('id')
-                      ->from('jalur_clusters')
-                      ->where('code_cluster', $clusterCode)
-                      ->limit(1);
-            })
+        $lastJoint = JalurJointData::where('cluster_id', function ($query) use ($clusterCode) {
+            $query->select('id')
+                ->from('jalur_clusters')
+                ->where('code_cluster', $clusterCode)
+                ->limit(1);
+        })
             ->where('fitting_type_id', $this->id)
             ->orderBy('joint_code', 'desc')
             ->first();
 
-        if (!$lastJoint) {
+        if (! $lastJoint) {
             return '001';
         }
 

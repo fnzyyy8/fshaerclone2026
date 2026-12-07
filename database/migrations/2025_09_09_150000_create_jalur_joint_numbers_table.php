@@ -27,7 +27,7 @@ return new class extends Migration
             $table->foreign('used_by_joint_id')->references('id')->on('jalur_joint_data')->nullOnDelete();
             $table->foreign('created_by')->references('id')->on('users')->nullOnDelete();
             $table->foreign('updated_by')->references('id')->on('users')->nullOnDelete();
-            
+
             $table->index(['cluster_id', 'fitting_type_id']);
             $table->index(['is_used', 'is_active']);
         });

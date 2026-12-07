@@ -3,14 +3,16 @@
 namespace App\Http\Controllers\Web;
 
 use App\Http\Controllers\Controller;
-use App\Models\MapGeometricFeature;
-use App\Models\JalurLineNumber;
 use App\Models\JalurCluster;
-use Illuminate\Http\Request;
+use App\Models\JalurLineNumber;
+use App\Models\MapGeometricFeature;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Validation\Rule;
-use Illuminate\Support\Facades\Log;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
+
 class MapFeatureController extends Controller
 {
     public function __construct()
@@ -64,12 +66,13 @@ class MapFeatureController extends Controller
                 });
             } catch (\Exception $modelError) {
                 // If model fails, return empty array
-                Log::error('MapGeometricFeature model error: ' . $modelError->getMessage());
+                Log::error('MapGeometricFeature model error: '.$modelError->getMessage());
+
                 return response()->json([
                     'success' => true,
                     'features' => [],
                     'count' => 0,
-                    'note' => 'Model error - returning empty features'
+                    'note' => 'Model error - returning empty features',
                 ]);
             }
 
@@ -77,16 +80,17 @@ class MapFeatureController extends Controller
                 'success' => true,
                 'features' => $geoJsonFeatures,
                 'count' => $features->count(),
-                'context' => $context
+                'context' => $context,
             ]);
         } catch (\Exception $e) {
-            Log::error('MapFeatureController index error: ' . $e->getMessage() . ' in ' . $e->getFile() . ':' . $e->getLine());
+            Log::error('MapFeatureController index error: '.$e->getMessage().' in '.$e->getFile().':'.$e->getLine());
+
             return response()->json([
                 'success' => false,
                 'message' => 'Failed to load map features',
                 'error' => $e->getMessage(),
                 'file' => $e->getFile(),
-                'line' => $e->getLine()
+                'line' => $e->getLine(),
             ], 500);
         }
     }
@@ -108,11 +112,11 @@ class MapFeatureController extends Controller
                 'style_properties' => 'nullable|array',
                 'metadata' => 'nullable|array',
                 'is_visible' => 'sometimes|boolean',
-                'display_order' => 'sometimes|integer|min:0'
+                'display_order' => 'sometimes|integer|min:0',
             ]);
 
             // Auto-generate name if not provided and line_number_id exists
-            if (!$validated['name'] && !empty($validated['line_number_id'])) {
+            if (! $validated['name'] && ! empty($validated['line_number_id'])) {
                 $lineNumber = JalurLineNumber::with('cluster')->find($validated['line_number_id']);
                 if ($lineNumber) {
                     $clusterName = $lineNumber->cluster ? $lineNumber->cluster->nama_cluster : 'Unknown Cluster';
@@ -121,8 +125,8 @@ class MapFeatureController extends Controller
             }
 
             // Set default name if still empty
-            if (!$validated['name']) {
-                $validated['name'] = ucfirst($validated['feature_type']) . ' Feature';
+            if (! $validated['name']) {
+                $validated['name'] = ucfirst($validated['feature_type']).' Feature';
             }
 
             // Set created_by
@@ -134,20 +138,20 @@ class MapFeatureController extends Controller
             return response()->json([
                 'success' => true,
                 'message' => 'Map feature created successfully',
-                'feature' => $feature->toGeoJson()
+                'feature' => $feature->toGeoJson(),
             ], 201);
 
-        } catch (\Illuminate\Validation\ValidationException $e) {
+        } catch (ValidationException $e) {
             return response()->json([
                 'success' => false,
                 'message' => 'Validation failed',
-                'errors' => $e->errors()
+                'errors' => $e->errors(),
             ], 422);
         } catch (\Exception $e) {
             return response()->json([
                 'success' => false,
                 'message' => 'Failed to create map feature',
-                'error' => $e->getMessage()
+                'error' => $e->getMessage(),
             ], 500);
         }
     }
@@ -169,7 +173,7 @@ class MapFeatureController extends Controller
                 'style_properties' => 'sometimes|nullable|array',
                 'metadata' => 'sometimes|nullable|array',
                 'is_visible' => 'sometimes|boolean',
-                'display_order' => 'sometimes|integer|min:0'
+                'display_order' => 'sometimes|integer|min:0',
             ]);
 
             $feature->update($validated);
@@ -178,20 +182,20 @@ class MapFeatureController extends Controller
             return response()->json([
                 'success' => true,
                 'message' => 'Map feature updated successfully',
-                'feature' => $feature->toGeoJson()
+                'feature' => $feature->toGeoJson(),
             ]);
 
-        } catch (\Illuminate\Validation\ValidationException $e) {
+        } catch (ValidationException $e) {
             return response()->json([
                 'success' => false,
                 'message' => 'Validation failed',
-                'errors' => $e->errors()
+                'errors' => $e->errors(),
             ], 422);
         } catch (\Exception $e) {
             return response()->json([
                 'success' => false,
                 'message' => 'Failed to update map feature',
-                'error' => $e->getMessage()
+                'error' => $e->getMessage(),
             ], 500);
         }
     }
@@ -206,13 +210,13 @@ class MapFeatureController extends Controller
 
             return response()->json([
                 'success' => true,
-                'message' => 'Map feature deleted successfully'
+                'message' => 'Map feature deleted successfully',
             ]);
         } catch (\Exception $e) {
             return response()->json([
                 'success' => false,
                 'message' => 'Failed to delete map feature',
-                'error' => $e->getMessage()
+                'error' => $e->getMessage(),
             ], 500);
         }
     }
@@ -224,20 +228,20 @@ class MapFeatureController extends Controller
     {
         try {
             $feature->update([
-                'is_visible' => !$feature->is_visible,
-                'updated_by' => Auth::id()
+                'is_visible' => ! $feature->is_visible,
+                'updated_by' => Auth::id(),
             ]);
 
             return response()->json([
                 'success' => true,
                 'message' => 'Feature visibility updated',
-                'is_visible' => $feature->is_visible
+                'is_visible' => $feature->is_visible,
             ]);
         } catch (\Exception $e) {
             return response()->json([
                 'success' => false,
                 'message' => 'Failed to toggle visibility',
-                'error' => $e->getMessage()
+                'error' => $e->getMessage(),
             ], 500);
         }
     }
@@ -268,29 +272,31 @@ class MapFeatureController extends Controller
                             'actual_mc100' => $lineNumber->actual_mc100,
                             'status_line' => $lineNumber->status_line,
                             'keterangan' => $lineNumber->keterangan,
-                            'display_text' => "{$lineNumber->line_number}" .
-                                ($lineNumber->cluster ? " - {$lineNumber->cluster->nama_cluster}" : "")
+                            'display_text' => "{$lineNumber->line_number}".
+                                ($lineNumber->cluster ? " - {$lineNumber->cluster->nama_cluster}" : ''),
                         ];
                     });
             } catch (\Exception $modelError) {
-                Log::error('JalurLineNumber model error: ' . $modelError->getMessage());
+                Log::error('JalurLineNumber model error: '.$modelError->getMessage());
+
                 return response()->json([
                     'success' => true,
                     'line_numbers' => [],
-                    'note' => 'JalurLineNumber model error - returning empty array'
+                    'note' => 'JalurLineNumber model error - returning empty array',
                 ]);
             }
 
             return response()->json([
                 'success' => true,
-                'line_numbers' => $lineNumbers
+                'line_numbers' => $lineNumbers,
             ]);
         } catch (\Exception $e) {
-            Log::error('MapFeatureController getLineNumbers error: ' . $e->getMessage());
+            Log::error('MapFeatureController getLineNumbers error: '.$e->getMessage());
+
             return response()->json([
                 'success' => false,
                 'message' => 'Failed to load line numbers',
-                'error' => $e->getMessage()
+                'error' => $e->getMessage(),
             ], 500);
         }
     }
@@ -309,19 +315,19 @@ class MapFeatureController extends Controller
                         'id' => $cluster->id,
                         'name' => $cluster->nama_cluster,
                         'code' => $cluster->code_cluster,
-                        'display_text' => "{$cluster->code_cluster} - {$cluster->nama_cluster}"
+                        'display_text' => "{$cluster->code_cluster} - {$cluster->nama_cluster}",
                     ];
                 });
 
             return response()->json([
                 'success' => true,
-                'clusters' => $clusters
+                'clusters' => $clusters,
             ]);
         } catch (\Exception $e) {
             return response()->json([
                 'success' => false,
                 'message' => 'Failed to load clusters',
-                'error' => $e->getMessage()
+                'error' => $e->getMessage(),
             ], 500);
         }
     }

@@ -2,8 +2,8 @@
 
 namespace App\Observers;
 
-use App\Models\JalurLoweringData;
 use App\Jobs\SyncLoweringToGoogleSheets;
+use App\Models\JalurLoweringData;
 use Illuminate\Support\Facades\Log;
 
 class JalurLoweringDataObserver
@@ -18,7 +18,7 @@ class JalurLoweringDataObserver
         // Only sync if Google Sheets is enabled
         if (config('services.google_sheets.enabled') && config('services.google_sheets.sync_mode') === 'realtime') {
             Log::info('Dispatching Google Sheets sync job for new lowering data', [
-                'lowering_id' => $jalurLoweringData->id
+                'lowering_id' => $jalurLoweringData->id,
             ]);
 
             // Dispatch logic disabled to prevent double-sync (handled by PhotoApprovalObserver & Controller fallback)
@@ -51,7 +51,7 @@ class JalurLoweringDataObserver
                 'keterangan',
                 'foto_evidence_1',
                 'foto_evidence_2',
-                'foto_evidence_3'
+                'foto_evidence_3',
             ];
 
             $hasChanges = false;
@@ -77,7 +77,7 @@ class JalurLoweringDataObserver
                 Log::info('Dispatching Google Sheets sync job for updated lowering data', [
                     'lowering_id' => $jalurLoweringData->id,
                     'changed_fields' => array_keys($jalurLoweringData->getChanges()),
-                    'old_date' => $oldDate
+                    'old_date' => $oldDate,
                 ]);
 
                 SyncLoweringToGoogleSheets::dispatch($jalurLoweringData, $oldDate);
@@ -93,7 +93,7 @@ class JalurLoweringDataObserver
         // Optionally handle deletion - maybe mark as deleted in sheets
         // For now, we'll just log it
         Log::info('Lowering data deleted', [
-            'lowering_id' => $jalurLoweringData->id
+            'lowering_id' => $jalurLoweringData->id,
         ]);
     }
 
@@ -115,7 +115,7 @@ class JalurLoweringDataObserver
     {
         // Log permanent deletion
         Log::warning('Lowering data permanently deleted', [
-            'lowering_id' => $jalurLoweringData->id
+            'lowering_id' => $jalurLoweringData->id,
         ]);
     }
 }

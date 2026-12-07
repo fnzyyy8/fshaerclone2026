@@ -2,9 +2,8 @@
 
 namespace App\Console\Commands;
 
-use Illuminate\Console\Command;
 use App\Models\MapGeometricFeature;
-use App\Models\JalurLineNumber;
+use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Log;
 
 class UpdateJalurFeatureColors extends Command
@@ -36,13 +35,13 @@ class UpdateJalurFeatureColors extends Command
         $diameterColors = [
             '63' => '#3B82F6',   // Blue
             '90' => '#F59E0B',   // Orange
-            '180' => '#EF4444'   // Red
+            '180' => '#EF4444',   // Red
         ];
 
         $diameterWeights = [
             '63' => 3,
             '90' => 4,
-            '180' => 5
+            '180' => 5,
         ];
 
         // Find all assigned jalur features (has line_number_id)
@@ -52,6 +51,7 @@ class UpdateJalurFeatureColors extends Command
 
         if ($features->isEmpty()) {
             $this->info('✅ No assigned jalur features found.');
+
             return 0;
         }
 
@@ -70,9 +70,10 @@ class UpdateJalurFeatureColors extends Command
             $progressBar->advance();
 
             try {
-                if (!$feature->lineNumber) {
+                if (! $feature->lineNumber) {
                     $skipped++;
                     Log::warning("Feature {$feature->id} has line_number_id but no lineNumber relationship");
+
                     continue;
                 }
 
@@ -86,8 +87,8 @@ class UpdateJalurFeatureColors extends Command
                         'color' => $color,
                         'weight' => $weight,
                         'opacity' => 0.8,
-                        'dashArray' => null
-                    ]
+                        'dashArray' => null,
+                    ],
                 ]);
 
                 $updated++;
@@ -96,7 +97,7 @@ class UpdateJalurFeatureColors extends Command
 
             } catch (\Exception $e) {
                 $errors++;
-                Log::error("Failed to update feature {$feature->id}: " . $e->getMessage());
+                Log::error("Failed to update feature {$feature->id}: ".$e->getMessage());
             }
         }
 

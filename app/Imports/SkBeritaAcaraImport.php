@@ -2,40 +2,51 @@
 
 namespace App\Imports;
 
-use App\Models\SkData;
-use App\Models\PhotoApproval;
 use App\Models\CalonPelanggan;
-use App\Services\PhotoApprovalService;
-use App\Services\GoogleDriveService;
+use App\Models\FileStorage;
+use App\Models\PhotoApproval;
+use App\Models\SkData;
 use App\Services\FileUploadService;
+use App\Services\GoogleDriveService;
+use App\Services\PhotoApprovalService;
 use Illuminate\Support\Collection;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Validator;
-use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\Validator;
+use Illuminate\Support\Str;
 use Maatwebsite\Excel\Concerns\ToCollection;
 use Maatwebsite\Excel\Concerns\WithHeadingRow;
 
 class SkBeritaAcaraImport implements ToCollection, WithHeadingRow
 {
     private bool $dryRun;
+
     private int $headingRow;
+
     private string $driveFolderLink;
+
     private string $evidenceType; // ✨ NEW: Evidence type selection
+
     private bool $forceUpdate; // ✨ NEW: Force update flag
+
     private int $userId; // ✨ NEW: User ID (stored before session close)
+
     private PhotoApprovalService $photoApprovalService;
+
     private GoogleDriveService $driveService;
+
     private FileUploadService $fileUploadService;
 
     // ✨ OPTIMIZATION 1: Cache Drive folder file list (avoid repeated API calls)
     private ?array $cachedDriveFiles = null;
+
     private ?string $cachedFolderId = null;
 
     // ✨ OPTIMIZATION 3: Progress tracking
     private int $totalRows = 0;
+
     private int $processedRows = 0;
+
     private float $startTime;
 
     protected array $results = [
@@ -47,8 +58,8 @@ class SkBeritaAcaraImport implements ToCollection, WithHeadingRow
             'total_time' => 0,
             'avg_time_per_row' => 0,
             'cache_hits' => 0,
-            'api_calls_saved' => 0
-        ]
+            'api_calls_saved' => 0,
+        ],
     ];
 
     public function __construct(
@@ -83,12 +94,12 @@ class SkBeritaAcaraImport implements ToCollection, WithHeadingRow
     {
         // ✨ OPTIMIZATION 3: Initialize progress tracking
         $this->totalRows = $rows->count();
-        $nonEmptyRows = $rows->filter(fn($row) => !empty(array_filter($row->toArray(), fn($v) => $v !== null && $v !== '')));
+        $nonEmptyRows = $rows->filter(fn ($row) => ! empty(array_filter($row->toArray(), fn ($v) => $v !== null && $v !== '')));
 
-        Log::info("Starting bulk import", [
+        Log::info('Starting bulk import', [
             'total_rows' => $this->totalRows,
             'non_empty_rows' => $nonEmptyRows->count(),
-            'mode' => $this->dryRun ? 'dry-run' : 'commit'
+            'mode' => $this->dryRun ? 'dry-run' : 'commit',
         ]);
 
         foreach ($rows as $i => $row) {
@@ -96,8 +107,9 @@ class SkBeritaAcaraImport implements ToCollection, WithHeadingRow
             $this->processedRows++;
 
             // Skip empty rows
-            if (empty(array_filter($row->toArray(), fn($v) => $v !== null && $v !== ''))) {
+            if (empty(array_filter($row->toArray(), fn ($v) => $v !== null && $v !== ''))) {
                 $this->results['skipped']++;
+
                 continue;
             }
 
@@ -109,7 +121,7 @@ class SkBeritaAcaraImport implements ToCollection, WithHeadingRow
                 $remaining = $this->totalRows - $this->processedRows;
                 $eta = round($remaining * $avgTime);
 
-                Log::info("Bulk import progress", [
+                Log::info('Bulk import progress', [
                     'processed' => $this->processedRows,
                     'total' => $this->totalRows,
                     'progress' => "{$progress}%",
@@ -118,7 +130,7 @@ class SkBeritaAcaraImport implements ToCollection, WithHeadingRow
                     'eta' => "{$eta}s",
                     'success' => $this->results['success'],
                     'skipped' => $this->results['skipped'],
-                    'failed' => count($this->results['failed'])
+                    'failed' => count($this->results['failed']),
                 ]);
             }
 
@@ -128,12 +140,12 @@ class SkBeritaAcaraImport implements ToCollection, WithHeadingRow
                 $this->results['failed'][] = [
                     'row' => $rowNo,
                     'errors' => [$e->getMessage()],
-                    'data' => $row->toArray()
+                    'data' => $row->toArray(),
                 ];
                 Log::error('SkBeritaAcaraImport row failed', [
                     'row' => $rowNo,
                     'error' => $e->getMessage(),
-                    'trace' => $e->getTraceAsString()
+                    'trace' => $e->getTraceAsString(),
                 ]);
             }
         }
@@ -145,7 +157,7 @@ class SkBeritaAcaraImport implements ToCollection, WithHeadingRow
             ? round($totalTime / $this->processedRows, 2)
             : 0;
 
-        Log::info("Bulk import completed", [
+        Log::info('Bulk import completed', [
             'total_rows' => $this->totalRows,
             'processed' => $this->processedRows,
             'success' => $this->results['success'],
@@ -154,7 +166,7 @@ class SkBeritaAcaraImport implements ToCollection, WithHeadingRow
             'total_time' => "{$this->results['performance']['total_time']}s",
             'avg_time_per_row' => "{$this->results['performance']['avg_time_per_row']}s",
             'cache_hits' => $this->results['performance']['cache_hits'],
-            'api_calls_saved' => $this->results['performance']['api_calls_saved']
+            'api_calls_saved' => $this->results['performance']['api_calls_saved'],
         ]);
     }
 
@@ -172,14 +184,14 @@ class SkBeritaAcaraImport implements ToCollection, WithHeadingRow
         $namaBA = $this->toString($normalized['nama_ba'] ?? $normalized['nama ba'] ?? null);
 
         // Debug: Log the extracted values to see exact format
-        Log::debug("Extracted row data", [
+        Log::debug('Extracted row data', [
             'row' => $rowNo,
             'reff_id_raw' => $normalized['reff_id'] ?? $normalized['reff id'] ?? $normalized['id reff'] ?? null,
             'nama_ba_raw' => $normalized['nama_ba'] ?? $normalized['nama ba'] ?? null,
             'reff_id_processed' => $reffId,
             'nama_ba_processed' => $namaBA,
             'nama_ba_length' => strlen($namaBA ?? ''),
-            'nama_ba_contains_spaces' => strpos($namaBA ?? '', ' ') !== false
+            'nama_ba_contains_spaces' => strpos($namaBA ?? '', ' ') !== false,
         ]);
 
         // Validate data
@@ -195,19 +207,21 @@ class SkBeritaAcaraImport implements ToCollection, WithHeadingRow
             $this->results['failed'][] = [
                 'row' => $rowNo,
                 'errors' => $validator->errors()->all(),
-                'data' => ['reff_id' => $reffId, 'nama_ba' => $namaBA]
+                'data' => ['reff_id' => $reffId, 'nama_ba' => $namaBA],
             ];
+
             return;
         }
 
         // Check if customer exists
         $customer = CalonPelanggan::where('reff_id_pelanggan', $reffId)->first();
-        if (!$customer) {
+        if (! $customer) {
             $this->results['failed'][] = [
                 'row' => $rowNo,
                 'errors' => ["Customer dengan reff_id {$reffId} tidak ditemukan"],
-                'data' => ['reff_id' => $reffId, 'nama_ba' => $namaBA]
+                'data' => ['reff_id' => $reffId, 'nama_ba' => $namaBA],
             ];
+
             return;
         }
 
@@ -215,7 +229,7 @@ class SkBeritaAcaraImport implements ToCollection, WithHeadingRow
         $skData = SkData::where('reff_id_pelanggan', $reffId)->first();
         $skDataCreated = false;
 
-        if (!$skData) {
+        if (! $skData) {
             // Auto-create SK Data record for this customer if not exists
             // This allows importing BA for old data or data created outside the system
             try {
@@ -235,14 +249,15 @@ class SkBeritaAcaraImport implements ToCollection, WithHeadingRow
 
                 Log::info('Auto-created SK Data for BA import', [
                     'reff_id' => $reffId,
-                    'sk_id' => $skData->id
+                    'sk_id' => $skData->id,
                 ]);
             } catch (\Exception $e) {
                 $this->results['failed'][] = [
                     'row' => $rowNo,
-                    'errors' => ["Gagal membuat SK Data untuk customer {$reffId}: " . $e->getMessage()],
-                    'data' => ['reff_id' => $reffId, 'nama_ba' => $namaBA]
+                    'errors' => ["Gagal membuat SK Data untuk customer {$reffId}: ".$e->getMessage()],
+                    'data' => ['reff_id' => $reffId, 'nama_ba' => $namaBA],
                 ];
+
                 return;
             }
         }
@@ -253,7 +268,7 @@ class SkBeritaAcaraImport implements ToCollection, WithHeadingRow
             ->where('photo_field_name', $this->evidenceType)
             ->first();
 
-        if ($existingEvidence && !$this->forceUpdate) {
+        if ($existingEvidence && ! $this->forceUpdate) {
             // Evidence exists and force update is disabled - skip
             $this->results['skipped']++;
             $this->results['details'][] = [
@@ -261,8 +276,9 @@ class SkBeritaAcaraImport implements ToCollection, WithHeadingRow
                 'reff_id' => $reffId,
                 'nama_ba' => $namaBA,
                 'status' => 'skipped',
-                'message' => "Evidence {$this->evidenceType} sudah ada (gunakan Force Update untuk menimpa)"
+                'message' => "Evidence {$this->evidenceType} sudah ada (gunakan Force Update untuk menimpa)",
             ];
+
             return;
         }
 
@@ -277,12 +293,13 @@ class SkBeritaAcaraImport implements ToCollection, WithHeadingRow
             // Extract folder ID and search for file
             $sourceFolderId = $this->extractFolderIdFromLink($this->driveFolderLink);
 
-            if (!$sourceFolderId) {
+            if (! $sourceFolderId) {
                 $this->results['failed'][] = [
                     'row' => $rowNo,
                     'errors' => ["Tidak dapat extract folder ID dari link: {$this->driveFolderLink}"],
-                    'data' => ['reff_id' => $reffId, 'nama_ba' => $namaBA]
+                    'data' => ['reff_id' => $reffId, 'nama_ba' => $namaBA],
                 ];
+
                 return;
             }
 
@@ -290,13 +307,13 @@ class SkBeritaAcaraImport implements ToCollection, WithHeadingRow
             $findResult = $this->findFileInFolder($sourceFolderId, $namaBA, $photoExtensions);
 
             // ✨ DEBUG: Log search attempt for troubleshooting
-            Log::info("Dry-run file search", [
+            Log::info('Dry-run file search', [
                 'row' => $rowNo,
                 'reff_id' => $reffId,
                 'nama_ba' => $namaBA,
                 'nama_ba_hex' => bin2hex($namaBA), // Show hex to detect hidden chars
                 'search_result' => $findResult ? 'FOUND' : 'NOT_FOUND',
-                'actual_filename' => $findResult ? $findResult[1] : null
+                'actual_filename' => $findResult ? $findResult[1] : null,
             ]);
 
             if ($findResult) {
@@ -306,7 +323,7 @@ class SkBeritaAcaraImport implements ToCollection, WithHeadingRow
                 $this->results['success']++;
 
                 $dryRunMessage = '✅ File ditemukan di Drive';
-                if (!$skData) {
+                if (! $skData) {
                     $dryRunMessage .= ' - SK Data akan dibuat otomatis';
                 }
                 if ($isReplacement) {
@@ -323,21 +340,21 @@ class SkBeritaAcaraImport implements ToCollection, WithHeadingRow
                     'sk_data_exists' => $skData ? true : false,
                     'will_replace' => $isReplacement,
                     'status' => 'validated',
-                    'message' => $dryRunMessage
+                    'message' => $dryRunMessage,
                 ];
             } else {
                 // ❌ File NOT FOUND in Drive
                 $this->results['failed'][] = [
                     'row' => $rowNo,
                     'errors' => ["❌ File dengan nama {$namaBA} tidak ditemukan di folder Drive"],
-                    'data' => ['reff_id' => $reffId, 'nama_ba' => $namaBA, 'drive_folder' => $this->driveFolderLink]
+                    'data' => ['reff_id' => $reffId, 'nama_ba' => $namaBA, 'drive_folder' => $this->driveFolderLink],
                 ];
 
                 Log::warning('Dry-run: File not found in Drive', [
                     'row' => $rowNo,
                     'reff_id' => $reffId,
                     'nama_ba' => $namaBA,
-                    'folder_id' => $sourceFolderId
+                    'folder_id' => $sourceFolderId,
                 ]);
             }
 
@@ -352,14 +369,14 @@ class SkBeritaAcaraImport implements ToCollection, WithHeadingRow
             // Extract file ID from the Drive folder and search for file
             $sourceFolderId = $this->extractFolderIdFromLink($this->driveFolderLink);
 
-            if (!$sourceFolderId) {
+            if (! $sourceFolderId) {
                 throw new \Exception("Tidak dapat extract folder ID dari link: {$this->driveFolderLink}");
             }
 
             // Find file in folder by nama_ba
             $findResult = $this->findFileInFolder($sourceFolderId, $namaBA, $photoExtensions);
 
-            if (!$findResult) {
+            if (! $findResult) {
                 throw new \Exception("File dengan nama {$namaBA} tidak ditemukan di folder Drive");
             }
 
@@ -378,24 +395,24 @@ class SkBeritaAcaraImport implements ToCollection, WithHeadingRow
                     Log::info('Force update: Deleted old evidence', [
                         'reff_id' => $reffId,
                         'evidence_type' => $this->evidenceType,
-                        'old_photo_id' => $existingEvidence->id
+                        'old_photo_id' => $existingEvidence->id,
                     ]);
                 } catch (\Throwable $e) {
                     // Non-fatal: Continue with upload even if delete fails
                     Log::warning('Force update: Failed to delete old file (continuing anyway)', [
                         'reff_id' => $reffId,
                         'evidence_type' => $this->evidenceType,
-                        'error' => $e->getMessage()
+                        'error' => $e->getMessage(),
                     ]);
                 }
             }
 
             // ✨ DIRECT COPY OPTIMIZATION: Copy within Drive (NO download/upload!)
-            Log::info("Starting DIRECT COPY from Drive to Drive", [
+            Log::info('Starting DIRECT COPY from Drive to Drive', [
                 'reff_id' => $reffId,
                 'source_file_id' => $sourceFileId,
                 'source_filename' => $originalFileName,
-                'evidence_type' => $this->evidenceType
+                'evidence_type' => $this->evidenceType,
             ]);
 
             $copyStartTime = microtime(true);
@@ -409,7 +426,7 @@ class SkBeritaAcaraImport implements ToCollection, WithHeadingRow
 
             // Generate target filename (same pattern as FileUploadService)
             $ext = strtolower(pathinfo($originalFileName, PATHINFO_EXTENSION));
-            $slotSlug = \Illuminate\Support\Str::slug($this->evidenceType, '_');
+            $slotSlug = Str::slug($this->evidenceType, '_');
             $ts = now()->format('Ymd_His');
             $targetFileName = "{$reffId}_{$slotSlug}_{$ts}.{$ext}";
 
@@ -422,12 +439,12 @@ class SkBeritaAcaraImport implements ToCollection, WithHeadingRow
 
             $copyTime = microtime(true) - $copyStartTime;
 
-            Log::info("DIRECT COPY completed", [
+            Log::info('DIRECT COPY completed', [
                 'reff_id' => $reffId,
                 'new_file_id' => $copyResult['id'],
                 'new_filename' => $copyResult['name'],
-                'copy_time' => round($copyTime, 2) . 's',
-                'speed_improvement' => 'Skipped download+upload!'
+                'copy_time' => round($copyTime, 2).'s',
+                'speed_improvement' => 'Skipped download+upload!',
             ]);
 
             // Build uploadResult format (compatible with existing code)
@@ -435,21 +452,21 @@ class SkBeritaAcaraImport implements ToCollection, WithHeadingRow
                 'url' => $copyResult['webViewLink'] ?? $copyResult['webContentLink'] ?? '',
                 'disk' => 'gdrive',
                 'drive_file_id' => $copyResult['id'],
-                'file_path' => $folderPath . '/' . $copyResult['name'],
+                'file_path' => $folderPath.'/'.$copyResult['name'],
                 'file_name' => $copyResult['name'],
                 'mime_type' => $copyResult['mimeType'] ?? 'image/jpeg',
-                'file_size' => $copyResult['size'] ?? 0
+                'file_size' => $copyResult['size'] ?? 0,
             ];
 
-            Log::info("Direct copy result prepared", [
+            Log::info('Direct copy result prepared', [
                 'reff_id' => $reffId,
-                'upload_result_keys' => array_keys($uploadResult)
+                'upload_result_keys' => array_keys($uploadResult),
             ]);
 
             // No temp file to clean up! (Direct copy = no download)
 
-            if (!$uploadResult || empty($uploadResult['url'])) {
-                throw new \Exception("Gagal copy file menggunakan Google Drive direct copy");
+            if (! $uploadResult || empty($uploadResult['url'])) {
+                throw new \Exception('Gagal copy file menggunakan Google Drive direct copy');
             }
 
             // ✨ NEW: Update or Create PhotoApproval record
@@ -506,7 +523,7 @@ class SkBeritaAcaraImport implements ToCollection, WithHeadingRow
                     'photo_id' => $photoApproval->id,
                     'reff_id' => $reffId,
                     'evidence_type' => $this->evidenceType,
-                    'reset_fields' => array_keys(array_filter($updateData, fn($v) => $v === null))
+                    'reset_fields' => array_keys(array_filter($updateData, fn ($v) => $v === null)),
                 ]);
             } else {
                 // Create new PhotoApproval record
@@ -537,7 +554,7 @@ class SkBeritaAcaraImport implements ToCollection, WithHeadingRow
 
             // ✨ NEW: Create FileStorage record (for tracking and audit trail)
             try {
-                \App\Models\FileStorage::create([
+                FileStorage::create([
                     'reff_id_pelanggan' => $reffId,
                     'module_name' => 'sk',
                     'field_name' => $this->evidenceType,
@@ -554,7 +571,7 @@ class SkBeritaAcaraImport implements ToCollection, WithHeadingRow
                 // Non-fatal: Continue even if FileStorage creation fails
                 Log::warning('FileStorage record creation failed (non-fatal)', [
                     'reff_id' => $reffId,
-                    'error' => $e->getMessage()
+                    'error' => $e->getMessage(),
                 ]);
             }
 
@@ -584,7 +601,7 @@ class SkBeritaAcaraImport implements ToCollection, WithHeadingRow
                 'evidence_type' => $this->evidenceType,
                 'force_updated' => $isReplacement,
                 'status' => $isReplacement ? 'force_updated' : 'uploaded',
-                'message' => $message
+                'message' => $message,
             ];
 
             Log::info('Evidence imported successfully from Drive', [
@@ -594,20 +611,20 @@ class SkBeritaAcaraImport implements ToCollection, WithHeadingRow
                 'evidence_type' => $this->evidenceType,
                 'source_file_id' => $sourceFileId,
                 'uploaded_drive_file_id' => $uploadResult['drive_file_id'] ?? null,
-                'used_disk' => $uploadResult['disk'] ?? null
+                'used_disk' => $uploadResult['disk'] ?? null,
             ]);
 
         } catch (\Throwable $e) {
             $this->results['failed'][] = [
                 'row' => $rowNo,
-                'errors' => ['Copy dari Drive gagal: ' . $e->getMessage()],
-                'data' => ['reff_id' => $reffId, 'nama_ba' => $namaBA, 'drive_folder' => $this->driveFolderLink]
+                'errors' => ['Copy dari Drive gagal: '.$e->getMessage()],
+                'data' => ['reff_id' => $reffId, 'nama_ba' => $namaBA, 'drive_folder' => $this->driveFolderLink],
             ];
 
             Log::error('BA upload failed', [
                 'row' => $rowNo,
                 'reff_id' => $reffId,
-                'error' => $e->getMessage()
+                'error' => $e->getMessage(),
             ]);
         }
     }
@@ -624,6 +641,7 @@ class SkBeritaAcaraImport implements ToCollection, WithHeadingRow
         $key = preg_replace('/[\x00-\x1F\x7F\x{200B}\x{200C}\x{200D}\x{FEFF}]/u', '', $key);
         $key = str_replace(['_', '.', '/', '\\'], ' ', $key);
         $key = preg_replace('/\s+/u', ' ', $key);
+
         return mb_strtolower($key, 'UTF-8');
     }
 
@@ -635,6 +653,7 @@ class SkBeritaAcaraImport implements ToCollection, WithHeadingRow
         if (is_numeric($value)) {
             return rtrim(rtrim(number_format((float) $value, 10, '.', ''), '0'), '.');
         }
+
         return trim((string) $value);
     }
 
@@ -668,6 +687,7 @@ class SkBeritaAcaraImport implements ToCollection, WithHeadingRow
      * Find file in Google Drive folder by name
      * Try multiple extensions
      * ✨ OPTIMIZATION 1 & 2: Use cached file list, remove redundant API calls
+     *
      * @return array|null [fileId, fileName] or null if not found
      */
     private function findFileInFolder(string $folderId, string $fileName, array $extensions): ?array
@@ -676,61 +696,62 @@ class SkBeritaAcaraImport implements ToCollection, WithHeadingRow
             // ✨ OPTIMIZATION 1: Check if we need to fetch file list from cache or API
             if ($this->cachedDriveFiles === null || $this->cachedFolderId !== $folderId) {
                 // First time or different folder - fetch from API
-                Log::info("Fetching Drive folder file list (cache MISS)", [
+                Log::info('Fetching Drive folder file list (cache MISS)', [
                     'folder_id' => $folderId,
                     'cache_was_null' => $this->cachedDriveFiles === null,
-                    'folder_changed' => $this->cachedFolderId !== $folderId
+                    'folder_changed' => $this->cachedFolderId !== $folderId,
                 ]);
 
                 $this->cachedDriveFiles = $this->listAllFilesInFolder($folderId);
                 $this->cachedFolderId = $folderId;
 
-                Log::info("Drive folder file list cached", [
+                Log::info('Drive folder file list cached', [
                     'folder_id' => $folderId,
-                    'total_files' => count($this->cachedDriveFiles)
+                    'total_files' => count($this->cachedDriveFiles),
                 ]);
             } else {
                 // Using cached list
                 $this->results['performance']['cache_hits']++;
                 $this->results['performance']['api_calls_saved']++;
 
-                Log::debug("Using cached Drive folder file list (cache HIT)", [
+                Log::debug('Using cached Drive folder file list (cache HIT)', [
                     'folder_id' => $folderId,
-                    'cache_hits' => $this->results['performance']['cache_hits']
+                    'cache_hits' => $this->results['performance']['cache_hits'],
                 ]);
             }
 
             // ✨ OPTIMIZATION 2: Search in cached list (NO API call needed!)
             // This replaces the searchFileInDriveFolder() call
             foreach ($extensions as $ext) {
-                $fullName = $fileName . '.' . $ext;
+                $fullName = $fileName.'.'.$ext;
 
                 // ✨ DEBUG: Log each search attempt
-                Log::debug("Searching for file with extension", [
+                Log::debug('Searching for file with extension', [
                     'searching_for' => $fullName,
                     'searching_for_hex' => bin2hex($fullName),
-                    'extension' => $ext
+                    'extension' => $ext,
                 ]);
 
                 // Search in cached file list (case-insensitive comparison)
                 foreach ($this->cachedDriveFiles as $file) {
                     // ✨ DEBUG: Log comparison for files that start with same base
                     if (stripos($file['name'], $fileName) === 0) {
-                        Log::debug("Comparing similar file", [
+                        Log::debug('Comparing similar file', [
                             'searching_for' => $fullName,
                             'found_file' => $file['name'],
                             'found_file_hex' => bin2hex($file['name']),
-                            'strcasecmp_result' => strcasecmp($file['name'], $fullName)
+                            'strcasecmp_result' => strcasecmp($file['name'], $fullName),
                         ]);
                     }
 
                     if (strcasecmp($file['name'], $fullName) === 0) {
-                        Log::info("File found in cached list", [
+                        Log::info('File found in cached list', [
                             'filename' => $fullName,
                             'actual_filename' => $file['name'],
                             'file_id' => $file['id'],
-                            'cache_hit' => true
+                            'cache_hit' => true,
                         ]);
+
                         return [$file['id'], $file['name']]; // Return actual filename from Drive
                     }
                 }
@@ -739,30 +760,31 @@ class SkBeritaAcaraImport implements ToCollection, WithHeadingRow
             // If not found, log what we were looking for vs what exists
             // Also check if there's a similar filename (for debugging)
             $allFileNames = array_column($this->cachedDriveFiles, 'name');
-            $similarFiles = array_filter($allFileNames, function($name) use ($fileName) {
+            $similarFiles = array_filter($allFileNames, function ($name) use ($fileName) {
                 // Check if file starts with the same base name
                 return stripos($name, $fileName) === 0;
             });
 
             // ✨ DEBUG: Check if file exists anywhere in the list (case-insensitive)
-            $exactMatches = array_filter($allFileNames, function($name) use ($fileName) {
+            $exactMatches = array_filter($allFileNames, function ($name) use ($fileName) {
                 // Remove extension and compare
                 $nameWithoutExt = pathinfo($name, PATHINFO_FILENAME);
+
                 return strcasecmp($nameWithoutExt, $fileName) === 0;
             });
 
             // ✨ DEBUG: Export ALL filenames to log for troubleshooting (only first time)
             static $fullListLogged = false;
-            if (!$fullListLogged && count($allFileNames) < 200) {
-                Log::debug("Full file list from Drive folder", [
+            if (! $fullListLogged && count($allFileNames) < 200) {
+                Log::debug('Full file list from Drive folder', [
                     'folder_id' => $folderId,
                     'total_files' => count($allFileNames),
-                    'all_files' => $allFileNames
+                    'all_files' => $allFileNames,
                 ]);
                 $fullListLogged = true;
             }
 
-            Log::warning("File not found after trying all extensions", [
+            Log::warning('File not found after trying all extensions', [
                 'folder_id' => $folderId,
                 'searched_name' => $fileName,
                 'searched_name_hex' => bin2hex($fileName),
@@ -770,23 +792,25 @@ class SkBeritaAcaraImport implements ToCollection, WithHeadingRow
                 'available_files_count' => count($this->cachedDriveFiles),
                 'sample_files' => array_slice($allFileNames, 0, 10),
                 'similar_files_found' => array_values($similarFiles), // Files that start with same name
-                'exact_matches_any_ext' => array_values($exactMatches) // Files with exact base name
+                'exact_matches_any_ext' => array_values($exactMatches), // Files with exact base name
             ]);
 
             return null;
 
         } catch (\Exception $e) {
-            Log::error("Error finding file in Drive folder", [
+            Log::error('Error finding file in Drive folder', [
                 'folder_id' => $folderId,
                 'filename' => $fileName,
-                'error' => $e->getMessage()
+                'error' => $e->getMessage(),
             ]);
+
             return null;
         }
     }
 
     /**
      * List all files in a Google Drive folder (for debugging)
+     *
      * @return array Array of file names found in folder
      */
     private function listAllFilesInFolder(string $folderId): array
@@ -796,13 +820,13 @@ class SkBeritaAcaraImport implements ToCollection, WithHeadingRow
             $driveProperty = $reflection->getProperty('drive');
             $driveProperty->setAccessible(true);
 
-            if (!$this->driveService->isAvailable()) {
+            if (! $this->driveService->isAvailable()) {
                 return [];
             }
 
             $drive = $driveProperty->getValue($this->driveService);
 
-            if (!$drive) {
+            if (! $drive) {
                 return [];
             }
 
@@ -831,33 +855,34 @@ class SkBeritaAcaraImport implements ToCollection, WithHeadingRow
                     $fileList[] = [
                         'id' => $file->getId(),
                         'name' => $file->getName(),
-                        'mimeType' => $file->getMimeType()
+                        'mimeType' => $file->getMimeType(),
                     ];
                 }
 
                 $pageToken = $results->getNextPageToken();
 
-                Log::debug("Fetched page from Drive", [
+                Log::debug('Fetched page from Drive', [
                     'folder_id' => $folderId,
                     'files_in_page' => count($files),
                     'total_so_far' => count($fileList),
-                    'has_next_page' => !empty($pageToken)
+                    'has_next_page' => ! empty($pageToken),
                 ]);
 
             } while ($pageToken);
 
-            Log::info("All files fetched from Drive folder", [
+            Log::info('All files fetched from Drive folder', [
                 'folder_id' => $folderId,
-                'total_files' => count($fileList)
+                'total_files' => count($fileList),
             ]);
 
             return $fileList;
 
         } catch (\Exception $e) {
-            Log::error("Error listing files in Drive folder", [
+            Log::error('Error listing files in Drive folder', [
                 'folder_id' => $folderId,
-                'error' => $e->getMessage()
+                'error' => $e->getMessage(),
             ]);
+
             return [];
         }
     }
@@ -876,14 +901,14 @@ class SkBeritaAcaraImport implements ToCollection, WithHeadingRow
             $driveProperty->setAccessible(true);
 
             // Initialize the service first
-            if (!$this->driveService->isAvailable()) {
-                throw new \Exception("Google Drive service not available");
+            if (! $this->driveService->isAvailable()) {
+                throw new \Exception('Google Drive service not available');
             }
 
             $drive = $driveProperty->getValue($this->driveService);
 
-            if (!$drive) {
-                throw new \Exception("Drive instance not initialized");
+            if (! $drive) {
+                throw new \Exception('Drive instance not initialized');
             }
 
             // Escape filename for query
@@ -902,24 +927,26 @@ class SkBeritaAcaraImport implements ToCollection, WithHeadingRow
 
             $files = $results->getFiles();
 
-            if (!empty($files)) {
+            if (! empty($files)) {
                 return $files[0]->getId();
             }
 
             return null;
 
         } catch (\Exception $e) {
-            Log::error("Error searching file in Drive", [
+            Log::error('Error searching file in Drive', [
                 'folder_id' => $folderId,
                 'filename' => $fileName,
-                'error' => $e->getMessage()
+                'error' => $e->getMessage(),
             ]);
+
             return null;
         }
     }
 
     /**
      * Download file from Google Drive to temp location
+     *
      * @return string|null Path to downloaded temp file
      */
     private function downloadFileFromDrive(string $fileId, string $fileName): ?string
@@ -932,47 +959,48 @@ class SkBeritaAcaraImport implements ToCollection, WithHeadingRow
 
             $drive = $driveProperty->getValue($this->driveService);
 
-            if (!$drive) {
-                throw new \Exception("Drive instance not initialized");
+            if (! $drive) {
+                throw new \Exception('Drive instance not initialized');
             }
 
             // Download file content
             $response = $drive->files->get($fileId, [
                 'alt' => 'media',
-                'supportsAllDrives' => true
+                'supportsAllDrives' => true,
             ]);
 
             $content = $response->getBody()->getContents();
 
             if (empty($content)) {
-                throw new \Exception("Downloaded file is empty");
+                throw new \Exception('Downloaded file is empty');
             }
 
             // Create temp directory if not exists
             $tempDir = storage_path('app/temp');
-            if (!is_dir($tempDir)) {
+            if (! is_dir($tempDir)) {
                 mkdir($tempDir, 0755, true);
             }
 
             // Save to temp file
-            $tempPath = $tempDir . '/' . uniqid('ba_import_') . '_' . $fileName;
+            $tempPath = $tempDir.'/'.uniqid('ba_import_').'_'.$fileName;
             file_put_contents($tempPath, $content);
 
-            Log::info("File downloaded from Drive to temp", [
+            Log::info('File downloaded from Drive to temp', [
                 'file_id' => $fileId,
                 'filename' => $fileName,
                 'temp_path' => $tempPath,
-                'size' => strlen($content)
+                'size' => strlen($content),
             ]);
 
             return $tempPath;
 
         } catch (\Exception $e) {
-            Log::error("Error downloading file from Drive", [
+            Log::error('Error downloading file from Drive', [
                 'file_id' => $fileId,
                 'filename' => $fileName,
-                'error' => $e->getMessage()
+                'error' => $e->getMessage(),
             ]);
+
             return null;
         }
     }
@@ -984,8 +1012,9 @@ class SkBeritaAcaraImport implements ToCollection, WithHeadingRow
     private function buildFolderPath(string $module, string $reffId, ?string $customerName = null): string
     {
         $module = strtoupper($module); // SK / SR
-        $slug   = $customerName ? \Illuminate\Support\Str::slug($customerName, '_') : null;
-        $leaf   = $slug ? "{$reffId}__{$slug}" : $reffId;
+        $slug = $customerName ? Str::slug($customerName, '_') : null;
+        $leaf = $slug ? "{$reffId}__{$slug}" : $reffId;
+
         return "aergas/{$module}/{$leaf}";
     }
 }

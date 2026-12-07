@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -15,26 +16,25 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property string $reff_id_pelanggan
  * @property string|null $nama_pelanggan
  * @property string|null $alamat
- * @property \Carbon\Carbon|null $pilot_tanggal_sk
- * @property \Carbon\Carbon|null $pilot_tanggal_sr
- * @property \Carbon\Carbon|null $pilot_tanggal_gas_in
+ * @property Carbon|null $pilot_tanggal_sk
+ * @property Carbon|null $pilot_tanggal_sr
+ * @property Carbon|null $pilot_tanggal_gas_in
  * @property string|null $pilot_status_sk
  * @property string|null $pilot_status_sr
  * @property string|null $pilot_status_gas_in
  * @property array|null $pilot_raw_data
- * @property \Carbon\Carbon|null $db_tanggal_sk
- * @property \Carbon\Carbon|null $db_tanggal_sr
- * @property \Carbon\Carbon|null $db_tanggal_gas_in
+ * @property Carbon|null $db_tanggal_sk
+ * @property Carbon|null $db_tanggal_sr
+ * @property Carbon|null $db_tanggal_gas_in
  * @property string|null $db_status_sk
  * @property string|null $db_status_sr
  * @property string|null $db_status_gas_in
  * @property string $comparison_status
  * @property array|null $differences
  * @property int|null $uploaded_by
- * @property \Carbon\Carbon|null $created_at
- * @property \Carbon\Carbon|null $updated_at
- *
- * @property-read \App\Models\User|null $uploader
+ * @property Carbon|null $created_at
+ * @property Carbon|null $updated_at
+ * @property-read User|null $uploader
  */
 class PilotComparison extends Model
 {
@@ -86,9 +86,13 @@ class PilotComparison extends Model
 
     // Status constants
     public const STATUS_MATCH = 'match';
+
     public const STATUS_DATE_MISMATCH = 'date_mismatch';
+
     public const STATUS_STATUS_MISMATCH = 'status_mismatch';
+
     public const STATUS_MISSING_IN_DB = 'missing_in_db';
+
     public const STATUS_MISSING_IN_PILOT = 'missing_in_pilot';
 
     /**
@@ -150,7 +154,7 @@ class PilotComparison extends Model
      */
     public function hasDifferences(): bool
     {
-        return !empty($this->differences) && count($this->differences) > 0;
+        return ! empty($this->differences) && count($this->differences) > 0;
     }
 
     /**
@@ -158,7 +162,7 @@ class PilotComparison extends Model
      */
     public function getFormattedDifferences(): array
     {
-        if (!$this->hasDifferences()) {
+        if (! $this->hasDifferences()) {
             return [];
         }
 

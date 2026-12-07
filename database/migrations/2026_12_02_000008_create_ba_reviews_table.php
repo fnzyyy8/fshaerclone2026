@@ -71,7 +71,7 @@ return new class extends Migration
             $now = now();
             foreach ($existingSignatures as $sig) {
                 $moduleName = $moduleMap[$sig->ba_type] ?? null;
-                if (!$moduleName) {
+                if (! $moduleName) {
                     continue;
                 }
 

@@ -3,22 +3,23 @@
 namespace App\Http\Controllers\Web;
 
 use App\Http\Controllers\Controller;
-use App\Models\JalurJointData;
+use App\Jobs\SyncJointToGoogleSheets;
 use App\Models\JalurCluster;
 use App\Models\JalurFittingType;
-use App\Models\JalurLineNumber;
+use App\Models\JalurJointData;
 use App\Models\JalurJointNumber;
+use App\Models\JalurLineNumber;
 use App\Models\PhotoApproval;
+use App\Services\GoogleDriveService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
-use App\Services\PhotoApprovalService;
+use Illuminate\Support\Str;
 
 class JalurJointController extends Controller
 {
-
     public function index(Request $request)
     {
         $query = JalurJointData::query()->with(['cluster', 'fittingType', 'tracerApprover', 'cgpApprover']);
@@ -142,7 +143,7 @@ class JalurJointController extends Controller
 
         // Get cluster and fitting type
         $cluster = JalurCluster::findOrFail($validated['cluster_id']);
-        $fittingType = !empty($validated['fitting_type_id']) ? JalurFittingType::findOrFail($validated['fitting_type_id']) : null;
+        $fittingType = ! empty($validated['fitting_type_id']) ? JalurFittingType::findOrFail($validated['fitting_type_id']) : null;
 
         // Get diameter to determine joint number format
         $diameter = $request->input('diameter_filter');
@@ -154,11 +155,11 @@ class JalurJointController extends Controller
             // Special format for Diameter 90: {TipePenyambungan}.{Nomor}
             if ($diameter == '90') {
                 $tipePenyambungan = $validated['tipe_penyambungan']; // BF or EF
-                $nomorJoint = $tipePenyambungan . '.' . $validated['nomor_joint_suffix']; // e.g., BF.01
+                $nomorJoint = $tipePenyambungan.'.'.$validated['nomor_joint_suffix']; // e.g., BF.01
             } else {
                 // Standard format: {Cluster}-{Fitting}{Nomor}
                 $fittingCode = $fittingType ? $fittingType->code_fitting : 'XX';
-                $nomorJoint = $cluster->code_cluster . '-' . $fittingCode . $validated['nomor_joint_suffix'];
+                $nomorJoint = $cluster->code_cluster.'-'.$fittingCode.$validated['nomor_joint_suffix'];
             }
 
             $jointNumberId = null;
@@ -173,7 +174,7 @@ class JalurJointController extends Controller
                     ->with('error', 'Nomor joint yang dipilih tidak sesuai dengan cluster.');
             }
 
-            if (!empty($validated['fitting_type_id']) && $selectedJointNumber->fitting_type_id != $validated['fitting_type_id']) {
+            if (! empty($validated['fitting_type_id']) && $selectedJointNumber->fitting_type_id != $validated['fitting_type_id']) {
                 return back()
                     ->withInput()
                     ->with('error', 'Nomor joint yang dipilih tidak sesuai dengan fitting type.');
@@ -192,7 +193,7 @@ class JalurJointController extends Controller
 
         // Check if joint number already exists (including soft deleted)
         $existingJoint = JalurJointData::withTrashed()->where('nomor_joint', $nomorJoint)->first();
-        if ($existingJoint && !$existingJoint->trashed()) {
+        if ($existingJoint && ! $existingJoint->trashed()) {
             return back()
                 ->withInput()
                 ->with('error', "Nomor joint {$nomorJoint} sudah digunakan. Silakan gunakan nomor lain.");
@@ -215,11 +216,11 @@ class JalurJointController extends Controller
 
             try {
                 // Upload to Google Drive with custom path structure
-                $googleDriveService = app(\App\Services\GoogleDriveService::class);
+                $googleDriveService = app(GoogleDriveService::class);
 
                 // Create custom path: jalur_joint/cluster_slug/JointNumber/Date/
                 $clusterName = $cluster->nama_cluster;
-                $clusterSlug = \Illuminate\Support\Str::slug($clusterName, '_');
+                $clusterSlug = Str::slug($clusterName, '_');
                 $customDrivePath = "jalur_joint/{$clusterSlug}/{$nomorJoint}/{$tanggalFolder}";
 
                 // Upload with custom path
@@ -233,15 +234,15 @@ class JalurJointController extends Controller
                 $photoPath = $uploadResult['url'] ?? $uploadResult['path'];
 
             } catch (\Exception $e) {
-                Log::error("Google Drive upload failed for joint: " . $e->getMessage());
+                Log::error('Google Drive upload failed for joint: '.$e->getMessage());
 
                 // Fallback to local storage
-                $fileName = time() . '_' . $file->getClientOriginalName();
-                $fallbackPath = "jalur/joint/{$nomorJoint}/" . $fileName;
+                $fileName = time().'_'.$file->getClientOriginalName();
+                $fallbackPath = "jalur/joint/{$nomorJoint}/".$fileName;
                 Storage::disk('public')->put($fallbackPath, file_get_contents($file));
                 $photoPath = $fallbackPath;
             }
-        } else if ($uploadMethod === 'link' && $validated['foto_evidence_joint_link']) {
+        } elseif ($uploadMethod === 'link' && $validated['foto_evidence_joint_link']) {
             // Handle Google Drive link download
             $driveLink = $validated['foto_evidence_joint_link'];
 
@@ -252,11 +253,11 @@ class JalurJointController extends Controller
 
             try {
                 // Download and upload from Google Drive link
-                $googleDriveService = app(\App\Services\GoogleDriveService::class);
+                $googleDriveService = app(GoogleDriveService::class);
 
                 // Create custom path: jalur_joint/cluster_slug/JointNumber/Date/
                 $clusterName = $cluster->nama_cluster;
-                $clusterSlug = \Illuminate\Support\Str::slug($clusterName, '_');
+                $clusterSlug = Str::slug($clusterName, '_');
                 $customDrivePath = "jalur_joint/{$clusterSlug}/{$nomorJoint}/{$tanggalFolder}";
 
                 // Copy from Google Drive link to our Drive folder
@@ -264,17 +265,18 @@ class JalurJointController extends Controller
 
                 $photoPath = $copyResult['url'] ?? $copyResult['path'];
 
-                Log::info("Successfully downloaded and saved photo from Google Drive link", [
+                Log::info('Successfully downloaded and saved photo from Google Drive link', [
                     'joint_number' => $nomorJoint,
                     'drive_link' => $driveLink,
-                    'saved_path' => $photoPath
+                    'saved_path' => $photoPath,
                 ]);
 
             } catch (\Exception $e) {
-                Log::error("Failed to download from Google Drive link: " . $e->getMessage(), [
+                Log::error('Failed to download from Google Drive link: '.$e->getMessage(), [
                     'joint_number' => $nomorJoint,
-                    'drive_link' => $driveLink
+                    'drive_link' => $driveLink,
                 ]);
+
                 return back()
                     ->withInput()
                     ->with('error', 'Gagal mendownload foto dari Google Drive. Pastikan link dapat diakses publik.');
@@ -284,7 +286,7 @@ class JalurJointController extends Controller
         // Build joint_code based on mode
         if ($jointNumberMode === 'manual') {
             $fittingCode = $fittingType ? $fittingType->code_fitting : 'XX';
-            $validated['joint_code'] = $fittingCode . $validated['nomor_joint_suffix']; // e.g., ET002
+            $validated['joint_code'] = $fittingCode.$validated['nomor_joint_suffix']; // e.g., ET002
             $jointSuffix = $validated['nomor_joint_suffix']; // Save for later use
         } else {
             // For select mode, get joint_code from selected joint number
@@ -327,8 +329,9 @@ class JalurJointController extends Controller
 
             // Double-check joint number availability right before insert
             $existingJoint = JalurJointData::withTrashed()->where('nomor_joint', $nomorJoint)->first();
-            if ($existingJoint && !$existingJoint->trashed()) {
+            if ($existingJoint && ! $existingJoint->trashed()) {
                 DB::rollBack();
+
                 return back()
                     ->withInput()
                     ->with('error', "Nomor joint {$nomorJoint} sudah digunakan. Silakan gunakan nomor lain.");
@@ -342,7 +345,7 @@ class JalurJointController extends Controller
                 $jointCode = str_pad($jointSuffix, 3, '0', STR_PAD_LEFT);
                 $existingJointNumber = JalurJointNumber::where('nomor_joint', $nomorJoint)->first();
 
-                if (!$existingJointNumber) {
+                if (! $existingJointNumber) {
                     JalurJointNumber::create([
                         'cluster_id' => $validated['cluster_id'],
                         'fitting_type_id' => $validated['fitting_type_id'],
@@ -403,9 +406,10 @@ class JalurJointController extends Controller
 
         } catch (\Exception $e) {
             DB::rollBack();
+
             return back()
                 ->withInput()
-                ->with('error', 'Gagal menyimpan data joint: ' . $e->getMessage());
+                ->with('error', 'Gagal menyimpan data joint: '.$e->getMessage());
         }
     }
 
@@ -418,7 +422,7 @@ class JalurJointController extends Controller
             'cgpApprover',
             'photoApprovals',
             'createdBy',
-            'updatedBy'
+            'updatedBy',
         ]);
 
         $photoSlots = $joint->getSlotCompletionStatus();
@@ -428,7 +432,7 @@ class JalurJointController extends Controller
 
     public function edit(JalurJointData $joint)
     {
-        if (!in_array($joint->status_laporan, ['draft', 'revisi_tracer', 'revisi_cgp'])) {
+        if (! in_array($joint->status_laporan, ['draft', 'revisi_tracer', 'revisi_cgp'])) {
             return back()->with('error', 'Data joint ini tidak dapat diedit.');
         }
 
@@ -446,7 +450,7 @@ class JalurJointController extends Controller
 
     public function update(Request $request, JalurJointData $joint)
     {
-        if (!in_array($joint->status_laporan, ['draft', 'revisi_tracer', 'revisi_cgp'])) {
+        if (! in_array($joint->status_laporan, ['draft', 'revisi_tracer', 'revisi_cgp'])) {
             return back()->with('error', 'Data joint ini tidak dapat diedit.');
         }
 
@@ -476,9 +480,9 @@ class JalurJointController extends Controller
 
         // Handle Photo Uploads (Foto Sebelum & Sesudah)
         $singlePhotos = ['foto_sebelum', 'foto_sesudah'];
-        $googleDriveService = app(\App\Services\GoogleDriveService::class);
+        $googleDriveService = app(GoogleDriveService::class);
         $nomorJoint = $joint->nomor_joint;
-        $clusterSlug = \Illuminate\Support\Str::slug($joint->cluster->nama_cluster, '_');
+        $clusterSlug = Str::slug($joint->cluster->nama_cluster, '_');
         $tanggalFolder = $joint->tanggal_joint->format('Y-m-d');
         $customDrivePath = "jalur_joint/{$clusterSlug}/{$nomorJoint}/{$tanggalFolder}";
 
@@ -533,7 +537,7 @@ class JalurJointController extends Controller
                         PhotoApproval::create($photoData);
                     }
                 } catch (\Exception $e) {
-                    Log::error("Failed to upload {$fieldName} for joint {$joint->id}: " . $e->getMessage());
+                    Log::error("Failed to upload {$fieldName} for joint {$joint->id}: ".$e->getMessage());
                     // Fallback to local not fully implemented here to save space, assuming Drive works or catching error
                 }
             }
@@ -567,14 +571,14 @@ class JalurJointController extends Controller
                     ];
 
                 } catch (\Exception $e) {
-                    Log::error("Failed to upload info photo for joint {$joint->id}: " . $e->getMessage());
+                    Log::error("Failed to upload info photo for joint {$joint->id}: ".$e->getMessage());
                 }
             }
         }
 
         // Handle Foto Evidence Joint uploads (multiple)
         if ($request->hasFile('foto_evidence_joint')) {
-            Log::info("Update Joint: Foto evidence joint detected for upload. Count: " . count($request->file('foto_evidence_joint')));
+            Log::info('Update Joint: Foto evidence joint detected for upload. Count: '.count($request->file('foto_evidence_joint')));
 
             foreach ($request->file('foto_evidence_joint') as $index => $file) {
                 // REPLACE Logic by Index
@@ -604,7 +608,7 @@ class JalurJointController extends Controller
                         $customFileName
                     );
 
-                    Log::info("Update Joint: Upload success for {$fieldName}. URL: " . ($uploadResult['url'] ?? 'N/A'));
+                    Log::info("Update Joint: Upload success for {$fieldName}. URL: ".($uploadResult['url'] ?? 'N/A'));
 
                     $photoData = [
                         'module_name' => 'jalur_joint',
@@ -628,7 +632,7 @@ class JalurJointController extends Controller
                         'cgp_notes' => null,
                         'ai_confidence_score' => null,
                         'ai_validation_result' => null,
-                        'ai_approved_at' => null
+                        'ai_approved_at' => null,
                     ];
 
                     if ($existingPhoto) {
@@ -643,15 +647,15 @@ class JalurJointController extends Controller
                     }
 
                 } catch (\Exception $e) {
-                    Log::error("Failed to upload/update foto_evidence_joint for joint {$joint->id}: " . $e->getMessage());
+                    Log::error("Failed to upload/update foto_evidence_joint for joint {$joint->id}: ".$e->getMessage());
                 }
             }
         } else {
-            Log::info("Update Joint: No foto_evidence_joint file detected in request.");
+            Log::info('Update Joint: No foto_evidence_joint file detected in request.');
         }
 
         // Sync to Google Sheets after update
-        \App\Jobs\SyncJointToGoogleSheets::dispatch($joint);
+        SyncJointToGoogleSheets::dispatch($joint);
 
         return redirect()
             ->route('jalur.joint.show', $joint)
@@ -684,14 +688,14 @@ class JalurJointController extends Controller
         } catch (\Exception $e) {
             DB::rollBack();
 
-            return back()->with('error', 'Gagal menghapus data joint: ' . $e->getMessage());
+            return back()->with('error', 'Gagal menghapus data joint: '.$e->getMessage());
         }
     }
 
     // Approval methods
     public function approveByTracer(Request $request, JalurJointData $joint)
     {
-        if (!$joint->canApproveByTracer()) {
+        if (! $joint->canApproveByTracer()) {
             return back()->with('error', 'Data joint ini tidak dapat di-approve oleh tracer.');
         }
 
@@ -723,7 +727,7 @@ class JalurJointController extends Controller
 
     public function approveByCgp(Request $request, JalurJointData $joint)
     {
-        if (!$joint->canApproveByCgp()) {
+        if (! $joint->canApproveByCgp()) {
             return back()->with('error', 'Data joint ini tidak dapat di-approve oleh CGP.');
         }
 
@@ -775,11 +779,11 @@ class JalurJointController extends Controller
             $photoPath = null;
             try {
                 // Upload to Google Drive with custom path structure
-                $googleDriveService = app(\App\Services\GoogleDriveService::class);
+                $googleDriveService = app(GoogleDriveService::class);
 
                 // Create custom path: jalur_joint/cluster_slug/JointNumber/Date/
                 $clusterName = $joint->cluster->nama_cluster;
-                $clusterSlug = \Illuminate\Support\Str::slug($clusterName, '_');
+                $clusterSlug = Str::slug($clusterName, '_');
                 $customDrivePath = "jalur_joint/{$clusterSlug}/{$joint->nomor_joint}/{$tanggalFolder}";
 
                 // Upload with custom path
@@ -793,11 +797,11 @@ class JalurJointController extends Controller
                 $photoPath = $uploadResult['url'] ?? $uploadResult['path'];
 
             } catch (\Exception $e) {
-                Log::error("Google Drive upload failed for joint photo: " . $e->getMessage());
+                Log::error('Google Drive upload failed for joint photo: '.$e->getMessage());
 
                 // Fallback to local storage
-                $fileName = time() . '_' . $file->getClientOriginalName();
-                $fallbackPath = "jalur/joint/{$joint->nomor_joint}/" . $fileName;
+                $fileName = time().'_'.$file->getClientOriginalName();
+                $fallbackPath = "jalur/joint/{$joint->nomor_joint}/".$fileName;
                 Storage::disk('public')->put($fallbackPath, file_get_contents($file));
                 $photoPath = $fallbackPath;
             }
@@ -842,7 +846,7 @@ class JalurJointController extends Controller
             return back()->with('success', 'Foto berhasil diupload.');
 
         } catch (\Exception $e) {
-            return back()->with('error', 'Gagal upload foto: ' . $e->getMessage());
+            return back()->with('error', 'Gagal upload foto: '.$e->getMessage());
         }
     }
 
@@ -850,7 +854,7 @@ class JalurJointController extends Controller
     {
         // If module status is beyond draft, reset it to draft when photo is replaced
         // This ensures consistency between photo status and module status
-        if (!in_array($joint->status_laporan, ['draft'])) {
+        if (! in_array($joint->status_laporan, ['draft'])) {
             $joint->update([
                 'status_laporan' => 'draft',
                 'tracer_approved_by' => null,
@@ -859,13 +863,13 @@ class JalurJointController extends Controller
                 'cgp_approved_by' => null,
                 'cgp_approved_at' => null,
                 'cgp_notes' => null,
-                'updated_by' => Auth::id()
+                'updated_by' => Auth::id(),
             ]);
 
             Log::info('Module status reset to draft due to photo replacement', [
                 'joint_id' => $joint->id,
                 'nomor_joint' => $joint->nomor_joint,
-                'user_id' => Auth::id()
+                'user_id' => Auth::id(),
             ]);
         }
     }
@@ -886,7 +890,7 @@ class JalurJointController extends Controller
         $clusterId = $request->input('cluster_id');
         $diameter = $request->input('diameter');
 
-        if (!$clusterId) {
+        if (! $clusterId) {
             return response()->json([]);
         }
 
@@ -908,14 +912,14 @@ class JalurJointController extends Controller
     {
         $clusterId = $request->input('cluster_id');
 
-        if (!$clusterId) {
+        if (! $clusterId) {
             return response()->json([]);
         }
 
         $diameters = JalurLineNumber::byCluster($clusterId)
             ->active()
             ->distinct()
-            ->orderByRaw("CAST(diameter AS UNSIGNED)")
+            ->orderByRaw('CAST(diameter AS UNSIGNED)')
             ->pluck('diameter');
 
         return response()->json($diameters);
@@ -926,7 +930,7 @@ class JalurJointController extends Controller
         $clusterId = $request->input('cluster_id');
         $fittingTypeId = $request->input('fitting_type_id');
 
-        if (!$clusterId || !$fittingTypeId) {
+        if (! $clusterId || ! $fittingTypeId) {
             return response()->json([]);
         }
 
@@ -941,13 +945,13 @@ class JalurJointController extends Controller
     {
         $jointNumberId = $request->input('joint_number_id');
 
-        if (!$jointNumberId) {
+        if (! $jointNumberId) {
             return response()->json(['error' => 'Joint number ID is required'], 400);
         }
 
         $jointNumber = JalurJointNumber::with(['usedByJoint'])->find($jointNumberId);
 
-        if (!$jointNumber) {
+        if (! $jointNumber) {
             return response()->json(['error' => 'Joint number not found'], 404);
         }
 
@@ -956,12 +960,12 @@ class JalurJointController extends Controller
             ->whereNull('deleted_at')
             ->first();
 
-        $hasConflict = $conflictingJoint && (!$jointNumber->usedByJoint || $conflictingJoint->id !== $jointNumber->usedByJoint->id);
+        $hasConflict = $conflictingJoint && (! $jointNumber->usedByJoint || $conflictingJoint->id !== $jointNumber->usedByJoint->id);
 
         return response()->json([
             'id' => $jointNumber->id,
             'nomor_joint' => $jointNumber->nomor_joint,
-            'is_available' => !$jointNumber->is_used && $jointNumber->is_active && !$hasConflict,
+            'is_available' => ! $jointNumber->is_used && $jointNumber->is_active && ! $hasConflict,
             'is_used' => $jointNumber->is_used || $hasConflict,
             'is_active' => $jointNumber->is_active,
             'status_message' => $this->getJointNumberStatusMessage($jointNumber, $conflictingJoint),
@@ -970,21 +974,21 @@ class JalurJointController extends Controller
                 'nomor_joint' => $jointNumber->usedByJoint->nomor_joint,
                 'created_at' => $jointNumber->usedByJoint->created_at->format('d/m/Y H:i'),
             ] : ($conflictingJoint ? [
-                    'id' => $conflictingJoint->id,
-                    'nomor_joint' => $conflictingJoint->nomor_joint,
-                    'created_at' => $conflictingJoint->created_at->format('d/m/Y H:i'),
-                ] : null),
+                'id' => $conflictingJoint->id,
+                'nomor_joint' => $conflictingJoint->nomor_joint,
+                'created_at' => $conflictingJoint->created_at->format('d/m/Y H:i'),
+            ] : null),
         ]);
     }
 
     private function getJointNumberStatusMessage(JalurJointNumber $jointNumber, $conflictingJoint = null): string
     {
-        if (!$jointNumber->is_active) {
+        if (! $jointNumber->is_active) {
             return 'Nomor joint tidak aktif dan tidak dapat digunakan';
         }
 
         // Check for conflicting joint first
-        if ($conflictingJoint && (!$jointNumber->usedByJoint || $conflictingJoint->id !== $jointNumber->usedByJoint->id)) {
+        if ($conflictingJoint && (! $jointNumber->usedByJoint || $conflictingJoint->id !== $jointNumber->usedByJoint->id)) {
             return "Nomor joint sudah digunakan oleh joint {$conflictingJoint->nomor_joint} pada {$conflictingJoint->created_at->format('d/m/Y H:i')}";
         }
 
@@ -993,6 +997,7 @@ class JalurJointController extends Controller
             if ($usedBy) {
                 return "Nomor joint sudah digunakan oleh joint {$usedBy->nomor_joint} pada {$usedBy->created_at->format('d/m/Y H:i')}";
             }
+
             return 'Nomor joint sudah digunakan';
         }
 
@@ -1006,14 +1011,14 @@ class JalurJointController extends Controller
 
         // Upload file ke folder terakhir
         $ext = strtolower($file->getClientOriginalExtension() ?: 'jpg');
-        $fullFileName = $fileName . '.' . $ext;
+        $fullFileName = $fileName.'.'.$ext;
 
         $uploadResult = $googleDriveService->uploadFile($file, $folderId, $fullFileName);
 
         return [
-            'path' => $customPath . '/' . $fullFileName,
+            'path' => $customPath.'/'.$fullFileName,
             'drive_file_id' => $uploadResult['id'] ?? null,
-            'url' => $uploadResult['webViewLink'] ?? $uploadResult['webContentLink'] ?? null
+            'url' => $uploadResult['webViewLink'] ?? $uploadResult['webContentLink'] ?? null,
         ];
     }
 
@@ -1023,18 +1028,18 @@ class JalurJointController extends Controller
 
         if (empty($nomorJoint)) {
             return response()->json([
-                'error' => 'Nomor joint is required'
+                'error' => 'Nomor joint is required',
             ], 400);
         }
 
         // Check if joint number already exists (only active records)
         $existingJoint = JalurJointData::where('nomor_joint', $nomorJoint)->first();
-        $isAvailable = !$existingJoint;
+        $isAvailable = ! $existingJoint;
 
         return response()->json([
             'is_available' => $isAvailable,
             'nomor_joint' => $nomorJoint,
-            'used_by' => !$isAvailable && $existingJoint ? [
+            'used_by' => ! $isAvailable && $existingJoint ? [
                 'id' => $existingJoint->id,
                 'nomor_joint' => $existingJoint->nomor_joint,
                 'created_at' => $existingJoint->created_at->format('Y-m-d H:i:s'),

@@ -36,23 +36,26 @@ class AssignUserRole extends Command
 
         // Find user by ID or username
         $user = User::where('id', $userIdentifier)
-                   ->orWhere('username', $userIdentifier)
-                   ->first();
+            ->orWhere('username', $userIdentifier)
+            ->first();
 
-        if (!$user) {
+        if (! $user) {
             $this->error("User '{$userIdentifier}' not found.");
+
             return 1;
         }
 
         // List roles option
         if ($this->option('list')) {
             $this->showUserRoles($user);
+
             return 0;
         }
 
         // Validate role
-        if (!in_array($role, UserRole::AVAILABLE_ROLES)) {
-            $this->error("Invalid role '{$role}'. Available roles: " . implode(', ', UserRole::AVAILABLE_ROLES));
+        if (! in_array($role, UserRole::AVAILABLE_ROLES)) {
+            $this->error("Invalid role '{$role}'. Available roles: ".implode(', ', UserRole::AVAILABLE_ROLES));
+
             return 1;
         }
 
@@ -77,10 +80,12 @@ class AssignUserRole extends Command
             }
 
             $this->showUserRoles($user);
+
             return 0;
 
         } catch (\Exception $e) {
-            $this->error("❌ Failed to assign role: " . $e->getMessage());
+            $this->error('❌ Failed to assign role: '.$e->getMessage());
+
             return 1;
         }
     }
@@ -97,10 +102,12 @@ class AssignUserRole extends Command
             }
 
             $this->showUserRoles($user);
+
             return 0;
 
         } catch (\Exception $e) {
-            $this->error("❌ Failed to remove role: " . $e->getMessage());
+            $this->error('❌ Failed to remove role: '.$e->getMessage());
+
             return 1;
         }
     }
@@ -111,7 +118,7 @@ class AssignUserRole extends Command
 
         $this->newLine();
         $this->line("👤 User: {$user->username} ({$user->full_name})");
-        $this->line("🔑 Active Roles: " . (empty($roles) ? 'None' : implode(', ', $roles)));
+        $this->line('🔑 Active Roles: '.(empty($roles) ? 'None' : implode(', ', $roles)));
 
         if ($user->role) {
             $this->line("📝 Legacy Role: {$user->role}");

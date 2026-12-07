@@ -5,7 +5,6 @@ namespace App\Console\Commands;
 use App\Models\JalurJointData;
 use App\Models\JalurJointNumber;
 use Illuminate\Console\Command;
-use Illuminate\Support\Facades\DB;
 
 class SyncJalurJointNumbers extends Command
 {
@@ -37,9 +36,10 @@ class SyncJalurJointNumbers extends Command
         $this->info("Found {$jointData->count()} unique joint numbers in jalur_joint_data");
         $this->newLine();
 
-        if (!$force && !$dryRun) {
-            if (!$this->confirm('Do you want to continue?')) {
+        if (! $force && ! $dryRun) {
+            if (! $this->confirm('Do you want to continue?')) {
                 $this->warn('Cancelled.');
+
                 return 0;
             }
         }
@@ -59,7 +59,7 @@ class SyncJalurJointNumbers extends Command
 
                 if ($existingJoint) {
                     // Update is_used status if not already marked as used or if used_by_joint_id is NULL
-                    if ((!$existingJoint->is_used || !$existingJoint->used_by_joint_id) && !$dryRun && $actualJointData) {
+                    if ((! $existingJoint->is_used || ! $existingJoint->used_by_joint_id) && ! $dryRun && $actualJointData) {
                         $existingJoint->update([
                             'is_used' => true,
                             'is_active' => true,
@@ -71,10 +71,11 @@ class SyncJalurJointNumbers extends Command
                     } else {
                         $existing++;
                     }
+
                     return;
                 }
 
-                if (!$dryRun && $actualJointData) {
+                if (! $dryRun && $actualJointData) {
                     // Create new joint number record
                     JalurJointNumber::create([
                         'nomor_joint' => $joint->nomor_joint,
@@ -94,7 +95,7 @@ class SyncJalurJointNumbers extends Command
 
             } catch (\Exception $e) {
                 $errors++;
-                $this->error("Error processing {$joint->nomor_joint}: " . $e->getMessage());
+                $this->error("Error processing {$joint->nomor_joint}: ".$e->getMessage());
             }
         });
 

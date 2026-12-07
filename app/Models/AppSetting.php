@@ -13,18 +13,21 @@ class AppSetting extends Model
     protected $fillable = ['key', 'value'];
 
     public const DEFAULT_KECAMATAN = 'DEPOK';
+
     public const DEFAULT_KOTA_KABUPATEN = 'SLEMAN';
+
     public const DEFAULT_PROVINSI = 'D.I. YOGYAKARTA';
 
     public static function getValue(string $key, ?string $default = null): ?string
     {
         try {
-            if (!Schema::hasTable('app_settings')) {
+            if (! Schema::hasTable('app_settings')) {
                 return $default;
             }
 
             return Cache::remember("app_setting:{$key}", 3600, function () use ($key, $default) {
                 $record = static::where('key', $key)->first();
+
                 return ($record && $record->value !== null && $record->value !== '')
                     ? $record->value
                     : $default;
@@ -60,10 +63,10 @@ class AppSetting extends Model
     public static function defaultIsometricAsmeSpecs(): array
     {
         return [
-            'design_code'        => 'ASME B31.3 (Process Piping)',
-            'test_standard'      => 'Pneumatic Leak Test & Bubble Test per ASME B31.3 Chapter VI',
-            'pressure_rating'    => 'Class 150 / Low Pressure Gas Distribution',
-            'general_notes'      => "1. All piping design, fabrication, installation, and testing shall conform to ASME B31.3.\n2. All dimensions are in meters (m) unless noted otherwise. Drawing is Not To Scale (NTS).\n3. Pneumatic test & soap bubble leak test shall be witnessed prior to gas-in.\n4. Threaded joints shall use PTFE seal tape per ASME B1.20.1.",
+            'design_code' => 'ASME B31.3 (Process Piping)',
+            'test_standard' => 'Pneumatic Leak Test & Bubble Test per ASME B31.3 Chapter VI',
+            'pressure_rating' => 'Class 150 / Low Pressure Gas Distribution',
+            'general_notes' => "1. All piping design, fabrication, installation, and testing shall conform to ASME B31.3.\n2. All dimensions are in meters (m) unless noted otherwise. Drawing is Not To Scale (NTS).\n3. Pneumatic test & soap bubble leak test shall be witnessed prior to gas-in.\n4. Threaded joints shall use PTFE seal tape per ASME B1.20.1.",
             'materials' => [
                 // SK Materials
                 'panjang_pipa_gl_medium_m' => [
@@ -184,24 +187,24 @@ class AppSetting extends Model
     {
         $defaults = static::defaultIsometricAsmeSpecs();
         $raw = static::getValue('isometric_asme_specs');
-        if (!$raw) {
+        if (! $raw) {
             return $defaults;
         }
 
         $decoded = json_decode($raw, true);
-        if (!is_array($decoded)) {
+        if (! is_array($decoded)) {
             return $defaults;
         }
 
         $merged = array_merge($defaults, array_intersect_key($decoded, [
-            'design_code'     => true,
-            'test_standard'   => true,
+            'design_code' => true,
+            'test_standard' => true,
             'pressure_rating' => true,
-            'general_notes'   => true,
+            'general_notes' => true,
         ]));
 
         $mergedMaterials = $defaults['materials'];
-        if (!empty($decoded['materials']) && is_array($decoded['materials'])) {
+        if (! empty($decoded['materials']) && is_array($decoded['materials'])) {
             foreach ($decoded['materials'] as $key => $mat) {
                 if (isset($mergedMaterials[$key]) && is_array($mat)) {
                     $mergedMaterials[$key] = array_merge($mergedMaterials[$key], $mat);

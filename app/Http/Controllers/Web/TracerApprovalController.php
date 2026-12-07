@@ -3,21 +3,31 @@
 namespace App\Http\Controllers\Web;
 
 use App\Http\Controllers\Controller;
+use App\Models\BaReview;
+use App\Models\CalonPelanggan;
+use App\Models\GasInData;
+use App\Models\JalurJointData;
+use App\Models\JalurLoweringData;
+use App\Models\PhotoApproval;
+use App\Models\SkData;
+use App\Models\SrData;
+use App\Services\BaReviewService;
+use App\Services\NotificationService;
+use App\Services\PhotoApprovalService;
+use Exception;
+use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
-use App\Models\{BaReview, CalonPelanggan, PhotoApproval, SkData, SrData, GasInData, JalurLoweringData, JalurJointData};
-use App\Services\{BaReviewService, PhotoApprovalService, NotificationService};
-use Illuminate\Http\{Request, JsonResponse};
-use Illuminate\Support\Facades\{DB, Log, Auth};
-use Exception;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 
 class TracerApprovalController extends Controller implements HasMiddleware
 {
     public function __construct(
         private PhotoApprovalService $photoApprovalService,
         private NotificationService $notificationService
-    ) {
-    }
+    ) {}
 
     public static function middleware(): array
     {
@@ -39,7 +49,8 @@ class TracerApprovalController extends Controller implements HasMiddleware
             return view('approvals.tracer.index', compact('stats', 'recentActivities'));
 
         } catch (Exception $e) {
-            Log::error('Tracer dashboard error: ' . $e->getMessage());
+            Log::error('Tracer dashboard error: '.$e->getMessage());
+
             return back()->with('error', 'Terjadi kesalahan saat memuat dashboard');
         }
     }
@@ -141,10 +152,11 @@ class TracerApprovalController extends Controller implements HasMiddleware
                 } catch (Exception $e) {
                     Log::warning('Failed to add sequential status for customer', [
                         'reff_id' => $customer->reff_id_pelanggan,
-                        'error' => $e->getMessage()
+                        'error' => $e->getMessage(),
                     ]);
                     // Return customer without sequential status rather than failing
                     $customer->sequential_status = $this->getDefaultSequentialStatus();
+
                     return $customer;
                 }
             });
@@ -186,17 +198,17 @@ class TracerApprovalController extends Controller implements HasMiddleware
                 'line' => $e->getLine(),
                 'sql' => $e->getMessage(),
                 'status_filter' => $request->input('status'),
-                'search_filter' => $request->input('search')
+                'search_filter' => $request->input('search'),
             ]);
 
             if ($request->ajax()) {
                 return response()->json([
                     'success' => false,
-                    'message' => 'Terjadi kesalahan: ' . $e->getMessage()
+                    'message' => 'Terjadi kesalahan: '.$e->getMessage(),
                 ], 500);
             }
 
-            return back()->with('error', 'Terjadi kesalahan saat memuat data: ' . $e->getMessage());
+            return back()->with('error', 'Terjadi kesalahan saat memuat data: '.$e->getMessage());
         }
     }
 
@@ -218,7 +230,8 @@ class TracerApprovalController extends Controller implements HasMiddleware
             return view('approvals.tracer.photos', compact('customer', 'photos', 'sequential', 'baReviews'));
 
         } catch (Exception $e) {
-            Log::error('Customer photos error: ' . $e->getMessage());
+            Log::error('Customer photos error: '.$e->getMessage());
+
             return back()->with('error', 'Data tidak ditemukan');
         }
     }
@@ -230,7 +243,7 @@ class TracerApprovalController extends Controller implements HasMiddleware
     {
         $request->validate([
             'reff_id' => 'required|string',
-            'module' => 'required|in:sk,sr,gas_in'
+            'module' => 'required|in:sk,sr,gas_in',
         ]);
 
         try {
@@ -240,13 +253,13 @@ class TracerApprovalController extends Controller implements HasMiddleware
             $module = $request->input('module');
 
             // Validation: Check sequential requirements for AI review
-            if (!$this->canApproveModule($reffId, $module)) {
+            if (! $this->canApproveModule($reffId, $module)) {
                 throw new Exception('Module sebelumnya belum selesai di-approve');
             }
 
             // Get module data
             $moduleData = $this->getModuleData($reffId, $module);
-            if (!$moduleData) {
+            if (! $moduleData) {
                 throw new Exception('Data module tidak ditemukan');
             }
 
@@ -258,16 +271,16 @@ class TracerApprovalController extends Controller implements HasMiddleware
             return response()->json([
                 'success' => true,
                 'message' => 'AI Review berhasil dijalankan',
-                'data' => $result
+                'data' => $result,
             ]);
 
         } catch (Exception $e) {
             DB::rollBack();
-            Log::error('AI Review error: ' . $e->getMessage());
+            Log::error('AI Review error: '.$e->getMessage());
 
             return response()->json([
                 'success' => false,
-                'message' => 'Gagal menjalankan AI Review: ' . $e->getMessage()
+                'message' => 'Gagal menjalankan AI Review: '.$e->getMessage(),
             ], 500);
         }
     }
@@ -280,7 +293,7 @@ class TracerApprovalController extends Controller implements HasMiddleware
         $request->validate([
             'photo_id' => 'required|integer',
             'action' => 'required|in:approve,reject',
-            'notes' => 'nullable|string|max:1000'
+            'notes' => 'nullable|string|max:1000',
         ]);
 
         try {
@@ -292,8 +305,8 @@ class TracerApprovalController extends Controller implements HasMiddleware
 
             // Validation: Check sequential requirements for individual photo approval
             // Skip validation for jalur modules as they don't have sequential dependencies
-            if (!in_array($photoApproval->module_name, ['jalur_lowering', 'jalur_joint'])) {
-                if (!$this->canApproveModule($photoApproval->reff_id_pelanggan, $photoApproval->module_name)) {
+            if (! in_array($photoApproval->module_name, ['jalur_lowering', 'jalur_joint'])) {
+                if (! $this->canApproveModule($photoApproval->reff_id_pelanggan, $photoApproval->module_name)) {
                     throw new Exception('Module sebelumnya belum selesai di-approve');
                 }
             }
@@ -330,21 +343,21 @@ class TracerApprovalController extends Controller implements HasMiddleware
             return response()->json([
                 'success' => true,
                 'message' => $message,
-                'data' => $result
+                'data' => $result,
             ]);
 
         } catch (Exception $e) {
             DB::rollBack();
-            Log::error('Approve photo error: ' . $e->getMessage());
+            Log::error('Approve photo error: '.$e->getMessage());
 
             // Check if we're dealing with jalur photos and handle error appropriately
             if (isset($photoApproval) && in_array($photoApproval->module_name, ['jalur_lowering', 'jalur_joint'])) {
-                return back()->with('error', 'Terjadi kesalahan: ' . $e->getMessage());
+                return back()->with('error', 'Terjadi kesalahan: '.$e->getMessage());
             }
 
             return response()->json([
                 'success' => false,
-                'message' => 'Terjadi kesalahan: ' . $e->getMessage()
+                'message' => 'Terjadi kesalahan: '.$e->getMessage(),
             ], 500);
         }
     }
@@ -356,8 +369,8 @@ class TracerApprovalController extends Controller implements HasMiddleware
     {
         $request->validate([
             'ba_review_id' => 'required|integer|exists:ba_reviews,id',
-            'action'       => 'required|in:approve,reject',
-            'notes'        => 'nullable|string|max:1000',
+            'action' => 'required|in:approve,reject',
+            'notes' => 'nullable|string|max:1000',
         ]);
 
         try {
@@ -371,7 +384,7 @@ class TracerApprovalController extends Controller implements HasMiddleware
                     Auth::id(),
                     $notes
                 );
-                $message = $review->shortLabel() . ' berhasil di-approve Tracer dan diteruskan ke CGP.';
+                $message = $review->shortLabel().' berhasil di-approve Tracer dan diteruskan ke CGP.';
             } else {
                 if (empty(trim((string) $notes))) {
                     return response()->json([
@@ -384,20 +397,20 @@ class TracerApprovalController extends Controller implements HasMiddleware
                     Auth::id(),
                     trim((string) $notes)
                 );
-                $message = $review->shortLabel() . ' berhasil di-reject oleh Tracer.';
+                $message = $review->shortLabel().' berhasil di-reject oleh Tracer.';
             }
 
             return response()->json([
                 'success' => true,
                 'message' => $message,
-                'data'    => $review,
+                'data' => $review,
             ]);
         } catch (Exception $e) {
-            Log::error('Tracer approveBa error: ' . $e->getMessage());
+            Log::error('Tracer approveBa error: '.$e->getMessage());
 
             return response()->json([
                 'success' => false,
-                'message' => 'Terjadi kesalahan: ' . $e->getMessage(),
+                'message' => 'Terjadi kesalahan: '.$e->getMessage(),
             ], 422);
         }
     }
@@ -408,10 +421,10 @@ class TracerApprovalController extends Controller implements HasMiddleware
     public function replacePhoto(Request $request)
     {
         // Validate admin/super_admin permission
-        if (!Auth::user()->hasAnyRole(['admin', 'super_admin'])) {
+        if (! Auth::user()->hasAnyRole(['admin', 'super_admin'])) {
             return response()->json([
                 'success' => false,
-                'message' => 'Unauthorized. Hanya admin/super_admin yang dapat mengganti foto.'
+                'message' => 'Unauthorized. Hanya admin/super_admin yang dapat mengganti foto.',
             ], 403);
         }
 
@@ -420,14 +433,14 @@ class TracerApprovalController extends Controller implements HasMiddleware
             'new_photo' => 'required|file|mimes:jpg,jpeg,png,pdf|max:5120', // 5MB max
             'module_name' => 'required|string',
             'replacement_notes' => 'nullable|string|max:1000',
-            'ai_precheck' => 'nullable|boolean'
+            'ai_precheck' => 'nullable|boolean',
         ]);
 
         try {
             DB::beginTransaction();
 
             $photoApproval = PhotoApproval::findOrFail($request->photo_id);
-            $replacementNotes = $request->replacement_notes ?? 'Photo replaced by ' . Auth::user()->name;
+            $replacementNotes = $request->replacement_notes ?? 'Photo replaced by '.Auth::user()->name;
             $runAiPrecheck = $request->boolean('ai_precheck', false);
 
             // Store old photo information for logging
@@ -447,7 +460,7 @@ class TracerApprovalController extends Controller implements HasMiddleware
                 default => null
             };
 
-            if (!$moduleData) {
+            if (! $moduleData) {
                 throw new Exception('Module data tidak ditemukan');
             }
 
@@ -461,7 +474,7 @@ class TracerApprovalController extends Controller implements HasMiddleware
                 userId: Auth::id()
             );
 
-            if (!$result['success']) {
+            if (! $result['success']) {
                 throw new Exception($result['message'] ?? 'Upload failed');
             }
 
@@ -474,7 +487,7 @@ class TracerApprovalController extends Controller implements HasMiddleware
                     $aiResult = $this->photoApprovalService->runAIPrecheck($photoApproval);
                     $photoApproval->refresh();
                 } catch (Exception $e) {
-                    Log::warning('AI precheck failed after photo replacement: ' . $e->getMessage());
+                    Log::warning('AI precheck failed after photo replacement: '.$e->getMessage());
                 }
             }
 
@@ -488,7 +501,7 @@ class TracerApprovalController extends Controller implements HasMiddleware
                 'new_photo_url' => $photoApproval->photo_url,
                 'replaced_by' => Auth::user()->name,
                 'replacement_notes' => $replacementNotes,
-                'ai_precheck' => $runAiPrecheck
+                'ai_precheck' => $runAiPrecheck,
             ]);
 
             // Update module status if needed
@@ -501,21 +514,21 @@ class TracerApprovalController extends Controller implements HasMiddleware
                 'message' => 'Foto berhasil diganti. Status approval telah direset.',
                 'data' => [
                     'photo_approval' => $photoApproval,
-                    'ai_precheck_run' => $runAiPrecheck
-                ]
+                    'ai_precheck_run' => $runAiPrecheck,
+                ],
             ]);
 
         } catch (Exception $e) {
             DB::rollBack();
-            Log::error('Replace photo error: ' . $e->getMessage(), [
+            Log::error('Replace photo error: '.$e->getMessage(), [
                 'photo_id' => $request->photo_id,
                 'user' => Auth::user()->name,
-                'trace' => $e->getTraceAsString()
+                'trace' => $e->getTraceAsString(),
             ]);
 
             return response()->json([
                 'success' => false,
-                'message' => 'Gagal mengganti foto: ' . $e->getMessage()
+                'message' => 'Gagal mengganti foto: '.$e->getMessage(),
             ], 500);
         }
     }
@@ -528,7 +541,7 @@ class TracerApprovalController extends Controller implements HasMiddleware
         $request->validate([
             'reff_id' => 'required|string',
             'module' => 'required|in:sk,sr,gas_in',
-            'notes' => 'nullable|string|max:1000'
+            'notes' => 'nullable|string|max:1000',
         ]);
 
         try {
@@ -539,12 +552,12 @@ class TracerApprovalController extends Controller implements HasMiddleware
             $notes = $request->input('notes');
 
             // Validation: Check sequential requirements
-            if (!$this->canApproveModule($reffId, $module)) {
+            if (! $this->canApproveModule($reffId, $module)) {
                 throw new Exception('Module sebelumnya belum selesai di-approve');
             }
 
             $moduleData = $this->getModuleData($reffId, $module);
-            if (!$moduleData) {
+            if (! $moduleData) {
                 throw new Exception('Data module tidak ditemukan');
             }
 
@@ -560,16 +573,16 @@ class TracerApprovalController extends Controller implements HasMiddleware
             return response()->json([
                 'success' => true,
                 'message' => "Module {$module} berhasil di-approve",
-                'data' => $result
+                'data' => $result,
             ]);
 
         } catch (Exception $e) {
             DB::rollBack();
-            Log::error('Approve module error: ' . $e->getMessage());
+            Log::error('Approve module error: '.$e->getMessage());
 
             return response()->json([
                 'success' => false,
-                'message' => $e->getMessage()
+                'message' => $e->getMessage(),
             ], 500);
         }
     }
@@ -582,7 +595,7 @@ class TracerApprovalController extends Controller implements HasMiddleware
         $request->validate([
             'reff_id' => 'required|string',
             'module' => 'required|in:sk,sr,gas_in',
-            'notes' => 'nullable|string|max:1000'
+            'notes' => 'nullable|string|max:1000',
         ]);
 
         try {
@@ -593,7 +606,7 @@ class TracerApprovalController extends Controller implements HasMiddleware
             $notes = $request->input('notes', 'Module rejected: Foto wajib belum lengkap');
 
             $moduleData = $this->getModuleData($reffId, $module);
-            if (!$moduleData) {
+            if (! $moduleData) {
                 throw new Exception('Data module tidak ditemukan');
             }
 
@@ -609,16 +622,16 @@ class TracerApprovalController extends Controller implements HasMiddleware
             return response()->json([
                 'success' => true,
                 'message' => "Module {$module} telah di-reject. Petugas lapangan harus melengkapi foto yang kurang.",
-                'data' => $result
+                'data' => $result,
             ]);
 
         } catch (Exception $e) {
             DB::rollBack();
-            Log::error('Reject module error: ' . $e->getMessage());
+            Log::error('Reject module error: '.$e->getMessage());
 
             return response()->json([
                 'success' => false,
-                'message' => $e->getMessage()
+                'message' => $e->getMessage(),
             ], 500);
         }
     }
@@ -693,6 +706,7 @@ class TracerApprovalController extends Controller implements HasMiddleware
     private function addSequentialStatus($customer)
     {
         $customer->sequential_status = $this->getSequentialStatus($customer);
+
         return $customer;
     }
 
@@ -758,7 +772,7 @@ class TracerApprovalController extends Controller implements HasMiddleware
         } catch (Exception $e) {
             Log::warning('Error in getSequentialStatus', [
                 'reff_id' => $customer->reff_id_pelanggan ?? 'unknown',
-                'error' => $e->getMessage()
+                'error' => $e->getMessage(),
             ]);
         }
 
@@ -782,7 +796,7 @@ class TracerApprovalController extends Controller implements HasMiddleware
                 break;
         }
 
-        $hasData = !is_null($moduleData);
+        $hasData = ! is_null($moduleData);
         $photos = $customer->photoApprovals->where('module_name', $module);
         $baReviews = $customer->relationLoaded('baReviews')
             ? $customer->baReviews->where('module_name', $module)
@@ -822,17 +836,17 @@ class TracerApprovalController extends Controller implements HasMiddleware
             'approved_count' => $approvedCount,
             'rejected_count' => $rejectedCount,
             'photo_status' => $photoStatus,
-            'status_text' => $this->getModuleStatusText($hasData, $hasPhotos, $photoStatus)
+            'status_text' => $this->getModuleStatusText($hasData, $hasPhotos, $photoStatus),
         ];
     }
 
     private function getModuleStatusText($hasData, $hasPhotos, $photoStatus): string
     {
-        if (!$hasData) {
+        if (! $hasData) {
             return 'No Data';
         }
 
-        if (!$hasPhotos) {
+        if (! $hasPhotos) {
             return 'No Photos';
         }
 
@@ -865,7 +879,7 @@ class TracerApprovalController extends Controller implements HasMiddleware
         $photos = [
             'sk' => [],
             'sr' => [],
-            'gas_in' => []
+            'gas_in' => [],
         ];
 
         $sequential = $this->getSequentialStatus($customer);
@@ -939,8 +953,9 @@ class TracerApprovalController extends Controller implements HasMiddleware
     private function canApproveModule(string $reffId, string $module): bool
     {
         $customer = CalonPelanggan::where('reff_id_pelanggan', $reffId)->first();
-        if (!$customer)
+        if (! $customer) {
             return false;
+        }
 
         $sequential = $this->getSequentialStatus($customer);
 
@@ -964,7 +979,7 @@ class TracerApprovalController extends Controller implements HasMiddleware
         if (in_array($photoApproval->module_name, ['jalur_lowering', 'jalur_joint'])) {
             try {
                 if ($photoApproval->module_name === 'jalur_lowering') {
-                    $loweringData = \App\Models\JalurLoweringData::find($photoApproval->module_record_id);
+                    $loweringData = JalurLoweringData::find($photoApproval->module_record_id);
                     if ($loweringData && $photoApproval->photo_status === 'tracer_approved') {
                         // Update to acc_tracer if all required photos for this record are approved
                         $this->updateJalurStatus($loweringData, 'tracer');
@@ -973,7 +988,7 @@ class TracerApprovalController extends Controller implements HasMiddleware
                         $loweringData->update(['status_laporan' => 'revisi_tracer']);
                     }
                 } elseif ($photoApproval->module_name === 'jalur_joint') {
-                    $jointData = \App\Models\JalurJointData::find($photoApproval->module_record_id);
+                    $jointData = JalurJointData::find($photoApproval->module_record_id);
                     if ($jointData && $photoApproval->photo_status === 'tracer_approved') {
                         // Update to acc_tracer if all required photos for this record are approved
                         $this->updateJalurStatus($jointData, 'tracer');
@@ -982,8 +997,8 @@ class TracerApprovalController extends Controller implements HasMiddleware
                         $jointData->update(['status_laporan' => 'revisi_tracer']);
                     }
                 }
-            } catch (\Exception $e) {
-                Log::error('Error updating jalur module status: ' . $e->getMessage());
+            } catch (Exception $e) {
+                Log::error('Error updating jalur module status: '.$e->getMessage());
             }
         }
     }
@@ -991,13 +1006,13 @@ class TracerApprovalController extends Controller implements HasMiddleware
     private function updateJalurStatus($moduleData, $approverType)
     {
         // Get all photo approvals for this record
-        $photoApprovals = \App\Models\PhotoApproval::where('module_record_id', $moduleData->id)
+        $photoApprovals = PhotoApproval::where('module_record_id', $moduleData->id)
             ->where('module_name', $moduleData->getModuleName())
             ->get();
 
         // Check if all required photos are approved
         $requiredPhotos = $moduleData->getRequiredPhotos();
-        $approvedPhotos = $photoApprovals->where('photo_status', $approverType . '_approved')->pluck('photo_field_name')->toArray();
+        $approvedPhotos = $photoApprovals->where('photo_status', $approverType.'_approved')->pluck('photo_field_name')->toArray();
 
         // If all required photos are approved, update the module status
         if (empty(array_diff($requiredPhotos, $approvedPhotos))) {
@@ -1018,13 +1033,13 @@ class TracerApprovalController extends Controller implements HasMiddleware
             $message .= "📸 Photo: {$photoApproval->photo_type}\n";
             $message .= "🏷️ Module: {$photoApproval->module_type}\n";
             $message .= "📝 Notes: {$notes}\n";
-            $message .= "👤 Rejected by: " . Auth::user()->name;
+            $message .= '👤 Rejected by: '.Auth::user()->name;
 
             // This will be implemented with actual Telegram service
             // $this->notificationService->sendTelegram($message);
 
         } catch (Exception $e) {
-            Log::error('Failed to send rejection notification: ' . $e->getMessage());
+            Log::error('Failed to send rejection notification: '.$e->getMessage());
         }
     }
 
@@ -1075,7 +1090,8 @@ class TracerApprovalController extends Controller implements HasMiddleware
             return view('approvals.tracer.jalur-photos', compact('photos'));
 
         } catch (Exception $e) {
-            Log::error('Tracer jalur photos error: ' . $e->getMessage());
+            Log::error('Tracer jalur photos error: '.$e->getMessage());
+
             return back()->with('error', 'Terjadi kesalahan saat memuat foto jalur');
         }
     }

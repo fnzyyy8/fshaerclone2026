@@ -4,8 +4,8 @@ namespace Database\Seeders;
 
 use App\Models\GasInData;
 use App\Models\User;
-use Illuminate\Database\Seeder;
 use Carbon\Carbon;
+use Illuminate\Database\Seeder;
 
 class GasInDataSeeder extends Seeder
 {
@@ -38,13 +38,13 @@ class GasInDataSeeder extends Seeder
                 'cgp_approved_at' => Carbon::now()->subDays(22),
                 'overall_photo_status' => 'completed',
                 'module_status' => 'completed',
-            ]
+            ],
         ];
 
         foreach ($gasInDataList as $data) {
             GasInData::create($data);
         }
 
-        $this->command->info('Created ' . count($gasInDataList) . ' Gas In data records successfully.');
+        $this->command->info('Created '.count($gasInDataList).' Gas In data records successfully.');
     }
 }

@@ -9,11 +9,11 @@ return new class extends Migration
 {
     public function up(): void
     {
-        if (!Schema::hasTable('location_options')) {
+        if (! Schema::hasTable('location_options')) {
             return;
         }
 
-        if (!Schema::hasColumn('location_options', 'parent_id')) {
+        if (! Schema::hasColumn('location_options', 'parent_id')) {
             Schema::table('location_options', function (Blueprint $table) {
                 $table->unsignedBigInteger('parent_id')->nullable()->after('type')->index();
             });
@@ -23,7 +23,7 @@ return new class extends Migration
                 Schema::table('location_options', function (Blueprint $table) {
                     $table->dropUnique('location_options_type_name_unique');
                 });
-            } catch (\Throwable $e) {
+            } catch (Throwable $e) {
                 // Index may already be dropped or named differently
             }
 
@@ -42,6 +42,7 @@ return new class extends Migration
                 ->where('type', $type)
                 ->whereRaw('LOWER(TRIM(name)) = ?', [mb_strtolower(trim($name))])
                 ->value('id');
+
             return $id ? (int) $id : null;
         };
 
@@ -85,20 +86,20 @@ return new class extends Migration
             $now = now();
             foreach ($combos as $c) {
                 $pId = null;
-                if (!empty(trim((string) $c->provinsi))) {
+                if (! empty(trim((string) $c->provinsi))) {
                     $pName = trim((string) $c->provinsi);
                     $pId = $findId('provinsi', $pName);
-                    if (!$pId) {
+                    if (! $pId) {
                         $pId = DB::table('location_options')->insertGetId([
                             'type' => 'provinsi', 'parent_id' => null, 'name' => $pName, 'created_at' => $now, 'updated_at' => $now,
                         ]);
                     }
                 }
                 $kId = null;
-                if ($pId && !empty(trim((string) $c->kota_kabupaten))) {
+                if ($pId && ! empty(trim((string) $c->kota_kabupaten))) {
                     $kName = trim((string) $c->kota_kabupaten);
                     $kId = DB::table('location_options')->where('type', 'kota_kabupaten')->where('parent_id', $pId)->whereRaw('LOWER(TRIM(name)) = ?', [mb_strtolower($kName)])->value('id');
-                    if (!$kId) {
+                    if (! $kId) {
                         $orphan = DB::table('location_options')->where('type', 'kota_kabupaten')->whereNull('parent_id')->whereRaw('LOWER(TRIM(name)) = ?', [mb_strtolower($kName)])->value('id');
                         if ($orphan) {
                             DB::table('location_options')->where('id', $orphan)->update(['parent_id' => $pId]);
@@ -111,10 +112,10 @@ return new class extends Migration
                     }
                 }
                 $kecId = null;
-                if ($kId && !empty(trim((string) $c->kecamatan))) {
+                if ($kId && ! empty(trim((string) $c->kecamatan))) {
                     $kecName = trim((string) $c->kecamatan);
                     $kecId = DB::table('location_options')->where('type', 'kecamatan')->where('parent_id', $kId)->whereRaw('LOWER(TRIM(name)) = ?', [mb_strtolower($kecName)])->value('id');
-                    if (!$kecId) {
+                    if (! $kecId) {
                         $orphan = DB::table('location_options')->where('type', 'kecamatan')->whereNull('parent_id')->whereRaw('LOWER(TRIM(name)) = ?', [mb_strtolower($kecName)])->value('id');
                         if ($orphan) {
                             DB::table('location_options')->where('id', $orphan)->update(['parent_id' => $kId]);
@@ -126,10 +127,10 @@ return new class extends Migration
                         }
                     }
                 }
-                if ($kecId && !empty(trim((string) $c->kelurahan))) {
+                if ($kecId && ! empty(trim((string) $c->kelurahan))) {
                     $kelName = trim((string) $c->kelurahan);
                     $exists = DB::table('location_options')->where('type', 'kelurahan')->where('parent_id', $kecId)->whereRaw('LOWER(TRIM(name)) = ?', [mb_strtolower($kelName)])->exists();
-                    if (!$exists) {
+                    if (! $exists) {
                         $orphan = DB::table('location_options')->where('type', 'kelurahan')->whereNull('parent_id')->whereRaw('LOWER(TRIM(name)) = ?', [mb_strtolower($kelName)])->value('id');
                         if ($orphan) {
                             DB::table('location_options')->where('id', $orphan)->update(['parent_id' => $kecId]);

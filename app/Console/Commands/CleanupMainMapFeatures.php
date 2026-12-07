@@ -2,8 +2,8 @@
 
 namespace App\Console\Commands;
 
-use Illuminate\Console\Command;
 use App\Models\MapGeometricFeature;
+use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Log;
 
 class CleanupMainMapFeatures extends Command
@@ -34,8 +34,8 @@ class CleanupMainMapFeatures extends Command
 
         $this->info('🧹 Cleanup Main Map Features Tool');
         $this->info('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
-        $this->info('Action: ' . strtoupper($action));
-        $this->info('Mode: ' . ($dryRun ? 'DRY RUN (no changes)' : 'LIVE'));
+        $this->info('Action: '.strtoupper($action));
+        $this->info('Mode: '.($dryRun ? 'DRY RUN (no changes)' : 'LIVE'));
         $this->newLine();
 
         if ($dryRun) {
@@ -51,6 +51,7 @@ class CleanupMainMapFeatures extends Command
 
         if ($jalurFeatures->isEmpty()) {
             $this->info('✅ No jalur features found. Main map is clean!');
+
             return 0;
         }
 
@@ -67,26 +68,27 @@ class CleanupMainMapFeatures extends Command
                 [
                     'Assigned to Line Number',
                     $assigned->count(),
-                    $assigned->count() > 0 ? 'Will be ' . ($action === 'delete' ? 'DELETED' : 'HIDDEN') : '-'
+                    $assigned->count() > 0 ? 'Will be '.($action === 'delete' ? 'DELETED' : 'HIDDEN') : '-',
                 ],
                 [
                     'Cluster Boundaries',
                     $clusterOnly->count(),
-                    $clusterOnly->count() > 0 ? 'Will be ' . ($action === 'delete' ? 'DELETED' : 'HIDDEN') : '-'
+                    $clusterOnly->count() > 0 ? 'Will be '.($action === 'delete' ? 'DELETED' : 'HIDDEN') : '-',
                 ],
                 [
                     'TOTAL',
                     $jalurFeatures->count(),
-                    ''
-                ]
+                    '',
+                ],
             ]
         );
 
         $this->newLine();
 
-        if (!$dryRun) {
-            if (!$this->confirm('Proceed with ' . strtoupper($action) . '?', false)) {
+        if (! $dryRun) {
+            if (! $this->confirm('Proceed with '.strtoupper($action).'?', false)) {
                 $this->info('Operation cancelled.');
+
                 return 0;
             }
         }
@@ -102,7 +104,7 @@ class CleanupMainMapFeatures extends Command
             $progressBar->advance();
 
             try {
-                if (!$dryRun) {
+                if (! $dryRun) {
                     if ($action === 'delete') {
                         $feature->delete();
                         Log::info("Deleted jalur feature from main map: {$feature->id} - {$feature->name}");
@@ -114,7 +116,7 @@ class CleanupMainMapFeatures extends Command
                 $processed++;
             } catch (\Exception $e) {
                 $errors++;
-                Log::error("Failed to process feature {$feature->id}: " . $e->getMessage());
+                Log::error("Failed to process feature {$feature->id}: ".$e->getMessage());
             }
         }
 

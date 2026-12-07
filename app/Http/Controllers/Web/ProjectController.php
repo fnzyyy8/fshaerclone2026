@@ -8,6 +8,7 @@ use App\Models\Project;
 use App\Models\ProjectSpk;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -117,11 +118,28 @@ class ProjectController extends Controller
 
             DB::commit();
 
+            $message = "Proyek \"{$project->nama_proyek}\" ({$project->kode_proyek}) berhasil ditambahkan.";
+
+            // Mobile app (POST /api/v1/projects)
+            if ($request->expectsJson() && ! $request->inertia()) {
+                return response()->json([
+                    'success' => true,
+                    'message' => $message,
+                    'data' => $project->only(['id', 'nama_proyek', 'kode_proyek', 'nomor_spk', 'tanggal_mulai', 'tanggal_selesai']),
+                ], 201);
+            }
+
             return redirect()
                 ->route('projects.index')
-                ->with('success', "Proyek \"{$project->nama_proyek}\" ({$project->kode_proyek}) berhasil ditambahkan.");
+                ->with('success', $message);
         } catch (\Throwable $e) {
             DB::rollBack();
+
+            if ($request->expectsJson() && ! $request->inertia()) {
+                report($e);
+
+                return response()->json(['success' => false, 'message' => 'Gagal menyimpan proyek.'], 500);
+            }
 
             return back()
                 ->withInput()
@@ -221,6 +239,99 @@ class ProjectController extends Controller
         return redirect()
             ->route('projects.index')
             ->with('success', "Proyek \"{$name}\" berhasil dihapus.");
+    }
+
+    /**
+     * Mobile app: one project with its coverage areas, to fill the edit form (GET /api/v1/projects/{project}).
+     */
+    public function apiShow(Project $project): JsonResponse
+    {
+        $project->load('regions');
+
+        return response()->json([
+            'success' => true,
+            'data' => [
+                'id' => $project->id,
+                'nama_proyek' => $project->nama_proyek,
+                'kode_proyek' => $project->kode_proyek,
+                'nomor_spk' => $project->nomor_spk,
+                'tanggal_mulai' => $project->tanggal_mulai?->format('Y-m-d'),
+                'tanggal_selesai' => $project->tanggal_selesai?->format('Y-m-d'),
+                'has_padukuhan_detail' => (bool) $project->has_padukuhan_detail,
+                'updated_at' => $project->updated_at?->toIso8601String(),
+                'regions' => $project->regions->map(fn ($r) => [
+                    'provinsi' => $r->provinsi,
+                    'kota_kabupaten' => $r->kota_kabupaten,
+                    'kecamatan' => $r->kecamatan,
+                    'kelurahan' => $r->kelurahan,
+                    'padukuhan' => $r->padukuhan ?? '',
+                ])->values(),
+            ],
+        ]);
+    }
+
+    /**
+     * Mobile app: edit a project (PUT /api/v1/projects/{project}).
+     * Unlike update(), it only changes what the app's form has: SPK documents, is_active and
+     * has_padukuhan_detail stay as they are (update() would delete SPKs missing from the request).
+     */
+    public function apiUpdate(Request $request, Project $project): JsonResponse
+    {
+        if ($request->filled('expected_updated_at') && $project->updated_at) {
+            try {
+                $expected = Carbon::parse((string) $request->input('expected_updated_at'));
+                if ($project->updated_at->getTimestamp() > $expected->getTimestamp()) {
+                    return response()->json([
+                        'success' => false,
+                        'message' => 'Data proyek telah diubah oleh pengguna lain di server. Muat ulang data sebelum menyimpan perubahan.',
+                    ], 409);
+                }
+            } catch (\Throwable) {
+                // Ignore malformed client timestamp
+            }
+        }
+
+        $validated = $this->validateProject($request, $project->id);
+
+        DB::beginTransaction();
+        try {
+            $project->update([
+                'nama_proyek' => $validated['nama_proyek'],
+                'kode_proyek' => strtoupper(trim($validated['kode_proyek'])),
+                'nomor_spk' => $validated['nomor_spk'] ?? null,
+                'tanggal_mulai' => $validated['tanggal_mulai'] ?? null,
+                'tanggal_selesai' => $validated['tanggal_selesai'] ?? null,
+                'updated_by' => Auth::id(),
+            ]);
+            $this->syncRegions($project, $validated['regions'], (bool) $project->has_padukuhan_detail);
+
+            DB::commit();
+        } catch (\Throwable $e) {
+            DB::rollBack();
+            report($e);
+
+            return response()->json(['success' => false, 'message' => 'Gagal memperbarui proyek.'], 500);
+        }
+
+        return response()->json([
+            'success' => true,
+            'message' => "Proyek \"{$project->nama_proyek}\" berhasil diperbarui.",
+            'data' => $project->only(['id', 'nama_proyek', 'kode_proyek', 'nomor_spk', 'tanggal_mulai', 'tanggal_selesai']),
+        ]);
+    }
+
+    /**
+     * Mobile app: delete a project (DELETE /api/v1/projects/{project}). Same soft delete as destroy().
+     */
+    public function apiDestroy(Project $project): JsonResponse
+    {
+        $name = $project->nama_proyek;
+        if ($project->spk_file_path) {
+            $this->deleteSpkFile($project->spk_file_path);
+        }
+        $project->delete();
+
+        return response()->json(['success' => true, 'message' => "Proyek \"{$name}\" berhasil dihapus."]);
     }
 
     /**

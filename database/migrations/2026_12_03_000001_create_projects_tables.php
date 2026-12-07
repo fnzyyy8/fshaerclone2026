@@ -8,7 +8,7 @@ return new class extends Migration
 {
     public function up(): void
     {
-        if (!Schema::hasTable('projects')) {
+        if (! Schema::hasTable('projects')) {
             Schema::create('projects', function (Blueprint $table) {
                 $table->id();
                 $table->string('nama_proyek', 180);
@@ -32,7 +32,7 @@ return new class extends Migration
             });
         }
 
-        if (!Schema::hasTable('project_regions')) {
+        if (! Schema::hasTable('project_regions')) {
             Schema::create('project_regions', function (Blueprint $table) {
                 $table->id();
                 $table->unsignedBigInteger('project_id');
@@ -51,7 +51,7 @@ return new class extends Migration
             });
         }
 
-        if (!Schema::hasTable('project_user')) {
+        if (! Schema::hasTable('project_user')) {
             Schema::create('project_user', function (Blueprint $table) {
                 $table->id();
                 $table->unsignedBigInteger('project_id');
@@ -69,7 +69,7 @@ return new class extends Migration
         }
 
         // Add nullable project_id to calon_pelanggan (existing rows stay null until assigned by Super Admin)
-        if (Schema::hasTable('calon_pelanggan') && !Schema::hasColumn('calon_pelanggan', 'project_id')) {
+        if (Schema::hasTable('calon_pelanggan') && ! Schema::hasColumn('calon_pelanggan', 'project_id')) {
             Schema::table('calon_pelanggan', function (Blueprint $table) {
                 $table->unsignedBigInteger('project_id')->nullable()->after('reff_id_pelanggan');
                 $table->foreign('project_id', 'fk_calon_pelanggan_project')
@@ -79,7 +79,7 @@ return new class extends Migration
         }
 
         // Add nullable project_id to jalur_clusters
-        if (Schema::hasTable('jalur_clusters') && !Schema::hasColumn('jalur_clusters', 'project_id')) {
+        if (Schema::hasTable('jalur_clusters') && ! Schema::hasColumn('jalur_clusters', 'project_id')) {
             Schema::table('jalur_clusters', function (Blueprint $table) {
                 $table->unsignedBigInteger('project_id')->nullable()->after('id');
                 $table->foreign('project_id', 'fk_jalur_clusters_project')
@@ -89,7 +89,7 @@ return new class extends Migration
         }
 
         // Add nullable project_id to hse_daily_reports
-        if (Schema::hasTable('hse_daily_reports') && !Schema::hasColumn('hse_daily_reports', 'project_id')) {
+        if (Schema::hasTable('hse_daily_reports') && ! Schema::hasColumn('hse_daily_reports', 'project_id')) {
             Schema::table('hse_daily_reports', function (Blueprint $table) {
                 $table->unsignedBigInteger('project_id')->nullable()->after('id');
                 $table->foreign('project_id', 'fk_hse_daily_reports_project')
@@ -99,7 +99,7 @@ return new class extends Migration
         }
 
         // Add nullable project_id to hse_data if table exists
-        if (Schema::hasTable('hse_data') && !Schema::hasColumn('hse_data', 'project_id')) {
+        if (Schema::hasTable('hse_data') && ! Schema::hasColumn('hse_data', 'project_id')) {
             Schema::table('hse_data', function (Blueprint $table) {
                 $table->unsignedBigInteger('project_id')->nullable()->after('id');
                 $table->foreign('project_id', 'fk_hse_data_project')

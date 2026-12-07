@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Support\ProjectScope;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -18,9 +20,9 @@ class HseData extends Model
     {
         parent::booted();
 
-        static::addGlobalScope('project', function (\Illuminate\Database\Eloquent\Builder $builder) {
-            if (\App\Support\ProjectScope::shouldRestrict()) {
-                $ids = \App\Support\ProjectScope::allowedProjectIds();
+        static::addGlobalScope('project', function (Builder $builder) {
+            if (ProjectScope::shouldRestrict()) {
+                $ids = ProjectScope::allowedProjectIds();
                 if (empty($ids)) {
                     $builder->whereRaw('1 = 0');
                 } else {
@@ -30,7 +32,7 @@ class HseData extends Model
         });
     }
 
-    public function project(): \Illuminate\Database\Eloquent\Relations\BelongsTo
+    public function project(): BelongsTo
     {
         return $this->belongsTo(Project::class, 'project_id');
     }
@@ -46,7 +48,7 @@ class HseData extends Model
         'catatan_singkat',
         'petugas_hse',
         'status',
-        'created_by'
+        'created_by',
     ];
 
     protected $casts = [
@@ -91,7 +93,7 @@ class HseData extends Model
     public function auditLogs(): HasMany
     {
         return $this->hasMany(AuditLog::class, 'record_id', 'id')
-                    ->where('table_name', 'hse_data');
+            ->where('table_name', 'hse_data');
     }
 
     // Scopes
@@ -112,7 +114,7 @@ class HseData extends Model
 
     public function scopeForUser($query, User $user)
     {
-        if ($user->hasRole('hse') && !$user->hasRole(...['admin', 'super_admin'])) {
+        if ($user->hasRole('hse') && ! $user->hasRole(...['admin', 'super_admin'])) {
             return $query->where('created_by', $user->id);
         }
 
@@ -123,7 +125,7 @@ class HseData extends Model
     {
         return $query->with([
             'calonPelanggan:reff_id_pelanggan,nama_pelanggan,alamat',
-            'createdBy:id,name'
+            'createdBy:id,name',
         ]);
     }
 
@@ -152,7 +154,7 @@ class HseData extends Model
             $bytes /= 1024;
         }
 
-        return round($bytes, 2) . ' ' . $units[$i];
+        return round($bytes, 2).' '.$units[$i];
     }
 
     public function getFotoPreviewUrlAttribute(): string
@@ -243,8 +245,8 @@ class HseData extends Model
         $maxAttempts = 10;
         for ($attempt = 1; $attempt <= $maxAttempts; $attempt++) {
             $lastRecord = static::where('nomor_laporan_hse', 'like', "{$prefix}{$year}{$month}%")
-                               ->orderBy('nomor_laporan_hse', 'desc')
-                               ->first();
+                ->orderBy('nomor_laporan_hse', 'desc')
+                ->first();
 
             if ($lastRecord) {
                 $lastNumber = (int) substr($lastRecord->nomor_laporan_hse, -4);
@@ -253,14 +255,14 @@ class HseData extends Model
                 $newNumber = 1;
             }
 
-            $nomorLaporan = $prefix . $year . $month . str_pad($newNumber, 4, '0', STR_PAD_LEFT);
+            $nomorLaporan = $prefix.$year.$month.str_pad($newNumber, 4, '0', STR_PAD_LEFT);
 
-            if (!static::where('nomor_laporan_hse', $nomorLaporan)->exists()) {
+            if (! static::where('nomor_laporan_hse', $nomorLaporan)->exists()) {
                 return $nomorLaporan;
             }
         }
 
-        return $prefix . $year . $month . str_pad(time() % 10000, 4, '0', STR_PAD_LEFT);
+        return $prefix.$year.$month.str_pad(time() % 10000, 4, '0', STR_PAD_LEFT);
     }
 
     public static function getUploadStats($userId = null, $days = 30): array
@@ -287,11 +289,11 @@ class HseData extends Model
     public static function getMonthlyStats($months = 6): array
     {
         return static::selectRaw('DATE_FORMAT(tanggal_laporan, "%Y-%m") as month, COUNT(*) as count, SUM(file_size) as total_size')
-                     ->where('tanggal_laporan', '>=', now()->subMonths($months))
-                     ->groupBy('month')
-                     ->orderBy('month')
-                     ->get()
-                     ->toArray();
+            ->where('tanggal_laporan', '>=', now()->subMonths($months))
+            ->groupBy('month')
+            ->orderBy('month')
+            ->get()
+            ->toArray();
     }
 
     // Boot method
@@ -313,9 +315,9 @@ class HseData extends Model
         static::created(function ($model) {
             // Log creation automatically
             if (class_exists('App\Models\AuditLog')) {
-                \App\Models\AuditLog::logCreate(
+                AuditLog::logCreate(
                     'hse_data',
-                    (string)$model->id,
+                    (string) $model->id,
                     $model->toArray(),
                     "HSE Data uploaded for {$model->reff_id_pelanggan}",
                     Auth::user()
@@ -333,12 +335,12 @@ class HseData extends Model
         static::updated(function ($model) {
             // Log updates automatically
             if (class_exists('App\Models\AuditLog')) {
-                \App\Models\AuditLog::logUpdate(
+                AuditLog::logUpdate(
                     'hse_data',
-                    (string)$model->id,
+                    (string) $model->id,
                     $model->getOriginal(),
                     $model->toArray(),
-                    "HSE Data updated",
+                    'HSE Data updated',
                     Auth::user()
                 );
             }
@@ -347,11 +349,11 @@ class HseData extends Model
         static::deleting(function ($model) {
             // Log deletion automatically
             if (class_exists('App\Models\AuditLog')) {
-                \App\Models\AuditLog::logDelete(
+                AuditLog::logDelete(
                     'hse_data',
-                    (string)$model->id,
+                    (string) $model->id,
                     $model->toArray(),
-                    "HSE Data deleted",
+                    'HSE Data deleted',
                     Auth::user()
                 );
             }
@@ -361,7 +363,7 @@ class HseData extends Model
     // Additional helper methods
     public function isPhotoAccessible(): bool
     {
-        return !empty($this->foto_hse_url) && filter_var($this->foto_hse_url, FILTER_VALIDATE_URL);
+        return ! empty($this->foto_hse_url) && filter_var($this->foto_hse_url, FILTER_VALIDATE_URL);
     }
 
     public function getPhotoMetadata(): array
@@ -371,18 +373,18 @@ class HseData extends Model
             'size' => $this->file_size_human,
             'url' => $this->foto_hse_url,
             'uploaded_at' => $this->created_at->format('d/m/Y H:i:s'),
-            'uploaded_by' => $this->createdBy ? $this->createdBy->name : 'Unknown'
+            'uploaded_by' => $this->createdBy ? $this->createdBy->name : 'Unknown',
         ];
     }
 
     public function hasLocation(): bool
     {
-        return !empty($this->lokasi_foto);
+        return ! empty($this->lokasi_foto);
     }
 
     public function hasNotes(): bool
     {
-        return !empty($this->catatan_singkat);
+        return ! empty($this->catatan_singkat);
     }
 
     public function isRecent($hours = 24): bool
@@ -398,18 +400,21 @@ class HseData extends Model
     public function getIsEditableAttribute(): bool
     {
         $user = Auth::user();
+
         return $user ? $this->canBeEditedBy($user) : false;
     }
 
     public function getIsDeletableAttribute(): bool
     {
         $user = Auth::user();
+
         return $user ? $this->canBeDeletedBy($user) : false;
     }
 
     public function getIsViewableAttribute(): bool
     {
         $user = Auth::user();
+
         return $user ? $this->canBeViewedBy($user) : false;
     }
 }

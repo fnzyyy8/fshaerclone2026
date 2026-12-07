@@ -2,16 +2,22 @@
 
 namespace App\Models;
 
+use App\Support\ProjectScope;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class BaReview extends Model
 {
-    public const STATUS_TRACER_PENDING  = 'tracer_pending';
+    public const STATUS_TRACER_PENDING = 'tracer_pending';
+
     public const STATUS_TRACER_REJECTED = 'tracer_rejected';
-    public const STATUS_CGP_PENDING     = 'cgp_pending';
-    public const STATUS_CGP_APPROVED    = 'cgp_approved';
-    public const STATUS_CGP_REJECTED    = 'cgp_rejected';
+
+    public const STATUS_CGP_PENDING = 'cgp_pending';
+
+    public const STATUS_CGP_APPROVED = 'cgp_approved';
+
+    public const STATUS_CGP_REJECTED = 'cgp_rejected';
 
     protected $table = 'ba_reviews';
 
@@ -19,14 +25,15 @@ class BaReview extends Model
     {
         parent::booted();
 
-        static::addGlobalScope('project', function (\Illuminate\Database\Eloquent\Builder $builder) {
-            if (!\App\Support\ProjectScope::shouldRestrict()) {
+        static::addGlobalScope('project', function (Builder $builder) {
+            if (! ProjectScope::shouldRestrict()) {
                 return;
             }
 
-            $ids = \App\Support\ProjectScope::allowedProjectIds();
+            $ids = ProjectScope::allowedProjectIds();
             if (empty($ids)) {
                 $builder->whereRaw('1 = 0');
+
                 return;
             }
 
@@ -58,9 +65,9 @@ class BaReview extends Model
     protected $casts = [
         'tracer_approved_at' => 'datetime',
         'tracer_rejected_at' => 'datetime',
-        'cgp_approved_at'    => 'datetime',
-        'cgp_rejected_at'    => 'datetime',
-        'generated_at'       => 'datetime',
+        'cgp_approved_at' => 'datetime',
+        'cgp_rejected_at' => 'datetime',
+        'generated_at' => 'datetime',
     ];
 
     public function calonPelanggan(): BelongsTo
@@ -120,12 +127,12 @@ class BaReview extends Model
     public function statusLabel(): string
     {
         return match ($this->review_status) {
-            self::STATUS_TRACER_PENDING  => 'Menunggu Review Tracer',
+            self::STATUS_TRACER_PENDING => 'Menunggu Review Tracer',
             self::STATUS_TRACER_REJECTED => 'Ditolak Tracer',
-            self::STATUS_CGP_PENDING     => 'Approved Tracer • Menunggu CGP',
-            self::STATUS_CGP_APPROVED    => 'Approved CGP',
-            self::STATUS_CGP_REJECTED    => 'Ditolak CGP',
-            default                      => ucwords(str_replace('_', ' ', (string) $this->review_status)),
+            self::STATUS_CGP_PENDING => 'Approved Tracer • Menunggu CGP',
+            self::STATUS_CGP_APPROVED => 'Approved CGP',
+            self::STATUS_CGP_REJECTED => 'Ditolak CGP',
+            default => ucwords(str_replace('_', ' ', (string) $this->review_status)),
         };
     }
 

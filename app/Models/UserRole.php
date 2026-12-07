@@ -15,12 +15,12 @@ class UserRole extends Model
         'role',
         // 'is_active',
         'assigned_at',
-        'assigned_by'
+        'assigned_by',
     ];
 
     protected $casts = [
         // 'is_active' => 'boolean',
-        'assigned_at' => 'datetime'
+        'assigned_at' => 'datetime',
     ];
 
     // Available roles
@@ -33,7 +33,7 @@ class UserRole extends Model
         'cgp',
         'tracer',
         'jalur',
-        'customer_inputer'
+        'customer_inputer',
     ];
 
     // Relations

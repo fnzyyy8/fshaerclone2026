@@ -2,12 +2,13 @@
 
 namespace App\Console\Commands;
 
-use Illuminate\Console\Command;
 use App\Models\CalonPelanggan;
+use Illuminate\Console\Command;
 
 class VerifyCustomerProgress extends Command
 {
     protected $signature = 'customer:verify-progress {--limit=20 : Number of customers to display}';
+
     protected $description = 'Verify customer progress status matches their module completion';
 
     public function handle()
@@ -53,7 +54,7 @@ class VerifyCustomerProgress extends Command
                 $sk?->module_status ?? '-',
                 $sr?->module_status ?? '-',
                 $gasIn?->module_status ?? '-',
-                $isValid ? '✓' : '✗'
+                $isValid ? '✓' : '✗',
             ];
         }
 
@@ -123,7 +124,7 @@ class VerifyCustomerProgress extends Command
                 $status,
                 $count,
                 $this->getProgressBar($percentage),
-                "{$percentage}%"
+                "{$percentage}%",
             ];
         }
 
@@ -140,6 +141,7 @@ class VerifyCustomerProgress extends Command
     {
         $filled = (int) round(($percentage / 100) * $width);
         $empty = $width - $filled;
-        return str_repeat('█', $filled) . str_repeat('░', $empty);
+
+        return str_repeat('█', $filled).str_repeat('░', $empty);
     }
 }

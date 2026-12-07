@@ -3,13 +3,13 @@
 namespace App\Console\Commands;
 
 use App\Models\CalonPelanggan;
-use App\Models\SkData;
-use App\Models\SrData;
 use App\Models\GasInData;
 use App\Models\PhotoApproval;
+use App\Models\SkData;
+use App\Models\SrData;
+use Exception;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
-use Exception;
 
 class ResetToTracerReviewCommand extends Command
 {
@@ -37,8 +37,9 @@ class ResetToTracerReviewCommand extends Command
 
         // Validasi customer exists
         $customer = CalonPelanggan::where('reff_id_pelanggan', $reffId)->first();
-        if (!$customer) {
+        if (! $customer) {
             $this->error("❌ Customer dengan Reff ID '{$reffId}' tidak ditemukan!");
+
             return 1;
         }
 
@@ -48,14 +49,15 @@ class ResetToTracerReviewCommand extends Command
         }
 
         $this->info("🔍 Customer: {$customer->nama_pelanggan} ({$reffId})");
-        $this->info("📋 Modules yang akan direset: " . implode(', ', $modules));
+        $this->info('📋 Modules yang akan direset: '.implode(', ', $modules));
 
         // Show current status
         $this->showCurrentStatus($reffId, $modules);
 
         // Confirmation
-        if (!$force && !$this->confirm('⚠️  Apakah Anda yakin ingin mereset status ke tracer_review?')) {
+        if (! $force && ! $this->confirm('⚠️  Apakah Anda yakin ingin mereset status ke tracer_review?')) {
             $this->info('❌ Operasi dibatalkan.');
+
             return 0;
         }
 
@@ -81,10 +83,10 @@ class ResetToTracerReviewCommand extends Command
 
         // Summary
         $this->newLine();
-        $this->info("🎯 Reset selesai!");
+        $this->info('🎯 Reset selesai!');
         $this->info("✅ Berhasil: {$resetCount} module(s)");
-        if (!empty($errors)) {
-            $this->error("❌ Error: " . count($errors) . " module(s)");
+        if (! empty($errors)) {
+            $this->error('❌ Error: '.count($errors).' module(s)');
             foreach ($errors as $error) {
                 $this->line("   - {$error}");
             }
@@ -92,7 +94,7 @@ class ResetToTracerReviewCommand extends Command
 
         // Show final status
         $this->newLine();
-        $this->info("📊 Status setelah reset:");
+        $this->info('📊 Status setelah reset:');
         $this->showCurrentStatus($reffId, $modules);
 
         return empty($errors) ? 0 : 1;
@@ -114,14 +116,14 @@ class ResetToTracerReviewCommand extends Command
                 $this->table(
                     ['Field', 'Value'],
                     [
-                        [strtoupper($module) . ' Module Status', $moduleStatus],
+                        [strtoupper($module).' Module Status', $moduleStatus],
                         ['Photo Status', $photoStatus],
                         ['Tracer Approved At', $tracerAt],
                         ['CGP Approved At', $cgpAt],
                     ]
                 );
             } else {
-                $this->line("   - " . strtoupper($module) . ": tidak ditemukan");
+                $this->line('   - '.strtoupper($module).': tidak ditemukan');
             }
         }
     }
@@ -134,11 +136,11 @@ class ResetToTracerReviewCommand extends Command
         return DB::transaction(function () use ($reffId, $module) {
             $model = $this->getModuleModel($reffId, $module);
 
-            if (!$model) {
+            if (! $model) {
                 return [
                     'success' => false,
                     'module' => strtoupper($module),
-                    'message' => 'Data module tidak ditemukan'
+                    'message' => 'Data module tidak ditemukan',
                 ];
             }
 
@@ -172,7 +174,7 @@ class ResetToTracerReviewCommand extends Command
             return [
                 'success' => true,
                 'module' => strtoupper($module),
-                'message' => "Status direset dari '{$oldStatus}' ke 'tracer_review'"
+                'message' => "Status direset dari '{$oldStatus}' ke 'tracer_review'",
             ];
         });
     }

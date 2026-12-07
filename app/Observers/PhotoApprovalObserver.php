@@ -2,11 +2,11 @@
 
 namespace App\Observers;
 
-use App\Models\PhotoApproval;
-use App\Models\JalurLoweringData;
-use App\Models\JalurJointData;
-use App\Jobs\SyncLoweringToGoogleSheets;
 use App\Jobs\SyncJointToGoogleSheets;
+use App\Jobs\SyncLoweringToGoogleSheets;
+use App\Models\JalurJointData;
+use App\Models\JalurLoweringData;
+use App\Models\PhotoApproval;
 use Illuminate\Support\Facades\Log;
 
 class PhotoApprovalObserver
@@ -40,10 +40,12 @@ class PhotoApprovalObserver
      */
     protected function handleSync(PhotoApproval $photo, string $event)
     {
-        if (!config('services.google_sheets.enabled'))
+        if (! config('services.google_sheets.enabled')) {
             return;
-        if (config('services.google_sheets.sync_mode') !== 'realtime')
+        }
+        if (config('services.google_sheets.sync_mode') !== 'realtime') {
             return;
+        }
 
         try {
             if ($photo->module_name === 'jalur_lowering' && $photo->module_record_id) {
@@ -61,7 +63,7 @@ class PhotoApprovalObserver
                 }
             }
         } catch (\Exception $e) {
-            Log::error("Error in PhotoApprovalObserver: " . $e->getMessage());
+            Log::error('Error in PhotoApprovalObserver: '.$e->getMessage());
         }
     }
 }

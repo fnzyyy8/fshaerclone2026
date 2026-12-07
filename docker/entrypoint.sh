@@ -91,5 +91,11 @@ if [ "${APP_ENV:-}" = "local" ] && [ "${VITE_DEV_SERVER:-false}" = "true" ]; the
     npm run dev &
 fi
 
+if [ "${APP_ENV:-}" = "local" ] && [ "${REVERB_DEV_SERVER:-false}" = "true" ]; then
+    # Realtime (customer/project lists reload by themselves). Production runs it in its own container.
+    echo "==> Starting Reverb (realtime) on ws://localhost:8080:"
+    php artisan reverb:start --host=0.0.0.0 --port=8080 &
+fi
+
 echo "==> Starting Laravel:"
 exec "$@"

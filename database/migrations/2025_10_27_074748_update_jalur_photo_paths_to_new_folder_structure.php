@@ -1,11 +1,9 @@
 <?php
 
-use Illuminate\Database\Migrations\Migration;
-use Illuminate\Database\Schema\Blueprint;
-use Illuminate\Support\Facades\Schema;
 use App\Models\PhotoApproval;
-use Illuminate\Support\Facades\Storage;
+use Illuminate\Database\Migrations\Migration;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
 return new class extends Migration
@@ -79,7 +77,7 @@ return new class extends Migration
                     if ($disk->exists($oldPath)) {
                         // Create target directory if not exists
                         $targetDir = dirname($newPath);
-                        if (!$disk->exists($targetDir)) {
+                        if (! $disk->exists($targetDir)) {
                             $disk->makeDirectory($targetDir, 0755, true);
                         }
 
@@ -88,7 +86,7 @@ return new class extends Migration
                             // Update database
                             $photo->update([
                                 'storage_path' => $newPath,
-                                'photo_url' => Storage::url($newPath)
+                                'photo_url' => Storage::url($newPath),
                             ]);
 
                             $migrated++;
@@ -101,7 +99,7 @@ return new class extends Migration
                         // File doesn't exist in old path, just update database
                         $photo->update([
                             'storage_path' => $newPath,
-                            'photo_url' => Storage::url($newPath)
+                            'photo_url' => Storage::url($newPath),
                         ]);
 
                         $skipped++;
@@ -111,17 +109,17 @@ return new class extends Migration
                     $skipped++;
                 }
 
-            } catch (\Exception $e) {
+            } catch (Exception $e) {
                 $failed++;
-                Log::error("Migration failed for photo {$photo->id}: " . $e->getMessage());
+                Log::error("Migration failed for photo {$photo->id}: ".$e->getMessage());
             }
         }
 
-        Log::info("Jalur photo path migration completed", [
+        Log::info('Jalur photo path migration completed', [
             'total' => $photos->count(),
             'migrated' => $migrated,
             'skipped' => $skipped,
-            'failed' => $failed
+            'failed' => $failed,
         ]);
     }
 
@@ -187,7 +185,7 @@ return new class extends Migration
                     if ($disk->exists($oldPath)) {
                         // Create target directory
                         $targetDir = dirname($newPath);
-                        if (!$disk->exists($targetDir)) {
+                        if (! $disk->exists($targetDir)) {
                             $disk->makeDirectory($targetDir, 0755, true);
                         }
 
@@ -195,7 +193,7 @@ return new class extends Migration
                         if ($disk->move($oldPath, $newPath)) {
                             $photo->update([
                                 'storage_path' => $newPath,
-                                'photo_url' => Storage::url($newPath)
+                                'photo_url' => Storage::url($newPath),
                             ]);
 
                             $reverted++;
@@ -208,7 +206,7 @@ return new class extends Migration
                         // Update database only
                         $photo->update([
                             'storage_path' => $newPath,
-                            'photo_url' => Storage::url($newPath)
+                            'photo_url' => Storage::url($newPath),
                         ]);
 
                         $skipped++;
@@ -218,17 +216,17 @@ return new class extends Migration
                     $skipped++;
                 }
 
-            } catch (\Exception $e) {
+            } catch (Exception $e) {
                 $failed++;
-                Log::error("Rollback failed for photo {$photo->id}: " . $e->getMessage());
+                Log::error("Rollback failed for photo {$photo->id}: ".$e->getMessage());
             }
         }
 
-        Log::info("Jalur photo path rollback completed", [
+        Log::info('Jalur photo path rollback completed', [
             'total' => $photos->count(),
             'reverted' => $reverted,
             'skipped' => $skipped,
-            'failed' => $failed
+            'failed' => $failed,
         ]);
     }
 };

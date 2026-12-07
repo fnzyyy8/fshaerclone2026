@@ -2,8 +2,8 @@
 
 namespace App\Observers;
 
-use App\Models\JalurJointData;
 use App\Jobs\SyncJointToGoogleSheets;
+use App\Models\JalurJointData;
 use Illuminate\Support\Facades\Log;
 
 class JalurJointDataObserver

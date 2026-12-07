@@ -13,9 +13,9 @@ return new class extends Migration
     {
         Schema::table('jalur_lowering_data', function (Blueprint $table) {
             $table->enum('tipe_material', ['Aspal', 'Tanah', 'Paving'])
-                  ->after('tipe_bongkaran')
-                  ->nullable()
-                  ->comment('Tipe material yang akan dibongkar');
+                ->after('tipe_bongkaran')
+                ->nullable()
+                ->comment('Tipe material yang akan dibongkar');
         });
     }
 

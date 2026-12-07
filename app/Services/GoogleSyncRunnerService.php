@@ -3,12 +3,13 @@
 namespace App\Services;
 
 use Exception;
-use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 
 class GoogleSyncRunnerService
 {
     private GoogleSheetService $sheetService;
+
     private RecapDataService $recapService;
 
     public function __construct(GoogleSheetService $sheetService, RecapDataService $recapService)
@@ -33,7 +34,7 @@ class GoogleSyncRunnerService
         $headers = $this->recapService->getHeaders();
         // Plus 1 for the 'No' column we artificially inject
         $maxCol = $this->numberToColumnName(count($headers) + 1);
-        $safeSheetName = "'" . str_replace("'", "''", $sheetName) . "'";
+        $safeSheetName = "'".str_replace("'", "''", $sheetName)."'";
 
         // Clear from Row target to the end
         $clearRange = "{$safeSheetName}!A{$startRow}:{$maxCol}";
@@ -73,7 +74,7 @@ class GoogleSyncRunnerService
         }
 
         // Write remaining data
-        if (!empty($batchData)) {
+        if (! empty($batchData)) {
             $calcRange = "{$safeSheetName}!A{$startRow}";
             $this->sheetService->appendSheet($spreadsheetId, $calcRange, $batchData);
             $totalSynced += count($batchData);
@@ -92,7 +93,8 @@ class GoogleSyncRunnerService
             // Simple support for AA, AB... (up to ZZ is enough for < 700 cols)
             $first = floor($numeric / 26) - 1;
             $second = $numeric % 26;
-            return $alphabet[$first] . $alphabet[$second];
+
+            return $alphabet[$first].$alphabet[$second];
         }
     }
 }

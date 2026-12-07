@@ -33,7 +33,7 @@ class Validasi extends Model
         'deskripsi_kesalahan',
         'status_laporan',
         'validated_by',
-        'validated_at'
+        'validated_at',
     ];
 
     protected $casts = [
@@ -51,7 +51,7 @@ class Validasi extends Model
     public static function rules($id = null): array
     {
         return [
-            'reff_id_pelanggan' => 'required|string|exists:calon_pelanggan,reff_id_pelanggan',  $id ?'':'unique:validasi,reff_id_pelanggan',
+            'reff_id_pelanggan' => 'required|string|exists:calon_pelanggan,reff_id_pelanggan',  $id ? '' : 'unique:validasi,reff_id_pelanggan',
             'hasil_validasi' => 'nullable|string',
             'status_validasi' => 'required|in:pending,valid,invalid,need_review',
             'catatan_validasi' => 'nullable|string',
@@ -83,21 +83,27 @@ class Validasi extends Model
     }
 
     // Relationships
-    public function pelanggan() {
-        return $this->belongsTo(CalonPelanggan::class,'reff_id_pelanggan','reff_id_pelanggan');
+    public function pelanggan()
+    {
+        return $this->belongsTo(CalonPelanggan::class, 'reff_id_pelanggan', 'reff_id_pelanggan');
     }
-    public function setLanjut(?string $note=null): void {
+
+    public function setLanjut(?string $note = null): void
+    {
         $this->status = 'lanjut';
         $this->catatan = $note;
         $this->save();
-        optional($this->pelanggan)->update(['status'=>'lanjut']); // sinkron
+        optional($this->pelanggan)->update(['status' => 'lanjut']); // sinkron
     }
-    public function setBatal(?string $note=null): void {
+
+    public function setBatal(?string $note = null): void
+    {
         $this->status = 'batal';
         $this->catatan = $note;
         $this->save();
-        optional($this->pelanggan)->update(['status'=>'canceled']);
+        optional($this->pelanggan)->update(['status' => 'canceled']);
     }
+
     public function validatedBy(): BelongsTo
     {
         return $this->belongsTo(User::class, 'validated_by');
@@ -106,14 +112,14 @@ class Validasi extends Model
     public function fileStorages(): HasMany
     {
         return $this->hasMany(FileStorage::class, 'related_id', 'id')
-                    ->where('related_table', 'validasi');
+            ->where('related_table', 'validasi');
     }
 
     // ADDED: Audit logs relation
     public function auditLogs(): HasMany
     {
         return $this->hasMany(AuditLog::class, 'record_id', 'id')
-                    ->where('table_name', 'validasi');
+            ->where('table_name', 'validasi');
     }
 
     // Scopes
@@ -135,7 +141,7 @@ class Validasi extends Model
     public function scopeNeedReview($query)
     {
         return $query->where('status_validasi', 'need_review')
-                    ->orWhere('ada_kesalahan_data', true);
+            ->orWhere('ada_kesalahan_data', true);
     }
 
     public function scopeByKeputusan($query, $keputusan)
@@ -187,14 +193,14 @@ class Validasi extends Model
             'alamat_sesuai',
             'identitas_valid',
             'akses_lokasi_memadai',
-            'persyaratan_teknis_terpenuhi'
+            'persyaratan_teknis_terpenuhi',
         ];
 
         $score = 0;
         $total = 0;
 
         foreach ($criteriaFields as $field) {
-            if (!is_null($this->$field)) {
+            if (! is_null($this->$field)) {
                 $total++;
                 if ($this->$field) {
                     $score++;
@@ -213,7 +219,9 @@ class Validasi extends Model
 
     public function getCustomerAddressAttribute(): ?string
     {
-        if (!$this->calonPelanggan) return null;
+        if (! $this->calonPelanggan) {
+            return null;
+        }
 
         $customer = $this->calonPelanggan;
         $rt = $customer->rt ?: 'N/A';
@@ -234,7 +242,7 @@ class Validasi extends Model
             'alamat_sesuai',
             'identitas_valid',
             'akses_lokasi_memadai',
-            'persyaratan_teknis_terpenuhi'
+            'persyaratan_teknis_terpenuhi',
         ];
 
         foreach ($requiredCriteria as $criteria) {
@@ -243,7 +251,7 @@ class Validasi extends Model
             }
         }
 
-        return !empty($this->keputusan_akhir);
+        return ! empty($this->keputusan_akhir);
     }
 
     // ADDED: Get missing validations
@@ -254,7 +262,7 @@ class Validasi extends Model
             'alamat_sesuai' => 'Validasi Alamat',
             'identitas_valid' => 'Validasi Identitas',
             'akses_lokasi_memadai' => 'Validasi Akses Lokasi',
-            'persyaratan_teknis_terpenuhi' => 'Validasi Persyaratan Teknis'
+            'persyaratan_teknis_terpenuhi' => 'Validasi Persyaratan Teknis',
         ];
 
         foreach ($criteria as $field => $label) {
@@ -314,7 +322,7 @@ class Validasi extends Model
             'alasan_keputusan',
             'tanggal_keputusan',
             'ada_kesalahan_data',
-            'deskripsi_kesalahan'
+            'deskripsi_kesalahan',
         ];
 
         if ($user->hasRole('validasi')) {
@@ -332,16 +340,16 @@ class Validasi extends Model
     // IMPROVED: Better error handling
     public function validateCustomer(User $user): array
     {
-        if (!$this->canBeEditedBy($user)) {
+        if (! $this->canBeEditedBy($user)) {
             return ['success' => false, 'message' => 'Anda tidak memiliki permission untuk validasi data ini'];
         }
 
         // Check if validation data is complete
-        if (!$this->is_complete) {
+        if (! $this->is_complete) {
             return [
                 'success' => false,
                 'message' => 'Data validasi belum lengkap',
-                'missing' => $this->missing_validations
+                'missing' => $this->missing_validations,
             ];
         }
 
@@ -350,12 +358,12 @@ class Validasi extends Model
             'alamat_sesuai',
             'identitas_valid',
             'akses_lokasi_memadai',
-            'persyaratan_teknis_terpenuhi'
+            'persyaratan_teknis_terpenuhi',
         ];
 
         $allValid = true;
         foreach ($requiredCriteria as $criteria) {
-            if (!$this->$criteria) {
+            if (! $this->$criteria) {
                 $allValid = false;
                 break;
             }
@@ -368,7 +376,7 @@ class Validasi extends Model
                 'keputusan_akhir' => 'lanjut',
                 'tanggal_keputusan' => now(),
                 'validated_by' => $user->id,
-                'validated_at' => now()
+                'validated_at' => now(),
             ]);
 
             return ['success' => true, 'message' => 'Validasi berhasil - Status: LANJUT'];
@@ -378,7 +386,7 @@ class Validasi extends Model
                 'keputusan_akhir' => 'tidak_lanjut',
                 'tanggal_keputusan' => now(),
                 'validated_by' => $user->id,
-                'validated_at' => now()
+                'validated_at' => now(),
             ]);
 
             return ['success' => true, 'message' => 'Validasi selesai - Status: TIDAK LANJUT'];
@@ -387,7 +395,7 @@ class Validasi extends Model
 
     public function reportDataError(string $description, User $user): array
     {
-        if (!$this->canBeEditedBy($user)) {
+        if (! $this->canBeEditedBy($user)) {
             return ['success' => false, 'message' => 'Anda tidak memiliki permission untuk report error'];
         }
 
@@ -395,7 +403,7 @@ class Validasi extends Model
             'ada_kesalahan_data' => true,
             'deskripsi_kesalahan' => $description,
             'status_laporan' => 'reported',
-            'status_validasi' => 'need_review'
+            'status_validasi' => 'need_review',
         ]);
 
         // TODO: Send notification to admin
@@ -405,7 +413,7 @@ class Validasi extends Model
 
     public function resolveDataError(User $admin): array
     {
-        if (!$admin->hasRole(...['admin', 'super_admin'])) {
+        if (! $admin->hasRole(...['admin', 'super_admin'])) {
             return ['success' => false, 'message' => 'Hanya admin yang bisa resolve error data'];
         }
 
@@ -413,7 +421,7 @@ class Validasi extends Model
             'status_laporan' => 'resolved',
             'status_validasi' => 'pending', // Reset to pending for re-validation
             'ada_kesalahan_data' => false,
-            'deskripsi_kesalahan' => null
+            'deskripsi_kesalahan' => null,
         ]);
 
         return ['success' => true, 'message' => 'Error data berhasil di-resolve, status reset ke pending'];
@@ -425,7 +433,7 @@ class Validasi extends Model
         // Check if customer exists
         $customer = CalonPelanggan::where('reff_id_pelanggan', $reffId)->first();
 
-        if (!$customer) {
+        if (! $customer) {
             return ['success' => false, 'message' => 'Customer dengan Reference ID tersebut tidak ditemukan'];
         }
 
@@ -445,14 +453,14 @@ class Validasi extends Model
         return [
             'success' => true,
             'message' => 'Record validasi berhasil dibuat',
-            'validation' => $validation
+            'validation' => $validation,
         ];
     }
 
     // ADDED: Reset validation
     public function resetValidation(User $user): array
     {
-        if (!$user->hasRole(...['admin', 'super_admin'])) {
+        if (! $user->hasRole(...['admin', 'super_admin'])) {
             return ['success' => false, 'message' => 'Hanya admin yang bisa reset validasi'];
         }
 
@@ -467,7 +475,7 @@ class Validasi extends Model
             'alasan_keputusan' => null,
             'validated_at' => null,
             'catatan_validasi' => null,
-            'catatan_teknis' => null
+            'catatan_teknis' => null,
         ]);
 
         return ['success' => true, 'message' => 'Validasi berhasil di-reset'];

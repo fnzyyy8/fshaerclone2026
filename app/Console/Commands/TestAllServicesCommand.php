@@ -2,21 +2,20 @@
 
 namespace App\Console\Commands;
 
+use App\Services\FileUploadService;
+use App\Services\GoogleDriveService;
+use App\Services\NotificationService;
+use App\Services\OpenAIService;
+use App\Services\PhotoApprovalService;
+use App\Services\TelegramService;
+use Exception;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Schema;
-use App\Services\{
-    GoogleDriveService,
-    OpenAIService,
-    TelegramService,
-    NotificationService,
-    PhotoApprovalService,
-    FileUploadService
-};
-use Exception;
 
 class TestAllServicesCommand extends Command
 {
     protected $signature = 'test:all-services {--detailed}';
+
     protected $description = 'Test all application services for admin pages';
 
     public function handle()
@@ -30,7 +29,7 @@ class TestAllServicesCommand extends Command
         $this->info('=== 1. Database Tables Check ===');
         $requiredTables = [
             'users', 'notifications', 'file_storages',
-            'audit_logs', 'photo_approvals', 'calon_pelanggan'
+            'audit_logs', 'photo_approvals', 'calon_pelanggan',
         ];
 
         foreach ($requiredTables as $table) {
@@ -49,7 +48,7 @@ class TestAllServicesCommand extends Command
             $gdrive = app(GoogleDriveService::class);
             $result = $gdrive->testConnection();
             if ($result['success']) {
-                $this->line("✓ Google Drive: Connected");
+                $this->line('✓ Google Drive: Connected');
                 if (isset($result['user_email'])) {
                     $this->line("  Email: {$result['user_email']}");
                 }
@@ -69,7 +68,7 @@ class TestAllServicesCommand extends Command
             $openai = app(OpenAIService::class);
             $result = $openai->testConnection();
             if ($result['success']) {
-                $this->line("✓ OpenAI: Connected");
+                $this->line('✓ OpenAI: Connected');
                 $this->line("  Model: {$result['model']}");
             } else {
                 $this->error("✗ OpenAI: {$result['message']}");
@@ -85,9 +84,9 @@ class TestAllServicesCommand extends Command
         try {
             $telegram = app(TelegramService::class);
             if ($telegram->testConnection()) {
-                $this->line("✓ Telegram: Connected");
+                $this->line('✓ Telegram: Connected');
             } else {
-                $this->error("✗ Telegram: Connection failed");
+                $this->error('✗ Telegram: Connection failed');
                 // Telegram tidak critical untuk admin pages
             }
         } catch (Exception $e) {
@@ -100,22 +99,22 @@ class TestAllServicesCommand extends Command
         try {
             // Test NotificationService
             $notificationService = app(NotificationService::class);
-            $this->line("✓ NotificationService: Instantiated");
+            $this->line('✓ NotificationService: Instantiated');
 
             // Test PhotoApprovalService
             $photoService = app(PhotoApprovalService::class);
-            $this->line("✓ PhotoApprovalService: Instantiated");
+            $this->line('✓ PhotoApprovalService: Instantiated');
 
             // Test FileUploadService
             $fileService = app(FileUploadService::class);
-            $this->line("✓ FileUploadService: Instantiated");
+            $this->line('✓ FileUploadService: Instantiated');
 
         } catch (Exception $e) {
             $this->error("✗ Service dependency: {$e->getMessage()}");
             $allPassed = false;
 
             if ($this->option('detailed')) {
-                $this->error("Stack trace:");
+                $this->error('Stack trace:');
                 $this->error($e->getTraceAsString());
             }
         }
@@ -134,7 +133,7 @@ class TestAllServicesCommand extends Command
             $value = config($key);
             if ($value) {
                 if (str_contains($key, 'key') || str_contains($key, 'token')) {
-                    $masked = substr($value, 0, 8) . '...';
+                    $masked = substr($value, 0, 8).'...';
                     $this->line("✓ {$label}: {$masked}");
                 } else {
                     $this->line("✓ {$label}: {$value}");
@@ -171,6 +170,7 @@ class TestAllServicesCommand extends Command
             $this->info('🎉 All critical services are working! Admin pages should be accessible.');
         } else {
             $this->error('❌ Some critical services have issues. Please fix before accessing admin pages.');
+
             return 1;
         }
 

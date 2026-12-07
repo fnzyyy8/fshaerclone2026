@@ -12,7 +12,7 @@ return new class extends Migration
     public function up(): void
     {
         // Drop and recreate foreign keys with ON UPDATE CASCADE
-        
+
         // SK Data
         try {
             Schema::table('sk_data', function (Blueprint $table) {
@@ -23,9 +23,9 @@ return new class extends Migration
         }
         Schema::table('sk_data', function (Blueprint $table) {
             $table->foreign('reff_id_pelanggan', 'fk_sk_reff_pelanggan')
-                  ->references('reff_id_pelanggan')->on('calon_pelanggan')
-                  ->cascadeOnDelete()
-                  ->cascadeOnUpdate();
+                ->references('reff_id_pelanggan')->on('calon_pelanggan')
+                ->cascadeOnDelete()
+                ->cascadeOnUpdate();
         });
 
         // SR Data
@@ -38,12 +38,12 @@ return new class extends Migration
         }
         Schema::table('sr_data', function (Blueprint $table) {
             $table->foreign('reff_id_pelanggan', 'fk_sr_reff_pelanggan')
-                  ->references('reff_id_pelanggan')->on('calon_pelanggan')
-                  ->cascadeOnDelete()
-                  ->cascadeOnUpdate();
+                ->references('reff_id_pelanggan')->on('calon_pelanggan')
+                ->cascadeOnDelete()
+                ->cascadeOnUpdate();
         });
 
-        // Gas In Data  
+        // Gas In Data
         try {
             Schema::table('gas_in_data', function (Blueprint $table) {
                 $table->dropForeign('fk_gasin_reff_pelanggan');
@@ -53,9 +53,9 @@ return new class extends Migration
         }
         Schema::table('gas_in_data', function (Blueprint $table) {
             $table->foreign('reff_id_pelanggan', 'fk_gasin_reff_pelanggan')
-                  ->references('reff_id_pelanggan')->on('calon_pelanggan')
-                  ->cascadeOnDelete()
-                  ->cascadeOnUpdate();
+                ->references('reff_id_pelanggan')->on('calon_pelanggan')
+                ->cascadeOnDelete()
+                ->cascadeOnUpdate();
         });
 
         // File Storages
@@ -68,9 +68,9 @@ return new class extends Migration
         }
         Schema::table('file_storages', function (Blueprint $table) {
             $table->foreign('reff_id_pelanggan')
-                  ->references('reff_id_pelanggan')->on('calon_pelanggan')
-                  ->cascadeOnDelete()
-                  ->cascadeOnUpdate();
+                ->references('reff_id_pelanggan')->on('calon_pelanggan')
+                ->cascadeOnDelete()
+                ->cascadeOnUpdate();
         });
 
         // Photo Approvals
@@ -79,13 +79,13 @@ return new class extends Migration
                 $table->dropForeign(['reff_id_pelanggan']);
             });
         } catch (Exception $e) {
-            // Continue if constraint doesn't exist  
+            // Continue if constraint doesn't exist
         }
         Schema::table('photo_approvals', function (Blueprint $table) {
             $table->foreign('reff_id_pelanggan')
-                  ->references('reff_id_pelanggan')->on('calon_pelanggan')
-                  ->cascadeOnDelete()
-                  ->cascadeOnUpdate();
+                ->references('reff_id_pelanggan')->on('calon_pelanggan')
+                ->cascadeOnDelete()
+                ->cascadeOnUpdate();
         });
     }
 

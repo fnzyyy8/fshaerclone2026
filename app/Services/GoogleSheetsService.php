@@ -2,18 +2,18 @@
 
 namespace App\Services;
 
+use App\Models\JalurJointData;
+use Carbon\Carbon;
 use Google\Client;
 use Google\Service\Sheets;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Storage;
-use Carbon\Carbon;
-use App\Models\JalurLoweringData;
-use App\Models\JalurJointData;
 
 class GoogleSheetsService
 {
     protected $client;
+
     protected $service;
+
     protected $spreadsheetId;
 
     public function __construct()
@@ -25,11 +25,11 @@ class GoogleSheetsService
     protected function initializeClient()
     {
         try {
-            $this->client = new Client();
+            $this->client = new Client;
             $this->client->setApplicationName('Aergas Jalur Integration');
             $credentialsPath = config('services.google_sheets.credentials_path');
 
-            if (!file_exists($credentialsPath)) {
+            if (! file_exists($credentialsPath)) {
                 throw new \Exception("Google Service Account credentials not found at: {$credentialsPath}");
             }
 
@@ -38,7 +38,7 @@ class GoogleSheetsService
             $this->service = new Sheets($this->client);
             Log::info('Google Sheets Service initialized successfully');
         } catch (\Exception $e) {
-            Log::error('Failed to initialize Google Sheets Service: ' . $e->getMessage());
+            Log::error('Failed to initialize Google Sheets Service: '.$e->getMessage());
             throw $e;
         }
     }
@@ -59,13 +59,16 @@ class GoogleSheetsService
             $updatedRange = $result->getUpdates()->getUpdatedRange();
             if (preg_match('/!([A-Z]+)(\d+):/', $updatedRange, $m)) {
                 Log::info("Row appended to {$sheetName} at row {$m[2]}");
+
                 return (int) $m[2];
             }
 
             Log::info("Row appended to {$sheetName} (Row number detection failed from {$updatedRange})");
+
             return true;
         } catch (\Exception $e) {
-            Log::error("Failed to append row to {$sheetName}: " . $e->getMessage());
+            Log::error("Failed to append row to {$sheetName}: ".$e->getMessage());
+
             return false;
         }
     }
@@ -77,27 +80,29 @@ class GoogleSheetsService
             $params = ['valueInputOption' => 'USER_ENTERED'];
             $this->service->spreadsheets_values->update($this->spreadsheetId, $range, $body, $params);
             Log::info("Range updated: {$range}");
+
             return true;
         } catch (\Exception $e) {
-            Log::error("Failed to update range {$range}: " . $e->getMessage());
+            Log::error("Failed to update range {$range}: ".$e->getMessage());
+
             return false;
         }
     }
 
     private function getPhotoUrl($model, string $photoFieldName): string
     {
-        if (!$model->relationLoaded('photoApprovals')) {
+        if (! $model->relationLoaded('photoApprovals')) {
             $model->load('photoApprovals');
         }
 
         $photo = $model->photoApprovals->firstWhere('photo_field_name', $photoFieldName);
 
-        if ($photo && !empty($photo->drive_link)) {
+        if ($photo && ! empty($photo->drive_link)) {
             return $photo->drive_link;
         }
 
         // Fallback: Check photo_url if it contains a Drive link (backward compatibility)
-        if ($photo && !empty($photo->photo_url) && str_contains($photo->photo_url, 'drive.google.com')) {
+        if ($photo && ! empty($photo->photo_url) && str_contains($photo->photo_url, 'drive.google.com')) {
             return $photo->photo_url;
         }
 
@@ -106,20 +111,24 @@ class GoogleSheetsService
 
     public function generateHyperlink(string $url, string $label): string
     {
-        if (empty($url))
+        if (empty($url)) {
             return $label;
+        }
         $safeUrl = str_replace('"', '%22', $url);
         $safeLabel = str_replace('"', '""', $label);
+
         // Use semicolon for Indonesian locale support
-        return '=HYPERLINK("' . $safeUrl . '"; "' . $safeLabel . '")';
+        return '=HYPERLINK("'.$safeUrl.'"; "'.$safeLabel.'")';
     }
 
     private function formatIndoDate($date)
     {
-        if (!$date)
+        if (! $date) {
             return '';
-        if (is_string($date))
+        }
+        if (is_string($date)) {
             $date = Carbon::parse($date);
+        }
 
         $months = [
             1 => 'Jan',
@@ -133,8 +142,9 @@ class GoogleSheetsService
             9 => 'Sep',
             10 => 'Okt',
             11 => 'Nov',
-            12 => 'Des'
+            12 => 'Des',
         ];
+
         return "{$date->day}-{$months[$date->month]}-{$date->year}";
     }
 
@@ -149,7 +159,7 @@ class GoogleSheetsService
             $clusterCode = $lowering->lineNumber->cluster->code_cluster;
         }
 
-        $testPackage = "TP-" . $clusterCode;
+        $testPackage = 'TP-'.$clusterCode;
 
         $mainPhotoUrl = $this->getPhotoUrl($lowering, 'foto_evidence_penggelaran_bongkaran');
         $cassingPhotoUrl = $this->getPhotoUrl($lowering, 'foto_evidence_cassing');
@@ -158,8 +168,10 @@ class GoogleSheetsService
         $landasanPhotoUrl = $this->getPhotoUrl($lowering, 'foto_evidence_landasan');
 
         $valLink = function ($val, $url) {
-            if (empty($url))
+            if (empty($url)) {
                 return $val;
+            }
+
             return $this->generateHyperlink($url, (string) $val);
         };
 
@@ -167,16 +179,19 @@ class GoogleSheetsService
         $bongkaranVal = $valLink($lowering->bongkaran ?? '', $mainPhotoUrl);
 
         $cassingVal = '-';
-        if ($lowering->aksesoris_cassing)
+        if ($lowering->aksesoris_cassing) {
             $cassingVal = $valLink($lowering->cassing_quantity, $cassingPhotoUrl);
+        }
 
         $markerTapeVal = '-';
-        if ($lowering->aksesoris_marker_tape)
+        if ($lowering->aksesoris_marker_tape) {
             $markerTapeVal = $valLink($lowering->marker_tape_quantity, $markerTapePhotoUrl);
+        }
 
         $concreteSlabVal = '-';
-        if ($lowering->aksesoris_concrete_slab)
+        if ($lowering->aksesoris_concrete_slab) {
             $concreteSlabVal = $valLink($lowering->concrete_slab_quantity, $concreteSlabPhotoUrl);
+        }
 
         $landasanVal = '-';
         if ($lowering->aksesoris_landasan && $lowering->tipe_bongkaran === 'Open Cut') {
@@ -220,7 +235,7 @@ class GoogleSheetsService
             '',                     // AC - Status
             '',                     // AD - Notes
             '',                     // AE - Keterangan (Empty as requested)
-            ''                      // AF
+            '',                      // AF
         ];
     }
 
@@ -231,8 +246,9 @@ class GoogleSheetsService
             $response = $this->service->spreadsheets_values->get($this->spreadsheetId, "{$sheetName}!I:J");
             $rows = $response->getValues();
 
-            if (empty($rows))
+            if (empty($rows)) {
                 return -1;
+            }
 
             $searchLN = strtoupper(trim($lineNumber));
             $searchDate = $date ? strtoupper(trim($date)) : null;
@@ -266,8 +282,9 @@ class GoogleSheetsService
                 }
             }
         } catch (\Exception $e) {
-            Log::warning("Find Row Index failed: " . $e->getMessage());
+            Log::warning('Find Row Index failed: '.$e->getMessage());
         }
+
         return -1;
     }
 
@@ -275,8 +292,9 @@ class GoogleSheetsService
     {
         $d1 = strtoupper(trim($date1));
         $d2 = strtoupper(trim($date2));
-        if ($d1 === $d2)
+        if ($d1 === $d2) {
             return true;
+        }
 
         $parts1 = explode('-', $d1);
         $parts2 = explode('-', $d2);
@@ -285,17 +303,21 @@ class GoogleSheetsService
             // Check Year (Index 2) - Normalize 2-digit year
             $y1 = (int) $parts1[2];
             $y2 = (int) $parts2[2];
-            if ($y1 < 100)
+            if ($y1 < 100) {
                 $y1 += 2000;
-            if ($y2 < 100)
+            }
+            if ($y2 < 100) {
                 $y2 += 2000;
+            }
 
-            if ($y1 !== $y2)
+            if ($y1 !== $y2) {
                 return false;
+            }
 
             // Check Day (Index 0) - Cast to int to handle "05" vs "5"
-            if ((int) $parts1[0] !== (int) $parts2[0])
+            if ((int) $parts1[0] !== (int) $parts2[0]) {
                 return false;
+            }
 
             // Check Month (Index 1) - Normalize
             $m1 = $this->normalizeMonth($parts1[1]);
@@ -338,7 +360,7 @@ class GoogleSheetsService
             'NOV' => 11,
             'DESEMBER' => 12,
             'DES' => 12,
-            'DEC' => 12
+            'DEC' => 12,
         ];
 
         return $map[$monthStr] ?? 0;
@@ -355,14 +377,15 @@ class GoogleSheetsService
             );
             $rows = $response->getValues();
 
-            if (empty($rows))
+            if (empty($rows)) {
                 return false;
+            }
 
-            Log::info("Update Sync: Scanning " . count($rows) . " rows for LN: {$lineNumber}");
+            Log::info('Update Sync: Scanning '.count($rows)." rows for LN: {$lineNumber}");
 
             $requests = [];
             foreach ($rows as $index => $row) {
-                $colJ = $row[1] ?? ''; // Column J is Line Number 
+                $colJ = $row[1] ?? ''; // Column J is Line Number
 
                 // Only check Column J for strict update (avoid accidental updates if data shifted)
                 if (trim($colJ) === $lineNumber) {
@@ -382,15 +405,16 @@ class GoogleSheetsService
                     }
 
                     $mc100Val = $mc100;
-                    if (!empty($existingLink)) {
+                    if (! empty($existingLink)) {
                         $mc100Val = $this->generateHyperlink($existingLink, $mc100);
                     }
                     $requests[] = ['range' => "{$sheetName}!T{$sheetRow}", 'values' => [[$mc100Val]]];
                 }
             }
 
-            if (empty($requests))
+            if (empty($requests)) {
                 return true;
+            }
 
             $data = [];
             foreach ($requests as $req) {
@@ -402,10 +426,12 @@ class GoogleSheetsService
                 new Sheets\BatchUpdateValuesRequest(['valueInputOption' => 'USER_ENTERED', 'data' => $data])
             );
 
-            Log::info("Update Sync: Successfully updated " . count($requests) . " cells for LN: {$lineNumber}");
+            Log::info('Update Sync: Successfully updated '.count($requests)." cells for LN: {$lineNumber}");
+
             return true;
         } catch (\Exception $e) {
-            Log::error("Failed to update Line Number data: " . $e->getMessage());
+            Log::error('Failed to update Line Number data: '.$e->getMessage());
+
             return false;
         }
     }
@@ -418,13 +444,13 @@ class GoogleSheetsService
 
             // Allow empty Line Number as per user request
             if (empty($lineNumber)) {
-                Log::info("Joint Sync Debug: Line Number is empty, proceeding (Column J will be empty).");
+                Log::info('Joint Sync Debug: Line Number is empty, proceeding (Column J will be empty).');
             }
 
             $sheetName = config('services.google_sheets.sheet_name_pe', 'PE');
 
             // Prepare Data Values
-            $dateVal = "'" . $this->formatIndoDate($joint->tanggal_joint);
+            $dateVal = "'".$this->formatIndoDate($joint->tanggal_joint);
 
             // Hyperlink Logic for Joint Number
             $noJointLabel = $joint->nomor_joint ?? '';
@@ -440,7 +466,7 @@ class GoogleSheetsService
             // Special handling for Diameter 90: No fitting (direct pipe-to-pipe joint)
             if ($diameter == '90') {
                 $fitting = ''; // Empty for diameter 90
-                Log::info("Joint Sync Debug: Diameter 90 detected, Fitting column will be empty (direct pipe-to-pipe joint)");
+                Log::info('Joint Sync Debug: Diameter 90 detected, Fitting column will be empty (direct pipe-to-pipe joint)');
             } else {
                 $fitting = strtoupper($joint->fittingType?->nama_fitting ?? $joint->jenis_fitting ?? '-');
             }
@@ -452,12 +478,12 @@ class GoogleSheetsService
 
             $comment = '';
             if (str_contains($joint->status_laporan, 'revisi')) {
-                $comment = ($joint->cgp_notes ?? '') . ' ' . ($joint->tracer_notes ?? '');
+                $comment = ($joint->cgp_notes ?? '').' '.($joint->tracer_notes ?? '');
             }
             $ket = $joint->keterangan ?? '';
 
             $jointValues = [$dateVal, $noJoint, $from, $to, $fitting, $tipePenyambungan, $status, $comment, $ket];
-            Log::info("Joint Sync Data for ID {$joint->id} (Diameter: {$diameter}): " . json_encode($jointValues));
+            Log::info("Joint Sync Data for ID {$joint->id} (Diameter: {$diameter}): ".json_encode($jointValues));
 
             // Prepare Project Info from Cluster Master Data (used for both update and append)
             $cluster = $joint->cluster;
@@ -480,7 +506,7 @@ class GoogleSheetsService
             Log::info("Joint Sync Debug: Scanned {$rowCount} rows in {$sheetName}!A:X");
 
             $targetRow = -1;
-            if (!empty($rows)) {
+            if (! empty($rows)) {
                 foreach ($rows as $index => $row) {
                     // Check Joint Number in Column X (Index 23)
                     $colX = isset($row[23]) ? trim((string) $row[23]) : '';
@@ -528,14 +554,14 @@ class GoogleSheetsService
                     'AC' => '',                // Empty
                     'AD' => trim($status),     // Status
                     'AE' => trim($comment),    // Comment
-                    'AF' => trim($ket)         // Keterangan
+                    'AF' => trim($ket),         // Keterangan
                 ];
 
                 $data = [];
                 foreach ($colMap as $col => $val) {
                     $data[] = new Sheets\ValueRange([
                         'range' => "{$sheetName}!{$col}{$targetRow}",
-                        'values' => [[$val]]
+                        'values' => [[$val]],
                     ]);
                 }
 
@@ -543,11 +569,12 @@ class GoogleSheetsService
                     $this->spreadsheetId,
                     new Sheets\BatchUpdateValuesRequest([
                         'valueInputOption' => 'USER_ENTERED',
-                        'data' => $data
+                        'data' => $data,
                     ])
                 );
 
                 Log::info("Joint Sync Debug: Updated Row {$targetRow} using Batch Update");
+
                 return true;
             } else {
                 Log::info("Joint Sync Debug: Appending New Row for LN {$lineNumber}");
@@ -587,12 +614,14 @@ class GoogleSheetsService
                 $newRow = array_values($newRow);
 
                 $appendResult = $this->appendRow($sheetName, $newRow);
-                Log::info("Joint Sync Debug: Append Result: " . json_encode($appendResult));
+                Log::info('Joint Sync Debug: Append Result: '.json_encode($appendResult));
+
                 return (bool) $appendResult;
             }
 
         } catch (\Exception $e) {
-            Log::error("Failed to sync joint row: " . $e->getMessage());
+            Log::error('Failed to sync joint row: '.$e->getMessage());
+
             return false;
         }
     }
@@ -611,12 +640,13 @@ class GoogleSheetsService
 
         if ($rowIndex > 0) {
             // Update Existing Row to prevent duplicates
-            Log::info("Sync Lowering: Updating existing row {$rowIndex} for {$lineNumber}" . ($oldDate ? " (found via old date)" : ""));
+            Log::info("Sync Lowering: Updating existing row {$rowIndex} for {$lineNumber}".($oldDate ? ' (found via old date)' : ''));
             // Start update from Column B to match Append behavior (which seems to skip A)
             $this->updateRange("{$sheetName}!B{$rowIndex}", [$row]);
 
             // Ensure SPK is Correct (Force Update C)
             $this->updateRange("{$sheetName}!C{$rowIndex}", [['Cty Gas 5 Tahap 2']]);
+
             return true;
         } else {
             // Append New Row
@@ -626,8 +656,10 @@ class GoogleSheetsService
             if ($newRow && is_int($newRow)) {
                 // Ensure SPK is Correct
                 $this->updateRange("{$sheetName}!C{$newRow}", [['Cty Gas 5 Tahap 2']]);
+
                 return true;
             }
+
             return (bool) $newRow;
         }
     }
@@ -635,7 +667,7 @@ class GoogleSheetsService
     public function syncJointSummary(): bool
     {
         try {
-            $joints = \App\Models\JalurJointData::with('lineNumber')->get();
+            $joints = JalurJointData::with('lineNumber')->get();
             $summary = [
                 'Coupler' => ['63' => 0, '180' => 0],
                 'Elbow 90' => ['63' => 0, '180' => 0],
@@ -650,11 +682,12 @@ class GoogleSheetsService
             foreach ($joints as $joint) {
                 $fittingName = $joint->fittingType?->nama_fitting ?? $joint->jenis_fitting ?? '';
                 $type = $this->normalizeJointType($fittingName);
-                
+
                 // Get diameter from line number or joint diameter field
                 $diameter = $joint->lineNumber->diameter ?? $joint->diameter ?? '63';
-                if ($diameter != '180')
+                if ($diameter != '180') {
                     $diameter = '63';
+                }
 
                 if (isset($summary[$type])) {
                     $summary[$type][$diameter]++;
@@ -668,10 +701,12 @@ class GoogleSheetsService
             }
 
             $sheetName = config('services.google_sheets.sheet_name_pe', 'PE');
+
             return $this->updateRange("{$sheetName}!H4:I11", $values);
 
         } catch (\Exception $e) {
-            Log::error("Failed to sync joint summary: " . $e->getMessage());
+            Log::error('Failed to sync joint summary: '.$e->getMessage());
+
             return false;
         }
     }
@@ -695,13 +730,16 @@ class GoogleSheetsService
             'Dop' => 'End Cap',
         ];
 
-        if (!$dbType)
+        if (! $dbType) {
             return null;
+        }
 
         foreach ($map as $key => $val) {
-            if (stripos($dbType, $key) !== false)
+            if (stripos($dbType, $key) !== false) {
                 return $val;
+            }
         }
+
         return null;
     }
 
@@ -715,6 +753,7 @@ class GoogleSheetsService
         if (filter_var($value, FILTER_VALIDATE_URL)) {
             return $value;
         }
+
         return null;
     }
 
@@ -729,9 +768,9 @@ class GoogleSheetsService
         $response = $this->service->spreadsheets->get(
             $this->spreadsheetId,
             [
-                'ranges'          => ["{$sheetName}!{$range}"],
+                'ranges' => ["{$sheetName}!{$range}"],
                 'includeGridData' => true,
-                'fields'          => 'sheets.data.rowData.values.hyperlink',
+                'fields' => 'sheets.data.rowData.values.hyperlink',
             ]
         );
 
@@ -746,12 +785,15 @@ class GoogleSheetsService
             }
             $result[] = $links;
         }
+
         return $result;
     }
 
     private function parseDateFromSheet(string $dateStr): ?string
     {
-        if (empty($dateStr)) return null;
+        if (empty($dateStr)) {
+            return null;
+        }
 
         $monthMap = [
             'jan' => '01', 'feb' => '02', 'mar' => '03', 'apr' => '04',
@@ -763,11 +805,15 @@ class GoogleSheetsService
 
         // DD-MMM-YYYY or DD-MMM-YY (Indonesian format)
         if (preg_match('/^(\d{1,2})-([a-zA-Z]{3,4})-(\d{2,4})$/i', trim($dateStr), $m)) {
-            $day   = str_pad((int) $m[1], 2, '0', STR_PAD_LEFT);
+            $day = str_pad((int) $m[1], 2, '0', STR_PAD_LEFT);
             $month = $monthMap[strtolower($m[2])] ?? null;
-            $year  = (int) $m[3];
-            if ($year < 100) $year += 2000;
-            if ($month) return "{$year}-{$month}-{$day}";
+            $year = (int) $m[3];
+            if ($year < 100) {
+                $year += 2000;
+            }
+            if ($month) {
+                return "{$year}-{$month}-{$day}";
+            }
         }
 
         try {
@@ -781,32 +827,36 @@ class GoogleSheetsService
     {
         // Abbreviation map
         $abbrevMap = [
-            'MB'    => 'Manual Boring',
-            'OC'    => 'Open Cut',
-            'CR'    => 'Crossing',
-            'ZK'    => 'Zinker',
-            'HDD'   => 'HDD',
+            'MB' => 'Manual Boring',
+            'OC' => 'Open Cut',
+            'CR' => 'Crossing',
+            'ZK' => 'Zinker',
+            'HDD' => 'HDD',
             'MB-PK' => 'Manual Boring - PK',
             'CR-PK' => 'Crossing - PK',
         ];
 
         $upper = strtoupper(trim($raw));
-        if (isset($abbrevMap[$upper])) return $abbrevMap[$upper];
+        if (isset($abbrevMap[$upper])) {
+            return $abbrevMap[$upper];
+        }
 
         // Valid ENUM values (case-insensitive exact match)
         $valid = ['Manual Boring', 'Open Cut', 'Crossing', 'Zinker', 'HDD', 'Manual Boring - PK', 'Crossing - PK'];
         foreach ($valid as $v) {
-            if (strtolower($raw) === strtolower($v)) return $v;
+            if (strtolower($raw) === strtolower($v)) {
+                return $v;
+            }
         }
 
         // Fuzzy match: pick closest valid value by similarity
-        $best      = $raw;
+        $best = $raw;
         $bestScore = 0;
         foreach ($valid as $v) {
             similar_text(strtolower($raw), strtolower($v), $pct);
             if ($pct > $bestScore) {
                 $bestScore = $pct;
-                $best      = $v;
+                $best = $v;
             }
         }
 
@@ -816,8 +866,11 @@ class GoogleSheetsService
 
     private function parseNumberFromSheet($value): ?float
     {
-        if ($value === null || $value === '' || $value === '-') return null;
+        if ($value === null || $value === '' || $value === '-') {
+            return null;
+        }
         $cleaned = preg_replace('/[^\d.]/', '', str_replace(',', '.', (string) $value));
+
         return $cleaned !== '' ? (float) $cleaned : null;
     }
 
@@ -842,49 +895,56 @@ class GoogleSheetsService
             $data = [];
 
             foreach ($rows as $idx => $row) {
-                $lineNumber    = trim($row[9]  ?? ''); // Col J
+                $lineNumber = trim($row[9] ?? ''); // Col J
                 $tipeBongkaran = trim($row[10] ?? ''); // Col K
-                $dateRaw       = trim($row[8]  ?? ''); // Col I
+                $dateRaw = trim($row[8] ?? ''); // Col I
 
-                if (empty($lineNumber) || empty($tipeBongkaran) || empty($dateRaw)) continue;
+                if (empty($lineNumber) || empty($tipeBongkaran) || empty($dateRaw)) {
+                    continue;
+                }
 
                 $date = $this->parseDateFromSheet($dateRaw);
-                if (!$date) continue;
+                if (! $date) {
+                    continue;
+                }
 
                 $penggelaran = $this->parseNumberFromSheet($row[11] ?? ''); // Col L
-                $bongkaran   = $this->parseNumberFromSheet($row[12] ?? ''); // Col M
-                if ($penggelaran === null && $bongkaran === null) continue;
+                $bongkaran = $this->parseNumberFromSheet($row[12] ?? ''); // Col M
+                if ($penggelaran === null && $bongkaran === null) {
+                    continue;
+                }
 
                 // Extract hyperlinks from quantity cells (L=idx0, M=idx1, N=idx2, O=idx3, P=idx4, Q=idx5, R=idx6)
                 $fRow = $colFormulas[$idx] ?? [];
                 $data[] = [
-                    'tanggal_jalur'          => $date,
-                    'line_number'            => $lineNumber,
-                    'diameter'               => trim($row[7]  ?? ''), // Col H
-                    'cluster_name'           => trim($row[3]  ?? ''), // Col D
-                    'nama_jalan'             => trim($row[6]  ?? ''), // Col G
-                    'tipe_bongkaran'         => $this->normalizeTipeBongkaran($tipeBongkaran),
-                    'penggelaran'            => $penggelaran,
-                    'bongkaran'              => $bongkaran,
-                    'kedalaman_lowering'     => $this->parseNumberFromSheet($row[13] ?? null), // Col N
-                    'cassing_quantity'       => $this->parseNumberFromSheet($row[14] ?? null), // Col O
-                    'marker_tape_quantity'   => $this->parseNumberFromSheet($row[15] ?? null), // Col P
+                    'tanggal_jalur' => $date,
+                    'line_number' => $lineNumber,
+                    'diameter' => trim($row[7] ?? ''), // Col H
+                    'cluster_name' => trim($row[3] ?? ''), // Col D
+                    'nama_jalan' => trim($row[6] ?? ''), // Col G
+                    'tipe_bongkaran' => $this->normalizeTipeBongkaran($tipeBongkaran),
+                    'penggelaran' => $penggelaran,
+                    'bongkaran' => $bongkaran,
+                    'kedalaman_lowering' => $this->parseNumberFromSheet($row[13] ?? null), // Col N
+                    'cassing_quantity' => $this->parseNumberFromSheet($row[14] ?? null), // Col O
+                    'marker_tape_quantity' => $this->parseNumberFromSheet($row[15] ?? null), // Col P
                     'concrete_slab_quantity' => $this->parseNumberFromSheet($row[16] ?? null), // Col Q
-                    'landasan_quantity'      => $this->parseNumberFromSheet($row[17] ?? null), // Col R
+                    'landasan_quantity' => $this->parseNumberFromSheet($row[17] ?? null), // Col R
                     // Photo hyperlinks from quantity cells (Insert Link)
-                    'lowering_link'          => $fRow[0] ?? null, // Col L
-                    'cassing_link'           => $fRow[3] ?? null, // Col O
-                    'marker_tape_link'       => $fRow[4] ?? null, // Col P
-                    'concrete_slab_link'     => $fRow[5] ?? null, // Col Q
-                    'landasan_link'          => $fRow[6] ?? null, // Col R
+                    'lowering_link' => $fRow[0] ?? null, // Col L
+                    'cassing_link' => $fRow[3] ?? null, // Col O
+                    'marker_tape_link' => $fRow[4] ?? null, // Col P
+                    'concrete_slab_link' => $fRow[5] ?? null, // Col Q
+                    'landasan_link' => $fRow[6] ?? null, // Col R
                 ];
             }
 
-            $withLoweringLink = count(array_filter($data, fn($r) => !empty($r['lowering_link'])));
-            Log::info("getLoweringDataFromSheet: extracted " . count($data) . " rows from {$sheetName}, {$withLoweringLink} with lowering photo link");
+            $withLoweringLink = count(array_filter($data, fn ($r) => ! empty($r['lowering_link'])));
+            Log::info('getLoweringDataFromSheet: extracted '.count($data)." rows from {$sheetName}, {$withLoweringLink} with lowering photo link");
+
             return $data;
         } catch (\Exception $e) {
-            Log::error('Failed to get lowering data from sheet: ' . $e->getMessage());
+            Log::error('Failed to get lowering data from sheet: '.$e->getMessage());
             throw $e;
         }
     }
@@ -911,35 +971,42 @@ class GoogleSheetsService
 
             foreach ($rows as $idx => $row) {
                 $jointNumber = trim($row[23] ?? ''); // Col X
-                $dateRaw     = trim($row[22] ?? ''); // Col W
+                $dateRaw = trim($row[22] ?? ''); // Col W
 
-                if (empty($jointNumber) || empty($dateRaw)) continue;
+                if (empty($jointNumber) || empty($dateRaw)) {
+                    continue;
+                }
 
                 $date = $this->parseDateFromSheet($dateRaw);
-                if (!$date) continue;
+                if (! $date) {
+                    continue;
+                }
 
                 $tipePenyambungan = strtoupper(trim($row[27] ?? '')); // Col AB
-                if (!in_array($tipePenyambungan, ['EF', 'BF'])) $tipePenyambungan = null;
+                if (! in_array($tipePenyambungan, ['EF', 'BF'])) {
+                    $tipePenyambungan = null;
+                }
 
                 $fotoHyperlink = $colAFormulas[$idx][0] ?? null;
 
                 $data[] = [
-                    'nomor_joint'       => $jointNumber,
-                    'tanggal_joint'     => $date,
-                    'diameter'          => trim($row[7]  ?? ''), // Col H
-                    'joint_line_from'   => trim($row[24] ?? ''), // Col Y
-                    'joint_line_to'     => trim($row[25] ?? ''), // Col Z
-                    'fitting_name'      => trim($row[26] ?? ''), // Col AA
+                    'nomor_joint' => $jointNumber,
+                    'tanggal_joint' => $date,
+                    'diameter' => trim($row[7] ?? ''), // Col H
+                    'joint_line_from' => trim($row[24] ?? ''), // Col Y
+                    'joint_line_to' => trim($row[25] ?? ''), // Col Z
+                    'fitting_name' => trim($row[26] ?? ''), // Col AA
                     'tipe_penyambungan' => $tipePenyambungan,
-                    'foto_hyperlink'    => $fotoHyperlink,
+                    'foto_hyperlink' => $fotoHyperlink,
                 ];
             }
 
-            $withPhoto = count(array_filter($data, fn($r) => !empty($r['foto_hyperlink'])));
-            Log::info("getJointDataFromSheet: extracted " . count($data) . " rows from {$sheetName}, {$withPhoto} with photo link");
+            $withPhoto = count(array_filter($data, fn ($r) => ! empty($r['foto_hyperlink'])));
+            Log::info('getJointDataFromSheet: extracted '.count($data)." rows from {$sheetName}, {$withPhoto} with photo link");
+
             return $data;
         } catch (\Exception $e) {
-            Log::error('Failed to get joint data from sheet: ' . $e->getMessage());
+            Log::error('Failed to get joint data from sheet: '.$e->getMessage());
             throw $e;
         }
     }
@@ -955,14 +1022,15 @@ class GoogleSheetsService
             $rows = $response->getValues();
 
             if (empty($rows)) {
-                Log::warning("Google Sheet returned empty rows");
+                Log::warning('Google Sheet returned empty rows');
+
                 return [];
             }
 
-            Log::info("Google Sheet returned " . count($rows) . " rows (including header)");
-            Log::info("Raw first row: " . json_encode($rows[0] ?? []));
-            Log::info("Raw second row: " . json_encode($rows[1] ?? []));
-            Log::info("Raw third row (should be headers): " . json_encode($rows[2] ?? []));
+            Log::info('Google Sheet returned '.count($rows).' rows (including header)');
+            Log::info('Raw first row: '.json_encode($rows[0] ?? []));
+            Log::info('Raw second row: '.json_encode($rows[1] ?? []));
+            Log::info('Raw third row (should be headers): '.json_encode($rows[2] ?? []));
 
             // Skip row 1 (empty row before title)
             array_shift($rows);
@@ -973,7 +1041,8 @@ class GoogleSheetsService
             // Extract headers (row 3 - actual column headers: No, Area, Nama, etc.)
             $rawHeaders = array_shift($rows);
             if (empty($rawHeaders)) {
-                Log::warning("Header row is empty");
+                Log::warning('Header row is empty');
+
                 return [];
             }
 
@@ -981,6 +1050,7 @@ class GoogleSheetsService
                 // Normalize: lowercase, trim, and replace newlines with space
                 $normalized = strtolower(trim($h ?? ''));
                 $normalized = preg_replace('/[\r\n]+/', ' ', $normalized);
+
                 return $normalized;
             }, $rawHeaders);
 
@@ -1020,7 +1090,7 @@ class GoogleSheetsService
                 'kecamatan' => 'kecamatan',
                 'kota' => 'kota_kabupaten',
                 'kabupaten' => 'kota_kabupaten',
-                'jenis' => 'jenis_pelanggan'
+                'jenis' => 'jenis_pelanggan',
             ];
 
             // Build index map: DB Column => Index in Row
@@ -1031,15 +1101,16 @@ class GoogleSheetsService
                 }
             }
 
-            Log::info("Sheet headers: " . json_encode($headers));
-            Log::info("Mapped columns: " . json_encode($colIndexMap));
+            Log::info('Sheet headers: '.json_encode($headers));
+            Log::info('Mapped columns: '.json_encode($colIndexMap));
 
             // Process Rows
             $data = [];
             foreach ($rows as $row) {
                 // Skip empty rows
-                if (empty($row))
+                if (empty($row)) {
                     continue;
+                }
 
                 $item = [];
                 foreach ($colIndexMap as $dbCol => $index) {
@@ -1047,7 +1118,7 @@ class GoogleSheetsService
                 }
 
                 // Basic validation: Must have Reff ID or Name
-                if (!empty($item['reff_id_pelanggan']) || !empty($item['nama_pelanggan'])) {
+                if (! empty($item['reff_id_pelanggan']) || ! empty($item['nama_pelanggan'])) {
                     $data[] = $item;
                 }
             }
@@ -1055,7 +1126,8 @@ class GoogleSheetsService
             return $data;
 
         } catch (\Exception $e) {
-            Log::error("Failed to fetch Calon Pelanggan data: " . $e->getMessage());
+            Log::error('Failed to fetch Calon Pelanggan data: '.$e->getMessage());
+
             return [];
         }
     }

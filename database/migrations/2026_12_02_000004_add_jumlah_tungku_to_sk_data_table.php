@@ -12,7 +12,7 @@ return new class extends Migration
      */
     public function up(): void
     {
-        if (Schema::hasTable('sk_data') && !Schema::hasColumn('sk_data', 'jumlah_tungku')) {
+        if (Schema::hasTable('sk_data') && ! Schema::hasColumn('sk_data', 'jumlah_tungku')) {
             Schema::table('sk_data', function (Blueprint $table) {
                 $table->unsignedTinyInteger('jumlah_tungku')->nullable()->after('qty_tee_1_2');
             });

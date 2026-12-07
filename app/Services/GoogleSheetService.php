@@ -2,25 +2,25 @@
 
 namespace App\Services;
 
+use Exception;
 use Google\Client as GoogleClient;
 use Google\Service\Sheets;
-use Google\Service\Sheets\ValueRange;
-use Google\Service\Sheets\ClearValuesRequest;
 use Google\Service\Sheets\BatchUpdateSpreadsheetRequest;
-use Google\Service\Sheets\Request;
-use Google\Service\Sheets\GridRange;
-use Google\Service\Sheets\UpdateCellsRequest;
-use Google\Service\Sheets\RowData;
+use Google\Service\Sheets\ClearValuesRequest;
 use Google\Service\Sheets\RepeatCellRequest;
-use Illuminate\Support\Facades\Log;
+use Google\Service\Sheets\Request;
+use Google\Service\Sheets\ValueRange;
 use Illuminate\Support\Facades\Cache;
-use Exception;
+use Illuminate\Support\Facades\Log;
 
 class GoogleSheetService
 {
     private ?Sheets $service = null;
+
     private ?GoogleClient $client = null;
+
     private bool $initialized = false;
+
     private ?Exception $initializationError = null;
 
     /**
@@ -35,7 +35,7 @@ class GoogleSheetService
         $this->initialized = true;
 
         try {
-            $this->client = new GoogleClient();
+            $this->client = new GoogleClient;
             $this->client->setApplicationName('AERGAS');
             $this->client->setScopes([Sheets::SPREADSHEETS]);
             $this->client->setAccessType('offline');
@@ -44,14 +44,16 @@ class GoogleSheetService
             $this->service = new Sheets($this->client);
 
             Log::info('Google Sheets service initialized successfully');
+
             return true;
 
         } catch (Exception $e) {
             $this->initializationError = $e;
             Log::error('Google Sheets service initialization failed', [
                 'error' => $e->getMessage(),
-                'trace' => $e->getTraceAsString()
+                'trace' => $e->getTraceAsString(),
             ]);
+
             return false;
         }
     }
@@ -82,6 +84,7 @@ class GoogleSheetService
             if ($jsonPath && file_exists($jsonPath)) {
                 $client->setAuthConfig($jsonPath);
                 Log::info('Google Sheets authenticated with service account');
+
                 return;
             }
         }
@@ -97,6 +100,7 @@ class GoogleSheetService
             $token = $this->refreshTokenWithRetry($client, $refreshToken);
             $client->setAccessToken($token);
             Log::info('Google Sheets authenticated with OAuth');
+
             return;
         }
 
@@ -108,7 +112,7 @@ class GoogleSheetService
         $possiblePaths = [
             $path,
             storage_path($path),
-            storage_path('app/' . $path),
+            storage_path('app/'.$path),
             base_path($path),
         ];
 
@@ -130,6 +134,7 @@ class GoogleSheetService
         if ($cachedToken && isset($cachedToken['access_token']) && isset($cachedToken['expires_at'])) {
             if (time() < $cachedToken['expires_at'] - 300) { // 5 minutes buffer
                 Log::info('Using cached Google Sheets access token');
+
                 return $cachedToken;
             }
         }
@@ -140,9 +145,9 @@ class GoogleSheetService
             try {
                 $token = $client->fetchAccessTokenWithRefreshToken($refreshToken);
 
-                if (!empty($token['error'])) {
+                if (! empty($token['error'])) {
                     $error = $token['error_description'] ?? $token['error'];
-                    throw new Exception('Failed to fetch access token: ' . $error);
+                    throw new Exception('Failed to fetch access token: '.$error);
                 }
 
                 // Add expires_at timestamp
@@ -170,16 +175,16 @@ class GoogleSheetService
 
     /**
      * Write data to a specific range in a Google Sheet
-     * 
-     * @param string $spreadsheetId The ID of the spreadsheet
-     * @param string $range The A1 notation of the range (e.g., 'Sheet1!A1')
-     * @param array $values The 2D array of values to write
-     * @param string $valueInputOption 'RAW' or 'USER_ENTERED'
+     *
+     * @param  string  $spreadsheetId  The ID of the spreadsheet
+     * @param  string  $range  The A1 notation of the range (e.g., 'Sheet1!A1')
+     * @param  array  $values  The 2D array of values to write
+     * @param  string  $valueInputOption  'RAW' or 'USER_ENTERED'
      */
     public function writeSheet(string $spreadsheetId, string $range, array $values, string $valueInputOption = 'RAW'): void
     {
-        if (!$this->initialize()) {
-            throw new Exception('Google Sheets service not available: ' . $this->getError());
+        if (! $this->initialize()) {
+            throw new Exception('Google Sheets service not available: '.$this->getError());
         }
 
         try {
@@ -197,11 +202,11 @@ class GoogleSheetService
             }
             $values = $cleanValues;
 
-            $body = new ValueRange();
+            $body = new ValueRange;
             $body->setValues($values);
 
             $params = [
-                'valueInputOption' => $valueInputOption
+                'valueInputOption' => $valueInputOption,
             ];
 
             $this->service->spreadsheets_values->update($spreadsheetId, $range, $body, $params);
@@ -209,15 +214,15 @@ class GoogleSheetService
             Log::info('Written to Google Sheet', [
                 'spreadsheetId' => $spreadsheetId,
                 'range' => $range,
-                'rows' => count($values)
+                'rows' => count($values),
             ]);
 
         } catch (Exception $e) {
             Log::error('Failed to write to Google Sheet', [
                 'error' => $e->getMessage(),
-                'spreadsheetId' => $spreadsheetId
+                'spreadsheetId' => $spreadsheetId,
             ]);
-            throw new Exception('Gagal menulis ke Google Sheet: ' . $e->getMessage());
+            throw new Exception('Gagal menulis ke Google Sheet: '.$e->getMessage());
         }
     }
 
@@ -226,8 +231,8 @@ class GoogleSheetService
      */
     public function appendSheet(string $spreadsheetId, string $range, array $values): void
     {
-        if (!$this->initialize()) {
-            throw new Exception('Google Sheets service not available: ' . $this->getError());
+        if (! $this->initialize()) {
+            throw new Exception('Google Sheets service not available: '.$this->getError());
         }
 
         try {
@@ -246,7 +251,7 @@ class GoogleSheetService
             $values = $cleanValues;
 
             // Debug log
-            if (!empty($values)) {
+            if (! empty($values)) {
                 Log::info('Sync Payload Sample (Row 0)', ['json_sample' => json_encode($values[0])]);
             }
 
@@ -256,7 +261,7 @@ class GoogleSheetService
 
             $params = [
                 'valueInputOption' => 'USER_ENTERED', // Parses numbers, dates, formulas automatically
-                'insertDataOption' => 'OVERWRITE'    // Prevents shifting existing formulas down
+                'insertDataOption' => 'OVERWRITE',    // Prevents shifting existing formulas down
             ];
 
             $this->service->spreadsheets_values->append($spreadsheetId, $range, $body, $params);
@@ -264,16 +269,16 @@ class GoogleSheetService
             Log::info('Appended to Google Sheet', [
                 'spreadsheetId' => $spreadsheetId,
                 'range' => $range,
-                'rows' => count($values)
+                'rows' => count($values),
             ]);
 
         } catch (Exception $e) {
             Log::error('Failed to append to Google Sheet', [
                 'error' => $e->getMessage(),
                 'spreadsheetId' => $spreadsheetId,
-                'range' => $range
+                'range' => $range,
             ]);
-            throw new Exception('Gagal menambahkan data ke Google Sheet: ' . $e->getMessage());
+            throw new Exception('Gagal menambahkan data ke Google Sheet: '.$e->getMessage());
         }
     }
 
@@ -282,7 +287,7 @@ class GoogleSheetService
      */
     public function getSheetId(string $spreadsheetId, string $sheetName): ?int
     {
-        if (!$this->initialize()) {
+        if (! $this->initialize()) {
             return null;
         }
 
@@ -293,13 +298,15 @@ class GoogleSheetService
                     return $sheet->getProperties()->getSheetId();
                 }
             }
+
             return null;
         } catch (Exception $e) {
             Log::error('Failed to get Sheet ID', [
                 'error' => $e->getMessage(),
                 'spreadsheetId' => $spreadsheetId,
-                'sheetName' => $sheetName
+                'sheetName' => $sheetName,
             ]);
+
             return null;
         }
     }
@@ -310,8 +317,8 @@ class GoogleSheetService
      */
     public function clearFormatting(string $spreadsheetId, int $sheetId, int $startRowIndex = 0): void
     {
-        if (!$this->initialize()) {
-            throw new Exception('Google Sheets service not available: ' . $this->getError());
+        if (! $this->initialize()) {
+            throw new Exception('Google Sheets service not available: '.$this->getError());
         }
 
         try {
@@ -328,10 +335,10 @@ class GoogleSheetService
                         'cell' => [
                             'userEnteredFormat' => [
                                 // Empty object implies default
-                            ]
+                            ],
                         ],
-                        'fields' => 'userEnteredFormat.backgroundColor'
-                    ]
+                        'fields' => 'userEnteredFormat.backgroundColor',
+                    ],
                 ]),
                 // 2. Reset Bold (set to false)
                 new Request([
@@ -342,16 +349,16 @@ class GoogleSheetService
                         ],
                         'cell' => [
                             'userEnteredFormat' => [
-                                'textFormat' => ['bold' => false]
-                            ]
+                                'textFormat' => ['bold' => false],
+                            ],
                         ],
-                        'fields' => 'userEnteredFormat.textFormat.bold'
-                    ]
-                ])
+                        'fields' => 'userEnteredFormat.textFormat.bold',
+                    ],
+                ]),
             ];
 
             $batchUpdateRequest = new BatchUpdateSpreadsheetRequest([
-                'requests' => $requests
+                'requests' => $requests,
             ]);
 
             $this->service->spreadsheets->batchUpdate($spreadsheetId, $batchUpdateRequest);
@@ -362,7 +369,7 @@ class GoogleSheetService
             Log::error('Failed to clear formatting', [
                 'error' => $e->getMessage(),
                 'spreadsheetId' => $spreadsheetId,
-                'sheetId' => $sheetId
+                'sheetId' => $sheetId,
             ]);
         }
     }
@@ -372,17 +379,17 @@ class GoogleSheetService
      */
     public function clearSheet(string $spreadsheetId, string $range): void
     {
-        if (!$this->initialize()) {
-            throw new Exception('Google Sheets service not available: ' . $this->getError());
+        if (! $this->initialize()) {
+            throw new Exception('Google Sheets service not available: '.$this->getError());
         }
 
         try {
-            $requestBody = new ClearValuesRequest();
+            $requestBody = new ClearValuesRequest;
             $this->service->spreadsheets_values->clear($spreadsheetId, $range, $requestBody);
 
             Log::info('Cleared Google Sheet range', [
                 'spreadsheetId' => $spreadsheetId,
-                'range' => $range
+                'range' => $range,
             ]);
 
         } catch (Exception $e) {
@@ -390,7 +397,7 @@ class GoogleSheetService
                 'error' => $e->getMessage(),
                 'spreadsheetId' => $spreadsheetId,
                 'range' => $range,
-                'client_email' => $this->getServiceAccountEmail() // Log ensuring we are using the right account
+                'client_email' => $this->getServiceAccountEmail(), // Log ensuring we are using the right account
             ]);
             // Pass the original Google API error message for better clarity
             throw $e;
@@ -402,7 +409,7 @@ class GoogleSheetService
      */
     public function getServiceAccountEmail(): ?string
     {
-        if (!$this->initialize()) {
+        if (! $this->initialize()) {
             return null;
         }
 
@@ -413,6 +420,7 @@ class GoogleSheetService
                 $jsonPath = $this->resolveServiceAccountPath($saJsonPath);
                 if ($jsonPath && file_exists($jsonPath)) {
                     $json = json_decode(file_get_contents($jsonPath), true);
+
                     return $json['client_email'] ?? null;
                 }
             }

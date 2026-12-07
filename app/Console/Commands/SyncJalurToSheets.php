@@ -2,11 +2,11 @@
 
 namespace App\Console\Commands;
 
-use Illuminate\Console\Command;
-use App\Models\JalurLoweringData;
 use App\Models\JalurJointData;
 use App\Models\JalurLineNumber;
+use App\Models\JalurLoweringData;
 use App\Services\GoogleSheetsService;
+use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Log;
 
 class SyncJalurToSheets extends Command
@@ -43,7 +43,8 @@ class SyncJalurToSheets extends Command
             $this->syncJoint($service, $delay);
         }
 
-        $this->info("Sync Completed!");
+        $this->info('Sync Completed!');
+
         return 0;
     }
 
@@ -61,7 +62,7 @@ class SyncJalurToSheets extends Command
                     $service->syncLowering($lowering);
                     sleep($delay); // Rate limiting
                 } catch (\Exception $e) {
-                    Log::error("Failed to sync Lowering ID {$lowering->id}: " . $e->getMessage());
+                    Log::error("Failed to sync Lowering ID {$lowering->id}: ".$e->getMessage());
                     $this->error("\nFailed to sync Lowering ID {$lowering->id}");
                 }
                 $bar->advance();
@@ -84,7 +85,7 @@ class SyncJalurToSheets extends Command
             foreach ($joints as $joint) {
                 try {
                     // Fix missing Line Number relationship (for Diameter Sync)
-                    if (!$joint->line_number_id && $joint->joint_line_from) {
+                    if (! $joint->line_number_id && $joint->joint_line_from) {
                         $line = JalurLineNumber::where('line_number', $joint->joint_line_from)->first();
                         if ($line) {
                             $joint->line_number_id = $line->id;
@@ -95,7 +96,7 @@ class SyncJalurToSheets extends Command
                     $service->syncJointRow($joint);
                     sleep($delay); // Rate limiting
                 } catch (\Exception $e) {
-                    Log::error("Failed to sync Joint ID {$joint->id}: " . $e->getMessage());
+                    Log::error("Failed to sync Joint ID {$joint->id}: ".$e->getMessage());
                     $this->error("\nFailed to sync Joint ID {$joint->id}");
                 }
                 $bar->advance();

@@ -2,12 +2,13 @@
 
 namespace App\Console\Commands;
 
-use Illuminate\Console\Command;
 use App\Models\CalonPelanggan;
+use Illuminate\Console\Command;
 
 class SyncCustomerProgressStatus extends Command
 {
     protected $signature = 'customer:sync-progress {--dry-run : Run without making changes} {--reff-id= : Sync specific customer by reff_id}';
+
     protected $description = 'Sync customer progress_status based on actual module completion status';
 
     public function handle()
@@ -30,6 +31,7 @@ class SyncCustomerProgressStatus extends Command
 
         if ($customers->isEmpty()) {
             $this->warn('No customers found.');
+
             return;
         }
 
@@ -57,7 +59,7 @@ class SyncCustomerProgressStatus extends Command
                     'gas_in_status' => $gasIn?->module_status ?? '-',
                 ];
 
-                if (!$dryRun) {
+                if (! $dryRun) {
                     $customer->progress_status = $expected;
                     $customer->save();
                     $fixed++;
@@ -68,10 +70,11 @@ class SyncCustomerProgressStatus extends Command
         // Display results
         if (empty($mismatched)) {
             $this->info('✓ All customers have correct progress_status!');
+
             return;
         }
 
-        $this->warn("Found " . count($mismatched) . " customers with mismatched progress_status:");
+        $this->warn('Found '.count($mismatched).' customers with mismatched progress_status:');
         $this->newLine();
 
         // Table output

@@ -2,42 +2,55 @@
 
 namespace App\Imports;
 
+use App\Models\CalonPelanggan;
+use App\Models\FileStorage;
+use App\Models\GasInData;
+use App\Models\PhotoApproval;
 use App\Models\SkData;
 use App\Models\SrData;
-use App\Models\PhotoApproval;
-use App\Models\CalonPelanggan;
-use App\Services\PhotoApprovalService;
-use App\Services\GoogleDriveService;
 use App\Services\FileUploadService;
+use App\Services\GoogleDriveService;
+use App\Services\PhotoApprovalService;
 use Illuminate\Support\Collection;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Validator;
-use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\Validator;
+use Illuminate\Support\Str;
 use Maatwebsite\Excel\Concerns\ToCollection;
 use Maatwebsite\Excel\Concerns\WithHeadingRow;
 
 class EvidenceImport implements ToCollection, WithHeadingRow
 {
     private bool $dryRun;
+
     private int $headingRow;
+
     private string $driveFolderLink;
+
     private string $module; // ✨ NEW: Module selection (SK or SR)
+
     private string $evidenceType;
+
     private bool $forceUpdate;
+
     private int $userId;
+
     private PhotoApprovalService $photoApprovalService;
+
     private GoogleDriveService $driveService;
+
     private FileUploadService $fileUploadService;
 
     // Optimization: Cache Drive folder file list
     private ?array $cachedDriveFiles = null;
+
     private ?string $cachedFolderId = null;
 
     // Progress tracking
     private int $totalRows = 0;
+
     private int $processedRows = 0;
+
     private float $startTime;
 
     protected array $results = [
@@ -49,8 +62,8 @@ class EvidenceImport implements ToCollection, WithHeadingRow
             'total_time' => 0,
             'avg_time_per_row' => 0,
             'cache_hits' => 0,
-            'api_calls_saved' => 0
-        ]
+            'api_calls_saved' => 0,
+        ],
     ];
 
     public function __construct(
@@ -86,14 +99,14 @@ class EvidenceImport implements ToCollection, WithHeadingRow
     public function collection(Collection $rows): void
     {
         $this->totalRows = $rows->count();
-        $nonEmptyRows = $rows->filter(fn($row) => !empty(array_filter($row->toArray(), fn($v) => $v !== null && $v !== '')));
+        $nonEmptyRows = $rows->filter(fn ($row) => ! empty(array_filter($row->toArray(), fn ($v) => $v !== null && $v !== '')));
 
-        Log::info("Starting bulk evidence import", [
+        Log::info('Starting bulk evidence import', [
             'module' => $this->module,
             'evidence_type' => $this->evidenceType,
             'total_rows' => $this->totalRows,
             'non_empty_rows' => $nonEmptyRows->count(),
-            'mode' => $this->dryRun ? 'dry-run' : 'commit'
+            'mode' => $this->dryRun ? 'dry-run' : 'commit',
         ]);
 
         foreach ($rows as $i => $row) {
@@ -101,8 +114,9 @@ class EvidenceImport implements ToCollection, WithHeadingRow
             $this->processedRows++;
 
             // Skip empty rows
-            if (empty(array_filter($row->toArray(), fn($v) => $v !== null && $v !== ''))) {
+            if (empty(array_filter($row->toArray(), fn ($v) => $v !== null && $v !== ''))) {
                 $this->results['skipped']++;
+
                 continue;
             }
 
@@ -114,7 +128,7 @@ class EvidenceImport implements ToCollection, WithHeadingRow
                 $remaining = $this->totalRows - $this->processedRows;
                 $eta = round($remaining * $avgTime);
 
-                Log::info("Bulk evidence import progress", [
+                Log::info('Bulk evidence import progress', [
                     'module' => $this->module,
                     'processed' => $this->processedRows,
                     'total' => $this->totalRows,
@@ -124,7 +138,7 @@ class EvidenceImport implements ToCollection, WithHeadingRow
                     'eta' => "{$eta}s",
                     'success' => $this->results['success'],
                     'skipped' => $this->results['skipped'],
-                    'failed' => count($this->results['failed'])
+                    'failed' => count($this->results['failed']),
                 ]);
             }
 
@@ -134,13 +148,13 @@ class EvidenceImport implements ToCollection, WithHeadingRow
                 $this->results['failed'][] = [
                     'row' => $rowNo,
                     'errors' => [$e->getMessage()],
-                    'data' => $row->toArray()
+                    'data' => $row->toArray(),
                 ];
                 Log::error('EvidenceImport row failed', [
                     'module' => $this->module,
                     'row' => $rowNo,
                     'error' => $e->getMessage(),
-                    'trace' => $e->getTraceAsString()
+                    'trace' => $e->getTraceAsString(),
                 ]);
             }
         }
@@ -152,7 +166,7 @@ class EvidenceImport implements ToCollection, WithHeadingRow
             ? round($totalTime / $this->processedRows, 2)
             : 0;
 
-        Log::info("Bulk evidence import completed", [
+        Log::info('Bulk evidence import completed', [
             'module' => $this->module,
             'evidence_type' => $this->evidenceType,
             'total_rows' => $this->totalRows,
@@ -163,7 +177,7 @@ class EvidenceImport implements ToCollection, WithHeadingRow
             'total_time' => "{$this->results['performance']['total_time']}s",
             'avg_time_per_row' => "{$this->results['performance']['avg_time_per_row']}s",
             'cache_hits' => $this->results['performance']['cache_hits'],
-            'api_calls_saved' => $this->results['performance']['api_calls_saved']
+            'api_calls_saved' => $this->results['performance']['api_calls_saved'],
         ]);
     }
 
@@ -199,30 +213,33 @@ class EvidenceImport implements ToCollection, WithHeadingRow
             $this->results['failed'][] = [
                 'row' => $rowNo,
                 'errors' => $validator->errors()->all(),
-                'data' => ['reff_id' => $reffId, 'nama_file' => $namaFile]
+                'data' => ['reff_id' => $reffId, 'nama_file' => $namaFile],
             ];
+
             return;
         }
 
         // Check if customer exists
         $customer = CalonPelanggan::where('reff_id_pelanggan', $reffId)->first();
-        if (!$customer) {
+        if (! $customer) {
             $this->results['failed'][] = [
                 'row' => $rowNo,
                 'errors' => ["Customer dengan reff_id {$reffId} tidak ditemukan"],
-                'data' => ['reff_id' => $reffId, 'nama_file' => $namaFile]
+                'data' => ['reff_id' => $reffId, 'nama_file' => $namaFile],
             ];
+
             return;
         }
 
         // ✨ NEW: Check/create module data based on module type (SK or SR)
         $moduleData = $this->getOrCreateModuleData($reffId);
-        if (!$moduleData) {
+        if (! $moduleData) {
             $this->results['failed'][] = [
                 'row' => $rowNo,
                 'errors' => ["Gagal membuat {$this->module} Data untuk customer {$reffId}"],
-                'data' => ['reff_id' => $reffId, 'nama_file' => $namaFile]
+                'data' => ['reff_id' => $reffId, 'nama_file' => $namaFile],
             ];
+
             return;
         }
 
@@ -235,15 +252,16 @@ class EvidenceImport implements ToCollection, WithHeadingRow
             ->where('photo_field_name', $this->evidenceType)
             ->first();
 
-        if ($existingEvidence && !$this->forceUpdate) {
+        if ($existingEvidence && ! $this->forceUpdate) {
             $this->results['skipped']++;
             $this->results['details'][] = [
                 'row' => $rowNo,
                 'reff_id' => $reffId,
                 'nama_file' => $namaFile,
                 'status' => 'skipped',
-                'message' => "Evidence {$this->evidenceType} sudah ada (gunakan Force Update untuk menimpa)"
+                'message' => "Evidence {$this->evidenceType} sudah ada (gunakan Force Update untuk menimpa)",
             ];
+
             return;
         }
 
@@ -254,12 +272,13 @@ class EvidenceImport implements ToCollection, WithHeadingRow
             $photoExtensions = ['jpg', 'jpeg', 'png', 'pdf', 'JPG', 'JPEG', 'PNG', 'PDF'];
             $sourceFolderId = $this->extractFolderIdFromLink($this->driveFolderLink);
 
-            if (!$sourceFolderId) {
+            if (! $sourceFolderId) {
                 $this->results['failed'][] = [
                     'row' => $rowNo,
                     'errors' => ["Tidak dapat extract folder ID dari link: {$this->driveFolderLink}"],
-                    'data' => ['reff_id' => $reffId, 'nama_file' => $namaFile]
+                    'data' => ['reff_id' => $reffId, 'nama_file' => $namaFile],
                 ];
+
                 return;
             }
 
@@ -285,17 +304,17 @@ class EvidenceImport implements ToCollection, WithHeadingRow
                     'file_found' => true,
                     'drive_filename' => $actualFileName,
                     'drive_file_id' => $fileId,
-                    'module_data_exists' => !$moduleDataCreated,
+                    'module_data_exists' => ! $moduleDataCreated,
                     'will_replace' => $isReplacement,
                     'status' => 'validated',
                     'message' => $dryRunMessage,
-                    'module' => $this->module
+                    'module' => $this->module,
                 ];
             } else {
                 $this->results['failed'][] = [
                     'row' => $rowNo,
                     'errors' => ["❌ File dengan nama {$namaFile} tidak ditemukan di folder Drive"],
-                    'data' => ['reff_id' => $reffId, 'nama_file' => $namaFile, 'drive_folder' => $this->driveFolderLink]
+                    'data' => ['reff_id' => $reffId, 'nama_file' => $namaFile, 'drive_folder' => $this->driveFolderLink],
                 ];
             }
 
@@ -308,13 +327,13 @@ class EvidenceImport implements ToCollection, WithHeadingRow
         try {
             $sourceFolderId = $this->extractFolderIdFromLink($this->driveFolderLink);
 
-            if (!$sourceFolderId) {
+            if (! $sourceFolderId) {
                 throw new \Exception("Tidak dapat extract folder ID dari link: {$this->driveFolderLink}");
             }
 
             $findResult = $this->findFileInFolder($sourceFolderId, $namaFile, $photoExtensions);
 
-            if (!$findResult) {
+            if (! $findResult) {
                 throw new \Exception("File dengan nama {$namaFile} tidak ditemukan di folder Drive");
             }
 
@@ -331,25 +350,25 @@ class EvidenceImport implements ToCollection, WithHeadingRow
                         'reff_id' => $reffId,
                         'module' => $this->module,
                         'evidence_type' => $this->evidenceType,
-                        'old_photo_id' => $existingEvidence->id
+                        'old_photo_id' => $existingEvidence->id,
                     ]);
                 } catch (\Throwable $e) {
                     Log::warning('Force update: Failed to delete old file (continuing anyway)', [
                         'reff_id' => $reffId,
                         'module' => $this->module,
                         'evidence_type' => $this->evidenceType,
-                        'error' => $e->getMessage()
+                        'error' => $e->getMessage(),
                     ]);
                 }
             }
 
             // Direct copy within Drive (no download/upload!)
-            Log::info("Starting DIRECT COPY from Drive to Drive", [
+            Log::info('Starting DIRECT COPY from Drive to Drive', [
                 'reff_id' => $reffId,
                 'module' => $this->module,
                 'source_file_id' => $sourceFileId,
                 'source_filename' => $originalFileName,
-                'evidence_type' => $this->evidenceType
+                'evidence_type' => $this->evidenceType,
             ]);
 
             $copyStartTime = microtime(true);
@@ -358,7 +377,7 @@ class EvidenceImport implements ToCollection, WithHeadingRow
             $targetFolderId = $this->driveService->ensureNestedFolders($folderPath);
 
             $ext = strtolower(pathinfo($originalFileName, PATHINFO_EXTENSION));
-            $slotSlug = \Illuminate\Support\Str::slug($this->evidenceType, '_');
+            $slotSlug = Str::slug($this->evidenceType, '_');
             $ts = now()->format('Ymd_His');
             $targetFileName = "{$reffId}_{$slotSlug}_{$ts}.{$ext}";
 
@@ -370,26 +389,26 @@ class EvidenceImport implements ToCollection, WithHeadingRow
 
             $copyTime = microtime(true) - $copyStartTime;
 
-            Log::info("DIRECT COPY completed", [
+            Log::info('DIRECT COPY completed', [
                 'reff_id' => $reffId,
                 'module' => $this->module,
                 'new_file_id' => $copyResult['id'],
                 'new_filename' => $copyResult['name'],
-                'copy_time' => round($copyTime, 2) . 's'
+                'copy_time' => round($copyTime, 2).'s',
             ]);
 
             $uploadResult = [
                 'url' => $copyResult['webViewLink'] ?? $copyResult['webContentLink'] ?? '',
                 'disk' => 'gdrive',
                 'drive_file_id' => $copyResult['id'],
-                'file_path' => $folderPath . '/' . $copyResult['name'],
+                'file_path' => $folderPath.'/'.$copyResult['name'],
                 'file_name' => $copyResult['name'],
                 'mime_type' => $copyResult['mimeType'] ?? 'image/jpeg',
-                'file_size' => $copyResult['size'] ?? 0
+                'file_size' => $copyResult['size'] ?? 0,
             ];
 
-            if (!$uploadResult || empty($uploadResult['url'])) {
-                throw new \Exception("Gagal copy file menggunakan Google Drive direct copy");
+            if (! $uploadResult || empty($uploadResult['url'])) {
+                throw new \Exception('Gagal copy file menggunakan Google Drive direct copy');
             }
 
             // Update or Create PhotoApproval record
@@ -445,7 +464,7 @@ class EvidenceImport implements ToCollection, WithHeadingRow
                     'photo_id' => $photoApproval->id,
                     'reff_id' => $reffId,
                     'module' => $this->module,
-                    'evidence_type' => $this->evidenceType
+                    'evidence_type' => $this->evidenceType,
                 ]);
             } else {
                 // Create new PhotoApproval record
@@ -476,7 +495,7 @@ class EvidenceImport implements ToCollection, WithHeadingRow
 
             // Create FileStorage record
             try {
-                \App\Models\FileStorage::create([
+                FileStorage::create([
                     'reff_id_pelanggan' => $reffId,
                     'module_name' => strtolower($this->module),
                     'field_name' => $this->evidenceType,
@@ -493,7 +512,7 @@ class EvidenceImport implements ToCollection, WithHeadingRow
                 Log::warning('FileStorage record creation failed (non-fatal)', [
                     'reff_id' => $reffId,
                     'module' => $this->module,
-                    'error' => $e->getMessage()
+                    'error' => $e->getMessage(),
                 ]);
             }
 
@@ -523,7 +542,7 @@ class EvidenceImport implements ToCollection, WithHeadingRow
                 'force_updated' => $isReplacement,
                 'status' => $isReplacement ? 'force_updated' : 'uploaded',
                 'message' => $message,
-                'module' => $this->module
+                'module' => $this->module,
             ];
 
             Log::info('Evidence imported successfully from Drive', [
@@ -531,21 +550,21 @@ class EvidenceImport implements ToCollection, WithHeadingRow
                 'reff_id' => $reffId,
                 'module' => $this->module,
                 'photo_id' => $photoApproval->id,
-                'evidence_type' => $this->evidenceType
+                'evidence_type' => $this->evidenceType,
             ]);
 
         } catch (\Throwable $e) {
             $this->results['failed'][] = [
                 'row' => $rowNo,
-                'errors' => ['Copy dari Drive gagal: ' . $e->getMessage()],
-                'data' => ['reff_id' => $reffId, 'nama_file' => $namaFile, 'drive_folder' => $this->driveFolderLink]
+                'errors' => ['Copy dari Drive gagal: '.$e->getMessage()],
+                'data' => ['reff_id' => $reffId, 'nama_file' => $namaFile, 'drive_folder' => $this->driveFolderLink],
             ];
 
             Log::error('Evidence upload failed', [
                 'row' => $rowNo,
                 'reff_id' => $reffId,
                 'module' => $this->module,
-                'error' => $e->getMessage()
+                'error' => $e->getMessage(),
             ]);
         }
     }
@@ -559,7 +578,7 @@ class EvidenceImport implements ToCollection, WithHeadingRow
             $data = SkData::where('reff_id_pelanggan', $reffId)->first();
             $created = false;
 
-            if (!$data) {
+            if (! $data) {
                 try {
                     $data = SkData::create([
                         'reff_id_pelanggan' => $reffId,
@@ -572,13 +591,14 @@ class EvidenceImport implements ToCollection, WithHeadingRow
 
                     Log::info('Auto-created SK Data for evidence import', [
                         'reff_id' => $reffId,
-                        'sk_id' => $data->id
+                        'sk_id' => $data->id,
                     ]);
                 } catch (\Exception $e) {
                     Log::error('Failed to create SK Data', [
                         'reff_id' => $reffId,
-                        'error' => $e->getMessage()
+                        'error' => $e->getMessage(),
                     ]);
+
                     return null;
                 }
             }
@@ -588,7 +608,7 @@ class EvidenceImport implements ToCollection, WithHeadingRow
             $data = SrData::where('reff_id_pelanggan', $reffId)->first();
             $created = false;
 
-            if (!$data) {
+            if (! $data) {
                 try {
                     $data = SrData::create([
                         'reff_id_pelanggan' => $reffId,
@@ -601,25 +621,26 @@ class EvidenceImport implements ToCollection, WithHeadingRow
 
                     Log::info('Auto-created SR Data for evidence import', [
                         'reff_id' => $reffId,
-                        'sr_id' => $data->id
+                        'sr_id' => $data->id,
                     ]);
                 } catch (\Exception $e) {
                     Log::error('Failed to create SR Data', [
                         'reff_id' => $reffId,
-                        'error' => $e->getMessage()
+                        'error' => $e->getMessage(),
                     ]);
+
                     return null;
                 }
             }
 
             return ['data' => $data, 'created' => $created];
         } elseif ($this->module === 'GAS_IN') {
-            $data = \App\Models\GasInData::where('reff_id_pelanggan', $reffId)->first();
+            $data = GasInData::where('reff_id_pelanggan', $reffId)->first();
             $created = false;
 
-            if (!$data) {
+            if (! $data) {
                 try {
-                    $data = \App\Models\GasInData::create([
+                    $data = GasInData::create([
                         'reff_id_pelanggan' => $reffId,
                         'tanggal_gas_in' => now(),
                         'status' => 'draft',
@@ -630,13 +651,14 @@ class EvidenceImport implements ToCollection, WithHeadingRow
 
                     Log::info('Auto-created GAS IN Data for evidence import', [
                         'reff_id' => $reffId,
-                        'gas_in_id' => $data->id
+                        'gas_in_id' => $data->id,
                     ]);
                 } catch (\Exception $e) {
                     Log::error('Failed to create GAS IN Data', [
                         'reff_id' => $reffId,
-                        'error' => $e->getMessage()
+                        'error' => $e->getMessage(),
                     ]);
+
                     return null;
                 }
             }
@@ -659,6 +681,7 @@ class EvidenceImport implements ToCollection, WithHeadingRow
         $key = preg_replace('/[\x00-\x1F\x7F\x{200B}\x{200C}\x{200D}\x{FEFF}]/u', '', $key);
         $key = str_replace(['_', '.', '/', '\\'], ' ', $key);
         $key = preg_replace('/\s+/u', ' ', $key);
+
         return mb_strtolower($key, 'UTF-8');
     }
 
@@ -670,6 +693,7 @@ class EvidenceImport implements ToCollection, WithHeadingRow
         if (is_numeric($value)) {
             return rtrim(rtrim(number_format((float) $value, 10, '.', ''), '0'), '.');
         }
+
         return trim((string) $value);
     }
 
@@ -702,7 +726,7 @@ class EvidenceImport implements ToCollection, WithHeadingRow
             }
 
             foreach ($extensions as $ext) {
-                $fullName = $fileName . '.' . $ext;
+                $fullName = $fileName.'.'.$ext;
 
                 foreach ($this->cachedDriveFiles as $file) {
                     if (strcasecmp($file['name'], $fullName) === 0) {
@@ -714,11 +738,12 @@ class EvidenceImport implements ToCollection, WithHeadingRow
             return null;
 
         } catch (\Exception $e) {
-            Log::error("Error finding file in Drive folder", [
+            Log::error('Error finding file in Drive folder', [
                 'folder_id' => $folderId,
                 'filename' => $fileName,
-                'error' => $e->getMessage()
+                'error' => $e->getMessage(),
             ]);
+
             return null;
         }
     }
@@ -730,13 +755,13 @@ class EvidenceImport implements ToCollection, WithHeadingRow
             $driveProperty = $reflection->getProperty('drive');
             $driveProperty->setAccessible(true);
 
-            if (!$this->driveService->isAvailable()) {
+            if (! $this->driveService->isAvailable()) {
                 return [];
             }
 
             $drive = $driveProperty->getValue($this->driveService);
 
-            if (!$drive) {
+            if (! $drive) {
                 return [];
             }
 
@@ -764,7 +789,7 @@ class EvidenceImport implements ToCollection, WithHeadingRow
                     $fileList[] = [
                         'id' => $file->getId(),
                         'name' => $file->getName(),
-                        'mimeType' => $file->getMimeType()
+                        'mimeType' => $file->getMimeType(),
                     ];
                 }
 
@@ -775,10 +800,11 @@ class EvidenceImport implements ToCollection, WithHeadingRow
             return $fileList;
 
         } catch (\Exception $e) {
-            Log::error("Error listing files in Drive folder", [
+            Log::error('Error listing files in Drive folder', [
                 'folder_id' => $folderId,
-                'error' => $e->getMessage()
+                'error' => $e->getMessage(),
             ]);
+
             return [];
         }
     }
@@ -786,8 +812,9 @@ class EvidenceImport implements ToCollection, WithHeadingRow
     private function buildFolderPath(string $module, string $reffId, ?string $customerName = null): string
     {
         $module = strtoupper($module);
-        $slug   = $customerName ? \Illuminate\Support\Str::slug($customerName, '_') : null;
-        $leaf   = $slug ? "{$reffId}__{$slug}" : $reffId;
+        $slug = $customerName ? Str::slug($customerName, '_') : null;
+        $leaf = $slug ? "{$reffId}__{$slug}" : $reffId;
+
         return "aergas/{$module}/{$leaf}";
     }
 }

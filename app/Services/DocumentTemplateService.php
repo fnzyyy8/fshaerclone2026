@@ -2,10 +2,11 @@
 
 namespace App\Services;
 
-use PhpOffice\PhpWord\TemplateProcessor;
-use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Storage;
 use Carbon\Carbon;
+use Illuminate\Support\Facades\Log;
+use PhpOffice\PhpWord\IOFactory;
+use PhpOffice\PhpWord\Settings;
+use PhpOffice\PhpWord\TemplateProcessor;
 
 class DocumentTemplateService
 {
@@ -25,14 +26,14 @@ class DocumentTemplateService
         $this->outputPath = storage_path('app/generated');
 
         // Buat folder output jika belum ada
-        if (!file_exists($this->outputPath)) {
+        if (! file_exists($this->outputPath)) {
             mkdir($this->outputPath, 0755, true);
         }
     }
 
     /**
      * Generate Berita Acara SK dari template Word
-     * 
+     *
      * Placeholder yang perlu ada di template Word:
      * ${nama_pelanggan}, ${alamat}, ${rt}, ${rw}, ${kelurahan}, ${kecamatan},
      * ${kota}, ${provinsi}, ${reff_id_pelanggan}, ${tanggal}, ${tanggal_sk}, dll
@@ -43,13 +44,13 @@ class DocumentTemplateService
             $sk->loadMissing('calonPelanggan');
             $customer = $sk->calonPelanggan;
 
-            if (!$customer) {
+            if (! $customer) {
                 throw new \Exception('Data pelanggan tidak ditemukan');
             }
 
-            $templateFile = $this->templatesPath . '/BERTIA ACARA SK.docx';
+            $templateFile = $this->templatesPath.'/BERTIA ACARA SK.docx';
 
-            if (!file_exists($templateFile)) {
+            if (! file_exists($templateFile)) {
                 throw new \Exception('Template Berita Acara SK tidak ditemukan');
             }
 
@@ -95,7 +96,7 @@ class DocumentTemplateService
                 $sk->reff_id_pelanggan,
                 Carbon::now()->format('Ymd_His')
             );
-            $outputFile = $this->outputPath . '/' . $filename;
+            $outputFile = $this->outputPath.'/'.$filename;
 
             $templateProcessor->saveAs($outputFile);
 
@@ -103,25 +104,25 @@ class DocumentTemplateService
                 'success' => true,
                 'filename' => $filename,
                 'path' => $outputFile,
-                'download_url' => route('documents.download', ['type' => 'ba-sk', 'filename' => $filename])
+                'download_url' => route('documents.download', ['type' => 'ba-sk', 'filename' => $filename]),
             ];
 
         } catch (\Exception $e) {
             Log::error('Failed to generate BA SK from template', [
                 'sk_id' => $sk->id ?? null,
-                'error' => $e->getMessage()
+                'error' => $e->getMessage(),
             ]);
 
             return [
                 'success' => false,
-                'message' => $e->getMessage()
+                'message' => $e->getMessage(),
             ];
         }
     }
 
     /**
      * Generate Berita Acara MGRT dari template Word dan convert ke PDF
-     * 
+     *
      * Placeholder di template:
      * ${reff_id_pelanggan}, ${nama_pelanggan}, ${alamat}, ${kelurahan}, ${no_seri_mgrt}
      */
@@ -131,14 +132,14 @@ class DocumentTemplateService
             $sr->loadMissing('calonPelanggan');
             $customer = $sr->calonPelanggan;
 
-            if (!$customer) {
+            if (! $customer) {
                 throw new \Exception('Data pelanggan tidak ditemukan');
             }
 
-            $templateFile = $this->templatesPath . '/BERITA ACARA MGRT.docx';
+            $templateFile = $this->templatesPath.'/BERITA ACARA MGRT.docx';
 
-            if (!file_exists($templateFile)) {
-                throw new \Exception('Template Berita Acara MGRT tidak ditemukan di: ' . $templateFile);
+            if (! file_exists($templateFile)) {
+                throw new \Exception('Template Berita Acara MGRT tidak ditemukan di: '.$templateFile);
             }
 
             $templateProcessor = new TemplateProcessor($templateFile);
@@ -173,11 +174,11 @@ class DocumentTemplateService
 
             if ($asPdf) {
                 // Save as temporary DOCX first
-                $tempDocxPath = $this->outputPath . '/' . $baseFilename . '_temp.docx';
+                $tempDocxPath = $this->outputPath.'/'.$baseFilename.'_temp.docx';
                 $templateProcessor->saveAs($tempDocxPath);
 
                 // Convert to PDF using PhpWord PDF Writer
-                $pdfPath = $this->outputPath . '/' . $baseFilename . '.pdf';
+                $pdfPath = $this->outputPath.'/'.$baseFilename.'.pdf';
                 $this->convertDocxToPdf($tempDocxPath, $pdfPath);
 
                 // Delete temp docx
@@ -187,20 +188,20 @@ class DocumentTemplateService
 
                 return [
                     'success' => true,
-                    'filename' => $baseFilename . '.pdf',
+                    'filename' => $baseFilename.'.pdf',
                     'path' => $pdfPath,
-                    'mime_type' => 'application/pdf'
+                    'mime_type' => 'application/pdf',
                 ];
             } else {
                 // Save as DOCX
-                $docxPath = $this->outputPath . '/' . $baseFilename . '.docx';
+                $docxPath = $this->outputPath.'/'.$baseFilename.'.docx';
                 $templateProcessor->saveAs($docxPath);
 
                 return [
                     'success' => true,
-                    'filename' => $baseFilename . '.docx',
+                    'filename' => $baseFilename.'.docx',
                     'path' => $docxPath,
-                    'mime_type' => 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+                    'mime_type' => 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
                 ];
             }
 
@@ -208,12 +209,12 @@ class DocumentTemplateService
             Log::error('Failed to generate BA MGRT from template', [
                 'sr_id' => $sr->id ?? null,
                 'error' => $e->getMessage(),
-                'trace' => $e->getTraceAsString()
+                'trace' => $e->getTraceAsString(),
             ]);
 
             return [
                 'success' => false,
-                'message' => $e->getMessage()
+                'message' => $e->getMessage(),
             ];
         }
     }
@@ -224,21 +225,21 @@ class DocumentTemplateService
     protected function convertDocxToPdf(string $docxPath, string $pdfPath): void
     {
         // Load the DOCX file
-        $phpWord = \PhpOffice\PhpWord\IOFactory::load($docxPath);
+        $phpWord = IOFactory::load($docxPath);
 
         // Configure PDF renderer (use DomPDF which is already installed)
-        $rendererName = \PhpOffice\PhpWord\Settings::PDF_RENDERER_DOMPDF;
+        $rendererName = Settings::PDF_RENDERER_DOMPDF;
         $rendererLibraryPath = base_path('vendor/dompdf/dompdf');
 
-        if (!file_exists($rendererLibraryPath)) {
+        if (! file_exists($rendererLibraryPath)) {
             throw new \Exception('DomPDF library tidak ditemukan');
         }
 
-        \PhpOffice\PhpWord\Settings::setPdfRendererName($rendererName);
-        \PhpOffice\PhpWord\Settings::setPdfRendererPath($rendererLibraryPath);
+        Settings::setPdfRendererName($rendererName);
+        Settings::setPdfRendererPath($rendererLibraryPath);
 
         // Create PDF writer and save
-        $pdfWriter = \PhpOffice\PhpWord\IOFactory::createWriter($phpWord, 'PDF');
+        $pdfWriter = IOFactory::createWriter($phpWord, 'PDF');
         $pdfWriter->save($pdfPath);
     }
 
@@ -251,13 +252,13 @@ class DocumentTemplateService
             $sk->loadMissing('calonPelanggan');
             $customer = $sk->calonPelanggan;
 
-            if (!$customer) {
+            if (! $customer) {
                 throw new \Exception('Data pelanggan tidak ditemukan');
             }
 
-            $templateFile = $this->templatesPath . '/ISOMETRIK SK.docx';
+            $templateFile = $this->templatesPath.'/ISOMETRIK SK.docx';
 
-            if (!file_exists($templateFile)) {
+            if (! file_exists($templateFile)) {
                 throw new \Exception('Template Isometrik SK tidak ditemukan');
             }
 
@@ -277,25 +278,25 @@ class DocumentTemplateService
                 $sk->reff_id_pelanggan,
                 Carbon::now()->format('Ymd_His')
             );
-            $outputFile = $this->outputPath . '/' . $filename;
+            $outputFile = $this->outputPath.'/'.$filename;
 
             $templateProcessor->saveAs($outputFile);
 
             return [
                 'success' => true,
                 'filename' => $filename,
-                'path' => $outputFile
+                'path' => $outputFile,
             ];
 
         } catch (\Exception $e) {
             Log::error('Failed to generate Isometrik SK from template', [
                 'sk_id' => $sk->id ?? null,
-                'error' => $e->getMessage()
+                'error' => $e->getMessage(),
             ]);
 
             return [
                 'success' => false,
-                'message' => $e->getMessage()
+                'message' => $e->getMessage(),
             ];
         }
     }
@@ -309,13 +310,13 @@ class DocumentTemplateService
             $sr->loadMissing('calonPelanggan');
             $customer = $sr->calonPelanggan;
 
-            if (!$customer) {
+            if (! $customer) {
                 throw new \Exception('Data pelanggan tidak ditemukan');
             }
 
-            $templateFile = $this->templatesPath . '/ISOMETRIK SR.docx';
+            $templateFile = $this->templatesPath.'/ISOMETRIK SR.docx';
 
-            if (!file_exists($templateFile)) {
+            if (! file_exists($templateFile)) {
                 throw new \Exception('Template Isometrik SR tidak ditemukan');
             }
 
@@ -335,25 +336,25 @@ class DocumentTemplateService
                 $sr->reff_id_pelanggan,
                 Carbon::now()->format('Ymd_His')
             );
-            $outputFile = $this->outputPath . '/' . $filename;
+            $outputFile = $this->outputPath.'/'.$filename;
 
             $templateProcessor->saveAs($outputFile);
 
             return [
                 'success' => true,
                 'filename' => $filename,
-                'path' => $outputFile
+                'path' => $outputFile,
             ];
 
         } catch (\Exception $e) {
             Log::error('Failed to generate Isometrik SR from template', [
                 'sr_id' => $sr->id ?? null,
-                'error' => $e->getMessage()
+                'error' => $e->getMessage(),
             ]);
 
             return [
                 'success' => false,
-                'message' => $e->getMessage()
+                'message' => $e->getMessage(),
             ];
         }
     }
@@ -365,9 +366,9 @@ class DocumentTemplateService
     public function getTemplatePlaceholders(string $templateName): array
     {
         try {
-            $templateFile = $this->templatesPath . '/' . $templateName;
+            $templateFile = $this->templatesPath.'/'.$templateName;
 
-            if (!file_exists($templateFile)) {
+            if (! file_exists($templateFile)) {
                 throw new \Exception("Template {$templateName} tidak ditemukan");
             }
 
@@ -377,13 +378,13 @@ class DocumentTemplateService
             return [
                 'success' => true,
                 'template' => $templateName,
-                'placeholders' => $variables
+                'placeholders' => $variables,
             ];
 
         } catch (\Exception $e) {
             return [
                 'success' => false,
-                'message' => $e->getMessage()
+                'message' => $e->getMessage(),
             ];
         }
     }
@@ -396,6 +397,7 @@ class DocumentTemplateService
         if (is_numeric($reffId) && strlen($reffId) < 8) {
             return str_pad($reffId, 8, '0', STR_PAD_LEFT);
         }
+
         return $reffId ?? '-';
     }
 
@@ -425,7 +427,7 @@ class DocumentTemplateService
             'Wednesday' => 'Rabu',
             'Thursday' => 'Kamis',
             'Friday' => 'Jumat',
-            'Saturday' => 'Sabtu'
+            'Saturday' => 'Sabtu',
         ];
 
         return $days[$date->format('l')] ?? $date->format('l');
@@ -448,7 +450,7 @@ class DocumentTemplateService
             9 => 'September',
             10 => 'Oktober',
             11 => 'November',
-            12 => 'Desember'
+            12 => 'Desember',
         ];
 
         return $months[$date->month] ?? $date->format('F');
@@ -460,7 +462,7 @@ class DocumentTemplateService
     public function cleanupOldFiles(): int
     {
         $count = 0;
-        $files = glob($this->outputPath . '/*.docx');
+        $files = glob($this->outputPath.'/*.docx');
         $threshold = Carbon::now()->subHours(24)->timestamp;
 
         foreach ($files as $file) {

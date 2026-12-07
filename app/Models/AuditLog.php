@@ -19,7 +19,7 @@ class AuditLog extends Model
         'new_values',
         'ip_address',
         'user_agent',
-        'description'
+        'description',
     ];
 
     protected $casts = [
@@ -27,7 +27,10 @@ class AuditLog extends Model
         'new_values' => 'array',
     ];
 
-    public function user() { return $this->belongsTo(User::class); }
+    public function user()
+    {
+        return $this->belongsTo(User::class);
+    }
 
     public function scopeByModel($q, $type, $id)
     {
@@ -58,6 +61,7 @@ class AuditLog extends Model
                 return $modelClass::find($this->model_id);
             }
         }
+
         return null;
     }
 }

@@ -3,9 +3,10 @@
 namespace App\Services;
 
 use App\Models\BaSignature;
-use setasign\Fpdi\Fpdi;
-use Illuminate\Support\Facades\Log;
+use App\Models\CalonPelanggan;
 use Carbon\Carbon;
+use Illuminate\Support\Facades\Log;
+use setasign\Fpdi\Fpdi;
 
 /**
  * Service untuk generate PDF dari template dengan mapping koordinat
@@ -13,6 +14,7 @@ use Carbon\Carbon;
 class PdfTemplateService
 {
     protected string $templatesPath;
+
     protected string $outputPath;
 
     public function __construct()
@@ -20,7 +22,7 @@ class PdfTemplateService
         $this->templatesPath = storage_path('app/templates');
         $this->outputPath = storage_path('app/generated');
 
-        if (!file_exists($this->outputPath)) {
+        if (! file_exists($this->outputPath)) {
             mkdir($this->outputPath, 0755, true);
         }
     }
@@ -28,14 +30,13 @@ class PdfTemplateService
     /**
      * Generate Berita Acara MGRT dari template PDF
      * Menerima CalonPelanggan langsung (tidak perlu SR data)
-     * 
-     * @param \App\Models\CalonPelanggan $customer
-     * @return array
+     *
+     * @param  CalonPelanggan  $customer
      */
     public function generateBaMgrt($customer, bool $requireSignature = true): array
     {
         try {
-            if (!$customer) {
+            if (! $customer) {
                 throw new \Exception('Data pelanggan tidak ditemukan');
             }
 
@@ -49,17 +50,17 @@ class PdfTemplateService
                 app(BaReviewService::class)->ensureReviewForGeneratedBa($customer->reff_id_pelanggan, BaSignature::BA_MGRT);
             }
 
-            $templateFile = $this->templatesPath . '/BERITA ACARA MGRT.pdf';
+            $templateFile = $this->templatesPath.'/BERITA ACARA MGRT.pdf';
 
-            if (!file_exists($templateFile)) {
-                throw new \Exception('Template PDF tidak ditemukan: ' . $templateFile);
+            if (! file_exists($templateFile)) {
+                throw new \Exception('Template PDF tidak ditemukan: '.$templateFile);
             }
 
             // Create FPDI instance
-            $pdf = new Fpdi();
+            $pdf = new Fpdi;
 
             // Define font path if not already defined
-            if (!defined('FPDF_FONTPATH')) {
+            if (! defined('FPDF_FONTPATH')) {
                 define('FPDF_FONTPATH', storage_path('fonts'));
             }
 
@@ -115,7 +116,7 @@ class PdfTemplateService
             $projectSpkNo = trim((string) ($customer->project?->nomor_spk ?? ''));
             if ($projectSpkNo !== '') {
                 $pdf->SetFont('Arial', 'B', 8.5);
-                $this->fitCell($pdf, 49.5, 35.3, 113.5, 4.5, 'SPK No : ' . $projectSpkNo, 8.5, 6, 'L');
+                $this->fitCell($pdf, 49.5, 35.3, 113.5, 4.5, 'SPK No : '.$projectSpkNo, 8.5, 6, 'L');
             }
 
             // Ganti Area "Sleman" bawaan template pada header dengan area (kota/kabupaten) pelanggan
@@ -165,9 +166,9 @@ class PdfTemplateService
             // Alamat: baris 1 = alamat, padukuhan, RT/RW; baris 2 = kecamatan s.d. provinsi
             $this->fitCell($pdf, 67, 90.5, 120, 4, $loc['alamat_baris'], 9);
             $this->fitCell($pdf, 67, 94.5, 120, 4, implode(', ', array_filter([
-                $loc['kecamatan'] ? 'Kec. ' . $loc['kecamatan'] : null,
-                $loc['kota_kabupaten'] ? 'Kota/Kab. ' . $loc['kota_kabupaten'] : null,
-                $loc['provinsi'] ? 'Prov. ' . $loc['provinsi'] : null,
+                $loc['kecamatan'] ? 'Kec. '.$loc['kecamatan'] : null,
+                $loc['kota_kabupaten'] ? 'Kota/Kab. '.$loc['kota_kabupaten'] : null,
+                $loc['provinsi'] ? 'Prov. '.$loc['provinsi'] : null,
             ])), 9);
 
             // Kelurahan (jarak ~7mm dari alamat)
@@ -181,7 +182,6 @@ class PdfTemplateService
             $pdf->SetXY(114.0, 193.9);
             $pdf->Cell(59.0, 4.0, 'PT PGAS Solution', 0, 0, 'C');
 
-
             // =========================================
             // TANDA TANGAN - Gambar & Nama Customer (Center Aligned)
             // =========================================
@@ -189,7 +189,7 @@ class PdfTemplateService
                 $this->drawSignatureInBox($pdf, $customerSignature->getAbsolutePath(), 41.0, 198.0, 50.0, 16.5);
             }
             $pdf->SetXY(41, 215.5);  // Koordinat area tanda tangan (sesuaikan!)
-            $pdf->Cell(50, 5, '( ' . ($customerSignature?->signer_name ?: ($customer->nama_pelanggan ?? '                                              ')) . ' )', 0, 0, 'C');
+            $pdf->Cell(50, 5, '( '.($customerSignature?->signer_name ?: ($customer->nama_pelanggan ?? '                                              ')).' )', 0, 0, 'C');
 
             // =========================================
             // TANDA TANGAN KANAN - "Dibuat oleh," (PT PGAS Solution)
@@ -204,7 +204,7 @@ class PdfTemplateService
             if ($officerName) {
                 $pdf->SetFillColor(255, 255, 255);
                 $pdf->Rect(114.0, 215.0, 60.0, 5.5, 'F');
-                $this->fitCell($pdf, 114.0, 215.5, 59.0, 5.0, '( ' . $officerName . ' )', 9, 6.5, 'C');
+                $this->fitCell($pdf, 114.0, 215.5, 59.0, 5.0, '( '.$officerName.' )', 9, 6.5, 'C');
             }
 
             // If there are more pages in template, import them
@@ -224,7 +224,7 @@ class PdfTemplateService
                 $customer->id,
                 Carbon::now()->format('Ymd_His')
             );
-            $outputFile = $this->outputPath . '/' . $filename;
+            $outputFile = $this->outputPath.'/'.$filename;
 
             // Output PDF
             $pdf->Output($outputFile, 'F');
@@ -232,19 +232,19 @@ class PdfTemplateService
             return [
                 'success' => true,
                 'filename' => $filename,
-                'path' => $outputFile
+                'path' => $outputFile,
             ];
 
         } catch (\Exception $e) {
             Log::error('Failed to generate BA MGRT from PDF template', [
                 'customer_id' => $customer->reff_id_pelanggan ?? null,
                 'error' => $e->getMessage(),
-                'trace' => $e->getTraceAsString()
+                'trace' => $e->getTraceAsString(),
             ]);
 
             return [
                 'success' => false,
-                'message' => $e->getMessage()
+                'message' => $e->getMessage(),
             ];
         }
     }
@@ -252,30 +252,29 @@ class PdfTemplateService
     /**
      * Generate Isometrik SR dari template PDF
      * Menerima CalonPelanggan langsung
-     * 
-     * @param \App\Models\CalonPelanggan $customer
-     * @return array
+     *
+     * @param  CalonPelanggan  $customer
      */
     public function generateIsometrikSr($customer): array
     {
         try {
-            if (!$customer) {
+            if (! $customer) {
                 throw new \Exception('Data pelanggan tidak ditemukan');
             }
 
-            $templateFile = $this->templatesPath . '/ISOMETRIK SR.pdf';
+            $templateFile = $this->templatesPath.'/ISOMETRIK SR.pdf';
 
-            if (!file_exists($templateFile)) {
-                throw new \Exception('Template PDF tidak ditemukan: ' . $templateFile);
+            if (! file_exists($templateFile)) {
+                throw new \Exception('Template PDF tidak ditemukan: '.$templateFile);
             }
 
             // Define font path if not already defined
-            if (!defined('FPDF_FONTPATH')) {
+            if (! defined('FPDF_FONTPATH')) {
                 define('FPDF_FONTPATH', storage_path('fonts'));
             }
 
             // Create FPDI instance
-            $pdf = new Fpdi();
+            $pdf = new Fpdi;
 
             // Add custom fonts
             $pdf->AddFont('Calibri', '', 'calibri.php');
@@ -360,7 +359,6 @@ class PdfTemplateService
                 ], 262.5, 12.5, array_map(fn ($i) => 58.2 + $i * 4.3, range(0, 15)), 3.6, true);
             }
 
-
             // If there are more pages in template, import them
             for ($i = 2; $i <= $pageCount; $i++) {
                 $templateId = $pdf->importPage($i);
@@ -378,7 +376,7 @@ class PdfTemplateService
                 $customer->id,
                 Carbon::now()->format('Ymd_His')
             );
-            $outputFile = $this->outputPath . '/' . $filename;
+            $outputFile = $this->outputPath.'/'.$filename;
 
             // Output PDF
             $pdf->Output($outputFile, 'F');
@@ -386,19 +384,19 @@ class PdfTemplateService
             return [
                 'success' => true,
                 'filename' => $filename,
-                'path' => $outputFile
+                'path' => $outputFile,
             ];
 
         } catch (\Exception $e) {
             Log::error('Failed to generate Isometrik SR', [
                 'customer_id' => $customer->reff_id_pelanggan ?? null,
                 'error' => $e->getMessage(),
-                'trace' => $e->getTraceAsString()
+                'trace' => $e->getTraceAsString(),
             ]);
 
             return [
                 'success' => false,
-                'message' => $e->getMessage()
+                'message' => $e->getMessage(),
             ];
         }
     }
@@ -406,35 +404,34 @@ class PdfTemplateService
     /**
      * Generate Berita Acara SK dari template PDF
      * Data yang dimasukkan SAMA PERSIS dengan BA MGRT (sesuai request user)
-     * 
-     * @param \App\Models\CalonPelanggan $customer
-     * @return array
+     *
+     * @param  CalonPelanggan  $customer
      */
     public function generateBaSk($customer, bool $requireSignature = true): array
     {
         try {
-            if (!$customer) {
+            if (! $customer) {
                 throw new \Exception('Data pelanggan tidak ditemukan');
             }
 
             // Note: Typos in filename as found in storage
-            $templateFile = $this->templatesPath . '/BERTIA ACARA SK.pdf';
+            $templateFile = $this->templatesPath.'/BERTIA ACARA SK.pdf';
 
-            if (!file_exists($templateFile)) {
+            if (! file_exists($templateFile)) {
                 // Fallback check if user fixed the typo
-                $templateFileFixed = $this->templatesPath . '/BERITA ACARA SK.pdf';
+                $templateFileFixed = $this->templatesPath.'/BERITA ACARA SK.pdf';
                 if (file_exists($templateFileFixed)) {
                     $templateFile = $templateFileFixed;
                 } else {
-                    throw new \Exception('Template PDF tidak ditemukan: ' . $templateFile);
+                    throw new \Exception('Template PDF tidak ditemukan: '.$templateFile);
                 }
             }
 
             // Create FPDI instance
-            $pdf = new Fpdi();
+            $pdf = new Fpdi;
 
             // Define font path if not already defined
-            if (!defined('FPDF_FONTPATH')) {
+            if (! defined('FPDF_FONTPATH')) {
                 define('FPDF_FONTPATH', storage_path('fonts'));
             }
 
@@ -513,12 +510,11 @@ class PdfTemplateService
             $pdf->SetXY(50.25, 85);
             $pdf->Cell(80, 5, $customer->no_telepon ?? '');
 
-
             // =========================================
             // TANDA TANGAN - Nama Customer (Center Aligned)
             // =========================================
             $pdf->SetXY(42, 230.5);
-            $signatureText = '( ' . ($customer->nama_pelanggan ?? '............................................') . ' )';
+            $signatureText = '( '.($customer->nama_pelanggan ?? '............................................').' )';
 
             // Dynamic Font Sizing Logic
             $signatureFontSize = 12; // Start with default size
@@ -541,7 +537,7 @@ class PdfTemplateService
             $pdf->Rect(35.5, 203.3, 59.5, 6.2, 'F');
             $pdf->SetFont('Arial', '', 12);
             $pdf->SetXY(40.2, 203.9);
-            $pdf->Cell(50, 5, $customer->customerSignatureLabel() . ',', 0, 0, 'C');
+            $pdf->Cell(50, 5, $customer->customerSignatureLabel().',', 0, 0, 'C');
 
             // Wajib tanda tangan pelanggan khusus BA SK (kecuali mode preview sebelum TTD)
             $sigService = app(BaSignatureService::class);
@@ -576,7 +572,7 @@ class PdfTemplateService
                 $pdf->SetXY(117.5, 203.9);
                 $pdf->Cell(54, 5, 'Pelaksana Tugas,', 0, 0, 'C');
 
-                $pelaksanaText = '( ' . $pelaksana . ' )';
+                $pelaksanaText = '( '.$pelaksana.' )';
                 $pelaksanaSize = 12;
                 while ($pdf->GetStringWidth($pelaksanaText) > 54 && $pelaksanaSize > 8) {
                     $pelaksanaSize -= 0.5;
@@ -604,7 +600,7 @@ class PdfTemplateService
                 $customer->id,
                 Carbon::now()->format('Ymd_His')
             );
-            $outputFile = $this->outputPath . '/' . $filename;
+            $outputFile = $this->outputPath.'/'.$filename;
 
             // Output PDF
             $pdf->Output($outputFile, 'F');
@@ -612,19 +608,19 @@ class PdfTemplateService
             return [
                 'success' => true,
                 'filename' => $filename,
-                'path' => $outputFile
+                'path' => $outputFile,
             ];
 
         } catch (\Exception $e) {
             Log::error('Failed to generate BA SK from PDF template', [
                 'customer_id' => $customer->reff_id_pelanggan ?? null,
                 'error' => $e->getMessage(),
-                'trace' => $e->getTraceAsString()
+                'trace' => $e->getTraceAsString(),
             ]);
 
             return [
                 'success' => false,
-                'message' => $e->getMessage()
+                'message' => $e->getMessage(),
             ];
         }
     }
@@ -632,30 +628,29 @@ class PdfTemplateService
     /**
      * Generate Isometrik SK dari template PDF
      * Data yang dimasukkan SAMA dengan Isometrik SR
-     * 
-     * @param \App\Models\CalonPelanggan $customer
-     * @return array
+     *
+     * @param  CalonPelanggan  $customer
      */
     public function generateIsometrikSk($customer): array
     {
         try {
-            if (!$customer) {
+            if (! $customer) {
                 throw new \Exception('Data pelanggan tidak ditemukan');
             }
 
-            $templateFile = $this->templatesPath . '/ISOMETRIK SK.pdf';
+            $templateFile = $this->templatesPath.'/ISOMETRIK SK.pdf';
 
-            if (!file_exists($templateFile)) {
-                throw new \Exception('Template PDF tidak ditemukan: ' . $templateFile);
+            if (! file_exists($templateFile)) {
+                throw new \Exception('Template PDF tidak ditemukan: '.$templateFile);
             }
 
             // Define font path if not already defined
-            if (!defined('FPDF_FONTPATH')) {
+            if (! defined('FPDF_FONTPATH')) {
                 define('FPDF_FONTPATH', storage_path('fonts'));
             }
 
             // Create FPDI instance
-            $pdf = new Fpdi();
+            $pdf = new Fpdi;
 
             // Add custom fonts
             $pdf->AddFont('Calibri', '', 'calibri.php');
@@ -743,7 +738,6 @@ class PdfTemplateService
                 }
             }
 
-
             // If there are more pages in template, import them
             for ($i = 2; $i <= $pageCount; $i++) {
                 $templateId = $pdf->importPage($i);
@@ -760,7 +754,7 @@ class PdfTemplateService
                 $customer->id,
                 Carbon::now()->format('Ymd_His')
             );
-            $outputFile = $this->outputPath . '/' . $filename;
+            $outputFile = $this->outputPath.'/'.$filename;
 
             // Output PDF
             $pdf->Output($outputFile, 'F');
@@ -768,19 +762,19 @@ class PdfTemplateService
             return [
                 'success' => true,
                 'filename' => $filename,
-                'path' => $outputFile
+                'path' => $outputFile,
             ];
 
         } catch (\Exception $e) {
             Log::error('Failed to generate Isometrik SK', [
                 'customer_id' => $customer->reff_id_pelanggan ?? null,
                 'error' => $e->getMessage(),
-                'trace' => $e->getTraceAsString()
+                'trace' => $e->getTraceAsString(),
             ]);
 
             return [
                 'success' => false,
-                'message' => $e->getMessage()
+                'message' => $e->getMessage(),
             ];
         }
     }
@@ -810,7 +804,7 @@ class PdfTemplateService
             return null;
         }
 
-        if (!is_numeric($value)) {
+        if (! is_numeric($value)) {
             return (string) $value;
         }
 
@@ -824,7 +818,7 @@ class PdfTemplateService
      */
     protected function tanggalParts($date): ?array
     {
-        if (!$date) {
+        if (! $date) {
             return null;
         }
 
@@ -856,7 +850,7 @@ class PdfTemplateService
                 continue;
             }
 
-            if (!isset($rowCenters[$i])) {
+            if (! isset($rowCenters[$i])) {
                 break;
             }
 
@@ -896,21 +890,21 @@ class PdfTemplateService
      */
     protected function prepareLogoForFpdf(string $sourcePath): ?string
     {
-        if (!file_exists($sourcePath)) {
+        if (! file_exists($sourcePath)) {
             return null;
         }
 
-        if (!function_exists('imagecreatefrompng')) {
+        if (! function_exists('imagecreatefrompng')) {
             return $sourcePath;
         }
 
-        $cachePath = $this->outputPath . '/fpdf_' . md5($sourcePath) . '.png';
+        $cachePath = $this->outputPath.'/fpdf_'.md5($sourcePath).'.png';
         if (file_exists($cachePath) && filemtime($cachePath) >= filemtime($sourcePath)) {
             return $cachePath;
         }
 
         $src = @imagecreatefrompng($sourcePath);
-        if (!$src) {
+        if (! $src) {
             return $sourcePath;
         }
 
@@ -932,12 +926,12 @@ class PdfTemplateService
     protected function drawSignatureInBox(Fpdi $pdf, string $sourcePath, float $boxX, float $boxY, float $boxW, float $boxH): void
     {
         $prepared = $this->prepareLogoForFpdf($sourcePath);
-        if (!$prepared || !is_file($prepared)) {
+        if (! $prepared || ! is_file($prepared)) {
             return;
         }
 
         $info = @getimagesize($prepared);
-        if (!$info || $info[0] <= 0 || $info[1] <= 0) {
+        if (! $info || $info[0] <= 0 || $info[1] <= 0) {
             return;
         }
 
@@ -963,6 +957,7 @@ class PdfTemplateService
         if (is_numeric($reffId) && strlen($reffId) < 8) {
             return str_pad($reffId, 8, '0', STR_PAD_LEFT);
         }
+
         return $reffId ?? '';
     }
 
@@ -983,7 +978,7 @@ class PdfTemplateService
             9 => 'September',
             10 => 'Oktober',
             11 => 'November',
-            12 => 'Desember'
+            12 => 'Desember',
         ];
 
         return sprintf('%d %s %d', $date->day, $months[$date->month], $date->year);
@@ -995,7 +990,7 @@ class PdfTemplateService
     public function cleanupOldFiles(): int
     {
         $count = 0;
-        $files = glob($this->outputPath . '/*.pdf');
+        $files = glob($this->outputPath.'/*.pdf');
         $threshold = Carbon::now()->subHours(24)->timestamp;
 
         foreach ($files as $file) {

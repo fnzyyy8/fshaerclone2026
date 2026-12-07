@@ -2,7 +2,6 @@
 
 namespace App\Jobs;
 
-use App\Models\JalurLoweringData;
 use App\Services\GoogleDriveService;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
@@ -12,10 +11,12 @@ use Illuminate\Support\Facades\Log;
 
 class ReorganizeJalurLoweringFolder implements ShouldQueue
 {
-    use Queueable, InteractsWithQueue, SerializesModels;
+    use InteractsWithQueue, Queueable, SerializesModels;
 
     protected int $loweringId;
+
     protected string $oldDate;
+
     protected string $newDate;
 
     /**
@@ -46,7 +47,7 @@ class ReorganizeJalurLoweringFolder implements ShouldQueue
                 'lowering_id' => $this->loweringId,
                 'old_date' => $this->oldDate,
                 'new_date' => $this->newDate,
-                'result' => $result
+                'result' => $result,
             ]);
 
         } catch (\Exception $e) {
@@ -55,7 +56,7 @@ class ReorganizeJalurLoweringFolder implements ShouldQueue
                 'old_date' => $this->oldDate,
                 'new_date' => $this->newDate,
                 'error' => $e->getMessage(),
-                'trace' => $e->getTraceAsString()
+                'trace' => $e->getTraceAsString(),
             ]);
 
             throw $e;

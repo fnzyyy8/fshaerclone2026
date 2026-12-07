@@ -24,7 +24,7 @@ class HsePekerjaanHarian extends Model
 
     public function hasGoogleMapsLink(): bool
     {
-        return !empty($this->google_maps_link);
+        return ! empty($this->google_maps_link);
     }
 
     public function getGoogleMapsUrl(): ?string

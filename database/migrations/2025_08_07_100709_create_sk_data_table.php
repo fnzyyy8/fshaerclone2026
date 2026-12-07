@@ -4,7 +4,8 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
-return new class extends Migration {
+return new class extends Migration
+{
     public function up(): void
     {
         Schema::create('sk_data', function (Blueprint $t) {
@@ -15,8 +16,8 @@ return new class extends Migration {
             // FK ke calon_pelanggan.reff_id_pelanggan (string PK)
             $t->string('reff_id_pelanggan', 50);
             $t->foreign('reff_id_pelanggan', 'fk_sk_reff_pelanggan')
-              ->references('reff_id_pelanggan')->on('calon_pelanggan')
-              ->cascadeOnDelete();
+                ->references('reff_id_pelanggan')->on('calon_pelanggan')
+                ->cascadeOnDelete();
 
             // Identitas & status
             $t->string('nomor_sk')->nullable()->unique();
@@ -37,7 +38,7 @@ return new class extends Migration {
             $t->text('notes')->nullable();
 
             // Ringkasan AI photo validation
-            $t->enum('ai_overall_status', ['pending','passed','flagged'])->default('pending')->index();
+            $t->enum('ai_overall_status', ['pending', 'passed', 'flagged'])->default('pending')->index();
             $t->timestamp('ai_checked_at')->nullable();
 
             // Approval chain

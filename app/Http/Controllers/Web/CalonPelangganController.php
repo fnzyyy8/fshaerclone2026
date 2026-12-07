@@ -25,6 +25,7 @@ use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -650,6 +651,20 @@ class CalonPelangganController extends Controller
 
             $customer = CalonPelanggan::findOrFail($reffId);
 
+            if ($request->filled('expected_updated_at') && $customer->updated_at) {
+                try {
+                    $expected = Carbon::parse((string) $request->input('expected_updated_at'));
+                    if ($customer->updated_at->getTimestamp() > $expected->getTimestamp()) {
+                        return response()->json([
+                            'success' => false,
+                            'message' => 'Data pelanggan telah diubah oleh pengguna lain di server. Muat ulang data sebelum menyimpan perubahan.',
+                        ], 409);
+                    }
+                } catch (\Throwable) {
+                    // Ignore malformed client timestamp
+                }
+            }
+
             // siapa saja yg boleh ubah reff?
             $canEditReff = $request->user()
                 && ($request->user()->isSuperAdmin() || $request->user()->isAdmin() || $request->user()->isTracer());
@@ -681,7 +696,7 @@ class CalonPelangganController extends Controller
             // jika boleh ubah reff, tambahkan rule unik (excluded current key)
             if ($canEditReff) {
                 $rules['reff_id_pelanggan'] =
-                    'required|string|max:50|regex:/^[A-Z0-9]+$/|unique:calon_pelanggan,reff_id_pelanggan,'.
+                    'sometimes|required|string|max:50|regex:/^[A-Z0-9]+$/|unique:calon_pelanggan,reff_id_pelanggan,'.
                     $reffId.',reff_id_pelanggan';
             }
 

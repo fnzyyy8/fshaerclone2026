@@ -9,7 +9,6 @@ use Illuminate\Validation\Rule;
 
 class JalurClusterController extends Controller
 {
-
     public function index(Request $request)
     {
         $query = JalurCluster::query()->with(['lineNumbers', 'createdBy']);
@@ -45,7 +44,7 @@ class JalurClusterController extends Controller
                 'string',
                 'max:10',
                 'uppercase',
-                Rule::unique('jalur_clusters', 'code_cluster')
+                Rule::unique('jalur_clusters', 'code_cluster'),
             ],
             'project_id' => 'nullable|integer|exists:projects,id',
             'deskripsi' => 'nullable|string|max:1000',
@@ -57,13 +56,13 @@ class JalurClusterController extends Controller
         ]);
 
         $user = auth()->user();
-        if (empty($validated['project_id']) && !$user->isSuperAdmin()) {
+        if (empty($validated['project_id']) && ! $user->isSuperAdmin()) {
             $userProjects = $user->getProjectIds();
             if (count($userProjects) === 1) {
                 $validated['project_id'] = $userProjects[0];
             }
         }
-        if (!empty($validated['project_id']) && !$user->canAccessProject((int) $validated['project_id'])) {
+        if (! empty($validated['project_id']) && ! $user->canAccessProject((int) $validated['project_id'])) {
             abort(403, 'Anda tidak memiliki akses ke proyek yang dipilih.');
         }
 
@@ -81,12 +80,12 @@ class JalurClusterController extends Controller
     {
         $cluster->load([
             'lineNumbers.loweringData',
-            'createdBy'
+            'createdBy',
         ]);
 
         // Calculate statistics
-        $totalLowering = $cluster->lineNumbers->sum(fn($line) => $line->loweringData->count());
-        $totalJoint = $cluster->lineNumbers->sum(fn($line) => $line->jointData->count());
+        $totalLowering = $cluster->lineNumbers->sum(fn ($line) => $line->loweringData->count());
+        $totalJoint = $cluster->lineNumbers->sum(fn ($line) => $line->jointData->count());
         $totalEstimate = $cluster->lineNumbers->sum('estimasi_panjang');
         $totalPenggelaran = $cluster->lineNumbers->sum('total_penggelaran');
         $totalActual = $cluster->lineNumbers->whereNotNull('actual_mc100')->sum('actual_mc100');
@@ -118,7 +117,7 @@ class JalurClusterController extends Controller
                 'string',
                 'max:10',
                 'uppercase',
-                Rule::unique('jalur_clusters', 'code_cluster')->ignore($cluster->id)
+                Rule::unique('jalur_clusters', 'code_cluster')->ignore($cluster->id),
             ],
             'deskripsi' => 'nullable|string|max:1000',
             'rs_sektor' => 'nullable|string|max:255',
@@ -154,7 +153,7 @@ class JalurClusterController extends Controller
     public function toggleStatus(JalurCluster $cluster)
     {
         $cluster->update([
-            'is_active' => !$cluster->is_active,
+            'is_active' => ! $cluster->is_active,
             'updated_by' => auth()->id(),
         ]);
 

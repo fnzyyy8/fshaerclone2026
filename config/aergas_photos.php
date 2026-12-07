@@ -1,4 +1,5 @@
 <?php
+
 // config/aergas_photos.php - Complete configuration with GAS_IN module
 
 return [
@@ -140,7 +141,7 @@ return [
                 'good' => 'Foto baik dan dapat diterima',
                 'warning' => 'Foto dapat diterima namun ada beberapa elemen yang perlu diperbaiki',
                 'poor' => 'Foto masih dapat diproses namun sangat disarankan untuk diperbaiki',
-            ]
+            ],
         ],
 
         // ====================== SR MODULE ======================
@@ -291,7 +292,7 @@ return [
                 'good' => 'Foto baik dan dapat diterima untuk SR',
                 'warning' => 'Foto dapat diterima namun ada beberapa elemen yang perlu diperbaiki',
                 'poor' => 'Foto masih dapat diproses namun sangat disarankan untuk diperbaiki',
-            ]
+            ],
         ],
 
         // ====================== GAS_IN MODULE ======================
@@ -379,7 +380,7 @@ return [
                 'good' => 'Foto baik dan dapat diterima untuk Gas In',
                 'warning' => 'Foto dapat diterima namun ada beberapa elemen yang perlu diperbaiki',
                 'poor' => 'Foto masih dapat diproses namun sangat disarankan untuk diperbaiki',
-            ]
+            ],
         ],
 
         // ====================== JALUR LOWERING MODULE ======================
@@ -409,7 +410,7 @@ return [
                                 - 40-59: Foto kurang jelas tapi masih dapat diidentifikasi sebagai pekerjaan jalur
                                 - 0-39: Foto tidak jelas atau tidak relevan dengan pekerjaan
 
-                                Format response: {"score": [nilai], "summary": "penjelasan singkat"}'
+                                Format response: {"score": [nilai], "summary": "penjelasan singkat"}',
                 ],
 
                 'foto_evidence_kedalaman_lowering' => [
@@ -432,8 +433,8 @@ return [
                                 - 40-59: Foto kurang jelas tapi masih menunjukkan aktivitas penggalian
                                 - 0-39: Foto tidak jelas atau tidak menunjukkan kedalaman galian
 
-                                Format response: {"score": [nilai], "summary": "penjelasan singkat"}'
-                ]
+                                Format response: {"score": [nilai], "summary": "penjelasan singkat"}',
+                ],
             ],
 
             'score_messages' => [
@@ -441,7 +442,7 @@ return [
                 'good' => 'Foto evidence lowering baik dan dapat diterima',
                 'warning' => 'Foto evidence dapat diterima namun ada beberapa elemen yang perlu diperbaiki',
                 'poor' => 'Foto evidence masih dapat diproses namun sangat disarankan untuk diperbaiki',
-            ]
+            ],
         ],
 
         // ====================== JALUR JOINT MODULE ======================
@@ -471,8 +472,8 @@ return [
                                 - 40-59: Foto kurang jelas tapi masih menunjukkan ada sambungan
                                 - 0-39: Foto tidak jelas atau tidak menunjukkan sambungan
 
-                                Format response: {"score": [nilai], "summary": "penjelasan singkat"}'
-                ]
+                                Format response: {"score": [nilai], "summary": "penjelasan singkat"}',
+                ],
             ],
 
             'score_messages' => [
@@ -480,7 +481,7 @@ return [
                 'good' => 'Foto evidence joint baik dan dapat diterima',
                 'warning' => 'Foto evidence dapat diterima namun ada beberapa elemen yang perlu diperbaiki',
                 'poor' => 'Foto evidence masih dapat diproses namun sangat disarankan untuk diperbaiki',
-            ]
+            ],
         ],
 
     ],
@@ -513,6 +514,6 @@ return [
         ],
         'JALUR_JOINT' => [
             // No aliases needed for now, using direct field names
-        ]
-    ]
+        ],
+    ],
 ];

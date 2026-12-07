@@ -14,8 +14,8 @@ return new class extends Migration
 
             $table->string('reff_id_pelanggan', 50);
             $table->foreign('reff_id_pelanggan', 'fk_gasin_reff_pelanggan')
-              ->references('reff_id_pelanggan')->on('calon_pelanggan')
-              ->cascadeOnDelete();
+                ->references('reff_id_pelanggan')->on('calon_pelanggan')
+                ->cascadeOnDelete();
 
             $table->enum('status', [
                 'draft',
@@ -32,7 +32,7 @@ return new class extends Migration
             $table->date('tanggal_gas_in')->nullable();
             $table->text('notes')->nullable();
 
-            $table->enum('ai_overall_status', ['pending','passed','flagged'])->default('pending')->index();
+            $table->enum('ai_overall_status', ['pending', 'passed', 'flagged'])->default('pending')->index();
             $table->timestamp('ai_checked_at')->nullable();
 
             $table->timestamp('tracer_approved_at')->nullable();

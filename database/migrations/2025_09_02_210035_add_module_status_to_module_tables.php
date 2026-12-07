@@ -17,7 +17,7 @@ return new class extends Migration
             $table->string('overall_photo_status', 50)->nullable()->after('module_status');
         });
 
-        // Add module_status column to sr_data table  
+        // Add module_status column to sr_data table
         Schema::table('sr_data', function (Blueprint $table) {
             $table->string('module_status', 50)->default('draft')->after('status');
             $table->string('overall_photo_status', 50)->nullable()->after('module_status');

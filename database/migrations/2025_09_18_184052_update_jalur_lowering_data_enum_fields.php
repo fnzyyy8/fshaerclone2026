@@ -14,8 +14,8 @@ return new class extends Migration
         Schema::table('jalur_lowering_data', function (Blueprint $table) {
             // Add 'Beton' to tipe_material enum
             $table->enum('tipe_material', ['Aspal', 'Tanah', 'Paving', 'Beton'])
-                  ->nullable()
-                  ->change();
+                ->nullable()
+                ->change();
 
             // Make tipe_bongkaran nullable (not required)
             $table->enum('tipe_bongkaran', [
@@ -25,7 +25,7 @@ return new class extends Migration
                 'Zinker',
                 'HDD',
                 'Manual Boring - PK',
-                'Crossing - PK'
+                'Crossing - PK',
             ])->nullable()->change();
         });
     }
@@ -38,8 +38,8 @@ return new class extends Migration
         Schema::table('jalur_lowering_data', function (Blueprint $table) {
             // Revert tipe_material enum to original values
             $table->enum('tipe_material', ['Aspal', 'Tanah', 'Paving'])
-                  ->nullable()
-                  ->change();
+                ->nullable()
+                ->change();
 
             // Revert tipe_bongkaran to required
             $table->enum('tipe_bongkaran', [
@@ -49,7 +49,7 @@ return new class extends Migration
                 'Zinker',
                 'HDD',
                 'Manual Boring - PK',
-                'Crossing - PK'
+                'Crossing - PK',
             ])->change();
         });
     }
