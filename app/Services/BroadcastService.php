@@ -3,40 +3,58 @@
 namespace App\Services;
 
 use App\Models\Broadcast;
-use App\Models\BroadcastView;
 use App\Models\User;
-use Illuminate\Database\Eloquent\Builder;
+use App\Repositories\BroadcastRepository;
+use App\Repositories\UserRepository;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\UploadedFile;
-use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Storage;
 
-class BroadcastService
+class BroadcastService extends BaseService
 {
     /** Upload files younger than this are never treated as orphans (an upload may be in progress). */
     private const ORPHAN_GRACE_SECONDS = 3600;
 
+    public function __construct(
+        private readonly BroadcastRepository $broadcasts,
+        private readonly UserRepository $users,
+    ) {}
+
+    /** @return Collection<int, Broadcast> every broadcast for the admin page, newest first */
+    public function adminList(): Collection
+    {
+        return $this->broadcasts->adminList();
+    }
+
+    /** @return Collection<int, User> active accounts the super admin can address a broadcast to */
+    public function recipientOptions(): Collection
+    {
+        return $this->users->activeForPicker();
+    }
+
     /**
-     * @param  array{title?: ?string, message?: ?string, display_mode: string, audience: string, expires_at: \DateTimeInterface, recipients?: array<int>}  $data
+     * @param  array{title?: ?string, message?: ?string, display_mode: string, audience: string, duration: string, expires_at?: ?string, recipients?: array<int>}  $data
      */
     public function create(array $data, ?UploadedFile $image, User $creator): Broadcast
     {
+        $expiresAt = $this->resolveExpiry($data['duration'], $data['expires_at'] ?? null);
         $imagePath = $image?->store(Broadcast::IMAGE_DIR, Broadcast::IMAGE_DISK);
 
         try {
-            return DB::transaction(function () use ($data, $imagePath, $creator) {
-                $broadcast = Broadcast::create([
+            return $this->transaction(function () use ($data, $expiresAt, $imagePath, $creator) {
+                $broadcast = $this->broadcasts->create([
                     'title' => $data['title'] ?? null,
                     'message' => $data['message'] ?? null,
                     'image_path' => $imagePath ?: null,
                     'display_mode' => $data['display_mode'],
                     'audience' => $data['audience'],
-                    'expires_at' => $data['expires_at'],
+                    'expires_at' => $expiresAt,
                     'created_by' => $creator->id,
                 ]);
 
                 if ($broadcast->audience === Broadcast::AUDIENCE_SELECTED) {
-                    $broadcast->recipients()->sync(array_unique($data['recipients'] ?? []));
+                    $this->broadcasts->syncRecipients($broadcast, $data['recipients'] ?? []);
                 }
 
                 return $broadcast;
@@ -49,83 +67,60 @@ class BroadcastService
         }
     }
 
+    /** End time from a duration key ('1h', '3d', ...) or, for 'custom', the WIB date typed in the form. */
+    public function resolveExpiry(string $duration, ?string $customExpiresAt): Carbon
+    {
+        $minutes = Broadcast::DURATIONS[$duration]['minutes'];
+
+        return $minutes === null
+            ? Broadcast::parseCustomExpiry((string) $customExpiresAt)
+            : now()->addMinutes($minutes);
+    }
+
     /**
-     * Broadcasts the user should see now, oldest first.
-     *
-     * once:        hidden after the user has closed it one time.
-     * every_login: hidden after the user closed it during the current login,
-     *              shown again after their next login.
+     * Broadcasts the user should see now, oldest first (once / every_login rules in the repository).
      *
      * @return Collection<int, Broadcast>
      */
     public function pendingFor(User $user): Collection
     {
-        $lastLogin = $user->last_login;
-
-        return Broadcast::query()
-            ->active()
-            ->forUser($user)
-            ->whereDoesntHave('views', function (Builder $view) use ($user, $lastLogin) {
-                $view->where('user_id', $user->id);
-
-                if ($lastLogin) {
-                    $view->where(function (Builder $q) use ($lastLogin) {
-                        $q->whereHas('broadcast', fn (Builder $b) => $b->where('display_mode', Broadcast::MODE_ONCE))
-                            ->orWhere('last_seen_at', '>=', $lastLogin);
-                    });
-                }
-            })
-            ->orderBy('created_at')
-            ->orderBy('id')
-            ->get();
+        return $this->broadcasts->pendingFor($user);
     }
 
     /** Record that the user closed the popup; deletes the broadcast if that was the last one needed. */
     public function markSeen(Broadcast $broadcast, User $user): bool
     {
-        $addressed = Broadcast::query()->whereKey($broadcast->id)->active()->forUser($user)->exists();
-        if (! $addressed) {
+        if (! $this->broadcasts->isActiveFor($broadcast, $user)) {
             return false;
         }
 
-        $now = now();
-        $updated = BroadcastView::query()
-            ->where('broadcast_id', $broadcast->id)
-            ->where('user_id', $user->id)
-            ->update(['view_count' => DB::raw('view_count + 1'), 'last_seen_at' => $now]);
-
-        if ($updated === 0) {
-            BroadcastView::query()->insertOrIgnore([
-                'broadcast_id' => $broadcast->id,
-                'user_id' => $user->id,
-                'view_count' => 1,
-                'first_seen_at' => $now,
-                'last_seen_at' => $now,
-            ]);
-        }
-
+        $this->broadcasts->recordView($broadcast, $user);
         $this->deleteIfComplete($broadcast);
 
         return true;
     }
 
-    /** Active users the broadcast is addressed to. */
-    public function targetUsers(Broadcast $broadcast): Builder
+    /**
+     * Absolute path of the image file, when this user may load it: super admins always,
+     * others only while the broadcast is active and addressed to them. Null otherwise.
+     */
+    public function imagePathFor(Broadcast $broadcast, User $user): ?string
     {
-        $query = User::query()->where('is_active', true);
+        $allowed = $user->isSuperAdmin() || $this->broadcasts->isActiveFor($broadcast, $user);
+        $disk = Storage::disk(Broadcast::IMAGE_DISK);
 
-        if ($broadcast->audience === Broadcast::AUDIENCE_SELECTED) {
-            $query->whereIn('id', $broadcast->recipients()->select('users.id'));
+        if (! $allowed || ! $broadcast->image_path || ! $disk->exists($broadcast->image_path)) {
+            return null;
         }
 
-        return $query;
+        return $disk->path($broadcast->image_path);
     }
 
     /** @return array{target: int, seen: int} */
     public function progress(Broadcast $broadcast): array
     {
-        $target = $this->targetUsers($broadcast)->count();
-        $seen = $broadcast->views()->whereIn('user_id', $this->targetUsers($broadcast)->select('id'))->count();
+        $target = $this->broadcasts->targetUsers($broadcast)->count();
+        $seen = $this->broadcasts->seenCount($broadcast);
 
         return ['target' => $target, 'seen' => min($seen, $target)];
     }
@@ -162,7 +157,7 @@ class BroadcastService
     {
         $imagePath = $broadcast->image_path;
 
-        $broadcast->delete();
+        $this->broadcasts->delete($broadcast);
 
         if ($imagePath) {
             Storage::disk(Broadcast::IMAGE_DISK)->delete($imagePath);
@@ -178,13 +173,7 @@ class BroadcastService
     {
         $deleted = 0;
 
-        $candidates = Broadcast::query()
-            ->where(fn (Builder $q) => $q
-                ->where('expires_at', '<=', now())
-                ->orWhere('display_mode', Broadcast::MODE_ONCE))
-            ->get();
-
-        foreach ($candidates as $broadcast) {
+        foreach ($this->broadcasts->pruneCandidates() as $broadcast) {
             if ($this->deleteIfComplete($broadcast)) {
                 $deleted++;
             }
@@ -196,7 +185,7 @@ class BroadcastService
     private function deleteOrphanImages(): int
     {
         $disk = Storage::disk(Broadcast::IMAGE_DISK);
-        $referenced = Broadcast::query()->whereNotNull('image_path')->pluck('image_path')->flip();
+        $referenced = $this->broadcasts->referencedImagePaths();
         $cutoff = now()->subSeconds(self::ORPHAN_GRACE_SECONDS)->getTimestamp();
         $removed = 0;
 

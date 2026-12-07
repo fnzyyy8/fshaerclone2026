@@ -14,9 +14,8 @@
 */
 
 use App\Http\Controllers\Api\AuthController;
-use App\Http\Controllers\Api\BroadcastController as ApiBroadcastController;
 use App\Http\Controllers\Api\ModuleController;
-use App\Http\Controllers\Web\BroadcastController;
+use App\Http\Controllers\Api\V1\BroadcastController;
 use App\Http\Controllers\Web\CalonPelangganController;
 use App\Http\Controllers\Web\GasInDataController;
 use App\Http\Controllers\Web\ProjectController;
@@ -40,7 +39,7 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
 
         // Broadcast popups (active announcements from the super admin)
         Route::prefix('broadcasts')->name('broadcasts.')->group(function () {
-            Route::get('/', [ApiBroadcastController::class, 'index'])->name('index');
+            Route::get('/', [BroadcastController::class, 'index'])->name('index');
             Route::post('/{broadcast}/seen', [BroadcastController::class, 'seen'])
                 ->whereNumber('broadcast')->name('seen');
             Route::get('/{broadcast}/image', [BroadcastController::class, 'image'])
