@@ -52,11 +52,14 @@ class ModuleController extends Controller
             $labels = method_exists($model, 'getMaterialLabels') ? $model->getMaterialLabels() : [];
             foreach ($model->getMaterialValidationRules() as $field => $rules) {
                 $rules = is_string($rules) ? explode('|', $rules) : (array) $rules;
+                // An "in:a,b,c" rule = a fixed list of choices (e.g. SR jenis_tapping): the app shows a picker.
+                $inRule = collect($rules)->first(fn ($rule) => is_string($rule) && str_starts_with($rule, 'in:'));
                 $materials[] = [
                     'field' => $field,
                     'label' => $labels[$field] ?? $field,
                     'required' => in_array('required', $rules, true),
                     'rules' => array_values(array_filter($rules, 'is_string')),
+                    'options' => $inRule ? explode(',', substr($inRule, 3)) : null,
                 ];
             }
         }
@@ -75,6 +78,75 @@ class ModuleController extends Controller
                 'material_fields' => $materials,
             ],
         ]);
+    }
+
+    /** module_status values behind each list filter of the app. */
+    private const STATUS_FILTERS = [
+        'draft' => ['not_started', 'draft'],
+        'review' => ['ai_validation', 'tracer_review', 'cgp_review'],
+        'rejected' => ['rejected'],
+        'completed' => ['completed'],
+    ];
+
+    /**
+     * Light, paginated list for the app's SK / SR / Gas In pages (the web index sends every
+     * photo of every row). The model's project scope limits it to the account's projects.
+     * Query: search (reff id or customer name), status (draft|review|rejected|completed), per_page.
+     */
+    public function index(Request $request): JsonResponse
+    {
+        $module = $this->moduleFromRoute($request);
+        [$modelClass, $configKey] = $this->resolve($module);
+        $dateField = $this->dateField($module);
+        $totalPhotos = count((array) config("aergas_photos.modules.$configKey.slots", []));
+
+        $query = $modelClass::query()
+            ->with(['calonPelanggan:reff_id_pelanggan,nama_pelanggan,alamat,kelurahan', 'createdBy:id,name'])
+            ->withCount('photoApprovals')
+            ->latest('updated_at')
+            ->latest('id');
+
+        $search = trim((string) $request->input('search', ''));
+        if ($search !== '') {
+            $query->where(function ($w) use ($search) {
+                $w->where('reff_id_pelanggan', 'like', "%{$search}%")
+                    ->orWhereHas('calonPelanggan', fn ($c) => $c->where('nama_pelanggan', 'like', "%{$search}%"));
+            });
+        }
+
+        $status = (string) $request->input('status', '');
+        if (isset(self::STATUS_FILTERS[$status])) {
+            $query->whereIn('module_status', self::STATUS_FILTERS[$status]);
+        }
+
+        $perPage = min(max((int) $request->input('per_page', 20), 1), 50);
+        $page = $query->paginate($perPage)->withQueryString();
+
+        $page->through(fn ($row) => [
+            'id' => $row->id,
+            'reff_id_pelanggan' => $row->reff_id_pelanggan,
+            'nama_pelanggan' => $row->calonPelanggan?->nama_pelanggan,
+            'alamat' => $row->calonPelanggan?->alamat,
+            'kelurahan' => $row->calonPelanggan?->kelurahan,
+            'tanggal' => optional($row->{$dateField})->format('Y-m-d') ?? $row->{$dateField},
+            'status' => $row->status,
+            'module_status' => $row->module_status,
+            'photos_uploaded' => min((int) $row->photo_approvals_count, $totalPhotos),
+            'photos_total' => $totalPhotos,
+            'created_by' => $row->createdBy?->name,
+            'updated_at' => optional($row->updated_at)->toIso8601String(),
+        ]);
+
+        return response()->json(['success' => true, 'data' => $page]);
+    }
+
+    private function dateField(string $module): string
+    {
+        return match ($module) {
+            'sk' => 'tanggal_instalasi',
+            'sr' => 'tanggal_pemasangan',
+            'gas-in' => 'tanggal_gas_in',
+        };
     }
 
     /** Find a module record by customer reff id (the web version redirects). */

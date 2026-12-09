@@ -80,6 +80,12 @@ class SrData extends BaseModuleModel
         });
     }
 
+    /**
+     * Allowed jenis_tapping values: the one list for the save rule, the web forms (sr/create, sr/edit)
+     * and the app (GET /api/v1/modules/sr/form). Add a new tapping size here only.
+     */
+    public const JENIS_TAPPING_OPTIONS = ['63x20', '90x20', '63x32', '180x90', '180x63', '125x63', '90x63', '180x32', '125x32', '90x32'];
+
     public const STATUS_DRAFT = 'draft';
 
     public const STATUS_READY_FOR_TRACER = 'ready_for_tracer';
@@ -383,7 +389,7 @@ class SrData extends BaseModuleModel
             'qty_meter_gas_rumah_tangga' => 'required|integer|min:0|max:100',
             'panjang_casing_1_inch_m' => 'required|numeric|min:0|max:100', // ✅ Ubah dari min:0.1
             'qty_sealtape' => 'required|integer|min:0|max:100',
-            'jenis_tapping' => 'nullable|in:63x20,90x20,63x32,180x90,180x63,125x63,90x63,180x32,125x32,90x32',
+            'jenis_tapping' => 'nullable|in:'.implode(',', self::JENIS_TAPPING_OPTIONS),
             'no_seri_mgrt' => 'nullable|string|max:50',
             'merk_brand_mgrt' => 'nullable|string|max:50',
             'panjang_pipa_pe_m' => 'nullable|numeric|min:0|max:1000',

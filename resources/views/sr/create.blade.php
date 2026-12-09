@@ -48,7 +48,7 @@
       'qty_sealtape' => 'Sealtape (Pcs)',
     ];
 
-    $tappingOptions = ['63x20', '90x20', '63x32', '180x90', '180x63', '125x63', '90x63', '180x32', '125x32', '90x32'];
+    $tappingOptions = \App\Models\SrData::JENIS_TAPPING_OPTIONS;
   @endphp
 
   <div class="space-y-6" x-data="srCreate()" x-init="init()"

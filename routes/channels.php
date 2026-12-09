@@ -16,3 +16,11 @@ Broadcast::channel('customers', function (User $user) {
     return $user->is_active
         && $user->hasAnyRole(['sk', 'sr', 'gas_in', 'cgp', 'admin', 'super_admin', 'tracer', 'customer_inputer']);
 });
+
+// SK / SR / Gas In list changes: same roles as the module routes in routes/api.php.
+foreach (['sk-data' => 'sk', 'sr-data' => 'sr', 'gas-in-data' => 'gas_in'] as $channel => $role) {
+    Broadcast::channel($channel, function (User $user) use ($role) {
+        return $user->is_active
+            && $user->hasAnyRole([$role, 'tracer', 'admin', 'super_admin']);
+    });
+}

@@ -2,8 +2,10 @@
 
 namespace App\Models;
 
+use App\Events\ModuleDataChanged;
 use App\Services\BaReviewService;
 use App\Support\ProjectScope;
+use App\Support\Realtime;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -29,6 +31,16 @@ abstract class BaseModuleModel extends Model
     protected static function booted(): void
     {
         parent::booted();
+
+        // Realtime: open SK / SR / Gas In lists reload (see App\Events\ModuleDataChanged).
+        foreach (['created', 'updated', 'deleted'] as $action) {
+            static::$action(function (BaseModuleModel $record) use ($action) {
+                $module = $record->getModuleName();
+                if (isset(ModuleDataChanged::CHANNELS[$module])) {
+                    Realtime::send(fn () => ModuleDataChanged::dispatch($module, (string) $record->reff_id_pelanggan, $action));
+                }
+            });
+        }
 
         static::addGlobalScope('project', function (Builder $builder) {
             if (! ProjectScope::shouldRestrict()) {

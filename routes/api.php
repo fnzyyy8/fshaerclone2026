@@ -129,6 +129,8 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
                 ->middleware("role:{$role},tracer,admin,super_admin")
                 ->group(function () use ($param, $controller, $validatedModule) {
                     Route::get('/', [$controller, 'index'])->name('index');
+                    // Light list for the app (the web index above sends every photo of every row).
+                    Route::get('/list', [ModuleController::class, 'index'])->name('list');
                     Route::post('/', [$controller, 'store'])
                         ->middleware("customer.validated:{$validatedModule}")
                         ->name('store');
