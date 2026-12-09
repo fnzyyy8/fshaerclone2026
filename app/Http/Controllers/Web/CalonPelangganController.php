@@ -892,6 +892,16 @@ class CalonPelangganController extends Controller
                         'no_telepon' => $cp->no_telepon ?? null,
                         'kelurahan' => $cp->kelurahan ?? null,
                         'padukuhan' => $cp->padukuhan ?? null,
+                        'kecamatan' => $cp->kecamatan ?? null,
+                        'provinsi' => $cp->provinsi ?? null,
+                        'project_id' => $cp->project_id ?? null,
+                        // Status of the module data already made for this customer (null = none yet):
+                        // the mobile create pages refuse a customer whose SK / SR / Gas In already exists.
+                        'modules' => [
+                            'sk' => $cp->skData?->status,
+                            'sr' => $cp->srData?->status,
+                            'gas_in' => $cp->gasInData?->status,
+                        ],
                         'status' => $cp->status ?? null,
                         'progress_status' => $cp->progress_status ?? null,
                         'latitude' => $cp->latitude ?? null,

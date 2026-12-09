@@ -13,6 +13,14 @@ Status: ⬜ belum · 🟡 sedang · ✅ selesai
   migration, middleware, request, view, dll.), Claude menyarankan perintah CLI-nya dulu, dijalankan di container:
   `docker compose exec jars-app php artisan make:...`. Setelah file dibuat oleh CLI, baru pengguna mengetik isinya.
   Lihat daftar generator dengan `docker compose exec jars-app php artisan list make`.
+- **Tunjukkan baris sebelumnya dan baris sesudahnya untuk setiap kode yang diketik di file yang sudah ada**, agar
+  posisinya jelas. Semua dalam **satu blok kode** per perubahan:
+  `// ---- kode sebelum` + 1–3 baris yang sudah ada (salin persis), `// ---- ketik di sini` + kode baru,
+  `// ---- kode sesudahnya` + 1–3 baris yang sudah ada. Untuk mengganti, baris lama **tidak** dimasukkan ke blok:
+  sebut di teks di luar blok (mis. "ganti baris 75"), dan blok hanya berisi `// ---- ganti dengan` + kode baru,
+  diapit kode sebelum/sesudahnya. File baru cukup ditulis utuh.
+- **Class NativeWind (mobile):** class yang pendek atau hanya dipakai sekali ditulis langsung di `className`.
+  Objek `const styles = {...}` hanya untuk class yang panjang atau dipakai berulang (disepakati 2026-12-09).
 
 ### Contekan CLI generator (Laravel 13, dijalankan di container)
 
@@ -39,6 +47,20 @@ Dokumentasi: https://laravel.com/docs/13.x/artisan
 ## Posisi sekarang
 
 - Fase: R selesai — realtime jalan di web dan APK preview (produksi, 2026-12-06)
+- **Sedang dikerjakan (diketik pengguna): form SK dummy + kamera ber-stamp di jars-mobile**, lihat "Fase 3 → 3.1".
+  Orientasi kamera + bingkai 4:3 + overlay stamp **selesai dan diuji di HP (2026-12-09)**.
+  Langkah 7 (`captureRef`, opsi `stamp`, logo) dan 8 (halaman foto reusable) selesai 2026-12-09, sudah masuk master (PR #10).
+  APK preview perlu di-build ulang (workflow "EAS Build (APK)") karena PR #10 menambah modul native. **Lanjut:** halaman form
+  reusable SK/SR/Gas In (`src/app/forms/[module].tsx` + `src/domains/forms/modules.ts`, arahan sudah diberikan), lalu kirim foto ke server (`POST /api/sk/{id}/photos/draft`, field `file` + `slot_type`; server terima jpg/jpeg/png/webp/pdf ≤ 35 MB di semua slot) dan simpan data form SK. Lint: pakai `npm run lint` (`npx expo lint` tanpa `src` gagal karena `components/ui/**` diabaikan).
+- **PENGINGAT (diminta pengguna): saat ditanya "pekerjaan terakhir", ingatkan pratinjau PDF.** Thumbnail PDF isometrik
+  di `photos/[module]` memakai `react-native-pdf-thumbnail` 2.0.0, ukuran kotak sama dengan foto (4:3, `contentFit="contain"`).
+  Butuh development build (`expo-dev-client` + `eas build --profile development`); build sudah dimulai, kode belum diberikan.
+- Keamanan VPS (2026-12-09, dikerjakan pengguna): ufw aktif. Masuk hanya `OpenSSH`, `Nginx Full`, dan
+  `172.16.0.0/12 → 172.17.0.1:3306` (container ke mysql-docker-proxy; tanpa aturan ini semua halaman 500).
+  Belum dicek: SSH (`PasswordAuthentication`, login root, fail2ban), HTTPS/HSTS di nginx host, `APP_DEBUG=false` di `.env` produksi.
+  Kalimat "the VPS has no firewall" di `scripts/deploy/mysql-docker-proxy/README.md` perlu diperbarui.
+- Ide berikutnya (belum dimulai): tanda tangan di HP + PDF offline yang sama dengan PDF server
+  (server: `PdfTemplateService`, FPDI menimpa template `storage/app/templates/*.pdf` di koordinat tetap, font Calibri).
 - Topik berikutnya: form offline dengan draft otomatis di jars-mobile (memakai `sendOrQueue` yang sudah ada), dikirim lewat `eas update`
 - Sesudah itu: **membaca ulang** fondasi TS + Inertia (T.3–T.5, V.5, V.6) dan komponen global, lalu V.7 dasar Vue + TS
 - Catatan: fondasi dikerjakan langsung oleh Claude (2026-12-05) atas permintaan pengguna ("skip pelajaran"). Halaman Blade tetap jalan; tidak ada barrel file (`index.ts` yang hanya me-*re-export*), setiap import menunjuk file aslinya.
@@ -194,6 +216,44 @@ asal cakupannya *Changed lines*.
 Satu fitur dikerjakan dari API (aergas) sampai layar (jars-mobile).
 Kandidat dari roadmap `jars-mobile/PROJECT_DIRECTION.md` bagian 16: daftar data, form input SK/SR/Gas In.
 
+### 3.1 Form SK dummy + kamera ber-stamp (jars-mobile, branch `feat/sk-form-camera`, dimulai 2026-12-08)
+
+WIP di-commit (`44f4a3c`) dan di-push ke `origin/feat/sk-form-camera` (tanpa PR, tanpa build). Form belum mengirim ke server (dummy: hasil ditampilkan dengan `notify`).
+Saat dijalankan: Expo Go di emulator/HP (tidak perlu dev build).
+
+| # | Langkah | Status | Catatan |
+|---|---|---|---|
+| 1 | `src/domains/sk/type.ts` (`SkFormValues`) | ✅ | Nama field = backend (`SkDataController@store`, `SkData::getMaterialValidationRules`). **Typo `qty_elbow_1_2_galvanish` → `galvanis` belum diperbaiki** (juga di `sk-form.tsx`) |
+| 2 | Layar `src/app/sk/create.tsx` + `Stack.Screen` di `_layout.tsx` + kartu modul SK di `(app)/index.tsx` → `/sk/create` | ✅ | Form: Reff ID + tombol Cari (dummy), data pelanggan dummy (`Row`), tanggal instalasi, keterangan (`notes`) |
+| 3 | `FormDateField`: `flex-1`, `size="sm"`, `px-3`; `FormTextField`: `multiline` → `h-24` + `textAlignVertical="top"` | ✅ | Peringatan deprecated `onChange` (datetimepicker 9.2.1) **belum** diperbaiki: ubah di `components/ui/date-time-picker/index.tsx` (`DateTimePickerNativeWrapper`): `onValueChange={handleChange}` + `onDismiss={() => setIsOpen(false)}` |
+| 4 | `src/lib/stamp/use-live-clock.ts`, `src/components/camera/photo-stamp.tsx` | ✅ | Nama petugas dari `useAuth()` (`full_name || name`) |
+| 5 | `src/components/camera/stamp-camera.tsx`: izin, `CameraView`, tombol Foto + Ulangi (sebelahan) + Lanjutkan, pinch zoom (`usePinchGesture`, RNGH v3, `runOnJS: true`, `GestureHandlerRootView style={{flex: 1}}`) | ✅ | Dibuka sebagai `Modal` dari tombol Lanjutkan di form. Tap-to-focus: tidak ada di expo-camera 58 (Android autofocus kontinu) |
+| 6 | Kamera bisa dimiringkan (ikut posisi HP) + bingkai foto utuh | ✅ | `unlockAsync()` **tidak** memutar layar di Expo Go (Android) → pakai `lockPlatformAsync({screenOrientationConstantAndroid: 10})` (`FULL_SENSOR`, abaikan tombol rotasi otomatis); cleanup `lockAsync(PORTRAIT_UP)`; `void` untuk Promise yang sengaja tidak ditunggu. `Modal statusBarTranslucent navigationBarTranslucent` (tanpa celah bilah sistem) + `useSafeAreaInsets` untuk padding tombol. Landscape (`useWindowDimensions`, `width > height`): `flex-row`, tombol kolom kanan `w-60`. Bingkai `aspectRatio` 4:3/3:4 di tengah + `CameraView ratio="4:3"` (preview tidak terpotong); setelah memotret bingkai ikut `photo.width / photo.height` (foto miring tetap utuh saat HP ditegakkan). Overlay stamp: `bg-black/60` **tidak tampil di native** (Tailwind v4 `color-mix`) → `style={{backgroundColor: 'rgba(0, 0, 0, 0.6)'}}`. Log `[camera] orientation lock` sementara, hapus sebelum commit |
+| 7 | Stamp ditanam ke file: `captureRef` (`react-native-view-shot` 6.1.1) pada bingkai `View ref={frame} collapsable={false}` | ✅ | `confirm()`: `captureRef(frame, {format: 'jpg', quality: 0.8})` → uri baru; `try/catch/finally` + state `saving` (tombol 'Menyimpan...'). Tipe ref: `useRef<ComponentRef<typeof View>>` (bukan `useRef<View>`: di RN ini `View` fungsi komponen → TS2345/TS2322). Prop `stamp?: boolean` (default `true`): `false` = tanpa stamp, pakai file asli resolusi penuh (untuk isometrik). Logo JARS di kanan atas stamp (`require('@/assets/images/jars-logo.png')`, Fragment `<>`). Hasil rekam = resolusi bingkai di layar (±1080 px) |
+| 8 | Halaman foto reusable `src/app/photos/[module].tsx` (`/photos/sk`) + config `src/domains/photos/slots.ts` (key = `slot_type` aergas, `stamp?`, `pdf?`) | ✅ | Form SK → `router.push({pathname: '/photos/[module]', params: {module: 'sk', reff}})` (`handleSubmit(fn)()`). Kartu per slot: **Kamera** (`StampCamera` dalam Modal, `{cameraSlot && …}`) dan **Upload** (galeri `pickPhoto`; slot `pdf: true` = `expo-document-picker` ~58.0.5, gambar atau PDF). State `Record<string, SlotFile>` (`{uri, pdfName?}`); tampil thumbnail / ikon PDF. PDF hanya isometrik (ikut `accept` web). Hati-hati: `photos[key]?.x` wajib `?.` (tanpa `noUncheckedIndexedAccess`, tsc tidak menangkap). Typed routes: `npx expo start` harus jalan agar `.expo/types/router.d.ts` memuat route baru. Hanya SK; SR/Gas In tinggal tambah config |
+| 9 | Rilis | ⬜ | Modul native baru (view-shot, screen-orientation): setelah merge, `eas-update.yml` melewati update (*Native code changed*) → jalankan workflow **EAS Build (APK)**. Dev build & APK preview satu package (`com.jargas.jarsbyjargas`): jangan pasang dev build di HP lapangan |
+
+### 3.2 Halaman input material (jars-mobile, branch `feat/material-form`, dimulai 2026-12-09)
+
+Keputusan: HP **tidak menggambar** isometrik. Petugas mengisi qty material; gambar + PDF isometrik dibuat server dari qty itu.
+Alur: `sk/create` → **`material/[module]`** → `photos/[module]` (material dulu karena `isometrik_scan` butuh PDF bertanda tangan yang dibuat dari qty).
+
+| # | Langkah | Status | Catatan |
+|---|---|---|---|
+| 1 | Halaman kosong `src/app/material/[module].tsx` (`useLocalSearchParams` `module`, `reff`, `name`; judul lewat `Stack.Screen`) | ✅ | `Stack.Screen` di dalam halaman hanya mengatur header dan **tidak menggambar children** → harus tag tunggal `/>`, isi halaman di sebelahnya |
+| 2 | Daftarkan `material/[module]` di root `_layout.tsx` (dalam `Stack.Protected guard={!!user}`) | ✅ | Restart Metro agar typed routes kenal path baru |
+| 3 | Tombol Lanjutkan di `sk/create.tsx` → `/material/[module]` | ✅ | `name` belum dikirim (data pelanggan masih dummy) |
+| 4 | Config item material `src/domains/material/items.ts` (pola sama dengan `domains/photos/slots.ts`) | ✅ | Bersarang `groups → items` (urutan file = urutan layar). 12 key cocok dengan `SkData::$fillable`. Pengguna memilih `interface` (sisa proyek pakai `type`; pengecekan sama). Baris item dibuat dari Excel: `="{key: '"&A10&"', label: '"&C10&"', unit: '"&D10&"'},"` (rumus per baris, hindari `CHAR(10)` karena copy Excel menggandakan `"`) |
+| 5 | Tampilkan grup + item dari config di `material/[module].tsx` | ✅ | Dikerjakan Claude (mode kerja). `config.groups.map` → judul + `Card`; `key` React = `group.title` / `item.key` |
+| 6 | Input per baris: `src/domains/material/components/material-field.tsx` (`Controller`; `pcs` = stepper − / + min 0, `m` = `decimal-pad`, koma → titik, wajib + `isDecimal`). `defaultMaterialValues()` di `items.ts` (pcs `'0'`, m `''`). Lanjutkan → `/photos/[module]` | ✅ | Dikerjakan Claude (mode kerja). Nilai **belum dikirim** ke server. `onPress={() => next()}` (bukan `onPress={next}`): `handleSubmit` menerima event web, tipe event RN beda → TS2322. Crash `TypeError: undefined is not a function` (`path.split`) di `TextInput`: class `text-right`/`text-center`/`text-left` di `InputField` memicu bug `react-native-css` (`nativeStyleMapping: {textAlign: true}`). Obat: prop `textAlign="right"`, bukan class. Revisi: stepper dihapus, **semua item pakai input** (`pcs` = `number-pad` + angka bulat, `m` = `decimal-pad`), semua wajib. Angka terpotong setengah karena `h-9` + Android → hapus `h-9`, tambah `textAlignVertical="bottom"` (sama dengan `FormTextField`) |
+| 6b | Halaman create reusable SK / SR / Gas In | ✅ | Claude (mode kerja, 2026-12-10). `src/domains/modules/config.ts` (`INPUT_MODULES`: key = slug API `sk`/`sr`/`gas-in`, `dateField`, `dateLabel`, `hasMaterial`; `inputModuleOf('gas_in')` → `'gas-in'`). `src/app/create/[module].tsx` menggantikan `sk/create.tsx` (dihapus); field tanggal di form bernama `tanggal`, nama kolom aslinya dari `dateField` saat POST. Gas In tanpa material → langsung `/photos/gas-in`. Material SR (16 field wajib `SrData`, field teks opsional belum) + slot foto SR & Gas In (dari `config/aergas_photos.php`). Beranda: kartu SK/SR/Gas In → `/create/[module]`. Params `tanggal`, `notes` diteruskan sampai halaman foto |
+| 7 | Kirim material ke server (endpoint aergas) | ⬜ | Rencana: `createModuleRequest(module, header, materials)` shared di `src/domains/material/api.ts` → `NewQueueItem` → `sendOrQueue`. `POST /sk` menerima data SK + material dalam satu request |
+| 8 | Pencarian pelanggan shared (domain `customers`) | ✅ | Dikerjakan Claude (mode kerja, 2026-12-10). Tipe `CustomerLookup`; `lookupCustomer()` di `api.ts` (axios ke `validate-reff`, atau `lookupCustomerDummy` bila `USE_DUMMY`); `dummy.ts` (1 data `00001234`, `setTimeout` 500 ms, `ApiError` 404); `components/customer-lookup-card.tsx` (input + Cari sebaris, `useWatch` membaca Reff ID, state `customer` dipegang halaman). `sk/create`: Lanjutkan ditolak bila belum Cari / Reff ID diubah setelah Cari; kirim `reff`, `name`, `tanggal_instalasi`, `notes` ke `/material/sk`. Backend: `validateReff` ditambah `kecamatan` + `provinsi` (aergas branch **`feat/api-mobile`**, dikerjakan Claude mode kerja, belum di-commit) |
+| 9 | Data Offline pelanggan (menu Management → `/offline`) | ✅ | Dikerjakan Claude (mode kerja, 2026-12-10). `src/domains/offline-customers/storage.ts`: simpan di `expo-secure-store` (terenkripsi), 1 kunci indeks (metadata semua akun) + 1 kunci per data. Aturan: 5 data **per akun**, tidak terhapus saat logout, terhapus 3 hari setelah disimpan (dibuang saat dibaca, termasuk milik akun lain), hanya terlihat oleh akun penyimpan dan bila `project_id` masih proyek akun itu (super admin semua proyek). `lookupCustomer()`: bila `ApiError` status 0 (tanpa koneksi) → cari di HP, hasil diberi `offline_saved_at` (tanda kuning di kartu); jawaban server 404/403 tidak diganti. `components/copy-button.tsx` (`expo-clipboard`, `setStringAsync`) untuk salin Reff ID. Menu hanya untuk role `validate-reff`. Backend: `validateReff` ditambah `project_id` (branch `feat/api-mobile`). Uji scope proyek: akun terbatas tidak melihat pelanggan proyek lain di `/customers`, `validate-reff`, `/sk|sr|gas-in` + `by-reff`; super admin melihat semua |
+| 10 | Daftar SK / SR / Gas In live (sidebar → `/page/[key]`) | ✅ | Dikerjakan Claude (mode kerja, 2026-12-10). Backend: `GET /api/v1/{sk|sr|gas-in}/list` (`Api\ModuleController@index`, ringan, paginasi 20, `search` Reff ID/nama, `status` draft|review|rejected|completed → `module_status`, foto terisi/total dari `aergas_photos`). Event `ModuleDataChanged` (`module.changed`) dari hook `created/updated/deleted` di `BaseModuleModel` lewat `Realtime::send()`; hanya sinyal, data diambil ulang lewat API sehingga scope proyek tetap berlaku. Channel `private-sk-data|sr-data|gas-in-data` (role modul, tracer, admin, super_admin). Mobile: `src/domains/modules/` (`types.ts` `MODULE_LISTS`, `api.ts`, `queries.ts` `useInfiniteQuery`, `components/module-list.tsx` cari + filter + `useRealtimeRefresh`, `module-card.tsx` badge status + copy Reff ID + foto x/y). Menu modul juga untuk `tracer`. Uji (rollback): akun terbatas hanya melihat proyeknya, super admin semua; channel auth sesuai role |
+
+Catatan error emulator: `Cannot read property 'EventEmitter' of undefined` / `React Native Runtime is shutting down` muncul saat Expo Go me-reload ketika Metro sedang restart. Bukan bug kode (stack trace tanpa file `src/`). Obat: tutup paksa Expo Go, buka lagi. `npx expo lint` tanpa argumen gagal (folder `components` di-ignore) → pakai `npx expo lint src`.
+
 ## Parkir (topik di luar jalur, dibahas nanti)
 
 - **Refactor backend Repository → Service → Controller** (+ Form Request, Resource, `ApiResponse`): rencana lengkap di [BACKEND_MIGRATION.md](BACKEND_MIGRATION.md). **Fase 0 (fondasi) selesai** (PR #29). **Fase 1 (pilot Broadcast)** diterapkan Claude di branch `feat/broadcast-layers` (160 test lolos), sudah di-commit (PR #30). **Fase 2 (Auth API + Projects)** diterapkan Claude di branch `feat/auth-projects-layers` (ditumpuk di atas PR #30, 164 test lolos), plus mobile `feat/login-response-data`; menunggu review + commit pengguna. Login sekarang mengembalikan `token`/`user` di dalam `data`, jadi deploy backend harus bersamaan dengan `eas update` mobile. `app/Repository/Domain/SkDataRepository.php` (belum dipakai) dipindah ke `app/Repositories` saat Fase 4.
@@ -231,6 +291,13 @@ Kandidat dari roadmap `jars-mobile/PROJECT_DIRECTION.md` bagian 16: daftar data,
 | Form Request | Kelas validasi + izin untuk satu aksi; controller cukup memakai `$request->validated()` |
 | API Resource | Kelas yang menentukan bentuk data keluar (JSON / props Inertia) dari sebuah model |
 | Exception handler | Satu tempat yang mengubah error (validasi, 404, 500, dll.) menjadi respons, pengganti `try/catch` di setiap method |
+| Hook (React) | Fungsi berawalan `use` yang memakai fitur React (`useState`, `useEffect`); harus dipanggil sebelum `return` lebih awal |
+| Cleanup `useEffect` | Fungsi yang dikembalikan efek; dijalankan saat komponen hilang (mis. `clearInterval`, kunci orientasi lagi) |
+| `useRef` | Wadah nilai yang bertahan antar render tanpa memicu render ulang (pegangan ke kamera, nilai zoom terbaru) |
+| Modal | Lapisan layar penuh di atas layar yang sedang tampil; tombol *back* Android memanggil `onRequestClose` |
+| `flex-1` | Ambil sisa ruang di dalam induk; induk yang tingginya 0 membuat anaknya juga 0 |
+| Gesture (pinch) | Deteksi gerakan dua jari; `event.scale` = rasio jarak jari terhadap awal |
+| `captureRef` | Merekam sebuah `View` (beserta isinya) menjadi file gambar |
 
 ## Pertanyaan terbuka
 
@@ -254,3 +321,4 @@ Kandidat dari roadmap `jars-mobile/PROJECT_DIRECTION.md` bagian 16: daftar data,
 | 2026-12-07 | Refactor backend Fase 0 diterapkan Claude atas permintaan: `ApiResponse`, `Paginated`, `BusinessException`, exception handler di `bootstrap/app.php`, `BaseRepository`, `BaseService`, `BaseFormRequest`, `ApiController`, test kontrak format (10 test). Test dijalankan pengguna. `CLAUDE.md`/`AGENTS.md` tidak lagi dilacak git di kedua repo. Mobile: perubahan offline/cache di-commit ke `feat/offline-hardening` |
 | 2026-12-07 | Fase 1 (Broadcast) diterapkan Claude atas permintaan: `BroadcastRepository`, `UserRepository`, `BroadcastService` di atas repository, `StoreBroadcastRequest` (cek tanggal di `after()`), Resource popup/admin/opsi user, `Api\V1\BroadcastController`. Respons API `seen` sekarang `data.recorded`. 160 test lolos |
 | 2026-12-07 | Fase 2 (Auth API + Projects) diterapkan Claude atas permintaan: `AuthService`, `LoginRequest`, `AuthUserResource`, `Api\V1\AuthController`; `ProjectRepository`, `ProjectService`, `Store/UpdateProjectRequest`, Resource proyek, `Api\V1\ProjectController`; controller web proyek dirampingkan. Login: `token`/`user` pindah ke `data` (mobile ikut diubah). Diuji ujung ke ujung lewat Expo web: login, `/auth/me`, `/projects`, broadcast, semua 200. 164 test lolos |
+| 2026-12-08/09 | Mobile, diketik pengguna: form SK dummy (route, Card data pelanggan, tanggal, keterangan), perbaikan `FormDateField`/`FormTextField`, kamera ber-stamp live (Modal, izin, tombol Foto/Ulangi/Lanjutkan, pinch zoom RNGH v3). `react-native-view-shot` diinstal. Format arahan baru: blok kode dengan penanda `// ---- kode sebelum / ketik di sini / ganti dengan / kode sesudahnya`. Orientasi kamera, bingkai 4:3, overlay stamp `rgba`, logo, opsi `stamp`, `captureRef` selesai (2026-12-09). Halaman foto reusable `photos/[module]` (kamera + upload galeri/PDF isometrik) selesai. Struktur: config fitur di `src/domains/<fitur>`, bukan `src/lib`; class pendek ditulis inline. **Lanjut: commit, kirim foto ke server** |
