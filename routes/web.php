@@ -507,8 +507,10 @@ Route::middleware(['auth', 'user.active'])->group(function () {
             Route::put('/{sk}', [SkDataController::class, 'update'])
                 ->whereNumber('sk')
                 ->name('update');
+            // Admin and super admin only (same as the API), like deleting a customer.
             Route::delete('/{sk}', [SkDataController::class, 'destroy'])
                 ->whereNumber('sk')
+                ->middleware('role:admin,super_admin')
                 ->name('destroy');
 
             // Photo Management
@@ -585,8 +587,10 @@ Route::middleware(['auth', 'user.active'])->group(function () {
             Route::put('/{sr}', [SrDataController::class, 'update'])
                 ->whereNumber('sr')
                 ->name('update');
+            // Admin and super admin only (same as the API), like deleting a customer.
             Route::delete('/{sr}', [SrDataController::class, 'destroy'])
                 ->whereNumber('sr')
+                ->middleware('role:admin,super_admin')
                 ->name('destroy');
 
             // Photo Management - DIPERBAIKI: gunakan SrDataController
@@ -653,8 +657,10 @@ Route::middleware(['auth', 'user.active'])->group(function () {
             Route::put('/{gasIn}', [GasInDataController::class, 'update'])
                 ->whereNumber('gasIn')
                 ->name('update');
+            // Admin and super admin only (same as the API), like deleting a customer.
             Route::delete('/{gasIn}', [GasInDataController::class, 'destroy'])
                 ->whereNumber('gasIn')
+                ->middleware('role:admin,super_admin')
                 ->name('destroy');
             Route::get('/{gasIn}/rejection-details', [GasInDataController::class, 'getRejectionDetails'])
                 ->whereNumber('gasIn')
