@@ -21,8 +21,6 @@ use Illuminate\Support\Facades\Schema;
  * @property string|null $overall_photo_status
  * @property Carbon|null $tanggal_instalasi
  * @property string|null $notes
- * @property string|null $ai_overall_status
- * @property Carbon|null $ai_checked_at
  * @property Carbon|null $tracer_approved_at
  * @property int|null $tracer_approved_by
  * @property string|null $tracer_notes
@@ -102,8 +100,6 @@ class SkData extends BaseModuleModel
         'overall_photo_status',
         'tanggal_instalasi',
         'notes',
-        'ai_overall_status',
-        'ai_checked_at',
         'tracer_approved_at',
         'tracer_approved_by',
         'tracer_notes',
@@ -142,7 +138,6 @@ class SkData extends BaseModuleModel
     {
         return array_merge(parent::getCasts(), [
             'tanggal_instalasi' => 'date',
-            'ai_checked_at' => 'datetime',
             'panjang_pipa_gl_medium_m' => 'decimal:2',
             'qty_elbow_1_2_galvanis' => 'integer',
             'qty_sockdraft_galvanis_1_2' => 'integer',

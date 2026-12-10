@@ -21,8 +21,6 @@ use Illuminate\Support\Facades\Schema;
  * @property string|null $overall_photo_status
  * @property Carbon|null $tanggal_gas_in
  * @property string|null $notes
- * @property string|null $ai_overall_status
- * @property Carbon|null $ai_checked_at
  * @property Carbon|null $tracer_approved_at
  * @property int|null $tracer_approved_by
  * @property string|null $tracer_notes
@@ -87,8 +85,6 @@ class GasInData extends BaseModuleModel
         'overall_photo_status',
         'tanggal_gas_in',
         'notes',
-        'ai_overall_status',
-        'ai_checked_at',
         'tracer_approved_at',
         'tracer_approved_by',
         'tracer_notes',
@@ -115,7 +111,6 @@ class GasInData extends BaseModuleModel
     {
         return array_merge(parent::getCasts(), [
             'tanggal_gas_in' => 'date',
-            'ai_checked_at' => 'datetime',
         ]);
     }
 

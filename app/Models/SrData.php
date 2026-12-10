@@ -19,8 +19,6 @@ use Illuminate\Support\Facades\Schema;
  * @property string|null $overall_photo_status
  * @property Carbon|null $tanggal_pemasangan
  * @property string|null $notes
- * @property string|null $ai_overall_status
- * @property Carbon|null $ai_checked_at
  * @property Carbon|null $tracer_approved_at
  * @property int|null $tracer_approved_by
  * @property string|null $tracer_notes
@@ -113,8 +111,6 @@ class SrData extends BaseModuleModel
         'overall_photo_status',
         'tanggal_pemasangan',
         'notes',
-        'ai_overall_status',
-        'ai_checked_at',
         'tracer_approved_at',
         'tracer_approved_by',
         'tracer_notes',
@@ -162,7 +158,6 @@ class SrData extends BaseModuleModel
     {
         return array_merge(parent::getCasts(), [
             'tanggal_pemasangan' => 'date',
-            'ai_checked_at' => 'datetime',
             'panjang_pipa_pe_20mm_m' => 'decimal:2',
             'panjang_pondasi_tiang_sr_m' => 'decimal:2',
             'panjang_pipa_galvanize_3_4_m' => 'decimal:2',
