@@ -25,14 +25,12 @@ class ScheduleTest extends TestCase
      */
     public function test_all_maintenance_tasks_are_scheduled(): void
     {
-        $this->assertScheduleIs($this->scheduleWith([]), self::ALWAYS);
+        $this->assertScheduleIs($this->freshSchedule(), self::ALWAYS);
     }
 
-    /** Build the schedule from routes/console.php again under the given config. */
-    private function scheduleWith(array $config): Schedule
+    /** Build the schedule from routes/console.php again. */
+    private function freshSchedule(): Schedule
     {
-        config($config);
-
         $schedule = new Schedule;
         $this->app->instance(Schedule::class, $schedule);
         ScheduleFacade::clearResolvedInstance(Schedule::class);
