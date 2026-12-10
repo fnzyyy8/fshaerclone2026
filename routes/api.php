@@ -18,6 +18,7 @@ use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\BroadcastController;
 use App\Http\Controllers\Api\V1\ClientErrorController;
 use App\Http\Controllers\Api\V1\ProjectController;
+use App\Http\Controllers\Api\V1\PushTokenController;
 use App\Http\Controllers\Web\CalonPelangganController;
 use App\Http\Controllers\Web\GasInDataController;
 use App\Http\Controllers\Web\SkDataController;
@@ -41,6 +42,9 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
 
         Route::get('/auth/me', [AuthController::class, 'me'])->name('auth.me');
         Route::post('/auth/logout', [AuthController::class, 'logout'])->name('auth.logout');
+        // Push notifications: the app registers this phone after sign-in and removes it before logout.
+        Route::post('/push-tokens', [PushTokenController::class, 'store'])->name('push-tokens.store');
+        Route::delete('/push-tokens', [PushTokenController::class, 'destroy'])->name('push-tokens.destroy');
         Route::post('/broadcasting/auth', [ChannelAuthController::class, 'authenticate'])->name('broadcasting.auth');
 
         // Broadcast popups (active announcements from the super admin)

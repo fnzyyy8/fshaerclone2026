@@ -62,6 +62,12 @@ class User extends Authenticatable
         return $this->hasMany(PhotoApproval::class, 'cgp_user_id');
     }
 
+    /** Expo push tokens of the phones this user is signed in on (mobile app). */
+    public function pushTokens(): HasMany
+    {
+        return $this->hasMany(PushToken::class);
+    }
+
     protected ?array $cachedProjectIds = null;
 
     public function userRoles(): HasMany
