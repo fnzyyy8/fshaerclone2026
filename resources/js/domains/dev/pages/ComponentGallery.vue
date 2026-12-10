@@ -33,7 +33,7 @@ interface SampleRow extends Record<string, unknown> {
     created_at: string;
 }
 
-const statuses = ['draft', 'ai_validation', 'tracer_review', 'cgp_review', 'completed', 'rejected'];
+const statuses = ['draft', 'tracer_review', 'cgp_review', 'completed', 'rejected'];
 const allRows: SampleRow[] = Array.from({ length: 23 }, (_, i) => ({
     id: i + 1,
     reff_id: `REF${String(1000 + i)}`,

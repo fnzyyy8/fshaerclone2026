@@ -14,7 +14,7 @@
 
   <div class="space-y-6" x-data="skShow()" x-init="init()">
     @php
-      $canEditSk = $sk->canEdit() || (in_array($sk->module_status, ['draft', 'ai_validation', 'tracer_review', 'rejected']) && auth()->user()->hasAnyRole(['admin', 'super_admin', 'sk', 'tracer']));
+      $canEditSk = $sk->canEdit() || (in_array($sk->module_status, ['draft', 'tracer_review', 'rejected']) && auth()->user()->hasAnyRole(['admin', 'super_admin', 'sk', 'tracer']));
       $canGenerateBaSk = in_array('ba_sk', auth()->user()->allowedDocumentTypes(), true);
     @endphp
     <x-page-header
@@ -215,21 +215,10 @@
         $cgpRejectedCount = $sk->photoApprovals->whereNotNull('cgp_rejected_at')->count();
       @endphp
 
-      @if($sk->ai_overall_status || $sk->tracer_approved_at || $sk->cgp_approved_at || $hasRejectedPhotos)
+      @if($sk->tracer_approved_at || $sk->cgp_approved_at || $hasRejectedPhotos)
         <div class="mt-6 pt-6 border-t border-green-200">
           <div class="flex items-center gap-4 flex-wrap">
             <div class="text-sm font-medium text-gray-700">Progress:</div>
-
-            @if($sk->ai_overall_status)
-              <div class="flex items-center">
-                <div
-                  class="w-3 h-3 rounded-full mr-2 {{ $sk->ai_overall_status === 'ready' ? 'bg-green-500' : 'bg-yellow-500' }}">
-                </div>
-                <span class="text-sm {{ $sk->ai_overall_status === 'ready' ? 'text-green-700' : 'text-yellow-700' }}">
-                  AI: {{ ucfirst($sk->ai_overall_status) }}
-                </span>
-              </div>
-            @endif
 
             @if($sk->tracer_approved_at)
               <div class="flex items-center">

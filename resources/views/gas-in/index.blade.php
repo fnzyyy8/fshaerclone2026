@@ -68,7 +68,6 @@
             class="w-full px-3 py-2 border rounded-sm focus:ring-2 focus:ring-blue-500">
             <option value="">Semua Status</option>
             <option value="draft">Draft</option>
-            <option value="ai_validation">AI Validation</option>
             <option value="tracer_review">Tracer Review</option>
             <option value="cgp_review">CGP Review</option>
             <option value="completed">Completed</option>
@@ -505,7 +504,6 @@
                 class="w-full px-3 py-2 border rounded-sm focus:ring-2 focus:ring-emerald-500">
                 <option value="">Semua Status</option>
                 <option value="draft">Draft</option>
-                <option value="ai_validation">AI Validation</option>
                 <option value="tracer_review">Tracer Review</option>
                 <option value="cgp_review">CGP Review</option>
                 <option value="completed">Completed</option>
@@ -774,7 +772,6 @@
             const classes = {
               'not_started': 'bg-gray-100 text-gray-700',
               'draft': 'bg-gray-100 text-gray-700',
-              'ai_validation': 'bg-purple-100 text-purple-800',
               'tracer_review': 'bg-blue-100 text-blue-800',
               'cgp_review': 'bg-yellow-100 text-yellow-800',
               'completed': 'bg-green-100 text-green-800',
@@ -787,7 +784,6 @@
             const statusMap = {
               'not_started': 'Not Started',
               'draft': 'Draft',
-              'ai_validation': 'AI Validation',
               'tracer_review': 'Tracer Review',
               'cgp_review': 'CGP Review',
               'completed': 'Completed',
@@ -798,7 +794,7 @@
 
           canEdit(row) {
             const displayStatus = row.module_status || row.status;
-            return ['draft', 'ai_validation', 'tracer_review', 'rejected'].includes(displayStatus);
+            return ['draft', 'tracer_review', 'rejected'].includes(displayStatus);
           },
 
           confirmDelete(id, reffId) {

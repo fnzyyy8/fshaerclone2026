@@ -18,7 +18,7 @@ class ChangeModuleStatusCommand extends Command
      */
     protected $signature = 'aergas:change-module-status
                             {reff_id : Reference ID pelanggan}
-                            {status : Target status (draft|ai_validation|tracer_review|cgp_review|completed|rejected)}
+                            {status : Target status (draft|tracer_review|cgp_review|completed|rejected)}
                             {--module=* : Module yang akan diubah (sk,sr,gas_in). Default: semua module}
                             {--force : Force change tanpa konfirmasi}';
 
@@ -32,7 +32,6 @@ class ChangeModuleStatusCommand extends Command
      */
     private const VALID_STATUSES = [
         'draft',
-        'ai_validation',
         'tracer_review',
         'cgp_review',
         'completed',
@@ -180,7 +179,6 @@ class ChangeModuleStatusCommand extends Command
             // Reset approval fields based on target status
             switch ($targetStatus) {
                 case 'draft':
-                case 'ai_validation':
                     $updateData = array_merge($updateData, [
                         'tracer_approved_at' => null,
                         'tracer_approved_by' => null,
@@ -224,7 +222,6 @@ class ChangeModuleStatusCommand extends Command
             // Update photo approvals - map to correct photo_status values
             $photoStatusMap = [
                 'draft' => 'draft',
-                'ai_validation' => 'ai_pending',
                 'tracer_review' => 'tracer_pending',
                 'cgp_review' => 'cgp_pending',
                 'completed' => 'cgp_approved',
@@ -239,7 +236,6 @@ class ChangeModuleStatusCommand extends Command
             // Reset photo approval fields based on target status
             switch ($targetStatus) {
                 case 'draft':
-                case 'ai_validation':
                     $photoUpdate = array_merge($photoUpdate, [
                         'tracer_user_id' => null,
                         'tracer_approved_at' => null,

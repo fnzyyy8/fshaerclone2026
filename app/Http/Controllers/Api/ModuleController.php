@@ -86,7 +86,7 @@ class ModuleController extends Controller
     /** module_status values behind each list filter of the app. */
     private const STATUS_FILTERS = [
         'draft' => ['not_started', 'draft'],
-        'review' => ['ai_validation', 'tracer_review', 'cgp_review'],
+        'review' => ['tracer_review', 'cgp_review'],
         'rejected' => ['rejected'],
         'completed' => ['completed'],
     ];

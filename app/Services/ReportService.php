@@ -22,7 +22,6 @@ class ReportService
             'total_customers' => $total,
             'by_status' => $byStatus,
             'by_progress' => $byProgress,
-            'photos_pending_ai' => PhotoApproval::where('photo_status', 'ai_pending')->count(),
             'photos_pending_tracer' => PhotoApproval::where('photo_status', 'tracer_pending')->count(),
             'photos_pending_cgp' => PhotoApproval::where('photo_status', 'cgp_pending')->count(),
             'photos_completed' => PhotoApproval::where('photo_status', 'cgp_approved')->count(),

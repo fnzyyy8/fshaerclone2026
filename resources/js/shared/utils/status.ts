@@ -13,7 +13,6 @@ const STATUSES: Record<string, StatusStyle> = {
     // SK / SR / Gas In module status
     not_started: { label: 'Not Started', badgeClass: NEUTRAL },
     draft: { label: 'Draft', badgeClass: NEUTRAL },
-    ai_validation: { label: 'AI Validation', badgeClass: 'bg-purple-100 text-purple-800' },
     ready_for_tracer: { label: 'Ready for Tracer', badgeClass: 'bg-blue-100 text-blue-800' },
     approved_scheduled: { label: 'Approved Scheduled', badgeClass: 'bg-yellow-100 text-yellow-800' },
     tracer_review: { label: 'Tracer Review', badgeClass: 'bg-blue-100 text-blue-800' },

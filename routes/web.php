@@ -514,7 +514,6 @@ Route::middleware(['auth', 'user.active'])->group(function () {
                 ->name('destroy');
 
             // Photo Management
-            Route::post('/photos/precheck-generic', [SkDataController::class, 'precheckGeneric'])->name('photos.precheck-generic');
             Route::post('/{sk}/photos', [SkDataController::class, 'uploadAndValidate'])
                 ->whereNumber('sk')
                 ->name('photos.upload');
@@ -594,7 +593,6 @@ Route::middleware(['auth', 'user.active'])->group(function () {
                 ->name('destroy');
 
             // Photo Management - DIPERBAIKI: gunakan SrDataController
-            Route::post('/photos/precheck-generic', [SrDataController::class, 'precheckGeneric'])->name('photos.precheck-generic');
             Route::post('/{sr}/photos', [SrDataController::class, 'uploadAndValidate'])
                 ->whereNumber('sr')
                 ->name('photos.upload');
@@ -667,7 +665,6 @@ Route::middleware(['auth', 'user.active'])->group(function () {
                 ->name('rejection-details');
 
             // Photo Management - DIPERBAIKI: gunakan GasInDataController
-            Route::post('/photos/precheck-generic', [GasInDataController::class, 'precheckGeneric'])->name('photos.precheck-generic');
             Route::post('/{gasIn}/photos', [GasInDataController::class, 'uploadAndValidate'])
                 ->whereNumber('gasIn')
                 ->name('photos.upload');
@@ -1145,7 +1142,6 @@ Route::middleware(['auth', 'user.active'])->group(function () {
             Route::post('/ba/approve', [TracerApprovalController::class, 'approveBa'])->name('approve-ba');
             Route::post('/modules/approve', [TracerApprovalController::class, 'approveModule'])->name('approve-module');
             Route::post('/modules/reject', [TracerApprovalController::class, 'rejectModule'])->name('reject-module');
-            Route::post('/ai-review', [TracerApprovalController::class, 'aiReview'])->name('ai-review');
 
             // Jalur Approval Routes (3-Level: Cluster -> Line -> Evidence)
             Route::prefix('jalur')->name('jalur.')->group(function () {

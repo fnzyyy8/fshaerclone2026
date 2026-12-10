@@ -26,27 +26,21 @@ class SkDataSeeder extends Seeder
         }
 
         $rows = [
-            // 1) Draft (AI belum semua pass)
+            // 1) Draft (foto belum lengkap)
             [
                 'status' => SkData::STATUS_DRAFT,
-                'ai_overall_status' => 'pending',
-                'ai_checked_at' => null,
                 'tanggal_instalasi' => null,
                 'nomor_sk' => null,
             ],
             // 2) Semua foto pass → ready_for_tracer
             [
                 'status' => SkData::STATUS_READY_FOR_TRACER,
-                'ai_overall_status' => 'passed',
-                'ai_checked_at' => now(),
                 'tanggal_instalasi' => null,
                 'nomor_sk' => null,
             ],
             // 3) Tracer approved
             [
                 'status' => SkData::STATUS_TRACER_APPROVED,
-                'ai_overall_status' => 'passed',
-                'ai_checked_at' => now(),
                 'tracer_approved_at' => now(),
                 'tracer_approved_by' => $user->id,
                 'tanggal_instalasi' => null,
@@ -55,8 +49,6 @@ class SkDataSeeder extends Seeder
             // 4) CGP approved
             [
                 'status' => SkData::STATUS_CGP_APPROVED,
-                'ai_overall_status' => 'passed',
-                'ai_checked_at' => now(),
                 'tracer_approved_at' => now()->subDay(),
                 'tracer_approved_by' => $user->id,
                 'cgp_approved_at' => now(),
@@ -67,8 +59,6 @@ class SkDataSeeder extends Seeder
             // 5) Scheduled (punya nomor SK & tanggal)
             [
                 'status' => SkData::STATUS_SCHEDULED,
-                'ai_overall_status' => 'passed',
-                'ai_checked_at' => now(),
                 'tracer_approved_at' => now()->subDays(3),
                 'tracer_approved_by' => $user->id,
                 'cgp_approved_at' => now()->subDays(2),
@@ -79,8 +69,6 @@ class SkDataSeeder extends Seeder
             // 6) Completed (tanggal terlewat)
             [
                 'status' => SkData::STATUS_COMPLETED,
-                'ai_overall_status' => 'passed',
-                'ai_checked_at' => now(),
                 'tracer_approved_at' => now()->subDays(10),
                 'tracer_approved_by' => $user->id,
                 'cgp_approved_at' => now()->subDays(9),
@@ -96,7 +84,7 @@ class SkDataSeeder extends Seeder
             SkData::create(array_merge($data, [
                 'reff_id_pelanggan' => $cp->reff_id_pelanggan, // <- kunci baru
                 'notes' => $data['status'] === SkData::STATUS_DRAFT
-                                        ? 'Contoh data draft (AI belum semua pass)' : null,
+                                        ? 'Contoh data draft (foto belum lengkap)' : null,
                 'created_by' => $user->id,
                 'updated_by' => $user->id,
             ]));

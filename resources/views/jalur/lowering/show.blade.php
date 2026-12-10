@@ -305,9 +305,9 @@
 
                 <div class="flex items-center justify-between text-xs">
                   <span class="px-2 py-1 rounded
-                        @if($photo->photo_status === 'ai_pending') bg-yellow-100 text-yellow-800
-                        @elseif($photo->photo_status === 'ai_approved') bg-green-100 text-green-800
-                        @elseif($photo->photo_status === 'ai_rejected') bg-red-100 text-red-800
+                        @if(str_ends_with($photo->photo_status ?? '', '_pending')) bg-yellow-100 text-yellow-800
+                        @elseif(str_ends_with($photo->photo_status ?? '', '_approved')) bg-green-100 text-green-800
+                        @elseif(str_ends_with($photo->photo_status ?? '', '_rejected')) bg-red-100 text-red-800
                         @endif">
                     {{ ucfirst(str_replace('_', ' ', $photo->photo_status)) }}
                   </span>

@@ -16,7 +16,7 @@
 
   <div class="space-y-6" x-data="gasInShow()" x-init="init()">
     @php
-      $canEditGasIn = $gasIn->canEdit() || (in_array($gasIn->module_status, ['draft', 'ai_validation', 'tracer_review', 'rejected']) && auth()->user()->hasAnyRole(['admin', 'super_admin', 'gas_in', 'tracer']));
+      $canEditGasIn = $gasIn->canEdit() || (in_array($gasIn->module_status, ['draft', 'tracer_review', 'rejected']) && auth()->user()->hasAnyRole(['admin', 'super_admin', 'gas_in', 'tracer']));
       $canGenerateBaGasIn = in_array('gas_in', auth()->user()->allowedDocumentTypes(), true);
     @endphp
     <x-page-header
@@ -190,21 +190,10 @@
         $cgpRejectedCount = $gasIn->photoApprovals->whereNotNull('cgp_rejected_at')->count();
       @endphp
 
-      @if($gasIn->ai_overall_status || $gasIn->tracer_approved_at || $gasIn->cgp_approved_at || $hasRejectedPhotos)
+      @if($gasIn->tracer_approved_at || $gasIn->cgp_approved_at || $hasRejectedPhotos)
         <div class="mt-6 pt-6 border-t border-orange-200">
           <div class="flex items-center gap-4 flex-wrap">
             <div class="text-sm font-medium text-gray-700">Progress:</div>
-
-            @if($gasIn->ai_overall_status)
-              <div class="flex items-center">
-                <div
-                  class="w-3 h-3 rounded-full mr-2 {{ $gasIn->ai_overall_status === 'ready' ? 'bg-green-500' : 'bg-yellow-500' }}">
-                </div>
-                <span class="text-sm {{ $gasIn->ai_overall_status === 'ready' ? 'text-green-700' : 'text-yellow-700' }}">
-                  AI: {{ ucfirst($gasIn->ai_overall_status) }}
-                </span>
-              </div>
-            @endif
 
             @if($gasIn->tracer_approved_at)
               <div class="flex items-center">
@@ -658,19 +647,8 @@
                                                           ])
                                                         ">{{ $pa->photo_status ? strtoupper(str_replace('_', ' ', $pa->photo_status)) : 'DRAFT' }}</span>
 
-                  @if($pa->ai_score)
-                    <span class="text-xs text-gray-500">
-                      AI: {{ number_format($pa->ai_score, 1) }}%
-                    </span>
-                  @endif
                 </div>
 
-                <!-- AI Analysis (if available) -->
-                @if($pa->ai_reason)
-                  <div class="text-xs text-gray-600 bg-gray-50 p-2 rounded-sm">
-                    {{ Str::limit($pa->ai_reason, 80) }}
-                  </div>
-                @endif
               @endif
 
               <div class="text-xs text-gray-500 text-center">

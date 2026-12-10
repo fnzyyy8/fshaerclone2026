@@ -74,20 +74,6 @@
         transform: scale(1.1);
     }
 
-    /* AI Loading Animation */
-    @keyframes pulse-glow {
-        0%, 100% {
-            box-shadow: 0 0 20px rgba(147, 51, 234, 0.4);
-        }
-        50% {
-            box-shadow: 0 0 40px rgba(147, 51, 234, 0.8);
-        }
-    }
-
-    #aiLoadingModal .bg-white {
-        animation: pulse-glow 2s ease-in-out infinite;
-    }
-
     /* Smooth transitions */
     .transition-all {
         transition: all 0.3s ease;
@@ -274,10 +260,6 @@
                     
                     @if($moduleAvailable && !$moduleCompleted && $hasPhotosToApprove)
                         <div class="flex space-x-2">
-                            <button id="aiReviewBtn-{{ $module }}" onclick="aiReviewModule('{{ $module }}')"
-                                    class="bg-purple-600 hover:bg-purple-700 text-white px-4 py-2 rounded-lg font-medium text-sm transition-all">
-                                <span class="ai-btn-content">🤖 AI Review</span>
-                            </button>
                             <button onclick="approveModule('{{ $module }}')"
                                     class="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-lg font-medium text-sm">
                                 ✅ Approve All {{ strtoupper($module) }}
@@ -418,28 +400,6 @@
                                         @endif
                                     @else
                                         {{-- Real photo info (existing code) --}}
-                                        <!-- AI Insights (Advisory Only) -->
-                                        @if($photo->ai_last_checked_at)
-                                        <div class="mb-3 p-2 {{ $photo->ai_status === 'passed' ? 'bg-blue-50 border border-blue-200' : 'bg-yellow-50 border border-yellow-200' }} rounded-sm">
-                                            <div class="flex items-center justify-between text-sm mb-1">
-                                                <span class="font-medium {{ $photo->ai_status === 'passed' ? 'text-blue-900' : 'text-yellow-900' }}">
-                                                    🤖 AI Insight
-                                                </span>
-                                                <span class="text-xs {{ $photo->ai_status === 'passed' ? 'bg-blue-100 text-blue-800' : 'bg-yellow-100 text-yellow-800' }} px-2 py-0.5 rounded-full font-medium">
-                                                    {{ number_format(($photo->ai_score ?? $photo->ai_confidence_score ?? 0) * 100, 0) }}%
-                                                </span>
-                                            </div>
-                                            @if($photo->ai_notes)
-                                                <p class="text-xs {{ $photo->ai_status === 'passed' ? 'text-blue-700' : 'text-yellow-700' }} mt-1">
-                                                    {{ $photo->ai_notes }}
-                                                </p>
-                                            @endif
-                                            <p class="text-xs text-gray-500 mt-1 italic">
-                                                ℹ️ Advisory only - tracer decision required
-                                            </p>
-                                        </div>
-                                    @endif
-
                                     <!-- Status -->
                                     <div class="mb-3 space-y-2">
                                         {{-- Approved Status --}}
@@ -613,40 +573,6 @@
     @endforeach
 </div>
 
-<!-- AI Review Loading Modal -->
-<div id="aiLoadingModal" class="fixed inset-0 bg-gray-900/75 overflow-y-auto h-full w-full hidden z-50 flex items-center justify-center">
-    <div class="bg-white rounded-lg shadow-xl p-8 max-w-md w-full mx-4">
-        <div class="text-center">
-            <!-- Animated Spinner -->
-            <div class="inline-block">
-                <svg class="animate-spin h-16 w-16 text-purple-600 mx-auto" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-                </svg>
-            </div>
-
-            <!-- Loading Text -->
-            <h3 class="text-xl font-bold text-gray-900 mt-4">🤖 AI Review In Progress</h3>
-            <p id="aiLoadingText" class="text-gray-600 mt-2">Initializing AI analysis...</p>
-
-            <!-- Progress Bar -->
-            <div class="mt-4 w-full bg-gray-200 rounded-full h-2.5">
-                <div id="aiProgressBar" class="bg-purple-600 h-2.5 rounded-full transition-all duration-300" style="width: 0%"></div>
-            </div>
-
-            <!-- Progress Counter -->
-            <p id="aiProgressCounter" class="text-sm text-gray-500 mt-2">0 of 0 photos analyzed</p>
-
-            <!-- Additional Info -->
-            <div class="mt-4 p-3 bg-blue-50 border border-blue-200 rounded-lg">
-                <p class="text-xs text-blue-800">
-                    <i class="fas fa-info-circle"></i> AI sedang menganalisis setiap foto. Proses ini mungkin memakan waktu beberapa menit.
-                </p>
-            </div>
-        </div>
-    </div>
-</div>
-
 <!-- Photo Modal -->
 <div id="photoModal" class="photo-modal">
     <div class="photo-modal-controls">
@@ -716,15 +642,6 @@
                     <i class="fas fa-camera mr-1"></i>Ambil Foto (Kamera + Lokasi)
                 </button>
                 <div id="selectedFileName" class="text-sm text-gray-600 mt-2 hidden"></div>
-            </div>
-
-            <!-- AI Precheck Option -->
-            <div class="mb-4">
-                <label class="flex items-center">
-                    <input type="checkbox" name="ai_precheck" value="1" class="rounded-sm border-gray-300 text-blue-600 focus:ring-blue-500">
-                    <span class="ml-2 text-sm text-gray-700">Jalankan AI Precheck setelah upload</span>
-                </label>
-                <p class="text-xs text-gray-500 mt-1 ml-6">AI akan otomatis mengecek kualitas foto yang diupload</p>
             </div>
 
             <!-- Notes -->
@@ -1116,136 +1033,6 @@ function rejectPhoto(photoId) {
 
 function approveModule(module) {
     openNotesModal(`Approve All ${module.toUpperCase()} Photos`, 'approveModule', null, module);
-}
-
-// AI Review Loading Functions
-function showAILoadingModal(module, estimatedPhotos = 5) {
-    const modal = document.getElementById('aiLoadingModal');
-    const loadingText = document.getElementById('aiLoadingText');
-    const progressBar = document.getElementById('aiProgressBar');
-    const progressCounter = document.getElementById('aiProgressCounter');
-
-    modal.classList.remove('hidden');
-    loadingText.textContent = `Analyzing ${module.toUpperCase()} photos...`;
-    progressBar.style.width = '0%';
-    progressCounter.textContent = `0 of ${estimatedPhotos} photos analyzed`;
-
-    // Simulate progress (since we don't have real-time updates from backend)
-    let progress = 0;
-    const progressInterval = setInterval(() => {
-        if (progress < 90) {
-            progress += Math.random() * 15;
-            if (progress > 90) progress = 90;
-
-            progressBar.style.width = progress + '%';
-            const currentPhoto = Math.floor((progress / 100) * estimatedPhotos);
-            progressCounter.textContent = `~${currentPhoto} of ${estimatedPhotos} photos analyzed`;
-        }
-    }, 800);
-
-    // Store interval ID so we can clear it later
-    window.aiProgressInterval = progressInterval;
-}
-
-function hideAILoadingModal() {
-    const modal = document.getElementById('aiLoadingModal');
-    modal.classList.add('hidden');
-
-    // Clear progress interval
-    if (window.aiProgressInterval) {
-        clearInterval(window.aiProgressInterval);
-        window.aiProgressInterval = null;
-    }
-}
-
-function updateAIProgress(current, total) {
-    const progressBar = document.getElementById('aiProgressBar');
-    const progressCounter = document.getElementById('aiProgressCounter');
-
-    const percentage = (current / total) * 100;
-    progressBar.style.width = percentage + '%';
-    progressCounter.textContent = `${current} of ${total} photos analyzed`;
-}
-
-// AI Review
-function aiReviewModule(module) {
-    if (!confirm(`Run AI review for all ${module.toUpperCase()} photos?\n\nThis will analyze each photo and provide AI insights (advisory only).`)) {
-        return;
-    }
-
-    // Get button and disable it
-    const button = document.getElementById(`aiReviewBtn-${module}`);
-    const originalContent = button.innerHTML;
-    button.disabled = true;
-    button.classList.add('opacity-75', 'cursor-not-allowed');
-    button.innerHTML = '<span class="flex items-center"><svg class="animate-spin -ml-1 mr-2 h-4 w-4 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>Processing...</span>';
-
-    // Estimate photo count based on module
-    const estimatedPhotos = {
-        'sk': 5,
-        'sr': 6,
-        'gas_in': 4
-    }[module] || 5;
-
-    // Show loading modal
-    showAILoadingModal(module, estimatedPhotos);
-
-    const formData = new FormData();
-    formData.append('reff_id', reffId);
-    formData.append('module', module);
-    formData.append('_token', '{{ csrf_token() }}');
-
-    fetch('{{ route("approvals.tracer.ai-review") }}', {
-        method: 'POST',
-        body: formData
-    })
-    .then(response => response.json())
-    .then(data => {
-        // Complete the progress bar
-        if (window.aiProgressInterval) {
-            clearInterval(window.aiProgressInterval);
-        }
-        document.getElementById('aiProgressBar').style.width = '100%';
-
-        // Wait a bit to show 100% before hiding
-        setTimeout(() => {
-            hideAILoadingModal();
-
-            // Re-enable button
-            button.disabled = false;
-            button.classList.remove('opacity-75', 'cursor-not-allowed');
-            button.innerHTML = originalContent;
-
-            if (data.success) {
-                const processed = data.data?.processed || 0;
-                const total = data.data?.total_photos || 0;
-
-                // Show success message
-                const message = `AI Review Completed Successfully!\n\n` +
-                               `✅ Analyzed: ${processed}/${total} photos\n` +
-                               `📊 Module: ${module.toUpperCase()}\n\n` +
-                               `ℹ️ AI insights are now visible below each photo.\n` +
-                               `Remember: AI recommendations are advisory only.\n` +
-                               `Your decision as tracer is final.`;
-
-                alert(message);
-                location.reload();
-            } else {
-                alert('❌ AI Review Failed\n\n' + (data.message || 'Unknown error occurred'));
-            }
-        }, 500);
-    })
-    .catch(error => {
-        console.error('Error:', error);
-        hideAILoadingModal();
-
-        // Re-enable button
-        button.disabled = false;
-        button.classList.remove('opacity-75', 'cursor-not-allowed');
-        button.innerHTML = originalContent;
-
-        alert('❌ An error occurred during AI review\n\n' + error.message);
-    });
 }
 
 // Form submission

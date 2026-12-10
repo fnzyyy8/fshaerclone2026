@@ -921,9 +921,9 @@ class JalurLoweringController extends Controller
 
             Storage::disk('public')->put($path, file_get_contents($file));
 
-            // Create photo approval record dengan PhotoApprovalService untuk AI processing
+            // Create photo approval record; foto langsung menunggu review tracer
             $photoApprovalService = app(PhotoApprovalService::class);
-            $photoApprovalService->processAIValidation(
+            $photoApprovalService->recordUploadedPhoto(
                 $lowering->lineNumber->line_number, // Using line_number as reffId
                 'jalur_lowering',
                 $validated['photo_field_name'],

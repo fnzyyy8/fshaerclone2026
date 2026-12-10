@@ -619,7 +619,6 @@ class JalurJointController extends Controller
                         'drive_file_id' => $uploadResult['drive_file_id'] ?? null,
                         'drive_link' => $uploadResult['url'] ?? null,
                         'photo_status' => 'tracer_pending',
-                        'ai_status' => 'pending',
                         'uploaded_by' => Auth::id(),
                         'uploaded_at' => now(),
                         'tracer_user_id' => null,
@@ -630,9 +629,6 @@ class JalurJointController extends Controller
                         'cgp_approved_at' => null,
                         'cgp_rejected_at' => null,
                         'cgp_notes' => null,
-                        'ai_confidence_score' => null,
-                        'ai_validation_result' => null,
-                        'ai_approved_at' => null,
                     ];
 
                     if ($existingPhoto) {

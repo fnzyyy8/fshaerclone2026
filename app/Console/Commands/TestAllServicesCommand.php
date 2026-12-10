@@ -5,7 +5,6 @@ namespace App\Console\Commands;
 use App\Services\FileUploadService;
 use App\Services\GoogleDriveService;
 use App\Services\NotificationService;
-use App\Services\OpenAIService;
 use App\Services\PhotoApprovalService;
 use App\Services\TelegramService;
 use Exception;
@@ -62,25 +61,8 @@ class TestAllServicesCommand extends Command
         }
         $this->newLine();
 
-        // Test 3: OpenAI Service
-        $this->info('=== 3. OpenAI Service ===');
-        try {
-            $openai = app(OpenAIService::class);
-            $result = $openai->testConnection();
-            if ($result['success']) {
-                $this->line('✓ OpenAI: Connected');
-                $this->line("  Model: {$result['model']}");
-            } else {
-                $this->error("✗ OpenAI: {$result['message']}");
-                // OpenAI tidak critical untuk admin pages
-            }
-        } catch (Exception $e) {
-            $this->error("✗ OpenAI: {$e->getMessage()}");
-        }
-        $this->newLine();
-
-        // Test 4: Telegram Service
-        $this->info('=== 4. Telegram Service ===');
+        // Test 3: Telegram Service
+        $this->info('=== 3. Telegram Service ===');
         try {
             $telegram = app(TelegramService::class);
             if ($telegram->testConnection()) {
@@ -94,8 +76,8 @@ class TestAllServicesCommand extends Command
         }
         $this->newLine();
 
-        // Test 5: Service Dependencies
-        $this->info('=== 5. Service Dependencies ===');
+        // Test 4: Service Dependencies
+        $this->info('=== 4. Service Dependencies ===');
         try {
             // Test NotificationService
             $notificationService = app(NotificationService::class);
@@ -120,11 +102,10 @@ class TestAllServicesCommand extends Command
         }
         $this->newLine();
 
-        // Test 6: Configuration Check
-        $this->info('=== 6. Configuration Check ===');
+        // Test 5: Configuration Check
+        $this->info('=== 5. Configuration Check ===');
         $configs = [
             'services.google_drive.service_account_json' => 'Google Drive Service Account',
-            'services.openai.api_key' => 'OpenAI API Key',
             'services.telegram.bot_token' => 'Telegram Bot Token',
             'app.url' => 'Application URL',
         ];
@@ -147,8 +128,8 @@ class TestAllServicesCommand extends Command
         }
         $this->newLine();
 
-        // Test 7: File Permissions
-        $this->info('=== 7. File Permissions ===');
+        // Test 6: File Permissions
+        $this->info('=== 6. File Permissions ===');
         $directories = [
             storage_path('app'),
             storage_path('logs'),

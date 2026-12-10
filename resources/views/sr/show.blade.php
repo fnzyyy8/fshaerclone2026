@@ -14,7 +14,7 @@
 
   <div class="space-y-6" x-data="srShow()" x-init="init()">
     @php
-      $canEditSr = $sr->canEdit() || (in_array($sr->module_status, ['draft', 'ai_validation', 'tracer_review', 'rejected']) && auth()->user()->hasAnyRole(['admin', 'super_admin', 'sr', 'tracer']));
+      $canEditSr = $sr->canEdit() || (in_array($sr->module_status, ['draft', 'tracer_review', 'rejected']) && auth()->user()->hasAnyRole(['admin', 'super_admin', 'sr', 'tracer']));
       $canGenerateBaMgrt = in_array('mgrt', auth()->user()->allowedDocumentTypes(), true);
     @endphp
     <x-page-header
@@ -257,21 +257,10 @@
         $cgpRejectedCount = $sr->photoApprovals->whereNotNull('cgp_rejected_at')->count();
       @endphp
 
-      @if($sr->ai_overall_status || $sr->tracer_approved_at || $sr->cgp_approved_at || $hasRejectedPhotos)
+      @if($sr->tracer_approved_at || $sr->cgp_approved_at || $hasRejectedPhotos)
         <div class="mt-6 pt-6 border-t border-yellow-200">
           <div class="flex items-center gap-4 flex-wrap">
             <div class="text-sm font-medium text-gray-700">Progress:</div>
-
-            @if($sr->ai_overall_status)
-              <div class="flex items-center">
-                <div
-                  class="w-3 h-3 rounded-full mr-2 {{ $sr->ai_overall_status === 'ready' ? 'bg-yellow-500' : 'bg-amber-500' }}">
-                </div>
-                <span class="text-sm {{ $sr->ai_overall_status === 'ready' ? 'text-yellow-700' : 'text-amber-700' }}">
-                  AI: {{ ucfirst($sr->ai_overall_status) }}
-                </span>
-              </div>
-            @endif
 
             @if($sr->tracer_approved_at)
               <div class="flex items-center">

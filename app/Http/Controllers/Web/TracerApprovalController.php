@@ -237,55 +237,6 @@ class TracerApprovalController extends Controller implements HasMiddleware
     }
 
     /**
-     * AI Review untuk batch photos
-     */
-    public function aiReview(Request $request)
-    {
-        $request->validate([
-            'reff_id' => 'required|string',
-            'module' => 'required|in:sk,sr,gas_in',
-        ]);
-
-        try {
-            DB::beginTransaction();
-
-            $reffId = $request->input('reff_id');
-            $module = $request->input('module');
-
-            // Validation: Check sequential requirements for AI review
-            if (! $this->canApproveModule($reffId, $module)) {
-                throw new Exception('Module sebelumnya belum selesai di-approve');
-            }
-
-            // Get module data
-            $moduleData = $this->getModuleData($reffId, $module);
-            if (! $moduleData) {
-                throw new Exception('Data module tidak ditemukan');
-            }
-
-            // Run AI review
-            $result = $this->photoApprovalService->runAIReviewForModule($moduleData, $module);
-
-            DB::commit();
-
-            return response()->json([
-                'success' => true,
-                'message' => 'AI Review berhasil dijalankan',
-                'data' => $result,
-            ]);
-
-        } catch (Exception $e) {
-            DB::rollBack();
-            Log::error('AI Review error: '.$e->getMessage());
-
-            return response()->json([
-                'success' => false,
-                'message' => 'Gagal menjalankan AI Review: '.$e->getMessage(),
-            ], 500);
-        }
-    }
-
-    /**
      * Approve/Reject individual photo
      */
     public function approvePhoto(Request $request)
@@ -433,7 +384,6 @@ class TracerApprovalController extends Controller implements HasMiddleware
             'new_photo' => 'required|file|mimes:jpg,jpeg,png,pdf|max:5120', // 5MB max
             'module_name' => 'required|string',
             'replacement_notes' => 'nullable|string|max:1000',
-            'ai_precheck' => 'nullable|boolean',
         ]);
 
         try {
@@ -441,7 +391,6 @@ class TracerApprovalController extends Controller implements HasMiddleware
 
             $photoApproval = PhotoApproval::findOrFail($request->photo_id);
             $replacementNotes = $request->replacement_notes ?? 'Photo replaced by '.Auth::user()->name;
-            $runAiPrecheck = $request->boolean('ai_precheck', false);
 
             // Store old photo information for logging
             $oldPhotoUrl = $photoApproval->photo_url;
@@ -481,16 +430,6 @@ class TracerApprovalController extends Controller implements HasMiddleware
             // Get the updated photo approval
             $photoApproval->refresh();
 
-            // Run AI precheck if requested
-            if ($runAiPrecheck) {
-                try {
-                    $aiResult = $this->photoApprovalService->runAIPrecheck($photoApproval);
-                    $photoApproval->refresh();
-                } catch (Exception $e) {
-                    Log::warning('AI precheck failed after photo replacement: '.$e->getMessage());
-                }
-            }
-
             // Log the replacement action
             Log::info('Photo replaced by admin', [
                 'photo_id' => $photoApproval->id,
@@ -501,7 +440,6 @@ class TracerApprovalController extends Controller implements HasMiddleware
                 'new_photo_url' => $photoApproval->photo_url,
                 'replaced_by' => Auth::user()->name,
                 'replacement_notes' => $replacementNotes,
-                'ai_precheck' => $runAiPrecheck,
             ]);
 
             // Update module status if needed
@@ -514,7 +452,6 @@ class TracerApprovalController extends Controller implements HasMiddleware
                 'message' => 'Foto berhasil diganti. Status approval telah direset.',
                 'data' => [
                     'photo_approval' => $photoApproval,
-                    'ai_precheck_run' => $runAiPrecheck,
                 ],
             ]);
 
@@ -813,7 +750,7 @@ class TracerApprovalController extends Controller implements HasMiddleware
             $photoCount = $photos->count() + $baReviews->count();
             $rejectedCount = $photos->whereIn('photo_status', ['tracer_rejected', 'cgp_rejected'])->count()
                 + $baReviews->whereIn('review_status', [BaReview::STATUS_TRACER_REJECTED, BaReview::STATUS_CGP_REJECTED])->count();
-            $pendingCount = $photos->whereIn('photo_status', ['tracer_pending', 'cgp_pending', 'ai_pending'])->count()
+            $pendingCount = $photos->whereIn('photo_status', ['tracer_pending', 'cgp_pending'])->count()
                 + $baReviews->whereIn('review_status', [BaReview::STATUS_TRACER_PENDING, BaReview::STATUS_CGP_PENDING])->count();
             $approvedCount = $photos->whereIn('photo_status', ['tracer_approved', 'cgp_approved'])->count()
                 + $baReviews->whereIn('review_status', [BaReview::STATUS_CGP_APPROVED])->count();
@@ -917,9 +854,6 @@ class TracerApprovalController extends Controller implements HasMiddleware
                             'tracer_rejected_at' => null,
                             'cgp_approved_at' => null,
                             'cgp_rejected_at' => null,
-                            'ai_approved_at' => null,
-                            'ai_confidence_score' => null,
-                            'ai_notes' => null,
                             'tracer_notes' => null,
                             'cgp_notes' => null,
                             'tracerUser' => null,

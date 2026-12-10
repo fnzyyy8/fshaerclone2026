@@ -72,7 +72,7 @@
             <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold border
                   @class([
                     'bg-slate-100 text-slate-700 border-slate-300' => $st === 'draft',
-                    'bg-blue-50 text-blue-700 border-blue-200' => in_array($st, ['ready_for_tracer', 'tracer_review', 'ai_validation'], true),
+                    'bg-blue-50 text-blue-700 border-blue-200' => in_array($st, ['ready_for_tracer', 'tracer_review'], true),
                     'bg-yellow-50 text-yellow-700 border-yellow-200' => $st === 'scheduled',
                     'bg-purple-50 text-purple-700 border-purple-200' => in_array($st, ['tracer_approved', 'cgp_review'], true),
                     'bg-amber-50 text-amber-700 border-amber-200' => $st === 'cgp_approved',
@@ -270,7 +270,7 @@
             <ul class="text-blue-700 space-y-1">
               <li>• Format: JPG/PNG/WEBP untuk foto, PDF untuk dokumen Isometrik</li>
               <li>• Maksimal 35 MB per file</li>
-              <li>• Foto akan disimpan sebagai draft dan dianalisa AI saat proses approval</li>
+              <li>• Foto akan disimpan sebagai draft dan direview tracer saat proses approval</li>
               <li>• Pastikan foto sudah jelas dan sesuai dengan yang diminta</li>
             </ul>
           </div>

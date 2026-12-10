@@ -21,8 +21,6 @@ use Illuminate\Support\Facades\Schema;
  * @property string|null $overall_photo_status
  * @property Carbon|null $tanggal_instalasi
  * @property string|null $notes
- * @property string|null $ai_overall_status
- * @property Carbon|null $ai_checked_at
  * @property Carbon|null $tracer_approved_at
  * @property int|null $tracer_approved_by
  * @property string|null $tracer_notes
@@ -102,8 +100,6 @@ class SkData extends BaseModuleModel
         'overall_photo_status',
         'tanggal_instalasi',
         'notes',
-        'ai_overall_status',
-        'ai_checked_at',
         'tracer_approved_at',
         'tracer_approved_by',
         'tracer_notes',
@@ -142,7 +138,6 @@ class SkData extends BaseModuleModel
     {
         return array_merge(parent::getCasts(), [
             'tanggal_instalasi' => 'date',
-            'ai_checked_at' => 'datetime',
             'panjang_pipa_gl_medium_m' => 'decimal:2',
             'qty_elbow_1_2_galvanis' => 'integer',
             'qty_sockdraft_galvanis_1_2' => 'integer',
@@ -366,7 +361,7 @@ class SkData extends BaseModuleModel
 
         // Tracer bisa edit yang rejected untuk perbaikan
         if ($user->hasAnyRole(['tracer'])) {
-            return in_array($this->module_status, ['draft', 'ai_validation', 'tracer_review', 'rejected']);
+            return in_array($this->module_status, ['draft', 'tracer_review', 'rejected']);
         }
 
         // User role SK hanya bisa edit draft dan rejected
@@ -377,25 +372,13 @@ class SkData extends BaseModuleModel
         return false;
     }
 
-    public function recomputeAiOverallStatus(): void
-    {
-        $module = strtoupper($this->getModuleName());
-        $min = (int) config('aergas_photos.modules.'.$module.'.min_required_slots', 0);
-
-        $passed = $this->photoApprovals()
-            ->where('ai_status', 'passed')
-            ->count();
-
-        $this->ai_overall_status = $passed >= $min ? 'ready' : 'pending';
-    }
-
     public function isAllPhotosPassed(): bool
     {
         $module = strtoupper($this->getModuleName());
         $min = (int) config('aergas_photos.modules.'.$module.'.min_required_slots', 0);
 
         $passed = $this->photoApprovals()
-            ->where('ai_status', 'passed')
+            ->whereIn('photo_status', ['tracer_pending', 'tracer_approved', 'cgp_pending', 'cgp_approved'])
             ->count();
 
         return $passed >= $min;

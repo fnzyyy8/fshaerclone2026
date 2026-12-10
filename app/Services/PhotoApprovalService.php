@@ -5,7 +5,6 @@ namespace App\Services;
 use App\Models\AuditLog;
 use App\Models\BaReview;
 use App\Models\CalonPelanggan;
-use App\Models\FileStorage;
 use App\Models\GasInData; // perbaiki case (bukan SRData)
 use App\Models\JalurJointData;
 use App\Models\JalurLoweringData;
@@ -24,13 +23,12 @@ class PhotoApprovalService
 {
     public function __construct(
         private TelegramService $telegramService,
-        private OpenAIService $openAIService,
         private NotificationService $notificationService,
         private ?FileUploadService $uploader = null
     ) {}
 
     /* =========================================================================================
-     |  ENDPOINT ORKESTRA: Upload → AI Checks → Simpan PhotoApproval → Recalc status modul
+     |  ENDPOINT ORKESTRA: Upload → Simpan PhotoApproval → Recalc status modul
      |  Controller sebaiknya: return json($res, $res['success'] ? 201 : 422);
      * =======================================================================================*/
     public function handleUploadAndValidate(
@@ -113,8 +111,7 @@ class PhotoApprovalService
                 'drive_link' => $up['drive_link'] ?? null,
                 'uploaded_by' => $uid,
                 'uploaded_at' => now(),
-                'ai_status' => 'pending',
-                'photo_status' => 'ai_pending',
+                'photo_status' => 'tracer_pending',
                 // Reset ALL approval fields when photo is replaced
                 'tracer_rejected_at' => null,
                 'tracer_user_id' => null,
@@ -125,20 +122,11 @@ class PhotoApprovalService
                 'cgp_notes' => null,
                 'cgp_rejected_at' => null,
                 'rejection_reason' => null,
-                'ai_score' => null,
-                'ai_checks' => null,
-                'ai_notes' => null,
-                'ai_last_checked_at' => null,
             ]
         );
 
         // Clear module approvals immediately after photo upload
         $this->clearModuleApprovals($reffId, $moduleSlug);
-
-        // ---------- 7) Set photo status to tracer_pending (AI Review is optional) ----------
-        // AI validation is now ON-DEMAND via tracer interface, not automatic
-        $pa->photo_status = 'tracer_pending';
-        $pa->save();
 
         // ---------- 8) Recalc status modul after upload ----------
         $this->recalcModule($reffId, $moduleSlug);
@@ -250,7 +238,6 @@ class PhotoApprovalService
                 'drive_link' => $up['drive_link'] ?? null,
                 'uploaded_by' => $uploadedBy,
                 'uploaded_at' => now(),
-                'ai_status' => 'pending',
                 'photo_status' => 'draft',
                 // Reset ALL approval fields when photo is replaced
                 'tracer_rejected_at' => null,
@@ -261,25 +248,9 @@ class PhotoApprovalService
                 'cgp_user_id' => null,
                 'cgp_notes' => null,
                 'cgp_rejected_at' => null,
-                'ai_score' => null,
-                'ai_checks' => null,
-                'ai_notes' => null,
-                'ai_last_checked_at' => null,
                 'rejection_reason' => null,
             ]
         );
-
-        if (! empty($up['file_storage_id'])) {
-            try {
-                $fs = FileStorage::find($up['file_storage_id']);
-                if ($fs) {
-                    $fs->ai_status = 'pending';
-                    $fs->save();
-                }
-            } catch (\Throwable $e) {
-                Log::warning('file_storage update ai_status failed: '.$e->getMessage());
-            }
-        }
 
         // Clear module approvals and recalc status when photo is re-uploaded
         $this->clearModuleApprovals($reffId, $moduleSlug);
@@ -688,12 +659,6 @@ class PhotoApprovalService
         UploadedFile $file,
         ?int $uploadedBy = null,
         ?string $targetFileName = null,
-        array $precheck = [         // dari frontend (hasil precheck)
-            'ai_passed' => null,   // bool
-            'ai_score' => null,   // float|null
-            'ai_objects' => [],     // array of string
-            'ai_notes' => [],     // array of string
-        ],
         array $meta = []            // ex: ['customer_name' => '...']
     ): array {
         $moduleKey = strtoupper($module);
@@ -748,25 +713,7 @@ class PhotoApprovalService
             return ['success' => false, 'message' => 'Upload gagal'];
         }
 
-        // 4) Simpan/Update PhotoApproval (pakai hasil precheck dari client)
-        $aiPassed = (bool) ($precheck['ai_passed'] ?? false);
-        $aiScore = $precheck['ai_score'] ?? null;
-        $aiReason = $precheck['ai_reason'] ?? 'No reason provided'; // CHANGED: from ai_objects to ai_reason
-        $aiNotes = $precheck['ai_notes'] ?? [];
-
-        // Susun struktur ai_checks minimal (boleh menyesuaikan kebutuhan)
-        $aiChecks = [
-            [
-                'id' => $slotKey,
-                'passed' => $aiPassed,
-                'confidence' => ($aiScore ?? 0) / 100,
-                'reason' => $aiReason,
-            ],
-        ];
-
-        $photoStatus = $aiPassed ? 'tracer_pending' : 'ai_rejected';
-        $rejection = $aiPassed ? null : $aiReason;
-
+        // 4) Simpan/Update PhotoApproval. Tanpa AI: setiap upload langsung menunggu review tracer.
         $pa = PhotoApproval::updateOrCreate(
             [
                 'reff_id_pelanggan' => $reffId,
@@ -781,13 +728,8 @@ class PhotoApprovalService
                 'drive_link' => $up['drive_link'] ?? null,
                 'uploaded_by' => $uid,
                 'uploaded_at' => now(),
-                'ai_status' => $aiPassed ? 'passed' : 'failed',
-                'ai_score' => ($aiScore ?? 0) / 100, // Store as decimal
-                'ai_checks' => is_array($aiChecks) ? json_encode($aiChecks) : $aiChecks, // ✅ JSON string
-                'ai_notes' => $aiReason, // CHANGED: Store reason instead of notes array
-                'ai_last_checked_at' => now(),
-                'photo_status' => $photoStatus,
-                'rejection_reason' => $rejection,
+                'photo_status' => 'tracer_pending',
+                'rejection_reason' => null,
                 // Reset ALL approval fields when photo is replaced
                 'tracer_rejected_at' => null,
                 'tracer_user_id' => null,
@@ -800,19 +742,6 @@ class PhotoApprovalService
             ]
         );
 
-        // Update FileStorage.ai_status (kalau ada)
-        try {
-            if (! empty($up['file_storage_id'])) {
-                $fs = FileStorage::find($up['file_storage_id']);
-                if ($fs) {
-                    $fs->ai_status = $aiPassed ? 'passed' : 'failed';
-                    $fs->save();
-                }
-            }
-        } catch (\Throwable $e) {
-            Log::warning('file_storage update ai_status failed: '.$e->getMessage());
-        }
-
         // 5) Clear module approvals when photo is re-uploaded
         $this->clearModuleApprovals($reffId, $moduleSlug);
 
@@ -821,28 +750,17 @@ class PhotoApprovalService
         $this->createAuditLog($uid, 'upload_saved_without_ai', 'PhotoApproval', $pa->id, $reffId, [
             'module' => $moduleKey,
             'slot' => $slotKey,
-            'from' => 'precheck-only',
-            'ai_passed' => $aiPassed,
-            'ai_score' => $aiScore,
-            // 'objects'     => $aiObjects,
         ]);
 
-        // Notifikasi ringan (opsional)
-        if ($aiPassed) {
-            try {
-                $this->notificationService->notifyTracerPhotoPending($reffId, $moduleSlug);
-            } catch (\Throwable) {
-            }
-        } else {
+        // Notify tracer that photo is ready for review
+        try {
+            $this->notificationService->notifyTracerPhotoPending($reffId, $moduleSlug);
+        } catch (\Throwable) {
         }
 
         return [
             'success' => true,
             'photo_id' => $pa->id,
-            'ai_status' => $pa->ai_status,
-            'ai_score' => $pa->ai_score,
-            'ai_notes' => $pa->ai_notes,
-            'checks' => $pa->ai_checks,
             'preview_url' => $up['url'] ?? '',
             'file' => ['disk' => $up['disk'] ?? null, 'path' => $up['path'] ?? null, 'drive_file_id' => $up['drive_file_id'] ?? null],
             'module' => $moduleKey,
@@ -877,12 +795,10 @@ class PhotoApprovalService
         }
 
         $total = (clone $q)->count();
-        $pendingAi = (clone $q)->where('photo_status', 'ai_pending')->count();
         $tracerPending = (clone $q)->where('photo_status', 'tracer_pending')->count();
         $cgpPending = (clone $q)->where('photo_status', 'cgp_pending')->count();
         $approved = (clone $q)->where('photo_status', 'cgp_approved')->count();
-        $rejected = (clone $q)->whereIn('photo_status', ['ai_rejected', 'tracer_rejected', 'cgp_rejected'])->count();
-        $avgConfidence = round((float) (clone $q)->avg('ai_score'), 2);
+        $rejected = (clone $q)->whereIn('photo_status', ['tracer_rejected', 'cgp_rejected'])->count();
         $todayCompleted = (clone $q)->where('photo_status', 'cgp_approved')->whereDate('cgp_approved_at', Carbon::today())->count();
 
         $byStatus = (clone $q)->select('photo_status', DB::raw('COUNT(*) as c'))
@@ -893,11 +809,11 @@ class PhotoApprovalService
 
         // SLA sederhana (bisa dihubungkan ke config)
         $slaTracerViolation = (clone $q)->where('photo_status', 'tracer_pending')
-            ->where('ai_last_checked_at', '<', Carbon::now()->subHours(24))->count();
+            ->where('uploaded_at', '<', Carbon::now()->subHours(24))->count();
 
         $slaTracerWarning = (clone $q)->where('photo_status', 'tracer_pending')
-            ->where('ai_last_checked_at', '<', Carbon::now()->subHours(20))
-            ->where('ai_last_checked_at', '>=', Carbon::now()->subHours(24))->count();
+            ->where('uploaded_at', '<', Carbon::now()->subHours(20))
+            ->where('uploaded_at', '>=', Carbon::now()->subHours(24))->count();
 
         $slaCgpViolation = (clone $q)->where('photo_status', 'cgp_pending')
             ->where('tracer_approved_at', '<', Carbon::now()->subHours(48))->count();
@@ -909,12 +825,10 @@ class PhotoApprovalService
         return [
             'summary' => [
                 'total' => $total,
-                'pending_ai' => $pendingAi,
                 'tracer_pending' => $tracerPending,
                 'cgp_pending' => $cgpPending,
                 'approved' => $approved,
                 'rejected' => $rejected,
-                'avg_ai_confidence' => $avgConfidence,
                 'today_completed' => $todayCompleted,
             ],
             'by_status' => $byStatus,
@@ -937,80 +851,6 @@ class PhotoApprovalService
     }
 
     /* ===================== Util internal ===================== */
-
-    /** Jalankan cek AI per-slot menggunakan OpenAIService::analyzeImageChecks */
-    private function runAiValidationWithPrompt(string $imageUrl, string $slotKey, string $moduleKey): array
-    {
-        try {
-            // Get slot configuration and custom prompt
-            $cfg = config('aergas_photos.modules.'.$moduleKey.'.slots.'.$slotKey);
-            if (! $cfg || empty($cfg['prompt'])) {
-                Log::warning('No custom prompt found for slot', ['module' => $moduleKey, 'slot' => $slotKey]);
-
-                return [
-                    'status' => 'failed',
-                    'score' => 0,
-                    'reason' => 'Prompt konfigurasi tidak ditemukan untuk slot ini',
-                    'notes' => ['No prompt configured'],
-                    'failed' => [$slotKey],
-                ];
-            }
-
-            // PDF auto-pass (manual review required)
-            if (preg_match('/\.pdf(\?.*)?$/i', $imageUrl)) {
-                return [
-                    'status' => 'passed',
-                    'score' => 100,
-                    'reason' => 'PDF file - manual review required',
-                    'notes' => ['PDF auto-pass'],
-                    'failed' => [],
-                ];
-            }
-
-            // Use OpenAI service with custom prompt
-            $result = $this->openAIService->validatePhotoWithPrompt(
-                imagePath: $imageUrl,
-                customPrompt: $cfg['prompt'],
-                context: [
-                    'module' => $moduleKey,
-                    'slot' => $slotKey,
-                    'label' => $cfg['label'] ?? $slotKey,
-                ]
-            );
-
-            // Convert to expected format for compatibility
-            return [
-                'status' => $result['passed'] ? 'passed' : 'failed',
-                'score' => round($result['confidence'] * 100), // Convert to percentage
-                'reason' => $result['reason'],
-                'notes' => [$result['reason']],
-                'failed' => $result['passed'] ? [] : [$slotKey],
-                'checks' => [
-                    [
-                        'id' => $slotKey,
-                        'passed' => $result['passed'],
-                        'confidence' => $result['confidence'],
-                        'reason' => $result['reason'],
-                    ],
-                ],
-            ];
-
-        } catch (Exception $e) {
-            Log::error('AI validation with prompt failed', [
-                'module' => $moduleKey,
-                'slot' => $slotKey,
-                'error' => $e->getMessage(),
-            ]);
-
-            return [
-                'status' => 'failed',
-                'score' => 0,
-                'reason' => 'AI validation error: '.$e->getMessage(),
-                'notes' => ['AI validation error'],
-                'failed' => [$slotKey],
-            ];
-        }
-    }
 
     private function handlePhotoRejection(PhotoApproval $pa, string $by, string $reason): void
     {
@@ -1195,150 +1035,27 @@ class PhotoApprovalService
         }
     }
 
-    // --- LEGACY STUB: supaya tidak memutus pemanggil lama ---
-    public function processAIValidation(string $reffId, string $module, string $photoField, string $photoUrl, ?int $uploadedBy = null): PhotoApproval
+    /** Simpan foto yang sudah di-upload (jalur) dan langsung kirim ke review tracer. */
+    public function recordUploadedPhoto(string $reffId, string $module, string $photoField, string $photoUrl, ?int $uploadedBy = null): PhotoApproval
     {
-        $moduleKey = strtoupper($module);
-        $moduleSlug = strtolower($moduleKey);
-        $uid = (int) ($uploadedBy ?? Auth::id());
-
-        // For JALUR modules, skip AI and go directly to tracer_pending
-        if (in_array($moduleKey, ['jalur_lowering', 'JALUR_LOWERING', 'jalur_joint', 'JALUR_JOINT'])) {
-            return PhotoApproval::updateOrCreate(
-                [
-                    'reff_id_pelanggan' => $reffId,
-                    'module_name' => $moduleSlug,
-                    'photo_field_name' => $photoField,
-                ],
-                [
-                    'photo_url' => $photoUrl,
-                    'uploaded_by' => $uid,
-                    'uploaded_at' => now(),
-                    'ai_status' => 'passed', // Skip AI - direct pass
-                    'photo_status' => 'tracer_pending', // Direct to tracer review
-                    'ai_notes' => 'Jalur modules skip AI validation',
-                    'ai_last_checked_at' => now(),
-                ]
-            );
-        }
-
-        // For other modules, run normal AI validation
-        $pa = PhotoApproval::updateOrCreate(
+        return PhotoApproval::updateOrCreate(
             [
                 'reff_id_pelanggan' => $reffId,
-                'module_name' => $moduleSlug,
+                'module_name' => strtolower($module),
                 'photo_field_name' => $photoField,
             ],
             [
                 'photo_url' => $photoUrl,
-                'uploaded_by' => $uid,
+                'uploaded_by' => (int) ($uploadedBy ?? Auth::id()),
                 'uploaded_at' => now(),
-                'ai_status' => 'pending',
-                'photo_status' => 'ai_pending',
+                'photo_status' => 'tracer_pending',
             ]
         );
-
-        // Run AI validation for non-jalur modules
-        try {
-            $ai = $this->runAiValidationWithPrompt($photoUrl, $photoField, $moduleKey);
-
-            // Update PhotoApproval with AI result
-            $photoStatus = $ai['status'] === 'passed' ? 'tracer_pending' : 'ai_rejected';
-            $pa->update([
-                'ai_status' => $ai['status'],
-                'ai_score' => $ai['score'] / 100,
-                'ai_notes' => $ai['reason'],
-                'ai_checks' => $ai['checks'] ?? [],
-                'ai_last_checked_at' => now(),
-                'photo_status' => $photoStatus,
-                'rejection_reason' => $ai['status'] === 'failed' ? $ai['reason'] : null,
-            ]);
-        } catch (Exception $e) {
-            Log::error("AI validation failed for {$moduleSlug}: ".$e->getMessage());
-            // Keep as ai_pending if AI validation fails
-        }
-
-        return $pa;
     }
 
     /* =====================================================================================
      |  NEW METHODS FOR TRACER APPROVAL INTERFACE
      * ==================================================================================== */
-
-    /**
-     * Run AI Review for all photos in a module
-     */
-    /**
-     * Run AI Review for module (on-demand, advisory only)
-     * Does NOT change photo_status - only provides AI insights
-     */
-    public function runAIReviewForModule($moduleData, string $module): array
-    {
-        if (! $moduleData) {
-            throw new Exception('Module data not found');
-        }
-
-        // Get all uploaded photos for this module (regardless of status)
-        // AI Review is advisory, so we can analyze any uploaded photo
-        $photos = PhotoApproval::where('module_name', strtolower($module))
-            ->where('reff_id_pelanggan', $moduleData->reff_id_pelanggan)
-            ->whereNotNull('photo_url') // Must have uploaded photo
-            ->where('photo_url', '!=', '') // Must not be empty
-            ->get();
-
-        $results = [];
-        $processed = 0;
-
-        foreach ($photos as $photo) {
-            try {
-                // Run AI analysis on photo
-                $aiResult = $this->runAIAnalysis($photo);
-
-                // Update AI fields only - DO NOT change photo_status
-                $photo->update([
-                    'ai_status' => $aiResult['status'] ?? 'passed',
-                    'ai_score' => ($aiResult['confidence'] ?? 70) / 100, // Store as decimal 0-1
-                    'ai_notes' => $aiResult['notes'] ?? null,
-                    'ai_checks' => $aiResult['checks'] ?? [],
-                    'ai_last_checked_at' => now(),
-                    'ai_approved_at' => now(),
-                    'ai_confidence_score' => $aiResult['confidence'] ?? 0,
-                    'ai_validation_result' => $aiResult['detailed_analysis'] ?? null, // Fixed: was ai_analysis_result
-                    // photo_status remains unchanged - tracer still needs to decide
-                ]);
-
-                $results[] = [
-                    'photo_id' => $photo->id,
-                    'photo_field_name' => $photo->photo_field_name,
-                    'success' => true,
-                    'ai_status' => $aiResult['status'] ?? 'passed',
-                    'confidence' => $aiResult['confidence'] ?? 0,
-                    'notes' => $aiResult['notes'] ?? null,
-                ];
-
-                $processed++;
-
-            } catch (Exception $e) {
-                Log::error('AI Review failed for photo', [
-                    'photo_id' => $photo->id,
-                    'error' => $e->getMessage(),
-                ]);
-
-                $results[] = [
-                    'photo_id' => $photo->id,
-                    'photo_field_name' => $photo->photo_field_name,
-                    'success' => false,
-                    'error' => $e->getMessage(),
-                ];
-            }
-        }
-
-        return [
-            'total_photos' => $photos->count(),
-            'processed' => $processed,
-            'results' => $results,
-        ];
-    }
 
     /**
      * Approve photo by tracer (new interface)
@@ -1819,82 +1536,6 @@ class PhotoApprovalService
 
             return null;
         }
-    }
-
-    /**
-     * Run AI analysis on a single photo
-     */
-    private function runAIAnalysis(PhotoApproval $photo): array
-    {
-        // This is a placeholder for actual AI analysis
-        // You would integrate with your OpenAI service or other AI provider
-
-        try {
-            // Get analysis prompt for this photo type
-            $customPrompt = $this->getAnalysisPrompt($photo->photo_field_name, $photo->module_name);
-
-            // Call OpenAI service with correct method
-            $result = $this->openAIService->validatePhotoWithPrompt(
-                $photo->photo_url,
-                $customPrompt,
-                [
-                    'module' => $photo->module_name,
-                    'slot' => $photo->photo_field_name,
-                ]
-            );
-
-            // Map OpenAI result to our format
-            $score = isset($result['score']) ? $result['score'] : (($result['confidence'] ?? 0.75) * 100);
-
-            return [
-                'status' => $result['status'] ?? 'passed', // passed/failed
-                'confidence' => $score,
-                'notes' => $result['reason'] ?? 'AI analysis completed',
-                'checks' => $result['checks'] ?? [],
-                'detailed_analysis' => $result['raw_response'] ?? null,
-            ];
-
-        } catch (Exception $e) {
-            Log::warning('AI Analysis failed, using fallback', [
-                'photo_id' => $photo->id,
-                'error' => $e->getMessage(),
-            ]);
-
-            // Fallback: assume passed with moderate confidence
-            return [
-                'status' => 'passed',
-                'confidence' => 70,
-                'notes' => 'AI service unavailable - manual review recommended',
-                'checks' => [],
-                'detailed_analysis' => null,
-            ];
-        }
-    }
-
-    /**
-     * Get analysis prompt for AI based on photo type and module
-     */
-    private function getAnalysisPrompt(string $photoType, string $moduleType): string
-    {
-        $prompts = [
-            'sk' => [
-                'foto_sebelum_pekerjaan' => 'Analyze if the photo shows the area before SK work begins, looking for gas pipes, safety conditions, and workspace clarity.',
-                'foto_material_sk' => 'Verify that all SK materials are visible and properly arranged in the photo.',
-                'foto_hasil_pekerjaan' => 'Check if the completed SK work meets installation standards and safety requirements.',
-            ],
-            'sr' => [
-                'foto_sebelum_pekerjaan' => 'Analyze if the photo shows the area before SR work begins, checking for existing installations and work area.',
-                'foto_material_sr' => 'Verify that all SR materials are visible and properly arranged in the photo.',
-                'foto_hasil_pekerjaan' => 'Check if the completed SR work meets installation standards and connection requirements.',
-            ],
-            'gas_in' => [
-                'foto_sebelum_pekerjaan' => 'Analyze if the photo shows the area before gas-in work begins.',
-                'foto_material_gas_in' => 'Verify that all gas-in materials and equipment are visible in the photo.',
-                'foto_hasil_pekerjaan' => 'Check if the completed gas-in work meets safety and operational standards.',
-            ],
-        ];
-
-        return $prompts[$moduleType][$photoType] ?? "Analyze this {$photoType} photo for {$moduleType} module to ensure it meets quality and safety standards.";
     }
 
     /**

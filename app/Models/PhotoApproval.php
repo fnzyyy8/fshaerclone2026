@@ -67,9 +67,6 @@ class PhotoApproval extends Model
     protected $guarded = [];
 
     protected $casts = [
-        'ai_confidence_score' => 'decimal:2',
-        'ai_validation_result' => 'array',
-        'ai_approved_at' => 'datetime',
         'tracer_approved_at' => 'datetime',
         'tracer_rejected_at' => 'datetime',
         'cgp_approved_at' => 'datetime',
@@ -81,8 +78,6 @@ class PhotoApproval extends Model
         'updated_at' => 'datetime',
         'photo_status' => 'string',
         'module_name' => 'string',
-        'ai_checks' => 'array',
-        'ai_score' => 'decimal:2',
     ];
 
     // --------- Relations ---------
@@ -133,11 +128,6 @@ class PhotoApproval extends Model
     }
 
     // --------- Helpers ---------
-    public function isAiApproved(): bool
-    {
-        return in_array($this->photo_status, ['tracer_pending', 'tracer_approved', 'cgp_pending', 'cgp_approved'], true);
-    }
-
     public function isTracerApproved(): bool
     {
         return in_array($this->photo_status, ['tracer_approved', 'cgp_pending', 'cgp_approved'], true);

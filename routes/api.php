@@ -138,9 +138,6 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
                         ->where('reffId', '[A-Za-z0-9\-]+')
                         ->name('by-reff');
 
-                    // AI pre-check of a photo before it is uploaded (does not store it)
-                    Route::post('/photos/precheck', [$controller, 'precheckGeneric'])->name('photos.precheck');
-
                     Route::get("/{{$param}}", [$controller, 'show'])->whereNumber($param)->name('show');
                     // App edit pages: header, materials and uploaded photos in the app's shape.
                     Route::get("/{{$param}}/detail", [ModuleController::class, 'detail'])->whereNumber($param)->name('detail');
