@@ -20,6 +20,7 @@ class ProjectDetailResource extends JsonResource
             'id' => $this->id,
             'nama_proyek' => $this->nama_proyek,
             'kode_proyek' => $this->kode_proyek,
+            'area' => $this->area,
             'nomor_spk' => $this->nomor_spk,
             'tanggal_mulai' => $this->tanggal_mulai?->format('Y-m-d'),
             'tanggal_selesai' => $this->tanggal_selesai?->format('Y-m-d'),

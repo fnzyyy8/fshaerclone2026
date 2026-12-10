@@ -82,7 +82,7 @@ class PdfTemplateService
             $pdf->SetTextColor(0, 0, 0);
 
             $loc = $customer->documentLocation();
-            $area = $loc['kota_kabupaten'] ?? '-';
+            $area = $this->baArea($customer);
 
             // Ganti logo Kian Santang di pojok kanan atas header dengan logo PGN Solution (tetap jaga border sel)
             $pdf->SetFillColor(255, 255, 255);
@@ -119,12 +119,12 @@ class PdfTemplateService
                 $this->fitCell($pdf, 49.5, 35.3, 113.5, 4.5, 'SPK No : '.$projectSpkNo, 8.5, 6, 'L');
             }
 
-            // Ganti Area "Sleman" bawaan template pada header dengan area (kota/kabupaten) pelanggan
+            // Ganti Area "Sleman" bawaan template pada header dengan area proyek (lihat baArea)
             $pdf->Rect(165.0, 34.5, 36.2, 5.6, 'F');
             $pdf->SetFont('Arial', 'B', 8.5);
             $this->fitCell($pdf, 165.0, 35.3, 36.2, 4.5, $area, 8.5, 6, 'C');
 
-            // Ganti "Sleman" pada kalimat "... Rumah Tangga Di Area Sleman" dengan area pelanggan
+            // Ganti "Sleman" pada kalimat "... Rumah Tangga Di Area Sleman" dengan area proyek
             $pdf->SetFont('Arial', '', 9);
             $pdf->Rect(166.2, 55.2, 36.0, 4.5, 'F');
             $this->fitCell($pdf, 165.8, 55.45, 35.8, 4.0, $area, 9);
@@ -297,6 +297,10 @@ class PdfTemplateService
             $pdf->SetFont('Calibri', '', 10);
             $pdf->SetTextColor(0, 0, 0);
 
+            // Ganti "Sleman" pada "... Rumah Tangga Area Sleman" (kotak judul, Calibri Bold 9) dengan area proyek
+            $this->replaceTemplateWord($pdf, 'Sleman', $this->baArea($customer), 269.9, 175.3, 16.0, 'Calibri', 9);
+            $pdf->SetFont('Calibri', '', 10);
+
             // =========================================
             // MAPPING KOORDINAT ISOMETRIK SR
             // Silakan sesuaikan X dan Y berdasarkan template
@@ -451,6 +455,10 @@ class PdfTemplateService
             // Set font for writing text - Menggunakan Arial seperti BA MGRT
             $pdf->SetFont('Arial', '', 12);
             $pdf->SetTextColor(0, 0, 0);
+
+            // Ganti "Area SLEMAN" pada kop (Arial Bold 10) dengan area proyek
+            $this->replaceTemplateWord($pdf, 'Area SLEMAN', 'Area '.mb_strtoupper($this->baArea($customer)), 52.8, 20.4, 90.0, 'Arial', 10);
+            $pdf->SetFont('Arial', '', 12);
 
             // Hari, tanggal, bulan, tahun = tanggal instalasi SK.
             // Tanpa data SK: hanya tahun cetak, sisanya diisi manual.
@@ -673,6 +681,10 @@ class PdfTemplateService
             $pdf->SetFont('Calibri', '', 7.5);
             $pdf->SetTextColor(0, 0, 0);
 
+            // Ganti "Sleman" pada "... Rumah Tangga di Sleman" (kotak judul, Arial Bold 7.6) dengan area proyek
+            $this->replaceTemplateWord($pdf, 'Sleman', $this->baArea($customer), 265.9, 169.8, 19.5, 'Arial', 7.6);
+            $pdf->SetFont('Calibri', '', 7.5);
+
             // =========================================
             // MAPPING KOORDINAT ISOMETRIK SK (Same as SR)
             // =========================================
@@ -869,6 +881,40 @@ class PdfTemplateService
      * so it fits in $width instead of wrapping over the next template field.
      * Restores the given base font size afterwards.
      */
+    /**
+     * Area printed on every BA / isometric PDF: the project's area (project form),
+     * else the customer's kota/kabupaten, else "-".
+     */
+    protected function baArea($customer): string
+    {
+        $customer->loadMissing('project');
+        $area = trim((string) ($customer->project?->area ?? ''));
+        if ($area !== '') {
+            return $area;
+        }
+
+        return $customer->documentLocation()['kota_kabupaten'] ?? '-';
+    }
+
+    /**
+     * Covers a word printed in the template (white box over it) and writes another in its place,
+     * bold, left-aligned on the same baseline; a longer text shrinks to fit $maxWidth.
+     * $x / $baseline are the word's position in mm from the top-left of the page.
+     */
+    protected function replaceTemplateWord($pdf, string $old, string $new, float $x, float $baseline, float $maxWidth, string $font, float $size): void
+    {
+        $pdf->SetFont($font, 'B', $size);
+        $sizeMm = $size * 25.4 / 72;
+        $pdf->SetFillColor(255, 255, 255);
+        // From cap height to just below the baseline, so nearby lines and borders stay.
+        $pdf->Rect($x - 0.3, $baseline - $sizeMm * 0.8, $pdf->GetStringWidth($old) + 0.8, $sizeMm * 1.05, 'F');
+
+        // Cell() pads text by its cell margin (FPDF default 1 mm) and puts the baseline at
+        // y + h/2 + 0.3 x font size: shift so the new text sits where the old one was.
+        $height = $sizeMm * 1.2;
+        $this->fitCell($pdf, $x - 1.0, $baseline - $height / 2 - $sizeMm * 0.3, $maxWidth, $height, $new, $size, 5, 'L');
+    }
+
     protected function fitCell($pdf, float $x, float $y, float $width, float $height, ?string $text, float $size, float $minSize = 6, string $align = 'L'): void
     {
         $text = (string) ($text ?? '');

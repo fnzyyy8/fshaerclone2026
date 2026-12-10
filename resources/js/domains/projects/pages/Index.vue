@@ -81,6 +81,7 @@ async function destroy(project: ProjectListItem): Promise<void> {
                 <div class="mt-0.5 inline-flex items-center rounded-sm bg-aergas-light-blue px-2 py-0.5 font-mono text-xs font-medium text-aergas-navy">
                     {{ row.kode_proyek }}
                 </div>
+                <div class="mt-1 text-xs text-gray-500">Area: {{ row.area || '-' }}</div>
             </template>
             <template #cell-spk="{ row }"><ProjectSpkSummary :project="row" /></template>
             <template #cell-wilayah="{ row }"><ProjectRegionSummary :project="row" /></template>

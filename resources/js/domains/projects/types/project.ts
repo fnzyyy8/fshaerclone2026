@@ -16,6 +16,7 @@ export type ProjectListItem = {
     id: number;
     nama_proyek: string;
     kode_proyek: string;
+    area: string | null;
     nomor_spk: string | null;
     spk_url: string | null;
     tanggal_mulai: string | null;
@@ -38,6 +39,8 @@ export interface ProjectFormData {
     id: number | null;
     nama_proyek: string;
     kode_proyek: string;
+    /** Area printed on the BA PDFs. */
+    area: string;
     nomor_spk: string;
     tanggal_mulai: string;
     tanggal_selesai: string;

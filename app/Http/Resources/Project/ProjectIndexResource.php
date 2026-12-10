@@ -21,6 +21,7 @@ class ProjectIndexResource extends JsonResource
             'id' => $this->id,
             'nama_proyek' => $this->nama_proyek,
             'kode_proyek' => $this->kode_proyek,
+            'area' => $this->area,
             'nomor_spk' => $this->nomor_spk,
             'spk_url' => $this->hasSpkFile() ? route('projects.spk', $this->resource) : null,
             'tanggal_mulai' => $this->tanggal_mulai?->format('d/m/Y'),

@@ -57,6 +57,9 @@ const addButtonClass =
                     <FormField label="Kode Unik Proyek" required :error="form.errors.kode_proyek">
                         <TextInput v-model="form.kode_proyek" required class="font-mono uppercase" placeholder="Contoh: PRJ-JBB-2026 / SBY-BRT-01" />
                     </FormField>
+                    <FormField label="Area" :error="form.errors.area" hint="Tercetak di semua PDF BA. Kosong = kota/kabupaten pelanggan.">
+                        <TextInput v-model="form.area" maxlength="120" placeholder="Contoh: Sleman" />
+                    </FormField>
                     <FormField label="Tanggal Mulai" :error="form.errors.tanggal_mulai">
                         <TextInput v-model="form.tanggal_mulai" type="date" />
                     </FormField>

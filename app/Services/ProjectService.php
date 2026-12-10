@@ -109,13 +109,19 @@ class ProjectService extends BaseService
     /** @return array<string, mixed> columns shared by every create / edit */
     private function basics(array $data): array
     {
-        return [
+        $basics = [
             'nama_proyek' => $data['nama_proyek'],
             'kode_proyek' => strtoupper(trim($data['kode_proyek'])),
             'nomor_spk' => $data['nomor_spk'] ?? null,
             'tanggal_mulai' => $data['tanggal_mulai'] ?? null,
             'tanggal_selesai' => $data['tanggal_selesai'] ?? null,
         ];
+        // Only when sent: an older app build without the field must not clear it on edit.
+        if (array_key_exists('area', $data)) {
+            $basics['area'] = filled($data['area']) ? trim($data['area']) : null;
+        }
+
+        return $basics;
     }
 
     private function ensureNotChangedSince(Project $project, ?string $expectedUpdatedAt): void
