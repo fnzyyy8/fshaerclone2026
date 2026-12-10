@@ -7,7 +7,10 @@ Dirangkum 2026-12-10: fokus ke yang akan dikerjakan. Catatan lengkap sebelumnya 
 
 ## Posisi sekarang
 
-- **Sedang dikerjakan: merapikan backend, hapus kode mati** (branch `chore/remove-dead-code`). Sesudah itu Fase 3.3 BA per SPK.
+- **Sedang dikerjakan: helper controller web (Inertia) di samping `ApiController`**, branch `refactor/web-controller`. Sesudah itu Fase 3.3 BA per SPK. Kode mati backend sudah dihapus (PR #40).
+- Baru selesai 2026-12-11 (mode kerja): integrasi Google Drive + Sheets dihapus total (PR #41); foto Jalur/HSE/Test Package
+  kini di disk `public`; foto lama yang hanya ada di Drive tidak tampil lagi. Kolom `drive_*` di DB belum di-drop.
+  Test AI sekali-pakai dihapus (PR #42).
 - Baru selesai 2026-12-10: push notification Expo, backend saja (PR #38; mobile belum mendaftarkan token);
   Laravel 13.46.0 (PR #39, 6 advisory keamanan); Gotenberg di produksi (PR #37);
   validasi AI foto dihapus (PR #36); mobile: kode mati `src/domains/sk` dihapus + date picker `onValueChange` (PR #17).
@@ -15,6 +18,21 @@ Dirangkum 2026-12-10: fokus ke yang akan dikerjakan. Catatan lengkap sebelumnya 
   `photos/[module]` (`react-native-pdf-thumbnail`, butuh dev build). Kodenya sudah masuk PR #13; pastikan sudah dicek di HP.
 
 ## Yang akan dilakukan
+
+### Rapikan backend: helper controller web + API (dimulai 2026-12-11)
+
+Tujuan: controller web dan API tetap terpisah (`Web/*` dan `Api/V1/*`), tetapi memakai Service + Resource yang sama,
+dan masing-masing punya base class dengan helper pendek. API sudah punya `Api/ApiController` (`ok`, `created`,
+`paginated`, `noContent` → `ApiResponse`). Yang dibuat: `Web/WebController` untuk Inertia.
+
+| # | Langkah | Status | Catatan |
+|---|---|---|---|
+| H1 | Branch `refactor/web-controller` dari `main` | 🟡 | |
+| H2 | `Web/WebController` + `render()` (props boleh Resource / paginator, di-resolve otomatis) | ⬜ | `php artisan make:class Http/Controllers/Web/WebController` |
+| H3 | Helper redirect: `success()` dan `failure()` (flash `success` / `error` yang sudah dibagikan `HandleInertiaRequests`) | ⬜ | |
+| H4 | Test helper | ⬜ | |
+| H5 | Pilot: `Web/BroadcastController` memakai `WebController` | ⬜ | Bandingkan dengan `Api/V1/BroadcastController`. Sesudahnya `Web/ProjectController` dengan pola yang sama |
+| H6 | Test, Pint, commit, PR | ⬜ | |
 
 ### Rapikan backend: hapus kode mati (dimulai 2026-12-11)
 
@@ -27,7 +45,7 @@ Dicari dengan: nama class yang tidak dirujuk file lain (`grep -rlw`), view Blade
 | D2 | Hapus class PHP mati (6 file) | ✅ | `PilotController` (kosong), `Auth/VerifyEmailController` (tanpa route), `Jobs/ProcessJalurLoweringImport` (kosong), `Repository/Domain/SkDataRepository`, `View/Components/GuestLayout` (+ `layouts/guest.blade.php`), `Models/HseData` |
 | D3 | Hapus view Blade mati (23 file) | ✅ | 20 komponen sisa Breeze/lama di `resources/views/components/`, `auth/forgot-password` (0 byte), `documents/berita-acara-mgrt` (BA MGRT kini dari PDF template), `layouts/navbar` |
 | D4 | Bukti: `view:cache`, `route:list`, full test, Pint | ✅ | 204 test lolos, Pint PASS 418 file. Dikerjakan Claude (mode kerja) |
-| D5 | Commit + PR | 🟡 | |
+| D5 | Commit + PR | ✅ | PR #40, di-merge 2026-12-11 |
 
 ### 3.3 BA per SPK (aergas + jars-mobile, dimulai 2026-12-10)
 
@@ -169,6 +187,17 @@ Bantuan: tambahkan `--help`. Dokumentasi: https://laravel.com/docs/13.x/artisan
 - `npm audit` mobile: 3 moderate (`css-what` lewat `react-native-svg`). Jangan ikuti saran turun ke v10;
   tunggu versi baru lewat `npx expo install --fix`.
 - Stash `vue-v2-backup` (halaman Vue V2 percobaan yang dihapus) boleh di-`git stash drop` bila tidak dipakai.
+- **Koneksi data ke Excel/Spreadsheet** (pengganti sync Google Sheets, PR #41). Usulan: endpoint rekap read-only
+  `GET /api/v1/recap/customers` (1 baris per pelanggan CP→SK→SR→Gas In); Google Sheets menarik tiap 1–5 menit lewat
+  Apps Script + time-driven trigger. Excel Microsoft: desktop Power Query (hanya saat file dibuka) atau Power Automate
+  premium / Microsoft Graph. Foto tetap di disk server; backup terpisah (mis. `rclone`).
+- **Token per akses (Sanctum abilities):** token mobile tetap `['*']` (`AuthService.php:40`); token integrasi hanya
+  1 ability (mis. `recap.read`). Grup mobile di `routes/api.php:41` diberi `abilities:mobile` agar token integrasi
+  ditolak di sana. Daftarkan alias `abilities`/`ability` (Sanctum `CheckAbilities`/`CheckForAnyAbility`) di
+  `bootstrap/app.php`. Token dikirim lewat header `Authorization: Bearer`, bukan URL.
+- Bug lama: `HseDailyReportController` memanggil `route('hse.index')` yang tidak ada.
+- Test aergas selalu di container: `docker exec jars-app php artisan test`. Dari Windows macet (host `jars-db`).
+- `npm run type-check` crash `ERR_PACKAGE_PATH_NOT_EXPORTED` (versi `vue-tsc` vs `typescript` tidak cocok).
 
 ## Glosarium
 
@@ -228,3 +257,4 @@ Bantuan: tambahkan `--help`. Dokumentasi: https://laravel.com/docs/13.x/artisan
 | 2026-12-07 | Refactor backend Fase 0–2 (fondasi, Broadcast, Auth API + Projects) |
 | 2026-12-08/09 | Mobile: form SK, kamera ber-stamp, halaman foto reusable, input material |
 | 2026-12-10 | Mode kerja: hapus validasi AI, test approval per proyek, Gotenberg di produksi, rancangan BA per SPK, 3.2 selesai (create reusable, data offline, daftar live). Mode belajar: hapus halaman Vue V2, commit push notification (PR #38), Laravel 13.46.0 (PR #39). Pelajaran git: `fetch origin main:main`, commit lewat pipe. LEARNING.md dirangkum |
+| 2026-12-11 | Hapus kode mati backend (PR #40, 30 file). Rancang helper `Web/WebController` (H1–H6), pilot Broadcast. Lanjut pagi ini dari H1. Mode kerja: hapus Google Drive + Sheets (PR #41), test AI (PR #42). Mode belajar: opsi koneksi Excel/Sheets, rancangan token per akses |
