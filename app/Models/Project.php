@@ -19,6 +19,8 @@ class Project extends Model
     protected $fillable = [
         'nama_proyek',
         'kode_proyek',
+        // Printed on the customers' BA / isometric PDFs (PdfTemplateService).
+        'area',
         'nomor_spk',
         'spk_file_path',
         'spk_original_name',

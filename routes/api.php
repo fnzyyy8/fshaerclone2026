@@ -142,9 +142,17 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
                     Route::post('/photos/precheck', [$controller, 'precheckGeneric'])->name('photos.precheck');
 
                     Route::get("/{{$param}}", [$controller, 'show'])->whereNumber($param)->name('show');
+                    // App edit pages: header, materials and uploaded photos in the app's shape.
+                    Route::get("/{{$param}}/detail", [ModuleController::class, 'detail'])->whereNumber($param)->name('detail');
                     Route::put("/{{$param}}", [$controller, 'update'])->whereNumber($param)->name('update');
+                    // Admin and super admin only, like deleting a customer; also removes the photo folders on Drive.
+                    Route::delete("/{{$param}}", [$controller, 'destroy'])->whereNumber($param)
+                        ->middleware('role:admin,super_admin')->name('destroy');
                     Route::post("/{{$param}}/photos", [$controller, 'uploadAndValidate'])
                         ->whereNumber($param)->name('photos.upload');
+                    // Remove one uploaded photo (app edit pages).
+                    Route::delete("/{{$param}}/photos/{slot}", [ModuleController::class, 'deletePhoto'])
+                        ->whereNumber($param)->where('slot', '[A-Za-z0-9_]+')->name('photos.delete');
                     Route::post("/{{$param}}/photos/draft", [$controller, 'uploadDraft'])
                         ->whereNumber($param)->name('photos.draft');
                     Route::get("/{{$param}}/ready-status", [$controller, 'readyStatus'])

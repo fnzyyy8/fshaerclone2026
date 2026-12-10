@@ -18,6 +18,8 @@ class StoreProjectRequest extends BaseFormRequest
                 'max:60',
                 Rule::unique('projects', 'kode_proyek')->ignore($this->ignoredProjectId())->whereNull('deleted_at'),
             ],
+            // Area on the BA PDFs; empty = the customer's kota/kabupaten.
+            'area' => ['nullable', 'string', 'max:120'],
             'nomor_spk' => ['nullable', 'string', 'max:180'],
             'spk_file' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:10240'],
             'spks' => ['nullable', 'array'],
