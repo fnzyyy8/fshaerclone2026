@@ -381,18 +381,8 @@
                                                 @php
                                                     $imageUrl = $photo->photo_url;
                                                     $isPdf = str_ends_with(Str::lower($imageUrl), '.pdf');
-                                                    $fileId = null;
                                                     
-                                                    if (str_contains($imageUrl, 'drive.google.com')) {
-                                                        if (preg_match('/\/file\/d\/([a-zA-Z0-9_-]+)/', $imageUrl, $matches)) {
-                                                            $fileId = $matches[1];
-                                                            $imageUrl = "https://lh3.googleusercontent.com/d/{$fileId}=w800";
-                                                        } elseif (preg_match('/id=([a-zA-Z0-9_-]+)/', $imageUrl, $matches)) {
-                                                            $fileId = $matches[1];
-                                                            $imageUrl = "https://lh3.googleusercontent.com/d/{$fileId}=w800";
-                                                        }
-                                                    }
-                                                    elseif (!str_contains($imageUrl, 'http') && !str_starts_with($imageUrl, 'JALUR_LOWERING/') && !str_starts_with($imageUrl, 'aergas/')) {
+                                                    if (!str_contains($imageUrl, 'http') && !str_starts_with($imageUrl, 'JALUR_LOWERING/') && !str_starts_with($imageUrl, 'aergas/')) {
                                                         $cleanPath = str_replace('/storage/', '', $imageUrl);
                                                         $cleanPath = ltrim($cleanPath, '/');
                                                         
@@ -412,9 +402,7 @@
                                                          class="w-full h-32 object-cover cursor-pointer hover:opacity-90 transition-opacity"
                                                          alt="Evidence foto"
                                                          loading="lazy"
-                                                         data-file-id="{{ $fileId ?? '' }}"
-                                                         data-original-url="{{ $photo->photo_url }}"
-                                                         onerror="tryAlternativeUrls(this)"
+                                                         onerror="showImageUnavailable(this)"
                                                          onclick="openImageModal('{{ $imageUrl }}', '{{ str_replace('foto_evidence_', '', $photo->photo_field_name) }}')">
                                                 @else
                                                     <div class="w-full h-32 bg-linear-to-br from-blue-50 to-blue-100 flex flex-col items-center justify-center p-2">
@@ -459,30 +447,6 @@
                     <!-- Upload New Photos -->
                     <div class="border-t pt-6">
                         <h4 class="text-md font-medium text-gray-700 mb-4">Upload/Update Foto Evidence:</h4>
-                        
-                        <!-- Upload Method Selection -->
-                        <div class="mb-4">
-                            <label class="block text-sm font-medium text-gray-700 mb-3">Metode Upload</label>
-                            <div class="flex space-x-4">
-                                <div class="flex items-center">
-                                    <input type="radio" 
-                                           id="upload_method_file" 
-                                           name="upload_method" 
-                                           value="file" 
-                                           checked
-                                           onchange="toggleUploadMethod()">
-                                    <label for="upload_method_file" class="ml-2 text-sm text-gray-700">Upload File</label>
-                                </div>
-                                <div class="flex items-center">
-                                    <input type="radio" 
-                                           id="upload_method_link" 
-                                           name="upload_method" 
-                                           value="link"
-                                           onchange="toggleUploadMethod()">
-                                    <label for="upload_method_link" class="ml-2 text-sm text-gray-700">Link Google Drive</label>
-                                </div>
-                            </div>
-                        </div>
 
                         <!-- Main Progress Photo -->
                         <div class="border rounded-lg p-4 mb-4">
@@ -511,25 +475,6 @@
                                 @enderror
                                 <p class="text-xs text-gray-500 mt-1">
                                     Foto progress penggelaran dan bongkaran lowering harian.
-                                </p>
-                            </div>
-                            
-                            <!-- Google Drive Link Section -->
-                            <div id="drive_link_section" class="hidden">
-                                <label for="foto_evidence_lowering_link" class="block text-sm font-medium text-gray-700 mb-2">
-                                    Link Google Drive
-                                </label>
-                                <input type="url" 
-                                       id="foto_evidence_lowering_link" 
-                                       name="foto_evidence_penggelaran_bongkaran_link" 
-                                       value="{{ old('foto_evidence_penggelaran_bongkaran_link') }}"
-                                       placeholder="https://drive.google.com/file/d/..."
-                                       class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-hidden focus:ring-2 focus:ring-green-500 @error('foto_evidence_penggelaran_bongkaran_link') border-red-500 @enderror">
-                                @error('foto_evidence_penggelaran_bongkaran_link')
-                                    <p class="text-red-500 text-sm mt-1">{{ $message }}</p>
-                                @enderror
-                                <p class="text-xs text-gray-500 mt-1">
-                                    Masukkan link Google Drive foto progress penggelaran dan bongkaran lowering harian.
                                 </p>
                             </div>
                         </div>
@@ -577,24 +522,11 @@
                                 <p class="text-xs text-gray-500 mt-1">Foto pemasangan cassing pada jalur crossing/open cut.</p>
                             </div>
 
-                            <!-- Landasan Photo (with Drive Link support) -->
+                            <!-- Landasan Photo -->
                             <div id="landasan-photo" class="border rounded-lg p-4 hidden">
                                 <label class="block text-sm font-medium text-gray-700 mb-2">
                                     Foto Evidence Landasan
                                 </label>
-
-                                <div class="mb-3 flex space-x-4">
-                                    <label class="inline-flex items-center">
-                                        <input type="radio" name="upload_method_landasan" value="file" checked
-                                               onchange="toggleUploadMethodLandasan('file')">
-                                        <span class="ml-2 text-sm">Upload File</span>
-                                    </label>
-                                    <label class="inline-flex items-center">
-                                        <input type="radio" name="upload_method_landasan" value="link"
-                                               onchange="toggleUploadMethodLandasan('link')">
-                                        <span class="ml-2 text-sm">Google Drive Link</span>
-                                    </label>
-                                </div>
 
                                 <div id="landasan_file_upload">
                                     <input type="file"
@@ -605,14 +537,6 @@
                                     <p class="text-xs text-gray-500 mt-1">Foto evidence landasan.</p>
                                 </div>
 
-                                <div id="landasan_link_upload" class="hidden">
-                                    <input type="url"
-                                           id="foto_evidence_landasan_link"
-                                           name="foto_evidence_landasan_link"
-                                           placeholder="https://drive.google.com/file/d/..."
-                                           class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-hidden focus:ring-2 focus:ring-green-500">
-                                    <p class="text-xs text-gray-500 mt-1">Paste link Google Drive untuk foto landasan.</p>
-                                </div>
                             </div>
                         </div>
                     </div>
@@ -723,26 +647,6 @@ function previewPhoto(input) {
     } else {
         preview.classList.add('hidden');
         placeholder.classList.remove('hidden');
-    }
-}
-
-function toggleUploadMethod() {
-    const fileSection = document.getElementById('file_upload_section');
-    const linkSection = document.getElementById('drive_link_section');
-    const fileInput = document.getElementById('foto_evidence_lowering');
-    const linkInput = document.getElementById('foto_evidence_lowering_link');
-    const uploadMethod = document.querySelector('input[name="upload_method"]:checked').value;
-
-    if (uploadMethod === 'file') {
-        fileSection.classList.remove('hidden');
-        linkSection.classList.add('hidden');
-        fileInput.removeAttribute('disabled');
-        linkInput.setAttribute('disabled', 'disabled');
-    } else {
-        fileSection.classList.add('hidden');
-        linkSection.classList.remove('hidden');
-        fileInput.setAttribute('disabled', 'disabled');
-        linkInput.removeAttribute('disabled');
     }
 }
 
@@ -864,29 +768,8 @@ function updateZoomClass() {
     }
 }
 
-function tryAlternativeUrls(imgElement) {
-    const fileId = imgElement.dataset.fileId;
-    if (!fileId) {
-        imgElement.parentElement.innerHTML = '<div class="flex flex-col items-center justify-center h-32 text-red-400"><svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.964-.833-2.732 0L4.082 15.5c-.77.833.192 2.5 1.732 2.5z"></path></svg><p class="text-xs mt-2">Image unavailable</p></div>';
-        return;
-    }
-    
-    const alternatives = [
-        `https://drive.google.com/uc?export=view&id=${fileId}`,
-        `https://drive.google.com/uc?id=${fileId}`,
-        `https://docs.google.com/uc?id=${fileId}`
-    ];
-    
-    let currentIndex = imgElement.dataset.attemptIndex || 0;
-    currentIndex = parseInt(currentIndex);
-    
-    if (currentIndex < alternatives.length) {
-        imgElement.dataset.attemptIndex = currentIndex + 1;
-        imgElement.src = alternatives[currentIndex];
-    } else {
-        // All alternatives failed, show fallback
-        imgElement.parentElement.innerHTML = '<div class="flex flex-col items-center justify-center h-32 text-orange-400"><svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg><p class="text-xs mt-2">Foto Google Drive</p></div>';
-    }
+function showImageUnavailable(imgElement) {
+    imgElement.parentElement.innerHTML = '<div class="flex flex-col items-center justify-center h-32 text-red-400"><svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.964-.833-2.732 0L4.082 15.5c-.77.833.192 2.5 1.732 2.5z"></path></svg><p class="text-xs mt-2">Image unavailable</p></div>';
 }
 
 // Initialize form state on page load
@@ -908,8 +791,6 @@ document.addEventListener('DOMContentLoaded', function() {
         document.getElementById('cassing-fields-crossing').classList.remove('hidden');
     }
 
-    // Initialize upload method display
-    toggleUploadMethod();
 });
 
 // Add event listeners for tipe bongkaran changes to update photo sections

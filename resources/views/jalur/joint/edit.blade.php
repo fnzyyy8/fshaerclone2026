@@ -253,25 +253,11 @@
                                     @foreach($joint->photoApprovals as $photo)
                                         <div class="relative">
                                             @php
-                                                // Convert Google Drive URL to direct image URL
                                                 $imageUrl = $photo->photo_url;
                                                 $isPdf = str_ends_with(Str::lower($imageUrl), '.pdf');
-                                                $fileId = null;
                                                 
-                                                // Handle Google Drive URLs
-                                                if (str_contains($imageUrl, 'drive.google.com')) {
-                                                    // Extract file ID from various Google Drive URL formats
-                                                    if (preg_match('/\/file\/d\/([a-zA-Z0-9_-]+)/', $imageUrl, $matches)) {
-                                                        $fileId = $matches[1];
-                                                        // Primary Google Drive image URL (most reliable)
-                                                        $imageUrl = "https://lh3.googleusercontent.com/d/{$fileId}=w800";
-                                                    } elseif (preg_match('/id=([a-zA-Z0-9_-]+)/', $imageUrl, $matches)) {
-                                                        $fileId = $matches[1];
-                                                        $imageUrl = "https://lh3.googleusercontent.com/d/{$fileId}=w800";
-                                                    }
-                                                }
                                                 // Local storage files
-                                                elseif (!str_contains($imageUrl, 'http')) {
+                                                if (!str_contains($imageUrl, 'http')) {
                                                     $checkPath = $imageUrl;
                                                     // Strip /storage/ prefix if present for exists check
                                                     if (str_starts_with($imageUrl, '/storage/')) {

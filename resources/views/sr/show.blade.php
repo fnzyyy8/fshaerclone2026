@@ -740,17 +740,13 @@
                   $photoUrl = $originalUrl;
                   $isPdf = str_ends_with(Str::lower($originalUrl), '.pdf');
 
-                  if (strpos($originalUrl, 'drive.google.com') !== false && preg_match('/\/file\/d\/([a-zA-Z0-9-_]+)/', $originalUrl, $matches)) {
-                    $fileId = $matches[1];
-                    $photoUrl = "https://lh3.googleusercontent.com/d/{$fileId}";
-                  }
                 @endphp
 
                 @if(!$isPdf)
                   <div class="relative group photo-clickable" style="cursor: zoom-in;" data-photo-url="{{ $photoUrl }}"
                     data-photo-title="{{ $slotLabels[$pa->photo_field_name] ?? $pa->photo_field_name }}">
                     <img src="{{ $photoUrl }}" class="w-full h-48 object-cover rounded-sm border hover:opacity-90 transition-opacity"
-                      alt="Photo {{ $pa->photo_field_name }}" loading="lazy" referrerpolicy="no-referrer"
+                      alt="Photo {{ $pa->photo_field_name }}" loading="lazy"
                       onerror="this.onerror=null; this.src='{{ $originalUrl }}'; if(this.onerror) this.style.display='none'; this.nextElementSibling.style.display='block';">
 
                     <div
@@ -771,10 +767,6 @@
                   @php
                     $pdfEmbedUrl = $originalUrl;
                     $pdfThumbnailUrl = '';
-                    if (strpos($originalUrl, 'drive.google.com') !== false && preg_match('/\/file\/d\/([a-zA-Z0-9-_]+)/', $originalUrl, $gdMatches)) {
-                      $pdfEmbedUrl = "https://drive.google.com/file/d/{$gdMatches[1]}/preview";
-                      $pdfThumbnailUrl = "https://drive.google.com/thumbnail?id={$gdMatches[1]}&sz=w400";
-                    }
                   @endphp
                   <div class="relative group photo-clickable" style="cursor: zoom-in;" data-photo-url="{{ $pdfEmbedUrl }}"
                     data-photo-is-pdf="true" data-photo-title="{{ $slotLabels[$pa->photo_field_name] ?? $pa->photo_field_name }}">
@@ -910,7 +902,7 @@
         <i class="fas fa-times"></i>
       </button>
     </div>
-    <img id="modalImage" src="" alt="" referrerpolicy="no-referrer"
+    <img id="modalImage" src="" alt=""
       style="max-width: 90%; max-height: 90%; margin: auto; display: block; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); cursor: zoom-in;">
   </div>
   <style>

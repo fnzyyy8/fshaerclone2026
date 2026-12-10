@@ -52,41 +52,6 @@ return [
         'timeout' => 10,
     ],
 
-    // 'google_drive' => [
-    //     'client_id' => env('GOOGLE_DRIVE_CLIENT_ID'),
-    //     'client_secret' => env('GOOGLE_DRIVE_CLIENT_SECRET'),
-    //     'refresh_token' => env('GOOGLE_DRIVE_REFRESH_TOKEN'),
-    //     'folder_id' => env('GOOGLE_DRIVE_FOLDER_ID'),
-    //     'service_account_json' => env('GOOGLE_DRIVE_SERVICE_ACCOUNT_JSON'),
-    // ],
-
-    'google_drive' => [
-        'enabled' => env('GOOGLE_DRIVE_ENABLED', true),
-
-        // Service Account (Recommended - never expires)
-        'service_account_json' => env('GOOGLE_DRIVE_SERVICE_ACCOUNT_JSON'),
-
-        // OAuth Credentials (Fallback)
-        'client_id' => env('GOOGLE_DRIVE_CLIENT_ID'),
-        'client_secret' => env('GOOGLE_DRIVE_CLIENT_SECRET'),
-        'refresh_token' => env('GOOGLE_DRIVE_REFRESH_TOKEN'),
-
-        // Drive Settings
-        'folder_id' => env('GOOGLE_DRIVE_FOLDER_ID'),
-        'supports_all_drives' => env('GOOGLE_DRIVE_SUPPORTS_ALL_DRIVES', true),
-    ],
-
-    'google_sheets' => [
-        'enabled' => env('GOOGLE_SHEETS_ENABLED', true),
-        'spreadsheet_id' => env('GOOGLE_SHEETS_SPREADSHEET_ID'),
-        'credentials_path' => env('GOOGLE_SHEETS_CREDENTIALS_PATH', storage_path('app/google/service-account.json')),
-        'sheet_name_pe' => env('GOOGLE_SHEETS_SHEET_NAME_PE', 'PE'),
-        'sheet_name_joint' => env('GOOGLE_SHEETS_SHEET_NAME_JOINT', 'Joint Data'),
-        'sync_mode' => env('GOOGLE_SHEETS_SYNC_MODE', 'realtime'), // realtime or batch
-        'batch_interval_minutes' => env('GOOGLE_SHEETS_BATCH_INTERVAL', 30),
-        'sheet_name_calon_pelanggan' => env('GOOGLE_SHEETS_SHEET_NAME_CALON_PELANGGAN', 'Pilot KSM'),
-    ],
-
     // Push notifications to the mobile app (App\Services\ExpoPushService).
     // The access token is only needed when "enhanced push security" is on in the Expo dashboard.
     'expo' => [

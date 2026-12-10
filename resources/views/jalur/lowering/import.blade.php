@@ -9,7 +9,6 @@
     <div class="flex justify-between items-center mb-6">
         <div>
             <h1 class="text-3xl font-bold text-gray-800 mb-1">Import Data Lowering</h1>
-            <p class="text-gray-500 text-sm">Sheet terhubung: <strong>{{ config('services.google_sheets.sheet_name_pe', 'PE') }}</strong></p>
         </div>
         <div class="flex gap-2">
             <a href="{{ route('jalur.lowering.duplicates') }}" class="bg-orange-600 hover:bg-orange-700 text-white px-4 py-2 rounded-md flex items-center text-sm">
@@ -51,84 +50,8 @@
         </div>
     @endif
 
-    {{-- Tabs --}}
-    <div class="mb-0">
-        <div class="flex border-b border-gray-200">
-            <button onclick="switchTab('sheet')" id="tabBtnSheet"
-                    class="px-6 py-3 text-sm font-semibold border-b-2 transition-colors flex items-center gap-2 border-green-600 text-green-700">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
-                </svg>
-                Sync dari Google Sheet
-            </button>
-            <button onclick="switchTab('manual')" id="tabBtnManual"
-                    class="px-6 py-3 text-sm font-semibold border-b-2 transition-colors flex items-center gap-2 border-transparent text-gray-500 hover:text-gray-700">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
-                </svg>
-                Import Manual (Excel)
-            </button>
-        </div>
-    </div>
-
-    {{-- ======================== TAB 1: SHEET SYNC ======================== --}}
-    <div id="tabSheet" class="bg-white rounded-b-lg rounded-tr-lg shadow-sm p-6">
-
-        {{-- Options row --}}
-        <div class="flex flex-wrap gap-6 mb-5 pb-5 border-b border-gray-100">
-            {{-- Force Update --}}
-            <label class="flex items-start gap-2.5 cursor-pointer select-none group" id="syncForceBox">
-                <input type="checkbox" id="sheetForceUpdate" value="1"
-                       class="mt-0.5 w-4 h-4 text-orange-600 border-gray-300 rounded-sm focus:ring-orange-500"
-                       onchange="onOptionChange()">
-                <div>
-                    <div class="text-sm font-semibold text-gray-800 flex items-center gap-1.5">
-                        Force Update
-                        <span id="fuBadgeOff" class="text-xs bg-gray-200 text-gray-600 px-1.5 py-0.5 rounded-full">OFF</span>
-                        <span id="fuBadgeOn"  class="text-xs bg-orange-500 text-white px-1.5 py-0.5 rounded-full hidden">ON</span>
-                    </div>
-                    <p class="text-xs text-gray-500 mt-0.5 max-w-xs">
-                        Timpa semua field pada record <strong>draft</strong> yang berbeda dengan sheet (tidak memengaruhi approved).
-                    </p>
-                </div>
-            </label>
-
-            {{-- Allow Recall --}}
-            <label class="flex items-start gap-2.5 cursor-pointer select-none group" id="syncRecallBox">
-                <input type="checkbox" id="sheetAllowRecall" value="1"
-                       class="mt-0.5 w-4 h-4 text-red-600 border-gray-300 rounded-sm focus:ring-red-500"
-                       onchange="onOptionChange()">
-                <div>
-                    <div class="text-sm font-semibold text-gray-800 flex items-center gap-1.5">
-                        Allow Recall
-                        <span id="arBadgeOff" class="text-xs bg-gray-200 text-gray-600 px-1.5 py-0.5 rounded-full">OFF</span>
-                        <span id="arBadgeOn"  class="text-xs bg-red-500 text-white px-1.5 py-0.5 rounded-full hidden">ON</span>
-                    </div>
-                    <p class="text-xs text-gray-500 mt-0.5 max-w-xs">
-                        Izinkan update record <strong>acc_tracer / acc_cgp</strong> — status direset ke <code>draft</code> + photo approval di-reset.
-                    </p>
-                </div>
-            </label>
-        </div>
-
-        {{-- Fetch button — form POST ke sheet-sync-preview --}}
-        <form action="{{ route('jalur.lowering.import.sheet-sync-preview') }}" method="POST" id="sheetSyncForm">
-            @csrf
-            <input type="hidden" name="force_update" id="hiddenForceUpdate" value="0">
-            <input type="hidden" name="allow_recall" id="hiddenAllowRecall" value="0">
-            <button type="submit" id="btnFetch"
-                    class="inline-flex items-center gap-2 bg-green-600 hover:bg-green-700 text-white px-5 py-2.5 rounded-lg font-semibold transition shadow-xs">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
-                </svg>
-                Fetch Preview dari Sheet
-            </button>
-        </form>
-
-    </div>
-
-    {{-- ======================== TAB 2: MANUAL EXCEL ======================== --}}
-    <div id="tabManual" class="hidden bg-white rounded-b-lg rounded-tr-lg shadow-sm">
+    {{-- Manual Excel import --}}
+    <div id="tabManual" class="bg-white rounded-lg shadow-sm">
 
         {{-- Instructions --}}
         <div class="bg-blue-50 border-b border-blue-100 px-6 py-5">
@@ -139,9 +62,8 @@
             <ol class="list-decimal list-inside space-y-1.5 text-blue-900 text-sm">
                 <li>Download template → isi data → upload</li>
                 <li>Alur: Upload → <strong>Preview</strong> → <strong>Commit</strong></li>
-                <li>Kolom wajib: diameter, cluster_code, line_number, tanggal_jalur, tipe_bongkaran, lowering+foto, bongkaran+foto, kedalaman</li>
+                <li>Kolom wajib: diameter, cluster_code, line_number, tanggal_jalur, tipe_bongkaran, lowering, bongkaran, kedalaman</li>
                 <li>tipe_bongkaran: Manual Boring, Open Cut, Crossing, Zinker, HDD, Manual Boring - PK, Crossing - PK</li>
-                <li><strong class="text-red-600">PENTING:</strong> Kolom lowering & bongkaran WAJIB ada hyperlink foto Google Drive</li>
             </ol>
         </div>
 
@@ -214,43 +136,10 @@
 </div>
 
 <script>
-// ── Tab switching ──────────────────────────────────────────────
-function switchTab(tab) {
-    const isSheet = tab === 'sheet';
-    document.getElementById('tabSheet').classList.toggle('hidden', !isSheet);
-    document.getElementById('tabManual').classList.toggle('hidden', isSheet);
-    document.getElementById('tabBtnSheet').className  = isSheet
-        ? 'px-6 py-3 text-sm font-semibold border-b-2 transition-colors flex items-center gap-2 border-green-600 text-green-700'
-        : 'px-6 py-3 text-sm font-semibold border-b-2 transition-colors flex items-center gap-2 border-transparent text-gray-500 hover:text-gray-700';
-    document.getElementById('tabBtnManual').className = !isSheet
-        ? 'px-6 py-3 text-sm font-semibold border-b-2 transition-colors flex items-center gap-2 border-blue-600 text-blue-700'
-        : 'px-6 py-3 text-sm font-semibold border-b-2 transition-colors flex items-center gap-2 border-transparent text-gray-500 hover:text-gray-700';
-}
-
-// ── Option badges ─────────────────────────────────────────────
-function onOptionChange() {
-    const fu = document.getElementById('sheetForceUpdate').checked;
-    const ar = document.getElementById('sheetAllowRecall').checked;
-    document.getElementById('fuBadgeOff').classList.toggle('hidden', fu);
-    document.getElementById('fuBadgeOn').classList.toggle('hidden', !fu);
-    document.getElementById('arBadgeOff').classList.toggle('hidden', ar);
-    document.getElementById('arBadgeOn').classList.toggle('hidden', !ar);
-    // Sync to hidden form inputs
-    document.getElementById('hiddenForceUpdate').value = fu ? '1' : '0';
-    document.getElementById('hiddenAllowRecall').value = ar ? '1' : '0';
-}
-
 // ── Overlay helpers ───────────────────────────────────────────
 const overlay = document.getElementById('loadingOverlay');
 function showOverlay(text) { document.getElementById('loadingText').textContent = text || 'Memproses...'; overlay.style.display = 'flex'; }
 function hideOverlay()     { overlay.style.display = 'none'; }
-
-let sheetData = null;
-
-// ── Sheet sync form loading ───────────────────────────────────
-document.getElementById('sheetSyncForm').addEventListener('submit', function() {
-    showOverlay('Mengambil data dari Google Sheet...');
-});
 
 // ── Manual import form ────────────────────────────────────────
 document.getElementById('file-upload').addEventListener('change', function() {

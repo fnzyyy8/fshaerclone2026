@@ -441,30 +441,6 @@
 
                     <!-- Main Progress Photo (Always Required) -->
                     <div class="border rounded-lg p-4 mb-4">
-                        <!-- Upload Method Selection -->
-                        <div class="mb-4">
-                            <label class="block text-sm font-medium text-gray-700 mb-3">Metode Upload <span class="text-red-500">*</span></label>
-                            <div class="flex space-x-4">
-                                <div class="flex items-center">
-                                    <input type="radio" 
-                                           id="upload_method_file" 
-                                           name="upload_method" 
-                                           value="file" 
-                                           checked
-                                           onchange="toggleUploadMethod()">
-                                    <label for="upload_method_file" class="ml-2 text-sm text-gray-700">Upload File</label>
-                                </div>
-                                <div class="flex items-center">
-                                    <input type="radio" 
-                                           id="upload_method_link" 
-                                           name="upload_method" 
-                                           value="link"
-                                           onchange="toggleUploadMethod()">
-                                    <label for="upload_method_link" class="ml-2 text-sm text-gray-700">Link Google Drive</label>
-                                </div>
-                            </div>
-                        </div>
-                        
                         <label for="foto_evidence_lowering" class="block text-sm font-medium text-gray-700 mb-2">
                             Foto Evidence Lowering Harian <span class="text-red-500">*</span>
                         </label>
@@ -493,25 +469,6 @@
                                 Foto progress penggelaran dan bongkaran lowering harian.
                             </p>
                         </div>
-                        
-                        <!-- Google Drive Link Section -->
-                        <div id="drive_link_section" class="hidden">
-                            <label for="foto_evidence_lowering_link" class="block text-sm font-medium text-gray-700 mb-2">
-                                Link Google Drive <span class="text-red-500">*</span>
-                            </label>
-                            <input type="url" 
-                                   id="foto_evidence_lowering_link" 
-                                   name="foto_evidence_penggelaran_bongkaran_link" 
-                                   value="{{ old('foto_evidence_penggelaran_bongkaran_link') }}"
-                                   placeholder="https://drive.google.com/file/d/..."
-                                   class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-hidden focus:ring-2 focus:ring-green-500 @error('foto_evidence_penggelaran_bongkaran_link') border-red-500 @enderror">
-                            @error('foto_evidence_penggelaran_bongkaran_link')
-                                <p class="text-red-500 text-sm mt-1">{{ $message }}</p>
-                            @enderror
-                            <p class="text-xs text-gray-500 mt-1">
-                                Masukkan link Google Drive foto progress penggelaran dan bongkaran lowering harian.
-                            </p>
-                        </div>
                     </div>
 
                     <!-- Accessory Photos (Conditional) -->
@@ -524,19 +481,6 @@
                                 Foto Evidence Marker Tape <span class="text-red-500">*</span>
                             </label>
 
-                            <div class="mb-3 flex space-x-4">
-                                <label class="inline-flex items-center">
-                                    <input type="radio" name="upload_method_marker_tape" value="file" checked
-                                           onchange="toggleUploadMethodMarkerTape('file')">
-                                    <span class="ml-2 text-sm">Upload File</span>
-                                </label>
-                                <label class="inline-flex items-center">
-                                    <input type="radio" name="upload_method_marker_tape" value="link"
-                                           onchange="toggleUploadMethodMarkerTape('link')">
-                                    <span class="ml-2 text-sm">Google Drive Link</span>
-                                </label>
-                            </div>
-
                             <div id="marker_tape_file_upload">
                                 <input type="file"
                                        id="foto_evidence_marker_tape"
@@ -544,15 +488,6 @@
                                        accept="image/*"
                                        class="w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-md file:border-0 file:text-sm file:font-medium file:bg-yellow-50 file:text-yellow-700 hover:file:bg-yellow-100">
                                 <p class="text-xs text-gray-500 mt-1">Foto pemasangan marker tape pada jalur lowering.</p>
-                            </div>
-
-                            <div id="marker_tape_link_upload" class="hidden">
-                                <input type="url"
-                                       id="foto_evidence_marker_tape_link"
-                                       name="foto_evidence_marker_tape_link"
-                                       placeholder="https://drive.google.com/file/d/..."
-                                       class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-hidden focus:ring-2 focus:ring-yellow-500">
-                                <p class="text-xs text-gray-500 mt-1">Paste link Google Drive untuk foto marker tape.</p>
                             </div>
                         </div>
 
@@ -562,19 +497,6 @@
                                 Foto Evidence Concrete Slab <span class="text-red-500">*</span>
                             </label>
 
-                            <div class="mb-3 flex space-x-4">
-                                <label class="inline-flex items-center">
-                                    <input type="radio" name="upload_method_concrete_slab" value="file" checked
-                                           onchange="toggleUploadMethodConcreteSlab('file')">
-                                    <span class="ml-2 text-sm">Upload File</span>
-                                </label>
-                                <label class="inline-flex items-center">
-                                    <input type="radio" name="upload_method_concrete_slab" value="link"
-                                           onchange="toggleUploadMethodConcreteSlab('link')">
-                                    <span class="ml-2 text-sm">Google Drive Link</span>
-                                </label>
-                            </div>
-
                             <div id="concrete_slab_file_upload">
                                 <input type="file"
                                        id="foto_evidence_concrete_slab"
@@ -582,15 +504,6 @@
                                        accept="image/*"
                                        class="w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-md file:border-0 file:text-sm file:font-medium file:bg-gray-50 file:text-gray-700 hover:file:bg-gray-100">
                                 <p class="text-xs text-gray-500 mt-1">Foto pemasangan concrete slab di jalur lowering.</p>
-                            </div>
-
-                            <div id="concrete_slab_link_upload" class="hidden">
-                                <input type="url"
-                                       id="foto_evidence_concrete_slab_link"
-                                       name="foto_evidence_concrete_slab_link"
-                                       placeholder="https://drive.google.com/file/d/..."
-                                       class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-hidden focus:ring-2 focus:ring-gray-500">
-                                <p class="text-xs text-gray-500 mt-1">Paste link Google Drive untuk foto concrete slab.</p>
                             </div>
                         </div>
 
@@ -600,26 +513,6 @@
                                 Foto Evidence Cassing <span class="text-red-500">*</span>
                             </label>
 
-                            <!-- Upload Method Selection for Cassing -->
-                            <div class="mb-3 flex space-x-4">
-                                <label class="inline-flex items-center">
-                                    <input type="radio"
-                                           name="upload_method_cassing"
-                                           value="file"
-                                           checked
-                                           onchange="toggleUploadMethodCassing('file')"
-                                           class="form-radio text-green-600">
-                                    <span class="ml-2 text-sm">Upload File</span>
-                                </label>
-                                <label class="inline-flex items-center">
-                                    <input type="radio"
-                                           name="upload_method_cassing"
-                                           value="link"
-                                           onchange="toggleUploadMethodCassing('link')"
-                                           class="form-radio text-green-600">
-                                    <span class="ml-2 text-sm">Google Drive Link</span>
-                                </label>
-                            </div>
 
                             <!-- File Upload -->
                             <div id="cassing_file_upload">
@@ -630,18 +523,6 @@
                                        class="w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-md file:border-0 file:text-sm file:font-medium file:bg-orange-50 file:text-orange-700 hover:file:bg-orange-100">
                                 <p class="text-xs text-gray-500 mt-1">Foto pemasangan cassing pada jalur crossing/open cut.</p>
                             </div>
-
-                            <!-- Google Drive Link Upload -->
-                            <div id="cassing_link_upload" class="hidden">
-                                <input type="url"
-                                       id="foto_evidence_cassing_link"
-                                       name="foto_evidence_cassing_link"
-                                       placeholder="https://drive.google.com/file/d/..."
-                                       class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-hidden focus:ring-2 focus:ring-green-500">
-                                <p class="text-xs text-gray-500 mt-1">
-                                    Paste link Google Drive foto cassing. Pastikan link sudah di-share "Anyone with the link can view".
-                                </p>
-                            </div>
                         </div>
 
                         <!-- Landasan Photo -->
@@ -650,19 +531,6 @@
                                 Foto Evidence Landasan <span class="text-red-500">*</span>
                             </label>
 
-                            <div class="mb-3 flex space-x-4">
-                                <label class="inline-flex items-center">
-                                    <input type="radio" name="upload_method_landasan" value="file" checked
-                                           onchange="toggleUploadMethodLandasan('file')">
-                                    <span class="ml-2 text-sm">Upload File</span>
-                                </label>
-                                <label class="inline-flex items-center">
-                                    <input type="radio" name="upload_method_landasan" value="link"
-                                           onchange="toggleUploadMethodLandasan('link')">
-                                    <span class="ml-2 text-sm">Google Drive Link</span>
-                                </label>
-                            </div>
-
                             <div id="landasan_file_upload">
                                 <input type="file"
                                        id="foto_evidence_landasan"
@@ -670,15 +538,6 @@
                                        accept="image/*"
                                        class="w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-md file:border-0 file:text-sm file:font-medium file:bg-gray-50 file:text-gray-700 hover:file:bg-gray-100">
                                 <p class="text-xs text-gray-500 mt-1">Foto evidence landasan.</p>
-                            </div>
-
-                            <div id="landasan_link_upload" class="hidden">
-                                <input type="url"
-                                       id="foto_evidence_landasan_link"
-                                       name="foto_evidence_landasan_link"
-                                       placeholder="https://drive.google.com/file/d/..."
-                                       class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-hidden focus:ring-2 focus:ring-green-500">
-                                <p class="text-xs text-gray-500 mt-1">Paste link Google Drive untuk foto landasan.</p>
                             </div>
                         </div>
                     </div>
@@ -1186,131 +1045,6 @@ document.getElementById('loweringForm').addEventListener('submit', function(e) {
     }
 });
 
-// Toggle upload method between file and link
-function toggleUploadMethod() {
-    const fileSection = document.getElementById('file_upload_section');
-    const linkSection = document.getElementById('drive_link_section');
-    const fileInput = document.getElementById('foto_evidence_lowering');
-    const linkInput = document.getElementById('foto_evidence_lowering_link');
-    const uploadMethod = document.querySelector('input[name="upload_method"]:checked').value;
-
-    if (uploadMethod === 'file') {
-        fileSection.classList.remove('hidden');
-        linkSection.classList.add('hidden');
-        fileInput.required = true;
-        linkInput.required = false;
-        linkInput.value = '';
-    } else {
-        fileSection.classList.add('hidden');
-        linkSection.classList.remove('hidden');
-        fileInput.required = false;
-        linkInput.required = true;
-        fileInput.value = '';
-    }
-}
-
-
-function toggleUploadMethodCassing(method) {
-    const fileSection = document.getElementById('cassing_file_upload');
-    const linkSection = document.getElementById('cassing_link_upload');
-    const fileInput = document.getElementById('foto_evidence_cassing');
-    const linkInput = document.getElementById('foto_evidence_cassing_link');
-
-    if (method === 'file') {
-        fileSection.classList.remove('hidden');
-        linkSection.classList.add('hidden');
-        if (document.getElementById('aksesoris_cassing')?.checked) {
-            fileInput.required = true;
-        }
-        linkInput.required = false;
-        linkInput.value = '';
-    } else {
-        fileSection.classList.add('hidden');
-        linkSection.classList.remove('hidden');
-        fileInput.required = false;
-        if (document.getElementById('aksesoris_cassing')?.checked) {
-            linkInput.required = true;
-        }
-        fileInput.value = '';
-    }
-}
-
-function toggleUploadMethodMarkerTape(method) {
-    const fileSection = document.getElementById('marker_tape_file_upload');
-    const linkSection = document.getElementById('marker_tape_link_upload');
-    const fileInput = document.getElementById('foto_evidence_marker_tape');
-    const linkInput = document.getElementById('foto_evidence_marker_tape_link');
-
-    if (method === 'file') {
-        fileSection.classList.remove('hidden');
-        linkSection.classList.add('hidden');
-        if (document.getElementById('aksesoris_marker_tape')?.checked) {
-            fileInput.required = true;
-        }
-        linkInput.required = false;
-        linkInput.value = '';
-    } else {
-        fileSection.classList.add('hidden');
-        linkSection.classList.remove('hidden');
-        fileInput.required = false;
-        if (document.getElementById('aksesoris_marker_tape')?.checked) {
-            linkInput.required = true;
-        }
-        fileInput.value = '';
-    }
-}
-
-function toggleUploadMethodConcreteSlab(method) {
-    const fileSection = document.getElementById('concrete_slab_file_upload');
-    const linkSection = document.getElementById('concrete_slab_link_upload');
-    const fileInput = document.getElementById('foto_evidence_concrete_slab');
-    const linkInput = document.getElementById('foto_evidence_concrete_slab_link');
-
-    if (method === 'file') {
-        fileSection.classList.remove('hidden');
-        linkSection.classList.add('hidden');
-        if (document.getElementById('aksesoris_concrete_slab')?.checked) {
-            fileInput.required = true;
-        }
-        linkInput.required = false;
-        linkInput.value = '';
-    } else {
-        fileSection.classList.add('hidden');
-        linkSection.classList.remove('hidden');
-        fileInput.required = false;
-        if (document.getElementById('aksesoris_concrete_slab')?.checked) {
-            linkInput.required = true;
-        }
-        fileInput.value = '';
-    }
-}
-
-function toggleUploadMethodLandasan(method) {
-    const fileSection = document.getElementById('landasan_file_upload');
-    const linkSection = document.getElementById('landasan_link_upload');
-    const fileInput = document.getElementById('foto_evidence_landasan');
-    const linkInput = document.getElementById('foto_evidence_landasan_link');
-
-    if (method === 'file') {
-        fileSection.classList.remove('hidden');
-        linkSection.classList.add('hidden');
-        if (document.getElementById('aksesoris_landasan')?.checked) {
-            fileInput.required = true;
-        }
-        linkInput.required = false;
-        linkInput.value = '';
-    } else {
-        fileSection.classList.add('hidden');
-        linkSection.classList.remove('hidden');
-        fileInput.required = false;
-        if (document.getElementById('aksesoris_landasan')?.checked) {
-            linkInput.required = true;
-        }
-        fileInput.value = '';
-    }
-}
-
-
 document.addEventListener('DOMContentLoaded', function() {
     // Initialize line number preview
     updateLineNumberPreview();
@@ -1318,8 +1052,6 @@ document.addEventListener('DOMContentLoaded', function() {
     if (document.getElementById('tipe_bongkaran').value) {
         updateAksesoris();
     }
-    // Initialize upload method display
-    toggleUploadMethod();
     // Initialize quantity fields based on old values
     if (document.getElementById('aksesoris_marker_tape').checked) {
         toggleQuantityField('marker_tape');

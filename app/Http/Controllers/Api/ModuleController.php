@@ -197,7 +197,7 @@ class ModuleController extends Controller
 
     /**
      * DELETE /{sk|sr|gas-in}/{id}/photos/{slot}: removes one uploaded photo (its approval row and
-     * its file on Drive / local disk), then recomputes the module status from the photos left.
+     * its file on local disk), then recomputes the module status from the photos left.
      * Same rule as editing: not on a record the model says cannot be edited (e.g. completed).
      */
     public function deletePhoto(Request $request, FileUploadService $uploader): JsonResponse
@@ -223,7 +223,7 @@ class ModuleController extends Controller
 
         DB::transaction(fn () => $photo->delete());
 
-        // Files last: a failed Drive call must not keep the row (the helper only logs it).
+        // Files last: a failed file delete must not keep the row (the helper only logs it).
         $uploader->deleteExistingPhoto($record->reff_id_pelanggan, $configKey, $slot);
 
         try {

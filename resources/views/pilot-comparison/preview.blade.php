@@ -12,15 +12,9 @@
     <div class="flex-1">
       <h1 class="text-3xl font-bold text-gray-800">Preview Data PILOT</h1>
       <div class="flex items-center gap-3 mt-1">
-        @if(session('pilot_preview.source') === 'google_sheets')
-          <span class="inline-flex items-center px-3 py-1 bg-green-100 text-green-700 rounded-full text-sm font-semibold">
-            <i class="fab fa-google-drive mr-2"></i>Google Sheets
-          </span>
-        @else
           <span class="inline-flex items-center px-3 py-1 bg-blue-100 text-blue-700 rounded-full text-sm font-semibold">
             <i class="fas fa-file mr-2"></i>File Upload
           </span>
-        @endif
         <p class="text-gray-600">{{ $fileName }}</p>
       </div>
     </div>

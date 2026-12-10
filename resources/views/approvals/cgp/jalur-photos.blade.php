@@ -160,15 +160,7 @@
                     <div class="mb-4">
                         @php
                             $photoUrl = $photo->photo_url;
-                            if (str_contains($photoUrl, 'drive.google.com')) {
-                                if (preg_match('/\/file\/d\/([a-zA-Z0-9_-]+)/', $photoUrl, $matches)) {
-                                    $fileId = $matches[1];
-                                    $photoUrl = "https://lh3.googleusercontent.com/d/{$fileId}";
-                                } elseif (preg_match('/\/d\/([a-zA-Z0-9_-]+)/', $photoUrl, $matches)) {
-                                    $fileId = $matches[1];
-                                    $photoUrl = "https://lh3.googleusercontent.com/d/{$fileId}";
-                                }
-                            } elseif (strpos($photoUrl, 'http') !== 0) {
+                            if (strpos($photoUrl, 'http') !== 0) {
                                 $photoUrl = asset('storage/' . ltrim($photoUrl, '/'));
                             }
                         @endphp

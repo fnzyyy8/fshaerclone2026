@@ -123,7 +123,7 @@ class DatabaseOutageAlertTest extends TestCase
 
     public function test_the_scheduler_keeps_running_tasks_when_the_schedule_monitor_cannot_reach_the_database(): void
     {
-        $event = $this->scheduledEvent('sheets:auto-sync');
+        $event = $this->scheduledEvent('broadcasts:prune');
         $this->cutTheDatabase();
 
         $this->assertNull(MonitoredScheduledTask::findForTask($event));

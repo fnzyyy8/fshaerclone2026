@@ -43,17 +43,17 @@ class ComprehensiveReportController extends Controller
                 'skData',
                 'skData.photoApprovals' => function ($q) {
                     $q->where('photo_status', 'cgp_approved')
-                        ->whereNotNull('drive_file_id');
+                        ->whereNotNull('photo_url');
                 },
                 'srData',
                 'srData.photoApprovals' => function ($q) {
                     $q->where('photo_status', 'cgp_approved')
-                        ->whereNotNull('drive_file_id');
+                        ->whereNotNull('photo_url');
                 },
                 'gasInData',
                 'gasInData.photoApprovals' => function ($q) {
                     $q->where('photo_status', 'cgp_approved')
-                        ->whereNotNull('drive_file_id');
+                        ->whereNotNull('photo_url');
                 },
             ])
                 ->where('progress_status', 'done')
@@ -218,17 +218,17 @@ class ComprehensiveReportController extends Controller
             'skData',
             'skData.photoApprovals' => function ($q) {
                 $q->where('photo_status', 'cgp_approved')
-                    ->whereNotNull('drive_file_id');
+                    ->whereNotNull('photo_url');
             },
             'srData',
             'srData.photoApprovals' => function ($q) {
                 $q->where('photo_status', 'cgp_approved')
-                    ->whereNotNull('drive_file_id');
+                    ->whereNotNull('photo_url');
             },
             'gasInData',
             'gasInData.photoApprovals' => function ($q) {
                 $q->where('photo_status', 'cgp_approved')
-                    ->whereNotNull('drive_file_id');
+                    ->whereNotNull('photo_url');
             },
         ])
             ->where('progress_status', 'done')

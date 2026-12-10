@@ -6,7 +6,6 @@ use App\Http\Controllers\Controller;
 use App\Models\JalurCluster;
 use App\Models\JalurLineNumber;
 use App\Models\JalurTestPackage;
-use App\Services\GoogleDriveService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -110,7 +109,7 @@ class JalurTestPackageController extends Controller
         return view('jalur.test-package.show', compact('testPackage'));
     }
 
-    public function updateStep(Request $request, JalurTestPackage $testPackage, GoogleDriveService $driveService)
+    public function updateStep(Request $request, JalurTestPackage $testPackage)
     {
         // This method handles updates for Flushing, Pneumatic, etc.
         // We can differentiate steps/forms by a hidden input or infer from data.
@@ -134,38 +133,10 @@ class JalurTestPackageController extends Controller
 
         $validated = $request->validate($rules);
 
-        // Handle File Upload - Google Drive Integration
+        // Handle File Upload - simpan di disk lokal (public)
         if ($request->hasFile("{$step}_evidence")) {
-            $file = $request->file("{$step}_evidence");
-
-            try {
-                // Folder Structure: JALUR_TEST_DATA / ClusterName / PackageCode / Step
-                $clusterName = $testPackage->cluster->nama_cluster ?? 'Unclustered';
-                $packageCode = $testPackage->test_package_code;
-
-                // Ensure sanitized path
-                $folderPath = "JALUR_TEST_DATA/{$clusterName}/{$packageCode}/{$step}";
-
-                // Get or Create Folder ID recursively
-                $folderId = $driveService->ensureNestedFolders($folderPath);
-
-                // Upload File
-                $result = $driveService->uploadFile($file, $folderId);
-
-                // Save Web View Link (URL) to database
-                $testPackage->{"{$step}_evidence_path"} = $result['webViewLink'];
-
-            } catch (\Exception $e) {
-                Log::error('Failed to upload test package evidence to Drive: '.$e->getMessage());
-                // Fallback to local storage if Drive fails (optional, or just throw error)
-                // For now, let's notify user but maybe save locally as backup?
-                // Let's just create a flash error and fallback local
-                $path = $file->store("evidence/{$step}/{$testPackage->id}", 'public');
-                $testPackage->{"{$step}_evidence_path"} = $path;
-
-                // We will append warning message in return
-                session()->flash('warning', 'Gagal upload ke Google Drive, file disimpan di server lokal sebagai backup. Error: '.$e->getMessage());
-            }
+            $path = $request->file("{$step}_evidence")->store("evidence/{$step}/{$testPackage->id}", 'public');
+            $testPackage->{"{$step}_evidence_path"} = $path;
         }
 
         // Update Date & Notes

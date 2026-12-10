@@ -3,7 +3,6 @@
 namespace App\Console\Commands;
 
 use App\Services\FileUploadService;
-use App\Services\GoogleDriveService;
 use App\Services\NotificationService;
 use App\Services\PhotoApprovalService;
 use App\Services\TelegramService;
@@ -41,28 +40,8 @@ class TestAllServicesCommand extends Command
         }
         $this->newLine();
 
-        // Test 2: Google Drive Service
-        $this->info('=== 2. Google Drive Service ===');
-        try {
-            $gdrive = app(GoogleDriveService::class);
-            $result = $gdrive->testConnection();
-            if ($result['success']) {
-                $this->line('✓ Google Drive: Connected');
-                if (isset($result['user_email'])) {
-                    $this->line("  Email: {$result['user_email']}");
-                }
-            } else {
-                $this->error("✗ Google Drive: {$result['message']}");
-                $allPassed = false;
-            }
-        } catch (Exception $e) {
-            $this->error("✗ Google Drive: {$e->getMessage()}");
-            $allPassed = false;
-        }
-        $this->newLine();
-
-        // Test 3: Telegram Service
-        $this->info('=== 3. Telegram Service ===');
+        // Test 2: Telegram Service
+        $this->info('=== 2. Telegram Service ===');
         try {
             $telegram = app(TelegramService::class);
             if ($telegram->testConnection()) {
@@ -76,8 +55,8 @@ class TestAllServicesCommand extends Command
         }
         $this->newLine();
 
-        // Test 4: Service Dependencies
-        $this->info('=== 4. Service Dependencies ===');
+        // Test 3: Service Dependencies
+        $this->info('=== 3. Service Dependencies ===');
         try {
             // Test NotificationService
             $notificationService = app(NotificationService::class);
@@ -102,10 +81,9 @@ class TestAllServicesCommand extends Command
         }
         $this->newLine();
 
-        // Test 5: Configuration Check
-        $this->info('=== 5. Configuration Check ===');
+        // Test 4: Configuration Check
+        $this->info('=== 4. Configuration Check ===');
         $configs = [
-            'services.google_drive.service_account_json' => 'Google Drive Service Account',
             'services.telegram.bot_token' => 'Telegram Bot Token',
             'app.url' => 'Application URL',
         ];
@@ -121,15 +99,12 @@ class TestAllServicesCommand extends Command
                 }
             } else {
                 $this->error("✗ {$label}: NOT SET");
-                if (str_contains($key, 'google_drive')) {
-                    $allPassed = false; // Google Drive is critical
-                }
             }
         }
         $this->newLine();
 
-        // Test 6: File Permissions
-        $this->info('=== 6. File Permissions ===');
+        // Test 5: File Permissions
+        $this->info('=== 5. File Permissions ===');
         $directories = [
             storage_path('app'),
             storage_path('logs'),

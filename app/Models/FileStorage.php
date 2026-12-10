@@ -16,7 +16,6 @@ class FileStorage extends Model
         'original_filename',
         'stored_filename',
         'file_path',
-        'google_drive_id',
         'mime_type',
         'file_size',
         'file_hash',

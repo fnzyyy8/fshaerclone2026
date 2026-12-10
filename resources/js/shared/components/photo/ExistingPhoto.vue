@@ -24,11 +24,6 @@ const thumbFailed = ref(false);
 
 const urls = computed(() => (props.photo?.photo_url ? photoUrls(props.photo.photo_url) : null));
 const status = computed(() => statusStyle(props.photo?.photo_status));
-
-// The Drive thumbnail URL sometimes fails; fall back to the stored URL once.
-const thumbSrc = computed(() =>
-    urls.value && thumbFailed.value ? (props.photo?.photo_url ?? '') : (urls.value?.thumb ?? ''),
-);
 </script>
 
 <template>
@@ -39,7 +34,6 @@ const thumbSrc = computed(() =>
                 :src="urls.thumb"
                 :alt="label"
                 loading="lazy"
-                referrerpolicy="no-referrer"
                 class="h-32 w-full rounded-sm border bg-gray-50 object-cover"
                 @error="thumbFailed = true"
             />
@@ -49,13 +43,11 @@ const thumbSrc = computed(() =>
         </a>
         <img
             v-else
-            :src="thumbSrc"
+            :src="urls.thumb"
             :alt="label"
             loading="lazy"
-            referrerpolicy="no-referrer"
             class="h-32 w-full cursor-zoom-in rounded-sm border object-cover"
             @click="viewerOpen = true"
-            @error="thumbFailed = true"
         />
 
         <span class="absolute top-1 left-1 rounded-sm bg-black/60 px-2 py-0.5 text-[11px] text-white">

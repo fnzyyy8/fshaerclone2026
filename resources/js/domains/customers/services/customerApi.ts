@@ -1,4 +1,4 @@
-import type { CustomerFilters, SelectedCustomer, SyncPreview } from '@/domains/customers/types/customer';
+import type { CustomerFilters, SelectedCustomer } from '@/domains/customers/types/customer';
 import { api } from '@/shared/utils/api';
 
 // JSON endpoints behind the customers pages.
@@ -17,12 +17,6 @@ export function fetchAllCustomerIds(filters: Partial<CustomerFilters>) {
         { url: '/customers/get-all-ids', params: { search: filters.search, status: filters.status, progress: filters.progress_status } },
         'Gagal memilih semua customer',
     );
-}
-
-export async function fetchSyncPreview(): Promise<SyncPreview & { error?: string }> {
-    const result = await api<SyncPreview & { error?: string }>({ url: '/customers/sync-preview' }, 'Gagal memuat data sync');
-    // This endpoint answers without a `success` flag; an `error` key means failure.
-    return result;
 }
 
 export function validateCustomerWithNotes(reffId: string, notes: string) {

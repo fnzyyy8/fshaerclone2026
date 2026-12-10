@@ -55,20 +55,20 @@ class QueueCheckTest extends TestCase
 
     public function test_fails_on_a_recent_failed_job_and_names_it(): void
     {
-        $this->failedJob('App\\Jobs\\SyncJointToGoogleSheets', now()->subMinutes(5));
-        $this->failedJob('App\\Jobs\\SyncJointToGoogleSheets', now()->subMinutes(3));
+        $this->failedJob('App\\Jobs\\SendBroadcastPush', now()->subMinutes(5));
+        $this->failedJob('App\\Jobs\\SendBroadcastPush', now()->subMinutes(3));
 
         $result = QueueCheck::new()->run();
 
         $this->assertSame(Status::failed()->value, $result->status->value);
         $this->assertStringContainsString('2 job gagal', $result->notificationMessage);
-        $this->assertStringContainsString('SyncJointToGoogleSheets ×2', $result->notificationMessage);
+        $this->assertStringContainsString('SendBroadcastPush ×2', $result->notificationMessage);
         $this->assertStringContainsString('queue:failed', $result->notificationMessage);
     }
 
     public function test_old_failures_do_not_keep_alerting(): void
     {
-        $this->failedJob('App\\Jobs\\SyncJointToGoogleSheets', now()->subHours(2));
+        $this->failedJob('App\\Jobs\\SendBroadcastPush', now()->subHours(2));
 
         $this->assertSame(Status::ok()->value, QueueCheck::new()->run()->status->value);
     }

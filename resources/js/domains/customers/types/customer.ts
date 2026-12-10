@@ -60,7 +60,6 @@ export type DocType = 'gas_in' | 'mgrt' | 'ba_sk' | 'isometrik_sk' | 'isometrik_
 
 export interface CustomerPermissions {
     docTypes: DocType[];
-    sync: boolean;
     import: boolean;
     export: boolean;
     create: boolean;
@@ -73,27 +72,6 @@ export interface CustomerPermissions {
 export interface SelectedCustomer {
     reff_id_pelanggan: string;
     nama_pelanggan: string;
-}
-
-/** GET /customers/sync-preview */
-export interface SyncRow {
-    reff_id_pelanggan?: string;
-    nama_pelanggan?: string;
-    alamat?: string;
-    no_telepon?: string;
-    kelurahan?: string;
-    rt?: string;
-    rw?: string;
-    progress_status?: string;
-}
-
-export interface SyncPreview {
-    new: SyncRow[];
-    updated: { data: SyncRow; differences: Record<string, { old: string | null; new: string | null }> }[];
-    unchanged: SyncRow[];
-    reff_id_changed?: { old_reff_id: string; new_reff_id: string; nama_pelanggan?: string; progress_status?: string }[];
-    deleted?: SyncRow[];
-    deleted_with_progress?: SyncRow[];
 }
 
 // ── Detail page (customers/Show) ────────────────────────────────────────────

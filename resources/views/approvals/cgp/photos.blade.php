@@ -1037,7 +1037,6 @@
                                         @elseif($photo->photo_url && !empty(trim($photo->photo_url)))
                                             @php
                                                 $imageUrl = $photo->photo_url;
-                                                $fileId = null;
                                                 $isPdf = false;
 
                                                 // Check for PDF extension or mime type
@@ -1046,30 +1045,11 @@
                                                     $isPdf = true;
                                                 }
 
-                                                if (str_contains($imageUrl, 'drive.google.com')) {
-                                                    if (preg_match('/\/file\/d\/([a-zA-Z0-9_-]+)/', $imageUrl, $matches)) {
-                                                        $fileId = $matches[1];
-                                                    } elseif (preg_match('/id=([a-zA-Z0-9_-]+)/', $imageUrl, $matches)) {
-                                                        $fileId = $matches[1];
-                                                    } elseif (preg_match('/\/d\/([a-zA-Z0-9_-]+)/', $imageUrl, $matches)) {
-                                                        $fileId = $matches[1];
-                                                    }
-
-                                                // Use Google's high-quality image URL (lh3.googleusercontent.com) for Images
-                                                // Use Drive thumbnail for PDFs (because lh3 fails for PDFs)
-                                                if ($fileId) {
-                                                    if (!$isPdf) {
-                                                        $imageUrl = "https://lh3.googleusercontent.com/d/{$fileId}";
-                                                    } else {
-                                                        $imageUrl = "https://drive.google.com/thumbnail?id={$fileId}&sz=w1000";
-                                                    }
-                                                }
-                                                }
                                             @endphp
 
                                             @if($isPdf)
                                                 @php
-                                                    $pdfThumbnailUrl = $fileId ? "https://drive.google.com/thumbnail?id={$fileId}&sz=w400" : $imageUrl;
+                                                    $pdfThumbnailUrl = $imageUrl;
                                                 @endphp
                                                  <div class="relative group h-48">
                                                     <img src="{{ $pdfThumbnailUrl }}"
@@ -1097,10 +1077,7 @@
                                                      alt="{{ $photo->photo_field_name }}"
                                                      class="photo-preview w-full h-48 object-cover"
                                                      onclick="openPhotoModal('{{ $imageUrl }}')"
-                                                     data-file-id="{{ $fileId }}"
-                                                     data-original-url="{{ $photo->photo_url }}"
-                                                     referrerpolicy="no-referrer"
-                                                     onerror="this.onerror=null; this.src='https://drive.google.com/thumbnail?id={{ $fileId }}&sz=w1000';"
+                                                     onerror="showImageUnavailable(this)"
                                                      loading="lazy">
                                             @endif
                                         @else
@@ -1656,26 +1633,8 @@ function rejectPhoto(photoId) {
 
 // Revert approval with confirmation dialog
 function revertApproval(photoId, photoUrl) {
-    // Convert Google Drive view link using the same logic as main page
-    let imageUrl = photoUrl;
-    let fileId = null;
-
-    if (photoUrl.includes('drive.google.com')) {
-        // Extract file ID from Google Drive URL
-        const match = photoUrl.match(/\/file\/d\/([a-zA-Z0-9_-]+)/);
-        if (match) {
-            fileId = match[1];
-            // Use lh3.googleusercontent.com like in the main page
-            imageUrl = `https://lh3.googleusercontent.com/d/${fileId}`;
-        }
-    }
-
-    // Prepare alternative URLs for fallback
-    const alternativeUrls = fileId ? [
-        `https://lh3.googleusercontent.com/d/${fileId}`,
-        `https://drive.google.com/uc?export=view&id=${fileId}`,
-        `https://drive.google.com/uc?id=${fileId}`,
-    ] : [imageUrl];
+    const imageUrl = photoUrl;
+    const alternativeUrls = [imageUrl];
 
     // Show confirmation dialog with photo preview using SweetAlert2
     Swal.fire({
@@ -2074,39 +2033,8 @@ function showToast(type, message) {
     }, autoRemoveTime);
 }
 
-// Google Drive URL fallback function
-function tryAlternativeUrls(imgElement) {
-    const fileId = imgElement.dataset.fileId;
-    if (!fileId) {
-        imgElement.parentElement.innerHTML = '<div class="flex flex-col items-center justify-center h-48 text-red-400"><svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.964-.833-2.732 0L4.082 15.5c-.77.833.192 2.5 1.732 2.5z"></path></svg><p class="text-xs mt-2">Image unavailable</p></div>';
-        return;
-    }
-
-    const alternatives = [
-        `https://drive.google.com/uc?export=view&id=${fileId}`,
-        `https://drive.google.com/uc?id=${fileId}`,
-        `https://docs.google.com/uc?id=${fileId}`
-    ];
-
-    let currentIndex = imgElement.dataset.attemptIndex || 0;
-    currentIndex = parseInt(currentIndex);
-
-    if (currentIndex < alternatives.length) {
-        imgElement.dataset.attemptIndex = currentIndex + 1;
-        imgElement.src = alternatives[currentIndex];
-    } else {
-        // All alternatives failed, show error with original URL
-        const originalUrl = imgElement.dataset.originalUrl || imgElement.src;
-        imgElement.parentElement.innerHTML = `
-            <div class="flex flex-col items-center justify-center h-48 text-red-400 p-4">
-                <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.964-.833-2.732 0L4.082 15.5c-.77.833.192 2.5 1.732 2.5z"></path></svg>
-            <p class="text-xs mt-2 text-center">Image failed to load</p>
-            <p class="text-xs text-gray-500 mt-1 break-all">File ID: ${fileId}</p>
-            <a href="${originalUrl}" target="_blank" class="text-xs text-blue-500 mt-2 hover:underline">Open in Drive</a>
-        </div>
-        `;
-    }
+function showImageUnavailable(imgElement) {
+    imgElement.parentElement.innerHTML = '<div class="flex flex-col items-center justify-center h-48 text-red-400"><i class="fas fa-exclamation-triangle text-2xl"></i><p class="text-xs mt-2">Image unavailable</p></div>';
 }
 
 // Handle photo error in revert modal with alternative URLs

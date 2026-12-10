@@ -344,10 +344,12 @@ class ComprehensiveExportService
 
         $photo = $moduleData->photoApprovals->firstWhere('photo_field_name', $photoFieldName);
 
-        if (! $photo || ! $photo->drive_file_id) {
+        if (! $photo || empty($photo->photo_url)) {
             return '-';
         }
 
-        return "https://drive.google.com/file/d/{$photo->drive_file_id}/view";
+        return str_starts_with($photo->photo_url, 'http')
+            ? $photo->photo_url
+            : asset('storage/'.ltrim($photo->photo_url, '/'));
     }
 }

@@ -15,11 +15,8 @@
 
     $hasRecall   = $summary['recall'] > 0;
     $toCommit    = $summary['new'] + $summary['update'] + $summary['recall'];
-    $isSheetSync = $isSheetSync ?? false;
 
-    $commitAction = $isSheetSync
-        ? route('jalur.joint.import.sheet-sync-commit')
-        : route('jalur.joint.import.execute');
+    $commitAction = route('jalur.joint.import.execute');
 @endphp
 
 <div class="container mx-auto px-6 py-8">
@@ -265,9 +262,6 @@
                             <td class="px-4 py-2 font-mono text-gray-600">{{ $item['row'] }}</td>
                             <td class="px-4 py-2">
                                 <code class="text-red-700 font-semibold">{{ $item['data']['joint_number'] }}</code>
-                                @if(!empty($item['data']['foto_hyperlink']) && $item['photo_changed'])
-                                    <span class="ml-1 text-xs bg-red-100 text-red-600 px-1 rounded-sm">foto diupdate</span>
-                                @endif
                             </td>
                             <td class="px-4 py-2">
                                 <span class="text-xs bg-red-200 text-red-800 px-2 py-0.5 rounded-full">{{ $item['previous_status'] }}</span>
@@ -287,7 +281,7 @@
                                     @endforeach
                                     </ul>
                                 @else
-                                    <span class="text-xs text-gray-400">Perubahan foto saja</span>
+                                    <span class="text-xs text-gray-400">Tidak ada perubahan field</span>
                                 @endif
                             </td>
                         </tr>
@@ -347,7 +341,7 @@
                                     @endforeach
                                     </ul>
                                 @else
-                                    <span class="text-xs text-gray-400">Perubahan foto saja</span>
+                                    <span class="text-xs text-gray-400">Tidak ada perubahan field</span>
                                 @endif
                             </td>
                         </tr>
@@ -380,7 +374,6 @@
                             <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Tanggal</th>
                             <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Line From → To</th>
                             <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Tipe</th>
-                            <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Foto</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-gray-100">
@@ -397,17 +390,6 @@
                             </td>
                             <td class="px-4 py-2">
                                 <span class="text-xs bg-blue-100 text-blue-700 px-2 py-0.5 rounded-full">{{ $item['data']['tipe_penyambungan'] }}</span>
-                            </td>
-                            <td class="px-4 py-2">
-                                @if(!empty($item['data']['foto_hyperlink']))
-                                    <a href="{{ $item['data']['foto_hyperlink'] }}" target="_blank"
-                                       class="inline-flex items-center gap-1 text-green-600 text-xs underline hover:opacity-80">
-                                        ✓ ada
-                                        <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/></svg>
-                                    </a>
-                                @else
-                                    <span class="text-gray-300 text-xs">–</span>
-                                @endif
                             </td>
                         </tr>
                         @endforeach
@@ -436,7 +418,6 @@
                             <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Joint Number</th>
                             <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Status</th>
                             <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Perubahan (lama → baru)</th>
-                            <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Foto</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-gray-100">
@@ -474,17 +455,6 @@
                                     </ul>
                                 @else
                                     <span class="text-xs text-gray-400">Tidak ada perubahan field</span>
-                                @endif
-                            </td>
-                            <td class="px-4 py-2 text-xs">
-                                @if(!empty($item['data']['foto_hyperlink']))
-                                    <a href="{{ $item['data']['foto_hyperlink'] }}" target="_blank"
-                                       class="inline-flex items-center gap-1 {{ ($item['photo_changed'] ?? false) ? 'text-blue-600' : 'text-gray-400' }} underline hover:opacity-80">
-                                        {{ ($item['photo_changed'] ?? false) ? '✓ diupdate' : 'ada' }}
-                                        <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/></svg>
-                                    </a>
-                                @else
-                                    <span class="text-gray-300">–</span>
                                 @endif
                             </td>
                         </tr>

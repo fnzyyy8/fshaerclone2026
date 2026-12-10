@@ -13,10 +13,8 @@ use App\Models\SkData;
 use App\Models\SrData;
 use App\Services\BaReviewService;
 use App\Services\FolderOrganizationService;
-use App\Services\GoogleDriveService;
 use App\Services\NotificationService;
 use App\Services\PhotoApprovalService;
-use Carbon\Carbon;
 use Exception;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
@@ -25,7 +23,6 @@ use Illuminate\Routing\Controllers\Middleware;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Str;
 
 class CgpApprovalController extends Controller implements HasMiddleware
 {
@@ -1066,8 +1063,6 @@ class CgpApprovalController extends Controller implements HasMiddleware
                 if ($photoApproval->module_name === 'jalur_lowering') {
                     $loweringData = JalurLoweringData::find($photoApproval->module_record_id);
                     if ($loweringData && $photoApproval->photo_status === 'cgp_approved') {
-                        // Move photo to ACC_CGP folder
-                        $this->movePhotoToAccFolder($photoApproval, $loweringData);
                         // Update to acc_cgp if all required photos for this record are approved
                         $this->updateJalurStatus($loweringData, 'cgp');
                     } elseif ($loweringData && $photoApproval->photo_status === 'cgp_rejected') {
@@ -1077,8 +1072,6 @@ class CgpApprovalController extends Controller implements HasMiddleware
                 } elseif ($photoApproval->module_name === 'jalur_joint') {
                     $jointData = JalurJointData::find($photoApproval->module_record_id);
                     if ($jointData && $photoApproval->photo_status === 'cgp_approved') {
-                        // Move photo to ACC_CGP folder
-                        $this->movePhotoToAccFolder($photoApproval, $jointData);
                         // Update to acc_cgp if all required photos for this record are approved
                         $this->updateJalurStatus($jointData, 'cgp');
                     } elseif ($jointData && $photoApproval->photo_status === 'cgp_rejected') {
@@ -1177,87 +1170,6 @@ class CgpApprovalController extends Controller implements HasMiddleware
             Log::error('CGP jalur photos error: '.$e->getMessage());
 
             return back()->with('error', 'Terjadi kesalahan saat memuat foto jalur');
-        }
-    }
-
-    private function movePhotoToAccFolder($photoApproval, $moduleData)
-    {
-        try {
-            $originalUrl = $photoApproval->photo_url;
-
-            // Skip if photo URL is not a Google Drive URL
-            if (! str_contains($originalUrl, 'drive.google.com') && ! str_contains($originalUrl, 'googleusercontent.com')) {
-                Log::info('Skipping non-Google Drive photo move', ['photo_id' => $photoApproval->id, 'url' => $originalUrl]);
-
-                return;
-            }
-
-            $googleDriveService = app(GoogleDriveService::class);
-
-            // Determine module path and identifiers
-            if ($photoApproval->module_name === 'jalur_lowering') {
-                $moduleType = 'jalur_lowering';
-                $identifier = $moduleData->lineNumber->line_number;
-                $clusterName = $moduleData->lineNumber->cluster->nama_cluster;
-                $clusterSlug = Str::slug($clusterName, '_');
-                $tanggalFolder = Carbon::parse($moduleData->tanggal_jalur)->format('Y-m-d');
-            } else { // jalur_joint
-                $moduleType = 'jalur_joint';
-                $identifier = $moduleData->nomor_joint;
-                $clusterName = $moduleData->cluster->nama_cluster;
-                $clusterSlug = Str::slug($clusterName, '_');
-                $tanggalFolder = Carbon::parse($moduleData->tanggal_joint)->format('Y-m-d');
-            }
-
-            // Create ACC_CGP folder path: jalur_lowering_acc_cgp/cluster_slug/LineNumber/Date/
-            $accFolderPath = "{$moduleType}_acc_cgp/{$clusterSlug}/{$identifier}/{$tanggalFolder}";
-
-            // Extract file ID from Google Drive URL
-            $fileId = null;
-            if (preg_match('/\/file\/d\/([a-zA-Z0-9_-]+)/', $originalUrl, $matches)) {
-                $fileId = $matches[1];
-            } elseif (preg_match('/id=([a-zA-Z0-9_-]+)/', $originalUrl, $matches)) {
-                $fileId = $matches[1];
-            } elseif (preg_match('/\/d\/([a-zA-Z0-9_-]+)/', $originalUrl, $matches)) {
-                $fileId = $matches[1];
-            }
-
-            if (! $fileId) {
-                Log::warning('Could not extract file ID from photo URL', [
-                    'photo_id' => $photoApproval->id,
-                    'url' => $originalUrl,
-                ]);
-
-                return;
-            }
-
-            // Generate new filename with ACC prefix
-            $timestamp = now()->format('Y-m-d_H-i-s');
-            $fieldSlug = str_replace(['foto_evidence_', '_'], ['', '-'], $photoApproval->photo_field_name);
-            $newFileName = "ACC_CGP_{$identifier}_{$timestamp}_{$fieldSlug}";
-
-            // Copy file to ACC folder
-            $newFileId = $googleDriveService->copyFileToFolder($fileId, $accFolderPath, $newFileName);
-
-            if ($newFileId) {
-                $newUrl = "https://drive.google.com/file/d/{$newFileId}/view";
-
-                // Update photo approval with new URL
-                $photoApproval->update(['photo_url' => $newUrl]);
-
-                Log::info('Photo moved to ACC_CGP folder successfully', [
-                    'photo_id' => $photoApproval->id,
-                    'original_url' => $originalUrl,
-                    'new_url' => $newUrl,
-                    'acc_folder_path' => $accFolderPath,
-                ]);
-            }
-
-        } catch (Exception $e) {
-            Log::error('Failed to move photo to ACC_CGP folder', [
-                'photo_id' => $photoApproval->id,
-                'error' => $e->getMessage(),
-            ]);
         }
     }
 }

@@ -39,30 +39,6 @@ class ImportPageTest extends TestCase
             ->assertInertia(fn (Assert $page) => $page->component('imports/SimpleImport', false)->where('results', null));
     }
 
-    public function test_evidence_page_renders(): void
-    {
-        $this->actingAs($this->admin())
-            ->get('/imports/evidence')
-            ->assertOk()
-            ->assertInertia(fn (Assert $page) => $page
-                ->component('imports/Evidence', false)
-                ->where('importUrl', route('imports.evidence.import'))
-            );
-    }
-
-    public function test_old_berita_acara_form_redirects_to_evidence(): void
-    {
-        $this->actingAs($this->admin())->get('/imports/sk-berita-acara')->assertRedirect(route('imports.evidence.form'));
-    }
-
-    public function test_evidence_import_validation_answers_json(): void
-    {
-        $this->actingAs($this->admin())
-            ->postJson('/imports/evidence', [])
-            ->assertStatus(422)
-            ->assertJsonValidationErrors(['file', 'drive_folder_link', 'module']);
-    }
-
     public function test_customer_bulk_page_renders_columns_and_preview(): void
     {
         $this->actingAs($this->admin())

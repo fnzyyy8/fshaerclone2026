@@ -6,24 +6,17 @@ use App\Models\JalurCluster;
 use App\Models\JalurLineNumber;
 use App\Models\JalurLoweringData;
 use App\Models\PhotoApproval;
-use App\Services\GoogleDriveService;
-use Carbon\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Validator;
-use Illuminate\Support\Str;
 use Maatwebsite\Excel\Concerns\ToCollection;
 use Maatwebsite\Excel\Concerns\WithChunkReading;
-use Maatwebsite\Excel\Concerns\WithEvents;
 use Maatwebsite\Excel\Concerns\WithHeadingRow;
-use Maatwebsite\Excel\Events\BeforeSheet;
-use PhpOffice\PhpSpreadsheet\Cell\Coordinate;
-use PhpOffice\PhpSpreadsheet\IOFactory;
 use PhpOffice\PhpSpreadsheet\Shared\Date;
 
-class JalurLoweringImport implements ToCollection, WithChunkReading, WithEvents, WithHeadingRow
+class JalurLoweringImport implements ToCollection, WithChunkReading, WithHeadingRow
 {
     private const APPROVED_STATUSES = ['acc_tracer', 'acc_cgp'];
 
@@ -41,10 +34,6 @@ class JalurLoweringImport implements ToCollection, WithChunkReading, WithEvents,
     private bool $allowRecall;
 
     private string $filePath;
-
-    private GoogleDriveService $googleDriveService;
-
-    private array $hyperlinks = [];
 
     private array $rowMapping = [];
 
@@ -71,18 +60,6 @@ class JalurLoweringImport implements ToCollection, WithChunkReading, WithEvents,
         $this->filePath = $filePath;
         $this->forceUpdate = $forceUpdate;
         $this->allowRecall = $allowRecall;
-        $this->googleDriveService = app(GoogleDriveService::class);
-    }
-
-    public function registerEvents(): array
-    {
-        return [
-            BeforeSheet::class => function () {
-                if (! empty($this->filePath) && file_exists($this->filePath)) {
-                    $this->extractAllHyperlinks();
-                }
-            },
-        ];
     }
 
     public function headingRow(): int
@@ -122,79 +99,6 @@ class JalurLoweringImport implements ToCollection, WithChunkReading, WithEvents,
             'allow_recall' => $this->allowRecall,
             'details' => $this->results,
         ];
-    }
-
-    private function extractAllHyperlinks(): void
-    {
-        try {
-            $spreadsheet = IOFactory::load($this->filePath);
-            $worksheet = $spreadsheet->getActiveSheet();
-            $highestRow = $worksheet->getHighestRow();
-            $highestColumn = $worksheet->getHighestColumn();
-            $highestColumnIndex = Coordinate::columnIndexFromString($highestColumn);
-
-            for ($row = 2; $row <= $highestRow; $row++) {
-                $lineNumber = $worksheet->getCell('C'.$row)->getValue();
-                $tanggal = $worksheet->getCell('D'.$row)->getValue();
-                $tipeBongkaran = $worksheet->getCell('F'.$row)->getValue();
-                $lowering = $worksheet->getCell('G'.$row)->getValue();
-                $bongkaran = $worksheet->getCell('H'.$row)->getValue();
-                $kedalaman = $worksheet->getCell('I'.$row)->getValue();
-
-                if ($tanggal && is_numeric($tanggal)) {
-                    try {
-                        $tanggal = Date::excelToDateTimeObject($tanggal)->format('Y-m-d');
-                    } catch (\Exception $e) {
-                        // keep original
-                    }
-                }
-
-                if ($lineNumber && $tanggal && $tipeBongkaran) {
-                    $key = implode('|', [
-                        $lineNumber,
-                        $tanggal,
-                        $tipeBongkaran,
-                        (float) ($lowering ?? 0),
-                        (float) ($bongkaran ?? 0),
-                        $kedalaman === null || $kedalaman === '' ? '' : (int) round((float) $kedalaman),
-                    ]);
-                    $this->rowMapping[$key] = $row;
-                }
-
-                for ($col = 1; $col <= $highestColumnIndex; $col++) {
-                    $cellCoordinate = Coordinate::stringFromColumnIndex($col).$row;
-                    $cell = $worksheet->getCell($cellCoordinate);
-
-                    if ($cell->getHyperlink() && $cell->getHyperlink()->getUrl()) {
-                        $columnLetter = Coordinate::stringFromColumnIndex($col);
-                        $this->hyperlinks[$row][$columnLetter] = $cell->getHyperlink()->getUrl();
-                    }
-                }
-            }
-        } catch (\Exception $e) {
-            Log::error('Failed to extract hyperlinks', ['file' => $this->filePath, 'error' => $e->getMessage()]);
-        }
-    }
-
-    private function getHyperlink(int $excelRow, string $columnName): ?string
-    {
-        $columnMap = [
-            'lowering' => 'G',
-            'bongkaran' => 'H',
-            'cassing_quantity' => 'J',
-            'marker_tape_quantity' => 'K',
-            'concrete_slab_quantity' => 'L',
-            'landasan_quantity' => 'M',
-            'mc_0' => 'N',
-            'mc_100' => 'O',
-        ];
-
-        $letter = $columnMap[$columnName] ?? null;
-        if (! $letter) {
-            return null;
-        }
-
-        return $this->hyperlinks[$excelRow][$letter] ?? null;
     }
 
     public function collection(Collection $rows): void
@@ -408,12 +312,6 @@ class JalurLoweringImport implements ToCollection, WithChunkReading, WithEvents,
             return [false, $validationData, $validator->errors()->all()];
         }
 
-        $validationData['lowering_link'] = $this->getHyperlink($excelRowNumber, 'lowering');
-        $validationData['cassing_link'] = $this->getHyperlink($excelRowNumber, 'cassing_quantity');
-        $validationData['marker_tape_link'] = $this->getHyperlink($excelRowNumber, 'marker_tape_quantity');
-        $validationData['concrete_slab_link'] = $this->getHyperlink($excelRowNumber, 'concrete_slab_quantity');
-        $validationData['landasan_link'] = $this->getHyperlink($excelRowNumber, 'landasan_quantity');
-
         return [true, $validationData, []];
     }
 
@@ -520,7 +418,7 @@ class JalurLoweringImport implements ToCollection, WithChunkReading, WithEvents,
         $isApproved = in_array($existing->status_laporan, self::APPROVED_STATUSES);
         $diff = $this->computeDiff($existing, $data);
 
-        if (empty($diff['krusial']) && empty($diff['non_krusial']) && empty($diff['photos'])) {
+        if (empty($diff['krusial']) && empty($diff['non_krusial'])) {
             $this->results['skip_no_change'][] = [
                 'row' => $excelRowNumber,
                 'line_number' => $fullLineNumber,
@@ -556,18 +454,12 @@ class JalurLoweringImport implements ToCollection, WithChunkReading, WithEvents,
                 'new_type' => gettype($e['new']),
                 'will_apply' => $e['will_apply'],
             ], $diff['krusial']),
-            'photos' => array_map(fn ($e) => [
-                'field' => $e['field'],
-                'old' => $e['old'],
-                'new' => $e['new'],
-                'will_apply' => $e['will_apply'],
-            ], $diff['photos']),
         ]);
 
         if ($isApproved) {
-            $hasKrusialOrPhoto = ! empty($diff['krusial']) || ! empty($diff['photos']);
+            $hasKrusial = ! empty($diff['krusial']);
 
-            if ($hasKrusialOrPhoto && ! $this->allowRecall) {
+            if ($hasKrusial && ! $this->allowRecall) {
                 $this->results['skip_approved'][] = [
                     'row' => $excelRowNumber,
                     'line_number' => $fullLineNumber,
@@ -582,7 +474,7 @@ class JalurLoweringImport implements ToCollection, WithChunkReading, WithEvents,
                 return;
             }
 
-            if ($hasKrusialOrPhoto && $this->allowRecall) {
+            if ($hasKrusial && $this->allowRecall) {
                 $this->results['recall'][] = [
                     'row' => $excelRowNumber,
                     'line_number' => $fullLineNumber,
@@ -637,7 +529,7 @@ class JalurLoweringImport implements ToCollection, WithChunkReading, WithEvents,
 
     private function computeDiff(JalurLoweringData $existing, array $data): array
     {
-        $diff = ['non_krusial' => [], 'krusial' => [], 'photos' => []];
+        $diff = ['non_krusial' => [], 'krusial' => []];
 
         $fieldMap = [
             'nama_jalan' => $data['nama_jalan'] ?? null,
@@ -673,8 +565,6 @@ class JalurLoweringImport implements ToCollection, WithChunkReading, WithEvents,
             }
         }
 
-        $diff['photos'] = $this->computePhotoDiff($existing, $data);
-
         return $diff;
     }
 
@@ -690,76 +580,6 @@ class JalurLoweringImport implements ToCollection, WithChunkReading, WithEvents,
         return ((string) ($old ?? '')) === ((string) ($new ?? ''));
     }
 
-    private function computePhotoDiff(JalurLoweringData $existing, array $data): array
-    {
-        $existingPhotos = PhotoApproval::where('module_name', 'jalur_lowering')
-            ->where('module_record_id', $existing->id)
-            ->get()
-            ->keyBy('photo_field_name');
-
-        $photoMap = [
-            'foto_evidence_penggelaran_bongkaran' => [
-                'link' => $data['lowering_link'] ?? null,
-                'guard' => true,
-            ],
-            'foto_evidence_cassing' => [
-                'link' => $data['cassing_link'] ?? null,
-                'guard' => ! empty($data['cassing_quantity']),
-            ],
-            'foto_evidence_marker_tape' => [
-                'link' => $data['marker_tape_link'] ?? null,
-                'guard' => ! empty($data['marker_tape_quantity']),
-            ],
-            'foto_evidence_concrete_slab' => [
-                'link' => $data['concrete_slab_link'] ?? null,
-                'guard' => ! empty($data['concrete_slab_quantity']),
-            ],
-            'foto_evidence_landasan' => [
-                'link' => $data['landasan_link'] ?? null,
-                'guard' => ! empty($data['landasan_quantity']),
-            ],
-        ];
-
-        $changes = [];
-        foreach ($photoMap as $fieldName => $cfg) {
-            if (! $cfg['guard'] || empty($cfg['link'])) {
-                continue;
-            }
-
-            $existingPhoto = $existingPhotos->get($fieldName);
-
-            if (! $existingPhoto) {
-                $changes[] = [
-                    'field' => $fieldName,
-                    'old' => null,
-                    'new' => $cfg['link'],
-                    'will_apply' => true,
-                ];
-
-                continue;
-            }
-
-            $oldLink = $existingPhoto->drive_link;
-
-            if (empty($oldLink)) {
-                continue;
-            }
-
-            if ($oldLink === $cfg['link']) {
-                continue;
-            }
-
-            $changes[] = [
-                'field' => $fieldName,
-                'old' => $oldLink,
-                'new' => $cfg['link'],
-                'will_apply' => $this->forceUpdate,
-            ];
-        }
-
-        return $changes;
-    }
-
     private function buildPreviewData(array $data): array
     {
         return [
@@ -773,11 +593,6 @@ class JalurLoweringImport implements ToCollection, WithChunkReading, WithEvents,
             'concrete_slab_quantity' => $data['concrete_slab_quantity'] ?? null,
             'landasan_quantity' => $data['landasan_quantity'] ?? null,
             'keterangan' => $data['keterangan'] ?? null,
-            'has_photos' => ! empty($data['lowering_link'])
-                || ! empty($data['cassing_link'])
-                || ! empty($data['marker_tape_link'])
-                || ! empty($data['concrete_slab_link'])
-                || ! empty($data['landasan_link']),
         ];
     }
 
@@ -839,8 +654,6 @@ class JalurLoweringImport implements ToCollection, WithChunkReading, WithEvents,
                 'updated_by' => Auth::id(),
             ]);
 
-            $this->uploadPhotosForNew($lowering, $data);
-
             DB::commit();
         } catch (\Exception $e) {
             DB::rollBack();
@@ -880,10 +693,6 @@ class JalurLoweringImport implements ToCollection, WithChunkReading, WithEvents,
             if (! empty($updateData)) {
                 $updateData['updated_by'] = Auth::id();
                 $existing->update($updateData);
-            }
-
-            if (! $onlyNonKrusial) {
-                $this->applyPhotoChanges($existing, $diff['photos']);
             }
 
             DB::commit();
@@ -933,8 +742,6 @@ class JalurLoweringImport implements ToCollection, WithChunkReading, WithEvents,
                     'cgp_rejected_at' => null,
                 ]);
 
-            $this->replacePhotosWithNewLinks($existing, $data);
-
             Log::info('Lowering record recalled from approval via import', [
                 'lowering_id' => $existing->id,
                 'previous_status' => $existing->getOriginal('status_laporan'),
@@ -945,109 +752,6 @@ class JalurLoweringImport implements ToCollection, WithChunkReading, WithEvents,
         } catch (\Exception $e) {
             DB::rollBack();
             throw $e;
-        }
-    }
-
-    private function uploadPhotosForNew(JalurLoweringData $lowering, array $data): void
-    {
-        $map = [
-            'foto_evidence_penggelaran_bongkaran' => ['link' => $data['lowering_link'] ?? null, 'guard' => true],
-            'foto_evidence_cassing' => ['link' => $data['cassing_link'] ?? null, 'guard' => ! empty($data['cassing_quantity'])],
-            'foto_evidence_marker_tape' => ['link' => $data['marker_tape_link'] ?? null, 'guard' => ! empty($data['marker_tape_quantity'])],
-            'foto_evidence_concrete_slab' => ['link' => $data['concrete_slab_link'] ?? null, 'guard' => ! empty($data['concrete_slab_quantity'])],
-            'foto_evidence_landasan' => ['link' => $data['landasan_link'] ?? null, 'guard' => ! empty($data['landasan_quantity'])],
-        ];
-
-        foreach ($map as $fieldName => $cfg) {
-            if ($cfg['guard'] && ! empty($cfg['link'])) {
-                $this->uploadPhotoFromDriveLink($lowering, $fieldName, $cfg['link']);
-            }
-        }
-    }
-
-    private function applyPhotoChanges(JalurLoweringData $lowering, array $photoDiff): void
-    {
-        foreach ($photoDiff as $change) {
-            if (! $change['will_apply']) {
-                continue;
-            }
-
-            PhotoApproval::where('module_name', 'jalur_lowering')
-                ->where('module_record_id', $lowering->id)
-                ->where('photo_field_name', $change['field'])
-                ->delete();
-
-            $this->uploadPhotoFromDriveLink($lowering, $change['field'], $change['new']);
-        }
-    }
-
-    private function replacePhotosWithNewLinks(JalurLoweringData $lowering, array $data): void
-    {
-        $map = [
-            'foto_evidence_penggelaran_bongkaran' => $data['lowering_link'] ?? null,
-            'foto_evidence_cassing' => ! empty($data['cassing_quantity']) ? ($data['cassing_link'] ?? null) : null,
-            'foto_evidence_marker_tape' => ! empty($data['marker_tape_quantity']) ? ($data['marker_tape_link'] ?? null) : null,
-            'foto_evidence_concrete_slab' => ! empty($data['concrete_slab_quantity']) ? ($data['concrete_slab_link'] ?? null) : null,
-            'foto_evidence_landasan' => ! empty($data['landasan_quantity']) ? ($data['landasan_link'] ?? null) : null,
-        ];
-
-        foreach ($map as $fieldName => $newLink) {
-            if (empty($newLink)) {
-                continue;
-            }
-
-            $existing = PhotoApproval::where('module_name', 'jalur_lowering')
-                ->where('module_record_id', $lowering->id)
-                ->where('photo_field_name', $fieldName)
-                ->first();
-
-            if ($existing && $existing->drive_link === $newLink) {
-                continue;
-            }
-
-            if ($existing) {
-                $existing->delete();
-            }
-
-            $this->uploadPhotoFromDriveLink($lowering, $fieldName, $newLink);
-        }
-    }
-
-    private function uploadPhotoFromDriveLink(JalurLoweringData $lowering, string $fieldName, string $driveLink): void
-    {
-        try {
-            $lineNumberStr = $lowering->lineNumber->line_number;
-            $clusterName = $lowering->lineNumber->cluster->nama_cluster;
-            $clusterSlug = Str::slug($clusterName, '_');
-            $tanggalFolder = Carbon::parse($lowering->tanggal_jalur)->format('Y-m-d');
-            $customDrivePath = "jalur_lowering/{$clusterSlug}/{$lineNumberStr}/{$tanggalFolder}";
-
-            $result = $this->googleDriveService->copyFromDriveLink(
-                $driveLink,
-                $customDrivePath,
-                $fieldName.'_'.time()
-            );
-
-            PhotoApproval::create([
-                'reff_id_pelanggan' => null,
-                'module_name' => 'jalur_lowering',
-                'module_record_id' => $lowering->id,
-                'photo_field_name' => $fieldName,
-                'photo_url' => $result['url'],
-                'drive_file_id' => $result['drive_file_id'] ?? null,
-                'drive_link' => $driveLink,
-                'photo_status' => 'tracer_pending',
-                'uploaded_by' => Auth::id(),
-                'uploaded_at' => now(),
-            ]);
-        } catch (\Exception $e) {
-            Log::error('Failed to copy photo from Google Drive link', [
-                'lowering_id' => $lowering->id,
-                'field_name' => $fieldName,
-                'drive_link' => $driveLink,
-                'error' => $e->getMessage(),
-            ]);
-            throw new \Exception("Gagal copy foto {$fieldName} dari Google Drive: ".$e->getMessage());
         }
     }
 }

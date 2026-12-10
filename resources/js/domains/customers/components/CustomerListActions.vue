@@ -5,17 +5,16 @@ import { useDropdown } from '@/shared/composables/useDropdown';
 // "Aksi" menu and "Tambah Calon Pelanggan" button of the customers list header.
 
 const props = defineProps<{ can: CustomerPermissions; selecting: boolean }>();
-const emit = defineEmits<{ documents: []; sync: []; export: [] }>();
+const emit = defineEmits<{ documents: []; export: [] }>();
 
 const { open, root } = useDropdown();
-const hasMenu = props.can.docTypes.length > 0 || props.can.sync || props.can.export || props.can.import;
+const hasMenu = props.can.docTypes.length > 0 || props.can.export || props.can.import;
 
 const item = 'flex w-full items-center gap-3 px-4 py-2.5 text-left text-sm text-gray-700 hover:bg-gray-100';
 
-function pick(event: 'documents' | 'sync' | 'export'): void {
+function pick(event: 'documents' | 'export'): void {
     open.value = false;
     if (event === 'documents') emit('documents');
-    else if (event === 'sync') emit('sync');
     else emit('export');
 }
 </script>
@@ -44,9 +43,6 @@ function pick(event: 'documents' | 'sync' | 'export'): void {
             <div v-if="open" role="menu" class="absolute right-0 z-30 mt-2 w-56 overflow-hidden rounded-lg border border-gray-200 bg-white py-1 shadow-lg">
                 <button v-if="can.docTypes.length && !selecting" type="button" role="menuitem" :class="item" @click="pick('documents')">
                     <i class="fas fa-file-download w-4 text-aergas-navy"></i>Download Dokumen
-                </button>
-                <button v-if="can.sync" type="button" role="menuitem" :class="item" @click="pick('sync')">
-                    <i class="fas fa-sync-alt w-4 text-blue-600"></i>Konfigurasi
                 </button>
                 <button v-if="can.export" type="button" role="menuitem" :class="item" @click="pick('export')">
                     <i class="fas fa-file-excel w-4 text-green-600"></i>Export

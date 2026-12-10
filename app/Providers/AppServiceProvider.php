@@ -5,19 +5,9 @@ namespace App\Providers;
 use App\Health\QueueCheck;
 use App\Health\ScheduledTasksCheck;
 use App\Models\GasInData;
-use App\Models\JalurJointData;
-use App\Models\JalurLineNumber;
-use App\Models\JalurLoweringData;
-use App\Models\PhotoApproval;
 use App\Models\User;
-use App\Observers\JalurJointDataObserver;
-use App\Observers\JalurLineNumberObserver;
-use App\Observers\JalurLoweringDataObserver;
-use App\Observers\PhotoApprovalObserver;
 use App\Services\FileUploadService;
 use App\Services\FolderOrganizationService;
-use App\Services\GoogleDriveService;
-use App\Services\GoogleSheetsService;
 use App\Services\NotificationService;
 use App\Services\PhotoApprovalService;
 use App\Services\TelegramService;
@@ -51,24 +41,11 @@ class AppServiceProvider extends ServiceProvider
             return new TelegramService;
         });
 
-        $this->app->singleton(GoogleDriveService::class, function ($app) {
-            return new GoogleDriveService;
-        });
-
-        $this->app->singleton(GoogleSheetsService::class, function ($app) {
-            return new GoogleSheetsService;
-        });
-
         $this->app->singleton(NotificationService::class, function ($app) {
             return new NotificationService;
         });
 
-        $this->app->singleton(FileUploadService::class, function ($app) {
-            // Berikan GoogleDriveService yang sudah terdaftar ke dalam FileUploadService
-            return new FileUploadService(
-                $app->make(GoogleDriveService::class)
-            );
-        });
+        $this->app->singleton(FileUploadService::class);
 
         $this->app->singleton(PhotoApprovalService::class, function ($app) {
             return new PhotoApprovalService(
@@ -77,11 +54,7 @@ class AppServiceProvider extends ServiceProvider
             );
         });
 
-        $this->app->singleton(FolderOrganizationService::class, function ($app) {
-            return new FolderOrganizationService(
-                $app->make(GoogleDriveService::class)
-            );
-        });
+        $this->app->singleton(FolderOrganizationService::class);
     }
 
     /**
@@ -102,12 +75,6 @@ class AppServiceProvider extends ServiceProvider
         });
 
         $this->registerHealthChecks();
-
-        // Register Model Observers
-        JalurLoweringData::observe(JalurLoweringDataObserver::class);
-        JalurJointData::observe(JalurJointDataObserver::class);
-        JalurLineNumber::observe(JalurLineNumberObserver::class);
-        PhotoApproval::observe(PhotoApprovalObserver::class);
 
         // Route model binding for Gas In Data
         Route::model('gasIn', GasInData::class);

@@ -429,7 +429,7 @@
               <div>
                 <p class="mb-2">
                   <i class="fas fa-check text-green-600 mr-1"></i> Mengunduh <span class="font-semibold"
-                    x-text="previewData.length"></span> foto dari Google Drive
+                    x-text="previewData.length"></span> foto dari penyimpanan server
                 </p>
                 <p class="mb-2">
                   <i class="fas fa-check text-green-600 mr-1"></i> Membuat file ZIP dengan penamaan custom

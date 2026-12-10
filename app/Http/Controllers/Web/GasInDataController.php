@@ -9,12 +9,12 @@ use App\Models\CalonPelanggan;
 use App\Models\GasInData;
 use App\Models\PhotoApproval;
 use App\Services\BeritaAcaraService;
-use App\Services\GoogleDriveService;
 use App\Services\PhotoApprovalService;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
@@ -247,10 +247,10 @@ class GasInDataController extends Controller
             // Delete the database record first
             $gasIn->delete();
 
-            // Delete folders from Google Drive (this will delete all files in the folders)
+            // Delete photo folders (this will delete all files in the folders)
             $deletedFolders = 0;
             if (! empty($folderPathsToDelete)) {
-                $deletedFolders = $this->deleteFoldersFromDrive($folderPathsToDelete);
+                $deletedFolders = $this->deleteLocalFolders($folderPathsToDelete);
             }
 
             $this->audit('delete', $gasIn, $old, [
@@ -679,7 +679,6 @@ class GasInDataController extends Controller
 
         $addedCount = 0;
         $skippedCount = 0;
-        $googleDriveService = app(GoogleDriveService::class);
 
         Log::info('Download Foto MGRT - Processing photos', [
             'total_photos' => $photoApprovals->count(),
@@ -714,16 +713,10 @@ class GasInDataController extends Controller
                 // Download file content
                 $fileContent = null;
 
-                // Cek apakah dari Google Drive
-                if ($photo->drive_file_id) {
-                    try {
-                        $fileContent = $googleDriveService->downloadFileContent($photo->drive_file_id);
-                    } catch (\Exception $e) {
-                        Log::warning('Failed to download from Google Drive', [
-                            'drive_file_id' => $photo->drive_file_id,
-                            'error' => $e->getMessage(),
-                        ]);
-                    }
+                // Baca dari disk lokal
+                if ($photo->storage_path && in_array($photo->storage_disk, ['public', 'local'], true)
+                    && Storage::disk($photo->storage_disk)->exists($photo->storage_path)) {
+                    $fileContent = Storage::disk($photo->storage_disk)->get($photo->storage_path);
                 }
 
                 // Fallback ke storage lokal
@@ -1053,38 +1046,25 @@ class GasInDataController extends Controller
     }
 
     /**
-     * Delete folders from Google Drive
+     * Delete photo folders from local storage (public disk)
      */
-    private function deleteFoldersFromDrive(array $folderPaths): int
+    private function deleteLocalFolders(array $folderPaths): int
     {
         $deletedCount = 0;
+        $disk = Storage::disk('public');
 
-        try {
-            $googleDriveService = app(GoogleDriveService::class);
-
-            foreach ($folderPaths as $folderPath) {
-                try {
-                    if ($googleDriveService->deleteFolder($folderPath)) {
-                        $deletedCount++;
-                        Log::info('Deleted folder from Google Drive', ['folder_path' => $folderPath]);
-                    } else {
-                        Log::warning('Failed to delete folder from Google Drive', [
-                            'folder_path' => $folderPath,
-                            'reason' => 'Service returned false',
-                        ]);
-                    }
-                } catch (\Exception $e) {
-                    Log::warning('Failed to delete folder from Google Drive', [
-                        'folder_path' => $folderPath,
-                        'error' => $e->getMessage(),
-                    ]);
+        foreach ($folderPaths as $folderPath) {
+            try {
+                if ($disk->directoryExists($folderPath) && $disk->deleteDirectory($folderPath)) {
+                    $deletedCount++;
+                    Log::info('Deleted photo folder', ['folder_path' => $folderPath]);
                 }
+            } catch (\Exception $e) {
+                Log::warning('Failed to delete photo folder', [
+                    'folder_path' => $folderPath,
+                    'error' => $e->getMessage(),
+                ]);
             }
-        } catch (\Exception $e) {
-            Log::error('Google Drive folder deletion error', [
-                'folder_paths' => $folderPaths,
-                'error' => $e->getMessage(),
-            ]);
         }
 
         return $deletedCount;
@@ -1387,18 +1367,11 @@ class GasInDataController extends Controller
 
         // Download file content
         $fileContent = null;
-        $googleDriveService = app(GoogleDriveService::class);
 
-        // Try Google Drive
-        if ($photo->drive_file_id) {
-            try {
-                $fileContent = $googleDriveService->downloadFileContent($photo->drive_file_id);
-            } catch (\Exception $e) {
-                Log::warning('Failed to download from Google Drive', [
-                    'drive_file_id' => $photo->drive_file_id,
-                    'error' => $e->getMessage(),
-                ]);
-            }
+        // Baca dari disk lokal
+        if ($photo->storage_path && in_array($photo->storage_disk, ['public', 'local'], true)
+            && Storage::disk($photo->storage_disk)->exists($photo->storage_path)) {
+            $fileContent = Storage::disk($photo->storage_disk)->get($photo->storage_path);
         }
 
         // Fallback to local storage

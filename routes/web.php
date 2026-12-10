@@ -34,17 +34,14 @@ use App\Http\Controllers\Web\ProjectController;
 use App\Http\Controllers\Web\ReportDashboardController;
 use App\Http\Controllers\Web\SkDataController;
 use App\Http\Controllers\Web\SrDataController;
-use App\Http\Controllers\Web\SystemToSheetSyncController;
 use App\Http\Controllers\Web\TracerApprovalController;
 use App\Http\Controllers\Web\TracerJalurApprovalController;
 use App\Http\Controllers\Web\UserSignatureController;
 use App\Http\Controllers\Web\UserTaskController;
 use App\Models\User;
-use App\Services\GoogleDriveService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
@@ -160,59 +157,6 @@ Route::middleware(['auth', 'user.active'])->group(function () {
         Route::get('/{customer}/{baType}/preview', [BaSignatureController::class, 'preview'])->name('preview');
     });
 
-    // Proxy Google Drive images (authenticated download with caching)
-    Route::get('/drive-image/{fileId}', function ($fileId) {
-        try {
-            $cacheKey = "drive_image_{$fileId}";
-            $cacheDuration = 3600; // 1 hour
-
-            // Try to get from cache first
-            $cached = Cache::get($cacheKey);
-
-            if ($cached) {
-                return response($cached['data'])
-                    ->header('Content-Type', $cached['mime_type'])
-                    ->header('Cache-Control', 'public, max-age=3600')
-                    ->header('X-Cache', 'HIT') // Debug: show cache hit
-                    ->header('Content-Length', strlen($cached['data']));
-            }
-
-            // Not in cache, download from Google Drive
-            $driveService = app(GoogleDriveService::class);
-            $imageData = $driveService->downloadFileContent($fileId);
-
-            // Detect mime type
-            $finfo = new finfo(FILEINFO_MIME_TYPE);
-            $mimeType = $finfo->buffer($imageData) ?: 'image/jpeg';
-
-            // Store in cache
-            Cache::put($cacheKey, [
-                'data' => $imageData,
-                'mime_type' => $mimeType,
-            ], $cacheDuration);
-
-            // Return image response with proper headers
-            return response($imageData)
-                ->header('Content-Type', $mimeType)
-                ->header('Cache-Control', 'public, max-age=3600')
-                ->header('X-Cache', 'MISS') // Debug: show cache miss
-                ->header('Content-Length', strlen($imageData));
-
-        } catch (Exception $e) {
-            Log::error('Drive image proxy error', [
-                'file_id' => $fileId,
-                'error' => $e->getMessage(),
-            ]);
-
-            // Return SVG placeholder on error
-            $svg = '<svg xmlns="http://www.w3.org/2000/svg" width="400" height="300" viewBox="0 0 400 300"><rect width="400" height="300" fill="#f3f4f6"/><text x="200" y="140" text-anchor="middle" font-family="Arial" font-size="16" fill="#9ca3af">Image Load Failed</text><text x="200" y="165" text-anchor="middle" font-family="Arial" font-size="12" fill="#6b7280">File ID: '.htmlspecialchars($fileId).'</text></svg>';
-
-            return response($svg)
-                ->header('Content-Type', 'image/svg+xml')
-                ->header('Cache-Control', 'no-cache');
-        }
-    })->name('drive.image');
-
     Route::middleware('role:admin,cgp,tracer,super_admin,jalur')->group(function () {
         Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
         Route::get('/dashboard/data', [DashboardController::class, 'getData'])->name('dashboard.data');
@@ -290,9 +234,7 @@ Route::middleware(['auth', 'user.active'])->group(function () {
         Route::get('/', [PilotComparisonController::class, 'index'])->name('index');
         Route::get('/create', [PilotComparisonController::class, 'create'])->name('create');
         Route::post('/preview', [PilotComparisonController::class, 'preview'])->name('preview');
-        Route::post('/import-sheets', [PilotComparisonController::class, 'importFromGoogleSheets'])->name('import-sheets');
         Route::get('/preview/view', [PilotComparisonController::class, 'previewView'])->name('preview-view');
-        Route::get('/debug', [PilotComparisonController::class, 'debugView'])->name('debug-view');
         Route::post('/', [PilotComparisonController::class, 'store'])->name('store');
         Route::get('/{batch}', [PilotComparisonController::class, 'show'])->name('show');
         Route::post('/{batch}/compare', [PilotComparisonController::class, 'compare'])->name('compare');
@@ -342,7 +284,6 @@ Route::middleware(['auth', 'user.active'])->group(function () {
                         ->name('users.roles.sync');
                     Route::get('/system-stats', [AdminController::class, 'getSystemStats'])->name('system-stats');
                     Route::get('/test-integrations', [AdminController::class, 'testIntegrations'])->name('test-integrations');
-                    Route::get('/google-drive-stats', [AdminController::class, 'getGoogleDriveStats'])->name('google-drive-stats');
                     Route::get('/location-settings', [AdminController::class, 'getLocationSettings'])->name('location-settings.get');
                     Route::post('/location-settings', [AdminController::class, 'updateLocationSettings'])->name('location-settings.update');
                     Route::get('/location-options', [AdminController::class, 'getLocationOptions'])->name('location-options.index');
@@ -371,15 +312,6 @@ Route::middleware(['auth', 'user.active'])->group(function () {
                         return view('info.phpinfo');
                     });
                 });
-
-            // Google Sheets Sync Routes
-            Route::prefix('sync-sheets')
-                ->name('sync-sheets.')
-                ->group(function () {
-                    Route::get('/', [SystemToSheetSyncController::class, 'index'])->name('index');
-                    Route::post('/update-settings', [SystemToSheetSyncController::class, 'updateSettings'])->name('settings.update');
-                    Route::post('/sync', [SystemToSheetSyncController::class, 'sync'])->name('sync');
-                });
         });
 
     // Customer Routes
@@ -402,10 +334,6 @@ Route::middleware(['auth', 'user.active'])->group(function () {
 
         Route::middleware('role:sk,sr,gas_in,cgp,admin,super_admin,tracer')->group(function () {
             Route::get('/export', [CalonPelangganController::class, 'export'])->name('export');
-
-            // Sync Routes
-            Route::get('/sync-preview', [CalonPelangganController::class, 'syncPreview'])->name('sync-preview');
-            Route::post('/sync-process', [CalonPelangganController::class, 'syncProcess'])->name('sync-process');
 
             // Daftar ID untuk mode Download Dokumen
             Route::get('/get-all-ids', [CalonPelangganController::class, 'getAllIds'])
@@ -891,20 +819,6 @@ Route::middleware(['auth', 'user.active'])->group(function () {
                                 ->name('preview');
                             Route::post('/', [JalurLoweringImportController::class, 'import'])
                                 ->name('execute');
-                            Route::post('/sheet-sync-preview', [JalurLoweringImportController::class, 'sheetSyncPreview'])
-                                ->name('sheet-sync-preview');
-                            Route::get('/sheet-sync-preview', function () {
-                                return redirect()->route('jalur.lowering.import.index')
-                                    ->with('info', 'Silakan fetch ulang dari Google Sheet.');
-                            });
-                            Route::post('/sheet-sync-commit', [JalurLoweringImportController::class, 'sheetSyncCommit'])
-                                ->name('sheet-sync-commit');
-                            Route::get('/sheet-sync-commit', function () {
-                                return redirect()->route('jalur.lowering.import.index')
-                                    ->with('info', 'Silakan fetch ulang dari Google Sheet.');
-                            });
-                            Route::post('/sheet-create-lines', [JalurLoweringImportController::class, 'sheetCreateLines'])
-                                ->name('sheet-create-lines');
                         });
 
                     // Duplicate resolution
@@ -971,18 +885,6 @@ Route::middleware(['auth', 'user.active'])->group(function () {
                             Route::get('/execute', function () {
                                 return redirect()->route('jalur.joint.import.index')
                                     ->with('info', 'Silakan upload file untuk melakukan import.');
-                            });
-                            Route::post('/sheet-sync-preview', [JalurJointImportController::class, 'sheetSyncPreview'])
-                                ->name('sheet-sync-preview');
-                            Route::get('/sheet-sync-preview', function () {
-                                return redirect()->route('jalur.joint.import.index')
-                                    ->with('info', 'Silakan fetch ulang dari Google Sheet.');
-                            });
-                            Route::post('/sheet-sync-commit', [JalurJointImportController::class, 'sheetSyncCommit'])
-                                ->name('sheet-sync-commit');
-                            Route::get('/sheet-sync-commit', function () {
-                                return redirect()->route('jalur.joint.import.index')
-                                    ->with('info', 'Silakan fetch ulang dari Google Sheet.');
                             });
                             Route::get('/duplicates', [JalurJointImportController::class, 'duplicates'])
                                 ->name('duplicates');
@@ -1263,16 +1165,6 @@ Route::middleware(['auth', 'user.active'])->group(function () {
             Route::get('/coordinates/template', [ImportController::class, 'downloadTemplateCoordinates'])->name('coordinates.template');
             Route::post('/coordinates', [ImportController::class, 'importCoordinates'])->name('coordinates.import');
 
-            // Evidence Import (SK/SR) - New unified import
-            Route::get('/evidence', [ImportController::class, 'formEvidence'])->name('evidence.form');
-            Route::get('/evidence/template', [ImportController::class, 'downloadTemplateEvidence'])->name('evidence.template');
-            Route::post('/evidence', [ImportController::class, 'importEvidence'])->name('evidence.import');
-
-            // Old SK Berita Acara routes (keep for backward compatibility)
-            Route::get('/sk-berita-acara', [ImportController::class, 'formSkBeritaAcara'])->name('sk-berita-acara.form');
-            Route::get('/sk-berita-acara/template', [ImportController::class, 'downloadTemplateSkBeritaAcara'])->name('sk-berita-acara.template');
-            Route::post('/sk-berita-acara', [ImportController::class, 'importSkBeritaAcara'])->name('sk-berita-acara.import');
-
             Route::get('/report', [ImportController::class, 'downloadReport'])->name('report.download');
         });
 });
@@ -1285,15 +1177,5 @@ if (app()->environment(['local', 'development'])) {
             'user' => Auth::user(),
             'session_id' => session()->getId(),
         ]);
-    });
-
-    Route::get('/test-gdrive', function () {
-        try {
-            $service = new GoogleDriveService;
-
-            return response()->json($service->testConnection());
-        } catch (Exception $e) {
-            return response()->json(['error' => $e->getMessage()]);
-        }
     });
 }
