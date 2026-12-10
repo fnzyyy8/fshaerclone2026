@@ -5,7 +5,6 @@ namespace App\Services;
 use App\Models\AuditLog;
 use App\Models\BaReview;
 use App\Models\CalonPelanggan;
-use App\Models\FileStorage;
 use App\Models\GasInData; // perbaiki case (bukan SRData)
 use App\Models\JalurJointData;
 use App\Models\JalurLoweringData;
@@ -29,7 +28,7 @@ class PhotoApprovalService
     ) {}
 
     /* =========================================================================================
-     |  ENDPOINT ORKESTRA: Upload → AI Checks → Simpan PhotoApproval → Recalc status modul
+     |  ENDPOINT ORKESTRA: Upload → Simpan PhotoApproval → Recalc status modul
      |  Controller sebaiknya: return json($res, $res['success'] ? 201 : 422);
      * =======================================================================================*/
     public function handleUploadAndValidate(
@@ -112,7 +111,6 @@ class PhotoApprovalService
                 'drive_link' => $up['drive_link'] ?? null,
                 'uploaded_by' => $uid,
                 'uploaded_at' => now(),
-                'ai_status' => 'pending',
                 'photo_status' => 'tracer_pending',
                 // Reset ALL approval fields when photo is replaced
                 'tracer_rejected_at' => null,
@@ -124,10 +122,6 @@ class PhotoApprovalService
                 'cgp_notes' => null,
                 'cgp_rejected_at' => null,
                 'rejection_reason' => null,
-                'ai_score' => null,
-                'ai_checks' => null,
-                'ai_notes' => null,
-                'ai_last_checked_at' => null,
             ]
         );
 
@@ -244,7 +238,6 @@ class PhotoApprovalService
                 'drive_link' => $up['drive_link'] ?? null,
                 'uploaded_by' => $uploadedBy,
                 'uploaded_at' => now(),
-                'ai_status' => 'pending',
                 'photo_status' => 'draft',
                 // Reset ALL approval fields when photo is replaced
                 'tracer_rejected_at' => null,
@@ -255,25 +248,9 @@ class PhotoApprovalService
                 'cgp_user_id' => null,
                 'cgp_notes' => null,
                 'cgp_rejected_at' => null,
-                'ai_score' => null,
-                'ai_checks' => null,
-                'ai_notes' => null,
-                'ai_last_checked_at' => null,
                 'rejection_reason' => null,
             ]
         );
-
-        if (! empty($up['file_storage_id'])) {
-            try {
-                $fs = FileStorage::find($up['file_storage_id']);
-                if ($fs) {
-                    $fs->ai_status = 'pending';
-                    $fs->save();
-                }
-            } catch (\Throwable $e) {
-                Log::warning('file_storage update ai_status failed: '.$e->getMessage());
-            }
-        }
 
         // Clear module approvals and recalc status when photo is re-uploaded
         $this->clearModuleApprovals($reffId, $moduleSlug);
@@ -751,11 +728,6 @@ class PhotoApprovalService
                 'drive_link' => $up['drive_link'] ?? null,
                 'uploaded_by' => $uid,
                 'uploaded_at' => now(),
-                'ai_status' => 'pending',
-                'ai_score' => null,
-                'ai_checks' => null,
-                'ai_notes' => null,
-                'ai_last_checked_at' => null,
                 'photo_status' => 'tracer_pending',
                 'rejection_reason' => null,
                 // Reset ALL approval fields when photo is replaced
@@ -789,10 +761,6 @@ class PhotoApprovalService
         return [
             'success' => true,
             'photo_id' => $pa->id,
-            'ai_status' => $pa->ai_status,
-            'ai_score' => $pa->ai_score,
-            'ai_notes' => $pa->ai_notes,
-            'checks' => $pa->ai_checks,
             'preview_url' => $up['url'] ?? '',
             'file' => ['disk' => $up['disk'] ?? null, 'path' => $up['path'] ?? null, 'drive_file_id' => $up['drive_file_id'] ?? null],
             'module' => $moduleKey,
@@ -827,12 +795,10 @@ class PhotoApprovalService
         }
 
         $total = (clone $q)->count();
-        $pendingAi = (clone $q)->where('photo_status', 'ai_pending')->count();
         $tracerPending = (clone $q)->where('photo_status', 'tracer_pending')->count();
         $cgpPending = (clone $q)->where('photo_status', 'cgp_pending')->count();
         $approved = (clone $q)->where('photo_status', 'cgp_approved')->count();
-        $rejected = (clone $q)->whereIn('photo_status', ['ai_rejected', 'tracer_rejected', 'cgp_rejected'])->count();
-        $avgConfidence = round((float) (clone $q)->avg('ai_score'), 2);
+        $rejected = (clone $q)->whereIn('photo_status', ['tracer_rejected', 'cgp_rejected'])->count();
         $todayCompleted = (clone $q)->where('photo_status', 'cgp_approved')->whereDate('cgp_approved_at', Carbon::today())->count();
 
         $byStatus = (clone $q)->select('photo_status', DB::raw('COUNT(*) as c'))
@@ -843,11 +809,11 @@ class PhotoApprovalService
 
         // SLA sederhana (bisa dihubungkan ke config)
         $slaTracerViolation = (clone $q)->where('photo_status', 'tracer_pending')
-            ->where('ai_last_checked_at', '<', Carbon::now()->subHours(24))->count();
+            ->where('uploaded_at', '<', Carbon::now()->subHours(24))->count();
 
         $slaTracerWarning = (clone $q)->where('photo_status', 'tracer_pending')
-            ->where('ai_last_checked_at', '<', Carbon::now()->subHours(20))
-            ->where('ai_last_checked_at', '>=', Carbon::now()->subHours(24))->count();
+            ->where('uploaded_at', '<', Carbon::now()->subHours(20))
+            ->where('uploaded_at', '>=', Carbon::now()->subHours(24))->count();
 
         $slaCgpViolation = (clone $q)->where('photo_status', 'cgp_pending')
             ->where('tracer_approved_at', '<', Carbon::now()->subHours(48))->count();
@@ -859,12 +825,10 @@ class PhotoApprovalService
         return [
             'summary' => [
                 'total' => $total,
-                'pending_ai' => $pendingAi,
                 'tracer_pending' => $tracerPending,
                 'cgp_pending' => $cgpPending,
                 'approved' => $approved,
                 'rejected' => $rejected,
-                'avg_ai_confidence' => $avgConfidence,
                 'today_completed' => $todayCompleted,
             ],
             'by_status' => $byStatus,

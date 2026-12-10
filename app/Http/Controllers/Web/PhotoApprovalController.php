@@ -51,7 +51,7 @@ class PhotoApprovalController extends Controller implements HasMiddleware
 
             $allowedSort = [
                 'created_at', 'updated_at', 'photo_status',
-                'ai_confidence_score', 'ai_approved_at', 'tracer_approved_at', 'cgp_approved_at',
+                'uploaded_at', 'tracer_approved_at', 'cgp_approved_at',
             ];
             $query->orderBy(in_array($sortBy, $allowedSort, true) ? $sortBy : 'created_at', $sortDir);
 
@@ -561,10 +561,6 @@ class PhotoApprovalController extends Controller implements HasMiddleware
         if ($request->filled('date_to')) {
             $query->whereDate('created_at', '<=', $request->date_to);
         }
-        if ($request->has('ai_confidence_min') && $request->ai_confidence_min !== '') {
-            $min = (float) $request->ai_confidence_min;
-            $query->where('ai_confidence_score', '>=', $min);
-        }
         if ($request->filled('sla_status')) {
             match ($request->sla_status) {
                 'violation' => $this->applySlaViolationFilter($query),
@@ -578,8 +574,8 @@ class PhotoApprovalController extends Controller implements HasMiddleware
     {
         $startTime = null;
 
-        if ($photoApproval->photo_status === 'tracer_pending' && $photoApproval->ai_approved_at) {
-            $startTime = $photoApproval->ai_approved_at;
+        if ($photoApproval->photo_status === 'tracer_pending' && $photoApproval->uploaded_at) {
+            $startTime = $photoApproval->uploaded_at;
         } elseif ($photoApproval->photo_status === 'cgp_pending' && $photoApproval->tracer_approved_at) {
             $startTime = $photoApproval->tracer_approved_at;
         }
@@ -614,10 +610,6 @@ class PhotoApprovalController extends Controller implements HasMiddleware
             $score += 500;
         }
 
-        if ((int) $photoApproval->ai_confidence_score >= 90) {
-            $score += 100;
-        }
-
         return $score;
     }
 
@@ -633,16 +625,6 @@ class PhotoApprovalController extends Controller implements HasMiddleware
     private function getApprovalHistory(PhotoApproval $photoApproval): array
     {
         $history = [];
-
-        if ($photoApproval->ai_approved_at) {
-            $history[] = [
-                'stage' => 'AI Validation',
-                'status' => $photoApproval->isAiApproved() ? 'approved' : 'rejected',
-                'timestamp' => $photoApproval->ai_approved_at,
-                'confidence' => $photoApproval->ai_confidence_score,
-                'notes' => $photoApproval->rejection_reason,
-            ];
-        }
 
         if ($photoApproval->tracer_approved_at || $photoApproval->tracer_user_id) {
             $history[] = [
@@ -670,7 +652,6 @@ class PhotoApprovalController extends Controller implements HasMiddleware
     private function getApprovalStats(User $user): array
     {
         $base = [
-            'pending_ai' => PhotoApproval::where('photo_status', 'ai_pending')->count(),
             'pending_tracer' => PhotoApproval::where('photo_status', 'tracer_pending')->count(),
             'pending_cgp' => PhotoApproval::where('photo_status', 'cgp_pending')->count(),
             'completed_today' => PhotoApproval::where('photo_status', 'cgp_approved')
@@ -714,11 +695,11 @@ class PhotoApprovalController extends Controller implements HasMiddleware
     private function getSlaStatistics(): array
     {
         $tracerViolations = PhotoApproval::where('photo_status', 'tracer_pending')
-            ->where('ai_approved_at', '<', now()->subHours(24))->count();
+            ->where('uploaded_at', '<', now()->subHours(24))->count();
 
         $tracerWarnings = PhotoApproval::where('photo_status', 'tracer_pending')
-            ->where('ai_approved_at', '<', now()->subHours(20))
-            ->where('ai_approved_at', '>=', now()->subHours(24))->count();
+            ->where('uploaded_at', '<', now()->subHours(20))
+            ->where('uploaded_at', '>=', now()->subHours(24))->count();
 
         $cgpViolations = PhotoApproval::where('photo_status', 'cgp_pending')
             ->where('tracer_approved_at', '<', now()->subHours(48))->count();
@@ -739,8 +720,8 @@ class PhotoApprovalController extends Controller implements HasMiddleware
     {
         $q = PhotoApproval::where("{$type}_user_id", $userId)->whereNotNull("{$type}_approved_at");
         if ($type === 'tracer') {
-            $q->whereNotNull('ai_approved_at')
-                ->selectRaw('AVG(TIMESTAMPDIFF(HOUR, ai_approved_at, tracer_approved_at)) as avg_hours');
+            $q->whereNotNull('uploaded_at')
+                ->selectRaw('AVG(TIMESTAMPDIFF(HOUR, uploaded_at, tracer_approved_at)) as avg_hours');
         } else {
             $q->whereNotNull('tracer_approved_at')
                 ->selectRaw('AVG(TIMESTAMPDIFF(HOUR, tracer_approved_at, cgp_approved_at)) as avg_hours');
@@ -755,7 +736,7 @@ class PhotoApprovalController extends Controller implements HasMiddleware
         $query->where(function ($q) {
             $q->where(function ($sub) {
                 $sub->where('photo_status', 'tracer_pending')
-                    ->where('ai_approved_at', '<', now()->subHours(24));
+                    ->where('uploaded_at', '<', now()->subHours(24));
             })->orWhere(function ($sub) {
                 $sub->where('photo_status', 'cgp_pending')
                     ->where('tracer_approved_at', '<', now()->subHours(48));
@@ -768,8 +749,8 @@ class PhotoApprovalController extends Controller implements HasMiddleware
         $query->where(function ($q) {
             $q->where(function ($sub) {
                 $sub->where('photo_status', 'tracer_pending')
-                    ->where('ai_approved_at', '<', now()->subHours(20))
-                    ->where('ai_approved_at', '>=', now()->subHours(24));
+                    ->where('uploaded_at', '<', now()->subHours(20))
+                    ->where('uploaded_at', '>=', now()->subHours(24));
             })->orWhere(function ($sub) {
                 $sub->where('photo_status', 'cgp_pending')
                     ->where('tracer_approved_at', '<', now()->subHours(40))

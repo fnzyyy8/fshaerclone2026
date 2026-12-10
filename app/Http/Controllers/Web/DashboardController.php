@@ -119,7 +119,7 @@ class DashboardController extends Controller implements HasMiddleware
                 'draft' => SkData::where('module_status', 'draft')->count(),
                 'ready' => SkData::where('module_status', 'tracer_review')->count(),
                 'completed' => SkData::where('module_status', 'completed')->count(),
-                'in_progress' => SkData::whereIn('module_status', ['ai_validation', 'tracer_review', 'cgp_review'])->count(),
+                'in_progress' => SkData::whereIn('module_status', ['tracer_review', 'cgp_review'])->count(),
                 'rejected' => SkData::where('module_status', 'rejected')->count(),
             ],
             'sr' => [
@@ -127,7 +127,7 @@ class DashboardController extends Controller implements HasMiddleware
                 'draft' => SrData::where('module_status', 'draft')->count(),
                 'ready' => SrData::where('module_status', 'tracer_review')->count(),
                 'completed' => SrData::where('module_status', 'completed')->count(),
-                'in_progress' => SrData::whereIn('module_status', ['ai_validation', 'tracer_review', 'cgp_review'])->count(),
+                'in_progress' => SrData::whereIn('module_status', ['tracer_review', 'cgp_review'])->count(),
                 'rejected' => SrData::where('module_status', 'rejected')->count(),
             ],
             'gas_in' => [
@@ -135,7 +135,7 @@ class DashboardController extends Controller implements HasMiddleware
                 'draft' => GasInData::where('module_status', 'draft')->count(),
                 'ready' => GasInData::where('module_status', 'tracer_review')->count(),
                 'completed' => GasInData::where('module_status', 'completed')->count(),
-                'in_progress' => GasInData::whereIn('module_status', ['ai_validation', 'tracer_review', 'cgp_review'])->count(),
+                'in_progress' => GasInData::whereIn('module_status', ['tracer_review', 'cgp_review'])->count(),
                 'rejected' => GasInData::where('module_status', 'rejected')->count(),
             ],
         ];
@@ -247,8 +247,7 @@ class DashboardController extends Controller implements HasMiddleware
             'approved' => PhotoApproval::where('photo_status', 'cgp_approved')->count(),
             'pending_cgp' => PhotoApproval::where('photo_status', 'cgp_pending')->count(),
             'pending_tracer' => PhotoApproval::where('photo_status', 'tracer_pending')->count(),
-            'ai_validation' => PhotoApproval::where('photo_status', 'ai_pending')->count(),
-            'rejected' => PhotoApproval::whereIn('photo_status', ['ai_rejected', 'tracer_rejected', 'cgp_rejected'])->count(),
+            'rejected' => PhotoApproval::whereIn('photo_status', ['tracer_rejected', 'cgp_rejected'])->count(),
         ];
 
         // Customer jenis distribution
@@ -264,15 +263,14 @@ class DashboardController extends Controller implements HasMiddleware
 
         return [
             'photo_approval' => [
-                'labels' => ['Approved', 'Pending CGP', 'Pending Tracer', 'AI Validation', 'Rejected'],
+                'labels' => ['Approved', 'Pending CGP', 'Pending Tracer', 'Rejected'],
                 'data' => [
                     $photoStats['approved'],
                     $photoStats['pending_cgp'],
                     $photoStats['pending_tracer'],
-                    $photoStats['ai_validation'],
                     $photoStats['rejected'],
                 ],
-                'colors' => ['#10B981', '#F59E0B', '#3B82F6', '#8B5CF6', '#EF4444'],
+                'colors' => ['#10B981', '#F59E0B', '#3B82F6', '#EF4444'],
             ],
             'customer_types' => [
                 'labels' => array_keys($jenisStats),

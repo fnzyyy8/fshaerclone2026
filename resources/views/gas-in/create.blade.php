@@ -221,7 +221,7 @@
               <ul class="text-blue-700 space-y-1">
                 <li>• Format: JPG/PNG/WEBP untuk foto, PDF untuk Berita Acara</li>
                 <li>• Maksimal 35 MB per file</li>
-                <li>• Foto akan disimpan sebagai draft dan dianalisa AI saat proses approval</li>
+                <li>• Foto akan disimpan sebagai draft dan direview tracer saat proses approval</li>
                 <li>• Pastikan objek yang diperlukan terlihat jelas dalam foto</li>
               </ul>
             </div>

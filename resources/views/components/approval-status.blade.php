@@ -20,30 +20,6 @@
             'label' => 'Draft',
             'description' => 'Photo not uploaded yet'
         ],
-        'ai_pending' => [
-            'color' => 'yellow',
-            'bg' => 'bg-yellow-100',
-            'text' => 'text-yellow-800',
-            'icon' => 'fas fa-clock',
-            'label' => 'AI Processing',
-            'description' => 'Photo being validated by AI'
-        ],
-        'ai_approved' => [
-            'color' => 'blue',
-            'bg' => 'bg-blue-100',
-            'text' => 'text-blue-800',
-            'icon' => 'fas fa-robot',
-            'label' => 'AI Approved',
-            'description' => 'AI validation passed'
-        ],
-        'ai_rejected' => [
-            'color' => 'red',
-            'bg' => 'bg-red-100',
-            'text' => 'text-red-800',
-            'icon' => 'fas fa-times',
-            'label' => 'AI Rejected',
-            'description' => 'AI validation failed'
-        ],
         'tracer_pending' => [
             'color' => 'orange',
             'bg' => 'bg-orange-100',
@@ -113,12 +89,6 @@
             {{ $config['label'] }}
         </span>
 
-        @if($photoApproval && $photoApproval->ai_confidence_score)
-            <span class="text-xs text-gray-500">
-                AI: {{ $photoApproval->ai_confidence_score }}%
-            </span>
-        @endif
-
         @if($photoApproval && $photoApproval->created_at)
             <span class="text-xs text-gray-400">
                 {{ $photoApproval->created_at->diffForHumans() }}
@@ -129,29 +99,6 @@
     @if($showDetails && $photoApproval)
         <!-- Detailed Information -->
         <div class="bg-gray-50 rounded-lg p-4 space-y-3">
-            <!-- AI Validation Details -->
-            @if($photoApproval->ai_approved_at)
-                <div class="flex items-start space-x-3">
-                    <div class="w-8 h-8 bg-purple-100 rounded-full flex items-center justify-center shrink-0">
-                        <i class="fas fa-robot text-purple-600 text-sm"></i>
-                    </div>
-                    <div class="flex-1">
-                        <div class="flex items-center justify-between">
-                            <span class="text-sm font-medium text-gray-900">AI Validation</span>
-                            <span class="text-xs text-gray-500">{{ $photoApproval->ai_approved_at->format('M d, H:i') }}</span>
-                        </div>
-                        @if($photoApproval->ai_confidence_score)
-                            <div class="flex items-center space-x-2 mt-1">
-                                <div class="flex-1 bg-gray-200 rounded-full h-2">
-                                    <div class="bg-purple-500 h-2 rounded-full" style="width: {{ $photoApproval->ai_confidence_score }}%"></div>
-                                </div>
-                                <span class="text-xs text-gray-600">{{ $photoApproval->ai_confidence_score }}%</span>
-                            </div>
-                        @endif
-                    </div>
-                </div>
-            @endif
-
             <!-- Tracer Review -->
             @if($photoApproval->tracer_user_id)
                 <div class="flex items-start space-x-3">
@@ -199,7 +146,7 @@
             @endif
 
             <!-- Rejection Reason -->
-            @if($photoApproval->rejection_reason && in_array($status, ['ai_rejected', 'tracer_rejected', 'cgp_rejected']))
+            @if($photoApproval->rejection_reason && in_array($status, ['tracer_rejected', 'cgp_rejected']))
                 <div class="p-3 bg-red-50 border border-red-200 rounded-lg">
                     <div class="flex items-start space-x-2">
                         <i class="fas fa-exclamation-triangle text-red-500 mt-0.5"></i>

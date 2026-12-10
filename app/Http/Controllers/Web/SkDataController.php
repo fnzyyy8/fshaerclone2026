@@ -495,7 +495,6 @@ class SkDataController extends Controller
             'all_passed' => $sk->isAllPhotosPassed(),
             'material_complete' => $sk->isMaterialComplete(),
             'can_submit' => $sk->canSubmit(),
-            'ai_overall' => $sk->ai_overall_status ?? null,
             'status' => $sk->status,
             'material_summary' => $sk->material_summary,
         ]);
@@ -689,17 +688,7 @@ class SkDataController extends Controller
     private function recalcSkStatus(SkData $sk): void
     {
         try {
-            if (method_exists($sk, 'syncModuleStatusFromPhotos')) {
-                $sk->syncModuleStatusFromPhotos();
-            } else {
-                if (method_exists($sk, 'recomputeAiOverallStatus')) {
-                    $sk->recomputeAiOverallStatus();
-                }
-                if ($sk->status === SkData::STATUS_DRAFT && $sk->canSubmit()) {
-                    $sk->status = SkData::STATUS_READY_FOR_TRACER;
-                    $sk->save();
-                }
-            }
+            $sk->syncModuleStatusFromPhotos();
         } catch (\Throwable $e) {
             Log::info('recalcSkStatus soft-failed', ['err' => $e->getMessage()]);
         }
@@ -947,7 +936,6 @@ class SkDataController extends Controller
                         'icon' => 'fa-check-circle',
                         'color' => 'text-green-600',
                         'bg' => 'bg-green-50',
-                        'ai_status' => $photo->ai_status ?? null,
                     ];
                 } else {
                     // Photo record exists but file is corrupted/missing (only folder path or no extension)

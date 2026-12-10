@@ -827,17 +827,17 @@ class AdminController extends Controller
             'sk' => [
                 'total' => SkData::count(),
                 'completed' => SkData::where('module_status', 'completed')->count(),
-                'in_progress' => SkData::whereIn('module_status', ['draft', 'ai_validation', 'tracer_review', 'cgp_review'])->count(),
+                'in_progress' => SkData::whereIn('module_status', ['draft', 'tracer_review', 'cgp_review'])->count(),
             ],
             'sr' => [
                 'total' => SrData::count(),
                 'completed' => SrData::where('module_status', 'completed')->count(),
-                'in_progress' => SrData::whereIn('module_status', ['draft', 'ai_validation', 'tracer_review', 'cgp_review'])->count(),
+                'in_progress' => SrData::whereIn('module_status', ['draft', 'tracer_review', 'cgp_review'])->count(),
             ],
             'gas_in' => [
                 'total' => GasInData::count(),
                 'completed' => GasInData::where('module_status', 'completed')->count(),
-                'in_progress' => GasInData::whereIn('module_status', ['draft', 'ai_validation', 'tracer_review', 'cgp_review'])->count(),
+                'in_progress' => GasInData::whereIn('module_status', ['draft', 'tracer_review', 'cgp_review'])->count(),
             ],
         ];
     }
@@ -849,9 +849,6 @@ class AdminController extends Controller
         return [
             'total' => $total,
             'by_status' => PhotoApproval::selectRaw('photo_status, COUNT(*) as count')->groupBy('photo_status')->pluck('count', 'photo_status')->toArray(),
-            'ai_approval_rate' => $total > 0
-                ? round((PhotoApproval::whereIn('photo_status', ['ai_approved', 'tracer_pending', 'tracer_approved', 'cgp_pending', 'cgp_approved'])->count() / $total) * 100, 2)
-                : 0,
             'pending_tracer' => PhotoApproval::where('photo_status', 'tracer_pending')->count(),
             'pending_cgp' => PhotoApproval::where('photo_status', 'cgp_pending')->count(),
             'processed_today' => PhotoApproval::whereDate('updated_at', today())->count(),
@@ -918,9 +915,9 @@ class AdminController extends Controller
     private function getAverageProcessingTime(): float
     {
         $rows = PhotoApproval::where('photo_status', 'cgp_approved')
-            ->whereNotNull('ai_approved_at')
+            ->whereNotNull('uploaded_at')
             ->whereNotNull('cgp_approved_at')
-            ->selectRaw('TIMESTAMPDIFF(HOUR, ai_approved_at, cgp_approved_at) as processing_hours')
+            ->selectRaw('TIMESTAMPDIFF(HOUR, uploaded_at, cgp_approved_at) as processing_hours')
             ->get();
 
         return (float) ($rows->avg('processing_hours') ?? 0);
@@ -929,7 +926,7 @@ class AdminController extends Controller
     private function getSlaCompliance(): array
     {
         $tracerViol = PhotoApproval::where('photo_status', 'tracer_pending')
-            ->where('ai_approved_at', '<', now()->subHours(config('services.sla_tracer_hours', 24)))
+            ->where('uploaded_at', '<', now()->subHours(config('services.sla_tracer_hours', 24)))
             ->count();
 
         $cgpViol = PhotoApproval::where('photo_status', 'cgp_pending')

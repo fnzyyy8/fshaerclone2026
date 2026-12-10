@@ -68,11 +68,11 @@ abstract class BaseModuleModel extends Model
     }
 
     public const MODULE_STATUSES = [
-        'not_started', 'draft', 'ai_validation', 'tracer_review', 'cgp_review', 'completed', 'rejected',
+        'not_started', 'draft', 'tracer_review', 'cgp_review', 'completed', 'rejected',
     ];
 
     public const OVERALL_PHOTO_STATUSES = [
-        'draft', 'ai_validation', 'tracer_review', 'cgp_review', 'completed', 'rejected',
+        'draft', 'tracer_review', 'cgp_review', 'completed', 'rejected',
     ];
 
     protected array $approvalCasts = [
@@ -195,15 +195,9 @@ abstract class BaseModuleModel extends Model
             $baStatuses = $this->baReviews()->pluck('review_status');
         }
 
-        // If any required photo is being re-uploaded (ai_pending), return ai_validation
-        // This ensures status drops back when user re-uploads a rejected photo
-        if ($statuses->contains('ai_pending')) {
-            return 'ai_validation';
-        }
-
         // Check for rejections first (highest priority) - including generated BA rejections
         if (
-            $statuses->contains('ai_rejected') || $statuses->contains('tracer_rejected') || $statuses->contains('cgp_rejected')
+            $statuses->contains('tracer_rejected') || $statuses->contains('cgp_rejected')
             || $baStatuses->contains('tracer_rejected') || $baStatuses->contains('cgp_rejected')
         ) {
             return 'rejected';
@@ -226,22 +220,17 @@ abstract class BaseModuleModel extends Model
 
         // Tracer review: if any photo or generated BA is still waiting for tracer approval
         if (
-            $statuses->contains('tracer_pending') || $statuses->contains('ai_approved') || $statuses->contains('tracer_approved')
+            $statuses->contains('tracer_pending') || $statuses->contains('tracer_approved')
             || $baStatuses->contains('tracer_pending')
         ) {
             return 'tracer_review';
-        }
-
-        // AI validation: if any photo is still in AI validation
-        if ($statuses->contains('ai_pending')) {
-            return 'ai_validation';
         }
 
         return 'draft';
     }
 
     /**
-     * Semua required foto boleh submit jika min. sudah AI approved (or lebih).
+     * Semua required foto boleh submit jika sudah masuk review tracer (atau lebih).
      */
     public function canSubmit(): bool
     {
@@ -250,7 +239,7 @@ abstract class BaseModuleModel extends Model
             return true;
         }
 
-        $ok = ['ai_approved', 'tracer_pending', 'tracer_approved', 'cgp_pending', 'cgp_approved'];
+        $ok = ['tracer_pending', 'tracer_approved', 'cgp_pending', 'cgp_approved'];
 
         return $statuses->every(fn ($s) => in_array($s, $ok, true));
     }
@@ -265,7 +254,6 @@ abstract class BaseModuleModel extends Model
 
         $map = [
             'draft' => 'draft',
-            'ai_validation' => 'ai_validation',
             'tracer_review' => 'tracer_review',
             'cgp_review' => 'cgp_review',
             'completed' => 'completed',
@@ -320,7 +308,6 @@ abstract class BaseModuleModel extends Model
         return match ($this->module_status) {
             'not_started' => 'Belum Mulai',
             'draft' => 'Draft',
-            'ai_validation' => 'Validasi AI',
             'tracer_review' => 'Menunggu Tracer',
             'cgp_review' => 'Menunggu CGP',
             'completed' => 'Selesai',
@@ -333,7 +320,6 @@ abstract class BaseModuleModel extends Model
     {
         return match ($this->overall_photo_status) {
             'draft' => 'Draft',
-            'ai_validation' => 'Validasi AI',
             'tracer_review' => 'Menunggu Tracer',
             'cgp_review' => 'Menunggu CGP',
             'completed' => 'Selesai',

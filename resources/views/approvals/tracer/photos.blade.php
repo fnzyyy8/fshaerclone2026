@@ -400,28 +400,6 @@
                                         @endif
                                     @else
                                         {{-- Real photo info (existing code) --}}
-                                        <!-- AI Insights (Advisory Only) -->
-                                        @if($photo->ai_last_checked_at)
-                                        <div class="mb-3 p-2 {{ $photo->ai_status === 'passed' ? 'bg-blue-50 border border-blue-200' : 'bg-yellow-50 border border-yellow-200' }} rounded-sm">
-                                            <div class="flex items-center justify-between text-sm mb-1">
-                                                <span class="font-medium {{ $photo->ai_status === 'passed' ? 'text-blue-900' : 'text-yellow-900' }}">
-                                                    🤖 AI Insight
-                                                </span>
-                                                <span class="text-xs {{ $photo->ai_status === 'passed' ? 'bg-blue-100 text-blue-800' : 'bg-yellow-100 text-yellow-800' }} px-2 py-0.5 rounded-full font-medium">
-                                                    {{ number_format(($photo->ai_score ?? $photo->ai_confidence_score ?? 0) * 100, 0) }}%
-                                                </span>
-                                            </div>
-                                            @if($photo->ai_notes)
-                                                <p class="text-xs {{ $photo->ai_status === 'passed' ? 'text-blue-700' : 'text-yellow-700' }} mt-1">
-                                                    {{ $photo->ai_notes }}
-                                                </p>
-                                            @endif
-                                            <p class="text-xs text-gray-500 mt-1 italic">
-                                                ℹ️ Advisory only - tracer decision required
-                                            </p>
-                                        </div>
-                                    @endif
-
                                     <!-- Status -->
                                     <div class="mb-3 space-y-2">
                                         {{-- Approved Status --}}

@@ -366,7 +366,7 @@ class SkData extends BaseModuleModel
 
         // Tracer bisa edit yang rejected untuk perbaikan
         if ($user->hasAnyRole(['tracer'])) {
-            return in_array($this->module_status, ['draft', 'ai_validation', 'tracer_review', 'rejected']);
+            return in_array($this->module_status, ['draft', 'tracer_review', 'rejected']);
         }
 
         // User role SK hanya bisa edit draft dan rejected
@@ -377,25 +377,13 @@ class SkData extends BaseModuleModel
         return false;
     }
 
-    public function recomputeAiOverallStatus(): void
-    {
-        $module = strtoupper($this->getModuleName());
-        $min = (int) config('aergas_photos.modules.'.$module.'.min_required_slots', 0);
-
-        $passed = $this->photoApprovals()
-            ->where('ai_status', 'passed')
-            ->count();
-
-        $this->ai_overall_status = $passed >= $min ? 'ready' : 'pending';
-    }
-
     public function isAllPhotosPassed(): bool
     {
         $module = strtoupper($this->getModuleName());
         $min = (int) config('aergas_photos.modules.'.$module.'.min_required_slots', 0);
 
         $passed = $this->photoApprovals()
-            ->where('ai_status', 'passed')
+            ->whereIn('photo_status', ['tracer_pending', 'tracer_approved', 'cgp_pending', 'cgp_approved'])
             ->count();
 
         return $passed >= $min;

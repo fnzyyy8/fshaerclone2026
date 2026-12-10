@@ -719,7 +719,7 @@ class GoogleDriveService
     }
 
     /**
-     * Download file content from Google Drive (for AI analysis)
+     * Download file content from Google Drive
      *
      * @param  string  $fileId  Google Drive file ID
      * @return string Binary file content

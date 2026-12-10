@@ -694,9 +694,9 @@ function dashboardData() {
                         performance: result.data.performance || { sla_compliance: {} },
                         donut_stats: result.data.donut_stats || {
                             photo_approval: {
-                                labels: ['Approved', 'Pending CGP', 'Pending Tracer', 'AI Validation', 'Rejected'],
-                                data: [0, 0, 0, 0, 0],
-                                colors: ['#10B981', '#F59E0B', '#3B82F6', '#8B5CF6', '#EF4444']
+                                labels: ['Approved', 'Pending CGP', 'Pending Tracer', 'Rejected'],
+                                data: [0, 0, 0, 0],
+                                colors: ['#10B981', '#F59E0B', '#3B82F6', '#EF4444']
                             },
                             customer_types: {
                                 labels: ['Residential', 'Commercial', 'Industrial'],
@@ -1007,9 +1007,9 @@ function dashboardData() {
                 }
 
                 const chartData = this.data.donut_stats?.photo_approval || {
-                    labels: ['Approved', 'Pending CGP', 'Pending Tracer', 'AI Validation', 'Rejected'],
-                    data: [0, 0, 0, 0, 0],
-                    colors: ['#10B981', '#F59E0B', '#3B82F6', '#8B5CF6', '#EF4444']
+                    labels: ['Approved', 'Pending CGP', 'Pending Tracer', 'Rejected'],
+                    data: [0, 0, 0, 0],
+                    colors: ['#10B981', '#F59E0B', '#3B82F6', '#EF4444']
                 };
 
                 this.photoApprovalChart = new Chart(ctx, {
@@ -1236,9 +1236,9 @@ function dashboardData() {
 
             try {
                 const chartData = this.data.donut_stats?.photo_approval || {
-                    labels: ['Approved', 'Pending CGP', 'Pending Tracer', 'AI Validation', 'Rejected'],
-                    data: [0, 0, 0, 0, 0],
-                    colors: ['#10B981', '#F59E0B', '#3B82F6', '#8B5CF6', '#EF4444']
+                    labels: ['Approved', 'Pending CGP', 'Pending Tracer', 'Rejected'],
+                    data: [0, 0, 0, 0],
+                    colors: ['#10B981', '#F59E0B', '#3B82F6', '#EF4444']
                 };
 
                 this.photoApprovalChart.data.labels = chartData.labels;

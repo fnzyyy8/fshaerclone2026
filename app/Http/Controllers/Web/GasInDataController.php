@@ -359,7 +359,6 @@ class GasInDataController extends Controller
         return response()->json([
             'all_passed' => $gasIn->isAllPhotosPassed(),
             'can_submit' => $gasIn->canSubmit(),
-            'ai_overall' => $gasIn->ai_overall_status ?? null,
             'status' => $gasIn->status,
         ]);
     }
@@ -826,17 +825,7 @@ class GasInDataController extends Controller
     private function recalcGasInStatus(GasInData $gasIn): void
     {
         try {
-            if (method_exists($gasIn, 'syncModuleStatusFromPhotos')) {
-                $gasIn->syncModuleStatusFromPhotos();
-            } else {
-                if (method_exists($gasIn, 'recomputeAiOverallStatus')) {
-                    $gasIn->recomputeAiOverallStatus();
-                }
-                if ($gasIn->status === GasInData::STATUS_DRAFT && $gasIn->canSubmit()) {
-                    $gasIn->status = GasInData::STATUS_READY_FOR_TRACER;
-                    $gasIn->save();
-                }
-            }
+            $gasIn->syncModuleStatusFromPhotos();
         } catch (\Throwable $e) {
             Log::info('recalcGasInStatus soft-failed', ['err' => $e->getMessage()]);
         }
@@ -1213,7 +1202,6 @@ class GasInDataController extends Controller
                         'icon' => 'fa-check-circle',
                         'color' => 'text-green-600',
                         'bg' => 'bg-green-50',
-                        'ai_status' => $photo->ai_status ?? null,
                     ];
                 } else {
                     // Corrupted: only folder path, no filename

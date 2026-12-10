@@ -309,11 +309,11 @@
                                             </div>
                                             <div class="absolute top-1 right-1">
                                                 <span class="inline-flex px-1 py-0.5 text-xs rounded
-                                                    @if($photo->ai_status === 'approved') bg-green-100 text-green-800
-                                                    @elseif($photo->ai_status === 'rejected') bg-red-100 text-red-800
+                                                    @if(str_ends_with($photo->photo_status ?? '', '_approved')) bg-green-100 text-green-800
+                                                    @elseif(str_ends_with($photo->photo_status ?? '', '_rejected')) bg-red-100 text-red-800
                                                     @else bg-yellow-100 text-yellow-800
                                                     @endif">
-                                                    {{ $photo->ai_status }}
+                                                    {{ str_replace('_', ' ', $photo->photo_status ?? 'draft') }}
                                                 </span>
                                             </div>
                                         </div>

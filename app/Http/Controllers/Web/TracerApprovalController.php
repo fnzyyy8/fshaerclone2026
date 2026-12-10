@@ -750,7 +750,7 @@ class TracerApprovalController extends Controller implements HasMiddleware
             $photoCount = $photos->count() + $baReviews->count();
             $rejectedCount = $photos->whereIn('photo_status', ['tracer_rejected', 'cgp_rejected'])->count()
                 + $baReviews->whereIn('review_status', [BaReview::STATUS_TRACER_REJECTED, BaReview::STATUS_CGP_REJECTED])->count();
-            $pendingCount = $photos->whereIn('photo_status', ['tracer_pending', 'cgp_pending', 'ai_pending'])->count()
+            $pendingCount = $photos->whereIn('photo_status', ['tracer_pending', 'cgp_pending'])->count()
                 + $baReviews->whereIn('review_status', [BaReview::STATUS_TRACER_PENDING, BaReview::STATUS_CGP_PENDING])->count();
             $approvedCount = $photos->whereIn('photo_status', ['tracer_approved', 'cgp_approved'])->count()
                 + $baReviews->whereIn('review_status', [BaReview::STATUS_CGP_APPROVED])->count();
@@ -854,9 +854,6 @@ class TracerApprovalController extends Controller implements HasMiddleware
                             'tracer_rejected_at' => null,
                             'cgp_approved_at' => null,
                             'cgp_rejected_at' => null,
-                            'ai_approved_at' => null,
-                            'ai_confidence_score' => null,
-                            'ai_notes' => null,
                             'tracer_notes' => null,
                             'cgp_notes' => null,
                             'tracerUser' => null,

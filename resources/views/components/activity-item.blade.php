@@ -47,12 +47,6 @@
             'icon' => 'fas fa-camera',
             'dot' => 'bg-purple-500'
         ],
-        'ai_validation' => [
-            'bg' => 'bg-indigo-100',
-            'text' => 'text-indigo-600',
-            'icon' => 'fas fa-robot',
-            'dot' => 'bg-indigo-500'
-        ],
         'module_start' => [
             'bg' => 'bg-cyan-100',
             'text' => 'text-cyan-600',

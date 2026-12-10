@@ -79,7 +79,7 @@ class VerifyCustomerProgress extends Command
             if ($gasIn->module_status === 'completed') {
                 return 'done';
             }
-            if (in_array($gasIn->module_status, ['draft', 'ai_validation', 'tracer_review', 'cgp_review', 'scheduled'])) {
+            if (in_array($gasIn->module_status, ['draft', 'tracer_review', 'cgp_review', 'scheduled'])) {
                 return 'gas_in';
             }
         }
@@ -88,7 +88,7 @@ class VerifyCustomerProgress extends Command
             if ($sr->module_status === 'completed') {
                 return 'gas_in';
             }
-            if (in_array($sr->module_status, ['draft', 'ai_validation', 'tracer_review', 'cgp_review', 'scheduled'])) {
+            if (in_array($sr->module_status, ['draft', 'tracer_review', 'cgp_review', 'scheduled'])) {
                 return 'sr';
             }
         }
@@ -97,7 +97,7 @@ class VerifyCustomerProgress extends Command
             if ($sk->module_status === 'completed') {
                 return 'sr';
             }
-            if (in_array($sk->module_status, ['draft', 'ai_validation', 'tracer_review', 'cgp_review', 'scheduled'])) {
+            if (in_array($sk->module_status, ['draft', 'tracer_review', 'cgp_review', 'scheduled'])) {
                 return 'sk';
             }
         }

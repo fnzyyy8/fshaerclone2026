@@ -418,7 +418,6 @@ class SrDataController extends Controller
             'all_passed' => $sr->isAllPhotosPassed(),
             'material_complete' => $sr->isMaterialComplete(),
             'can_submit' => $sr->canSubmit(),
-            'ai_overall' => $sr->ai_overall_status ?? null,
             'status' => $sr->status,
             'material_summary' => $sr->material_summary,
         ]);
@@ -580,17 +579,7 @@ class SrDataController extends Controller
     private function recalcSrStatus(SrData $sr): void
     {
         try {
-            if (method_exists($sr, 'syncModuleStatusFromPhotos')) {
-                $sr->syncModuleStatusFromPhotos();
-            } else {
-                if (method_exists($sr, 'recomputeAiOverallStatus')) {
-                    $sr->recomputeAiOverallStatus();
-                }
-                if ($sr->status === SrData::STATUS_DRAFT && $sr->canSubmit()) {
-                    $sr->status = SrData::STATUS_READY_FOR_TRACER;
-                    $sr->save();
-                }
-            }
+            $sr->syncModuleStatusFromPhotos();
         } catch (\Throwable $e) {
             Log::info('recalcSrStatus soft-failed', ['err' => $e->getMessage()]);
         }
@@ -766,7 +755,6 @@ class SrDataController extends Controller
                         'icon' => 'fa-check-circle',
                         'color' => 'text-green-600',
                         'bg' => 'bg-green-50',
-                        'ai_status' => $photo->ai_status ?? null,
                     ];
                 } else {
                     $statusDetails[] = [

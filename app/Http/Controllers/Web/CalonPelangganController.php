@@ -259,7 +259,7 @@ class CalonPelangganController extends Controller
             'stats' => [
                 'photos_total' => $customer->photoApprovals->count(),
                 'photos_approved' => $customer->photoApprovals->where('photo_status', 'cgp_approved')->count(),
-                'photos_pending' => $customer->photoApprovals->whereIn('photo_status', ['ai_pending', 'tracer_pending', 'cgp_pending'])->count(),
+                'photos_pending' => $customer->photoApprovals->whereIn('photo_status', ['tracer_pending', 'cgp_pending'])->count(),
                 'days_since_registration' => $customer->tanggal_registrasi ? (int) $customer->tanggal_registrasi->diffInDays(now()) : 0,
             ],
             'can' => [

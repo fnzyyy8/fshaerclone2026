@@ -69,7 +69,7 @@ class NotificationSeeder extends Seeder
                 'user_id' => $skUser->id,
                 'type' => 'photo_rejected',
                 'title' => 'Photo Rejected - Action Required',
-                'message' => 'Your photo submission for AER005 has been rejected by AI validation',
+                'message' => 'Your photo submission for AER005 has been rejected by tracer',
                 'data' => [
                     'reff_id_pelanggan' => 'AER005',
                     'module' => 'mgrt',

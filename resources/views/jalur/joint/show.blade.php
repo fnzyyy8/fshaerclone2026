@@ -160,16 +160,13 @@
                                                 <h3 class="text-sm font-medium text-gray-900 capitalize">
                                                     {{ str_replace('_', ' ', $photo->photo_field_name) }}</h3>
                                                 <span class="inline-flex px-2 py-1 text-xs rounded-full
-                                                            @if($photo->ai_status === 'passed') bg-green-100 text-green-800
-                                                            @elseif($photo->ai_status === 'failed') bg-red-100 text-red-800
+                                                            @if(str_ends_with($photo->photo_status ?? '', '_approved')) bg-green-100 text-green-800
+                                                            @elseif(str_ends_with($photo->photo_status ?? '', '_rejected')) bg-red-100 text-red-800
                                                             @else bg-yellow-100 text-yellow-800
                                                             @endif">
-                                                    {{ ucfirst($photo->ai_status) }}
+                                                    {{ ucfirst(str_replace('_', ' ', $photo->photo_status ?? 'draft')) }}
                                                 </span>
                                             </div>
-                                            @if($photo->ai_notes)
-                                                <p class="text-xs text-gray-600 mt-2">{{ $photo->ai_notes }}</p>
-                                            @endif
                                             <p class="text-xs text-gray-500 mt-1">{{ $photo->created_at->format('d/m/Y H:i') }}</p>
                                         </div>
                                     </div>

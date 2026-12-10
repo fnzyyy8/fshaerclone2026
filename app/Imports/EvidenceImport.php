@@ -421,12 +421,6 @@ class EvidenceImport implements ToCollection, WithHeadingRow
                     'storage_disk' => $uploadResult['disk'] ?? 'gdrive',
                     'storage_path' => $uploadResult['file_path'] ?? '',
 
-                    // AI validation - auto pass
-                    'ai_status' => 'passed',
-                    'ai_score' => 1.0,
-                    'ai_notes' => "Evidence {$this->evidenceType} - Force updated from bulk import, auto-passed",
-                    'ai_last_checked_at' => now(),
-
                     // Reset status to tracer_pending
                     'photo_status' => 'tracer_pending',
 
@@ -477,12 +471,6 @@ class EvidenceImport implements ToCollection, WithHeadingRow
                     'drive_link' => $uploadResult['url'] ?? null,
                     'storage_disk' => $uploadResult['disk'] ?? 'gdrive',
                     'storage_path' => $uploadResult['file_path'] ?? '',
-
-                    // AI validation - auto pass
-                    'ai_status' => 'passed',
-                    'ai_score' => 1.0,
-                    'ai_notes' => "Evidence {$this->evidenceType} - imported from bulk upload, auto-passed",
-                    'ai_last_checked_at' => now(),
 
                     // Photo status
                     'photo_status' => 'tracer_pending',

@@ -29,8 +29,6 @@ class SrDataSeeder extends Seeder
             // 1) Draft
             [
                 'status' => SrData::STATUS_DRAFT,
-                'ai_overall_status' => 'pending',
-                'ai_checked_at' => null,
                 'tanggal_pemasangan' => null,
                 'panjang_pipa_pe' => null,
                 'panjang_casing_crossing_sr' => null,
@@ -39,8 +37,6 @@ class SrDataSeeder extends Seeder
             // 2) Ready for tracer
             [
                 'status' => SrData::STATUS_READY_FOR_TRACER,
-                'ai_overall_status' => 'passed',
-                'ai_checked_at' => now(),
                 'tanggal_pemasangan' => null,
                 'panjang_pipa_pe' => 12.50,
                 'panjang_casing_crossing_sr' => 2.00,
@@ -49,8 +45,6 @@ class SrDataSeeder extends Seeder
             // 3) Tracer approved
             [
                 'status' => SrData::STATUS_TRACER_APPROVED,
-                'ai_overall_status' => 'passed',
-                'ai_checked_at' => now(),
                 'tracer_approved_at' => now(),
                 'tracer_approved_by' => $user->id,
                 'tanggal_pemasangan' => null,
@@ -61,8 +55,6 @@ class SrDataSeeder extends Seeder
             // 4) CGP approved
             [
                 'status' => SrData::STATUS_CGP_APPROVED,
-                'ai_overall_status' => 'passed',
-                'ai_checked_at' => now(),
                 'tracer_approved_at' => now()->subDay(),
                 'tracer_approved_by' => $user->id,
                 'cgp_approved_at' => now(),
@@ -75,8 +67,6 @@ class SrDataSeeder extends Seeder
             // 5) Scheduled
             [
                 'status' => SrData::STATUS_SCHEDULED,
-                'ai_overall_status' => 'passed',
-                'ai_checked_at' => now(),
                 'tracer_approved_at' => now()->subDays(3),
                 'tracer_approved_by' => $user->id,
                 'cgp_approved_at' => now()->subDays(2),
@@ -89,8 +79,6 @@ class SrDataSeeder extends Seeder
             // 6) Completed
             [
                 'status' => SrData::STATUS_COMPLETED,
-                'ai_overall_status' => 'passed',
-                'ai_checked_at' => now(),
                 'tracer_approved_at' => now()->subDays(10),
                 'tracer_approved_by' => $user->id,
                 'cgp_approved_at' => now()->subDays(9),

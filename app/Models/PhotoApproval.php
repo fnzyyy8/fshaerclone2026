@@ -133,11 +133,6 @@ class PhotoApproval extends Model
     }
 
     // --------- Helpers ---------
-    public function isAiApproved(): bool
-    {
-        return in_array($this->photo_status, ['tracer_pending', 'tracer_approved', 'cgp_pending', 'cgp_approved'], true);
-    }
-
     public function isTracerApproved(): bool
     {
         return in_array($this->photo_status, ['tracer_approved', 'cgp_pending', 'cgp_approved'], true);
