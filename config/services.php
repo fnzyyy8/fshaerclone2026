@@ -87,6 +87,14 @@ return [
         'sheet_name_calon_pelanggan' => env('GOOGLE_SHEETS_SHEET_NAME_CALON_PELANGGAN', 'Pilot KSM'),
     ],
 
+    // Push notifications to the mobile app (App\Services\ExpoPushService).
+    // The access token is only needed when "enhanced push security" is on in the Expo dashboard.
+    'expo' => [
+        'push_url' => env('EXPO_PUSH_URL', 'https://exp.host/--/api/v2/push/send'),
+        'access_token' => env('EXPO_ACCESS_TOKEN'),
+        'timeout' => env('EXPO_PUSH_TIMEOUT', 15),
+    ],
+
     'aergas' => [
         'photo_max_size' => env('MAX_FILE_SIZE', 20971520), // 20MB
         'allowed_mime_types' => [

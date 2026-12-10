@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Jobs\SendBroadcastPush;
 use App\Models\Broadcast;
 use App\Models\User;
 use App\Repositories\BroadcastRepository;
@@ -42,7 +43,7 @@ class BroadcastService extends BaseService
         $imagePath = $image?->store(Broadcast::IMAGE_DIR, Broadcast::IMAGE_DISK);
 
         try {
-            return $this->transaction(function () use ($data, $expiresAt, $imagePath, $creator) {
+            $broadcast = $this->transaction(function () use ($data, $expiresAt, $imagePath, $creator) {
                 $broadcast = $this->broadcasts->create([
                     'title' => $data['title'] ?? null,
                     'message' => $data['message'] ?? null,
@@ -65,6 +66,11 @@ class BroadcastService extends BaseService
             }
             throw $e;
         }
+
+        // Phones of the addressed users get a push notification (queued, sent by the queue worker).
+        SendBroadcastPush::dispatch($broadcast->id);
+
+        return $broadcast;
     }
 
     /** End time from a duration key ('1h', '3d', ...) or, for 'custom', the WIB date typed in the form. */
