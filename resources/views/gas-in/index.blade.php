@@ -240,12 +240,15 @@
                       <i class="fas fa-edit mr-1"></i>Edit
                     </a>
                   </template>
+                  {{-- Deleting is for admin and super admin only (route role:admin,super_admin). --}}
+                  @if (auth()->user()?->hasAnyRole(['admin', 'super_admin']))
                   <template x-if="canEdit(row)">
                     <button @click="confirmDelete(row.id, row.reff_id_pelanggan)"
                       class="px-3 py-1.5 text-xs bg-red-100 text-red-700 rounded-sm hover:bg-red-200" title="Hapus Gas In">
                       <i class="fas fa-trash mr-1"></i>Hapus
                     </button>
                   </template>
+                  @endif
                 </div>
               </td>
             </tr>

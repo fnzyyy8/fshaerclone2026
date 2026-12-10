@@ -6,8 +6,11 @@ use App\Http\Controllers\Controller;
 use App\Models\GasInData;
 use App\Models\SkData;
 use App\Models\SrData;
+use App\Services\FileUploadService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 
 /**
  * Mobile-only helpers around the SK / SR / Gas In modules. Create, update and
@@ -138,6 +141,98 @@ class ModuleController extends Controller
         ]);
 
         return response()->json(['success' => true, 'data' => $page]);
+    }
+
+    /**
+     * One SK / SR / Gas In record for the app's edit pages: header, material values and the
+     * photos already uploaded, keyed the way the app forms use them. The model's project
+     * scope applies, so a record of another project answers 404.
+     */
+    public function detail(Request $request): JsonResponse
+    {
+        $module = $this->moduleFromRoute($request);
+        [$modelClass, $configKey] = $this->resolve($module);
+        $id = (int) collect($request->route()->parameters())->first();
+
+        $record = $modelClass::with(['calonPelanggan:reff_id_pelanggan,nama_pelanggan', 'photoApprovals'])->find($id);
+        abort_unless($record, 404, 'Data tidak ditemukan.');
+
+        $dateField = $this->dateField($module);
+        $materials = [];
+        if (method_exists($record, 'getMaterialValidationRules')) {
+            foreach (array_keys($record->getMaterialValidationRules()) as $field) {
+                $materials[$field] = $record->{$field};
+            }
+        }
+
+        $slots = array_keys((array) config("aergas_photos.modules.$configKey.slots", []));
+        $photos = [];
+        foreach ($record->photoApprovals as $photo) {
+            if (! in_array($photo->photo_field_name, $slots, true)) {
+                continue;
+            }
+            $photos[$photo->photo_field_name] = [
+                'url' => $photo->photo_url,
+                'status' => $photo->photo_status,
+                'rejection_reason' => $photo->rejection_reason,
+            ];
+        }
+
+        return response()->json([
+            'success' => true,
+            'data' => [
+                'id' => $record->id,
+                'reff_id_pelanggan' => $record->reff_id_pelanggan,
+                'nama_pelanggan' => $record->calonPelanggan?->nama_pelanggan,
+                'tanggal' => optional($record->{$dateField})->format('Y-m-d'),
+                'notes' => $record->notes,
+                'status' => $record->status,
+                'module_status' => $record->module_status,
+                // Material counts and SR text fields (jenis_tapping, no_seri_mgrt, merk_brand_mgrt).
+                'materials' => (object) $materials,
+                'photos' => (object) $photos,
+            ],
+        ]);
+    }
+
+    /**
+     * DELETE /{sk|sr|gas-in}/{id}/photos/{slot}: removes one uploaded photo (its approval row and
+     * its file on Drive / local disk), then recomputes the module status from the photos left.
+     * Same rule as editing: not on a record the model says cannot be edited (e.g. completed).
+     */
+    public function deletePhoto(Request $request, FileUploadService $uploader): JsonResponse
+    {
+        $module = $this->moduleFromRoute($request);
+        [$modelClass, $configKey] = $this->resolve($module);
+        $params = $request->route()->parameters();
+        $id = (int) collect($params)->except('slot')->first();
+        $slot = (string) $request->route('slot');
+
+        $record = $modelClass::find($id);
+        abort_unless($record, 404, 'Data tidak ditemukan.');
+
+        if (method_exists($record, 'canEdit') && ! $record->canEdit()) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Foto tidak bisa dihapus. Status: '.($record->module_status ?? $record->status),
+            ], 422);
+        }
+
+        $photo = $record->photoApprovals()->where('photo_field_name', $slot)->first();
+        abort_unless($photo, 404, 'Foto tidak ditemukan.');
+
+        DB::transaction(fn () => $photo->delete());
+
+        // Files last: a failed Drive call must not keep the row (the helper only logs it).
+        $uploader->deleteExistingPhoto($record->reff_id_pelanggan, $configKey, $slot);
+
+        try {
+            $record->refresh()->syncModuleStatusFromPhotos();
+        } catch (\Throwable $e) {
+            Log::info('syncModuleStatusFromPhotos after photo delete soft-failed', ['err' => $e->getMessage()]);
+        }
+
+        return response()->json(['success' => true, 'message' => 'Foto dihapus.']);
     }
 
     private function dateField(string $module): string
