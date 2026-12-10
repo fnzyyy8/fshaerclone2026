@@ -8,6 +8,7 @@ use App\Models\CalonPelanggan;
 use App\Models\Project;
 use App\Models\SkData;
 use App\Models\User;
+use App\Services\FileUploadService;
 use App\Services\PhotoApprovalService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -508,6 +509,43 @@ class MobileApiTest extends TestCase
             ])
             ->assertCreated()
             ->assertJsonPath('photo_id', 77);
+    }
+
+    public function test_sk_photo_upload_without_ai_fields_goes_to_tracer_review(): void
+    {
+        $this->customer('900006');
+        $user = $this->officer('sk');
+        $sk = SkData::create(array_merge([
+            'reff_id_pelanggan' => '900006',
+            'tanggal_instalasi' => now()->toDateString(),
+            'status' => SkData::STATUS_DRAFT,
+            'created_by' => $user->id,
+        ], $this->skMaterials()));
+
+        $uploader = Mockery::mock(FileUploadService::class);
+        $uploader->shouldReceive('deleteExistingPhoto')->andReturnNull();
+        $uploader->shouldReceive('uploadPhoto')->once()->andReturn([
+            'url' => 'https://example.test/foto.jpg',
+            'disk' => 'public',
+            'path' => 'sk/900006/foto.jpg',
+        ]);
+        $this->app->instance(FileUploadService::class, $uploader);
+
+        // The app sends no ai_passed; this used to store the photo as ai_rejected.
+        $this->withToken($this->tokenFor($user))
+            ->post("/api/v1/sk/{$sk->id}/photos", [
+                'slot_type' => 'pneumatic_start',
+                'file' => UploadedFile::fake()->image('foto.jpg'),
+            ])
+            ->assertSuccessful();
+
+        $this->assertDatabaseHas('photo_approvals', [
+            'reff_id_pelanggan' => '900006',
+            'module_name' => 'sk',
+            'photo_field_name' => 'pneumatic_start',
+            'photo_status' => 'tracer_pending',
+            'rejection_reason' => null,
+        ]);
     }
 
     private function broadcast(array $attrs): Broadcast

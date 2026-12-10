@@ -114,7 +114,7 @@ class PhotoApprovalService
                 'uploaded_by' => $uid,
                 'uploaded_at' => now(),
                 'ai_status' => 'pending',
-                'photo_status' => 'ai_pending',
+                'photo_status' => 'tracer_pending',
                 // Reset ALL approval fields when photo is replaced
                 'tracer_rejected_at' => null,
                 'tracer_user_id' => null,
@@ -134,11 +134,6 @@ class PhotoApprovalService
 
         // Clear module approvals immediately after photo upload
         $this->clearModuleApprovals($reffId, $moduleSlug);
-
-        // ---------- 7) Set photo status to tracer_pending (AI Review is optional) ----------
-        // AI validation is now ON-DEMAND via tracer interface, not automatic
-        $pa->photo_status = 'tracer_pending';
-        $pa->save();
 
         // ---------- 8) Recalc status modul after upload ----------
         $this->recalcModule($reffId, $moduleSlug);
@@ -748,25 +743,8 @@ class PhotoApprovalService
             return ['success' => false, 'message' => 'Upload gagal'];
         }
 
-        // 4) Simpan/Update PhotoApproval (pakai hasil precheck dari client)
-        $aiPassed = (bool) ($precheck['ai_passed'] ?? false);
-        $aiScore = $precheck['ai_score'] ?? null;
-        $aiReason = $precheck['ai_reason'] ?? 'No reason provided'; // CHANGED: from ai_objects to ai_reason
-        $aiNotes = $precheck['ai_notes'] ?? [];
-
-        // Susun struktur ai_checks minimal (boleh menyesuaikan kebutuhan)
-        $aiChecks = [
-            [
-                'id' => $slotKey,
-                'passed' => $aiPassed,
-                'confidence' => ($aiScore ?? 0) / 100,
-                'reason' => $aiReason,
-            ],
-        ];
-
-        $photoStatus = $aiPassed ? 'tracer_pending' : 'ai_rejected';
-        $rejection = $aiPassed ? null : $aiReason;
-
+        // 4) Simpan/Update PhotoApproval. Tanpa AI: setiap upload langsung menunggu review tracer.
+        // $precheck diabaikan; upload dari aplikasi tidak mengirim ai_passed dan dulu jatuh ke ai_rejected.
         $pa = PhotoApproval::updateOrCreate(
             [
                 'reff_id_pelanggan' => $reffId,
@@ -781,13 +759,13 @@ class PhotoApprovalService
                 'drive_link' => $up['drive_link'] ?? null,
                 'uploaded_by' => $uid,
                 'uploaded_at' => now(),
-                'ai_status' => $aiPassed ? 'passed' : 'failed',
-                'ai_score' => ($aiScore ?? 0) / 100, // Store as decimal
-                'ai_checks' => is_array($aiChecks) ? json_encode($aiChecks) : $aiChecks, // ✅ JSON string
-                'ai_notes' => $aiReason, // CHANGED: Store reason instead of notes array
-                'ai_last_checked_at' => now(),
-                'photo_status' => $photoStatus,
-                'rejection_reason' => $rejection,
+                'ai_status' => 'pending',
+                'ai_score' => null,
+                'ai_checks' => null,
+                'ai_notes' => null,
+                'ai_last_checked_at' => null,
+                'photo_status' => 'tracer_pending',
+                'rejection_reason' => null,
                 // Reset ALL approval fields when photo is replaced
                 'tracer_rejected_at' => null,
                 'tracer_user_id' => null,
@@ -800,19 +778,6 @@ class PhotoApprovalService
             ]
         );
 
-        // Update FileStorage.ai_status (kalau ada)
-        try {
-            if (! empty($up['file_storage_id'])) {
-                $fs = FileStorage::find($up['file_storage_id']);
-                if ($fs) {
-                    $fs->ai_status = $aiPassed ? 'passed' : 'failed';
-                    $fs->save();
-                }
-            }
-        } catch (\Throwable $e) {
-            Log::warning('file_storage update ai_status failed: '.$e->getMessage());
-        }
-
         // 5) Clear module approvals when photo is re-uploaded
         $this->clearModuleApprovals($reffId, $moduleSlug);
 
@@ -821,19 +786,12 @@ class PhotoApprovalService
         $this->createAuditLog($uid, 'upload_saved_without_ai', 'PhotoApproval', $pa->id, $reffId, [
             'module' => $moduleKey,
             'slot' => $slotKey,
-            'from' => 'precheck-only',
-            'ai_passed' => $aiPassed,
-            'ai_score' => $aiScore,
-            // 'objects'     => $aiObjects,
         ]);
 
-        // Notifikasi ringan (opsional)
-        if ($aiPassed) {
-            try {
-                $this->notificationService->notifyTracerPhotoPending($reffId, $moduleSlug);
-            } catch (\Throwable) {
-            }
-        } else {
+        // Notify tracer that photo is ready for review
+        try {
+            $this->notificationService->notifyTracerPhotoPending($reffId, $moduleSlug);
+        } catch (\Throwable) {
         }
 
         return [
