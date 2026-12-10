@@ -102,4 +102,11 @@ return [
         'sla_warning_hours' => env('AERGAS_SLA_WARNING_HOURS', 20),
     ],
 
+    // Word (.docx) to PDF conversion with LibreOffice (App\Services\GotenbergService).
+    // "gotenberg" is the compose service name in docker-compose(.prod).yml.
+    'gotenberg' => [
+        'url' => env('GOTENBERG_URL', 'http://gotenberg:3000'),
+        'timeout' => env('GOTENBERG_TIMEOUT', 60),
+    ],
+
 ];
