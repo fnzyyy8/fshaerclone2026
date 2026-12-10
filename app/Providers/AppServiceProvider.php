@@ -19,7 +19,6 @@ use App\Services\FolderOrganizationService;
 use App\Services\GoogleDriveService;
 use App\Services\GoogleSheetsService;
 use App\Services\NotificationService;
-use App\Services\OpenAIService;
 use App\Services\PhotoApprovalService;
 use App\Services\TelegramService;
 use Illuminate\Foundation\Events\DiagnosingHealth;
@@ -52,10 +51,6 @@ class AppServiceProvider extends ServiceProvider
             return new TelegramService;
         });
 
-        $this->app->singleton(OpenAIService::class, function ($app) {
-            return new OpenAIService;
-        });
-
         $this->app->singleton(GoogleDriveService::class, function ($app) {
             return new GoogleDriveService;
         });
@@ -78,7 +73,6 @@ class AppServiceProvider extends ServiceProvider
         $this->app->singleton(PhotoApprovalService::class, function ($app) {
             return new PhotoApprovalService(
                 $app->make(TelegramService::class),
-                $app->make(OpenAIService::class),
                 $app->make(NotificationService::class)
             );
         });

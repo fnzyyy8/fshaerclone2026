@@ -16,7 +16,6 @@ use App\Models\SrData;
 use App\Models\User;
 use App\Models\UserRole;
 use App\Services\GoogleDriveService;
-use App\Services\OpenAIService;
 use App\Services\TelegramService;
 use App\Traits\HasMultiRoleAuth;
 use Exception;
@@ -35,14 +34,10 @@ class AdminController extends Controller
 
     private TelegramService $telegramService;
 
-    private OpenAIService $openAIService;
-
     public function __construct(
-        TelegramService $telegramService,
-        OpenAIService $openAIService
+        TelegramService $telegramService
     ) {
         $this->telegramService = $telegramService;
-        $this->openAIService = $openAIService;
     }
 
     /**
@@ -709,23 +704,6 @@ class AdminController extends Controller
             ];
         } catch (Exception $e) {
             $results['telegram'] = ['status' => 'error', 'message' => $e->getMessage(), 'tested_at' => now()->toISOString()];
-        }
-
-        // OpenAI
-        try {
-            if (method_exists($this->openAIService, 'testConnection')) {
-                $r = $this->openAIService->testConnection();
-                $results['openai'] = [
-                    'status' => ! empty($r['success']) ? 'success' : 'failed',
-                    'message' => $r['message'] ?? '',
-                    'models_available' => $r['available_models'] ?? [],
-                    'tested_at' => now()->toISOString(),
-                ];
-            } else {
-                $results['openai'] = ['status' => 'failed', 'message' => 'Not implemented', 'tested_at' => now()->toISOString()];
-            }
-        } catch (Exception $e) {
-            $results['openai'] = ['status' => 'error', 'message' => $e->getMessage(), 'tested_at' => now()->toISOString()];
         }
 
         // Google Drive

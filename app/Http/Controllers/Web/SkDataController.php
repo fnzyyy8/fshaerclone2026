@@ -11,7 +11,6 @@ use App\Models\SkData;
 use App\Services\BaSignatureService;
 use App\Services\BeritaAcaraService;
 use App\Services\GoogleDriveService;
-use App\Services\OpenAIService;
 use App\Services\PhotoApprovalService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -347,100 +346,11 @@ class SkDataController extends Controller
         }
     }
 
-    public function precheckGeneric(Request $r)
-    {
-        $v = Validator::make($r->all(), [
-            'file' => ['required', 'file', 'mimes:jpg,jpeg,png,webp,pdf', 'max:35840'],
-            'slot_type' => ['required', 'string', 'max:100'],
-            'module' => ['nullable', 'in:SK'],
-        ]);
-        if ($v->fails()) {
-            return response()->json(['success' => false, 'errors' => $v->errors()], 422);
-        }
-
-        $module = (string) $r->input('module', 'SK');
-        $slotInput = (string) $r->input('slot_type');
-
-        $cfgAll = config('aergas_photos') ?: [];
-        $moduleKey = strtoupper($module);
-        $slotCfg = (array) (data_get($cfgAll, "modules.$moduleKey.slots.$slotInput") ?? []);
-
-        if (! $slotCfg) {
-            return response()->json(['success' => false, 'message' => "Slot tidak dikenal: {$slotInput}"], 422);
-        }
-
-        $customPrompt = $slotCfg['prompt'] ?? null;
-        if (! $customPrompt) {
-            return response()->json([
-                'success' => false,
-                'message' => "Prompt validasi tidak dikonfigurasi untuk slot: {$slotInput}",
-            ], 422);
-        }
-
-        try {
-            $openAIService = app(OpenAIService::class);
-
-            $result = $openAIService->validatePhotoWithPrompt(
-                imagePath: $r->file('file')->getRealPath(),
-                customPrompt: $customPrompt,
-                context: [
-                    'module' => $moduleKey,
-                    'slot' => $slotInput,
-                    'label' => $slotCfg['label'] ?? $slotInput,
-                ]
-            );
-
-            return response()->json([
-                'success' => true,
-                'ai' => [
-                    'passed' => $result['passed'],
-                    'score' => $result['confidence'] * 100,
-                    'reason' => $result['reason'],
-                    'messages' => [$result['reason']],
-                    'objects' => [],
-                    'rules' => [$slotInput],
-                    'confidence' => $result['confidence'],
-                ],
-                'message' => $result['passed']
-                    ? 'Validasi AI berhasil - foto diterima'
-                    : 'Validasi AI gagal - '.$result['reason'],
-                'debug' => [
-                    'prompt_used' => $customPrompt,
-                    'raw_response' => $result['raw_response'] ?? null,
-                ],
-            ]);
-
-        } catch (\Exception $e) {
-            Log::error('Photo precheck failed', [
-                'slot' => $slotInput,
-                'module' => $moduleKey,
-                'error' => $e->getMessage(),
-            ]);
-
-            return response()->json([
-                'success' => false,
-                'message' => 'Validasi AI gagal: '.$e->getMessage(),
-                'ai' => [
-                    'passed' => false,
-                    'score' => 0,
-                    'reason' => 'Error during AI validation',
-                    'messages' => ['Terjadi kesalahan saat validasi AI'],
-                    'objects' => [],
-                    'rules' => [$slotInput],
-                ],
-            ], 500);
-        }
-    }
-
     public function uploadAndValidate(Request $r, SkData $sk)
     {
         $v = Validator::make($r->all(), [
             'file' => ['required', 'file', 'mimes:jpg,jpeg,png,webp,pdf', 'max:35840'],
             'slot_type' => ['required', 'string', 'max:100'],
-            'ai_passed' => ['nullable', 'boolean'],
-            'ai_score' => ['nullable', 'numeric'],
-            'ai_reason' => ['nullable', 'string'],
-            'ai_notes' => ['nullable', 'array'],
         ]);
         if ($v->fails()) {
             return response()->json(['success' => false, 'errors' => $v->errors()], 422);
@@ -468,12 +378,6 @@ class SkDataController extends Controller
             file: $r->file('file'),
             uploadedBy: Auth::id(),
             targetFileName: $targetName,
-            precheck: [
-                'ai_passed' => (bool) $r->boolean('ai_passed'),
-                'ai_score' => $r->input('ai_score'),
-                'ai_reason' => $r->input('ai_reason'),
-                'ai_notes' => $r->input('ai_notes', []),
-            ],
             meta: $meta // TAMBAH parameter meta
         );
 
@@ -484,11 +388,6 @@ class SkDataController extends Controller
             'photo_id' => $res['photo_id'] ?? null,
             'filename' => $targetName,
             'message' => 'Upload berhasil, foto lama telah diganti', // UBAH pesan
-            'ai_result' => [
-                'passed' => (bool) $r->boolean('ai_passed'),
-                'reason' => $r->input('ai_reason', 'No reason provided'),
-                'score' => $r->input('ai_score', 0),
-            ],
         ], 201);
     }
 

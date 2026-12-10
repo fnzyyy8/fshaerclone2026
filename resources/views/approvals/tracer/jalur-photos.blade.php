@@ -374,15 +374,6 @@
                 <div id="selectedFileName" class="text-sm text-gray-600 mt-2 hidden"></div>
             </div>
 
-            <!-- AI Precheck Option -->
-            <div class="mb-4">
-                <label class="flex items-center">
-                    <input type="checkbox" name="ai_precheck" value="1" class="rounded-sm border-gray-300 text-blue-600 focus:ring-blue-500">
-                    <span class="ml-2 text-sm text-gray-700">Jalankan AI Precheck setelah upload</span>
-                </label>
-                <p class="text-xs text-gray-500 mt-1 ml-6">AI akan otomatis mengecek kualitas foto yang diupload</p>
-            </div>
-
             <!-- Notes -->
             <div class="mb-4">
                 <label class="block text-sm font-medium text-gray-700 mb-2">Catatan Penggantian</label>
