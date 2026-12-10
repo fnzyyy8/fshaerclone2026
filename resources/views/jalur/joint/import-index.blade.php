@@ -9,7 +9,6 @@
     <div class="flex justify-between items-center mb-6">
         <div>
             <h1 class="text-3xl font-bold text-gray-800 mb-1">Import Data Joint</h1>
-            <p class="text-gray-500 text-sm">Sheet terhubung: <strong>{{ config('services.google_sheets.sheet_name_pe', 'PE') }}</strong></p>
         </div>
         <div class="flex gap-2">
             <a href="{{ route('jalur.joint.import.duplicates') }}"
@@ -48,81 +47,8 @@
         </div>
     @endif
 
-    {{-- Tabs --}}
-    <div class="mb-0">
-        <div class="flex border-b border-gray-200">
-            <button onclick="switchTab('sheet')" id="tabBtnSheet"
-                    class="px-6 py-3 text-sm font-semibold border-b-2 transition-colors flex items-center gap-2 border-green-600 text-green-700">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
-                </svg>
-                Sync dari Google Sheet
-            </button>
-            <button onclick="switchTab('manual')" id="tabBtnManual"
-                    class="px-6 py-3 text-sm font-semibold border-b-2 transition-colors flex items-center gap-2 border-transparent text-gray-500 hover:text-gray-700">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
-                </svg>
-                Import Manual (Excel)
-            </button>
-        </div>
-    </div>
-
-    {{-- ======================== TAB 1: SHEET SYNC ======================== --}}
-    <div id="tabSheet" class="bg-white rounded-b-lg rounded-tr-lg shadow-sm p-6">
-
-        {{-- Options --}}
-        <div class="flex flex-wrap gap-6 mb-5 pb-5 border-b border-gray-100">
-            <label class="flex items-start gap-2.5 cursor-pointer select-none" id="syncForceBox">
-                <input type="checkbox" id="sheetForceUpdate" value="1"
-                       class="mt-0.5 w-4 h-4 text-orange-600 border-gray-300 rounded-sm focus:ring-orange-500"
-                       onchange="onOptionChange()">
-                <div>
-                    <div class="text-sm font-semibold text-gray-800 flex items-center gap-1.5">
-                        Force Update
-                        <span id="fuBadgeOff" class="text-xs bg-gray-200 text-gray-600 px-1.5 py-0.5 rounded-full">OFF</span>
-                        <span id="fuBadgeOn"  class="text-xs bg-orange-500 text-white px-1.5 py-0.5 rounded-full hidden">ON</span>
-                    </div>
-                    <p class="text-xs text-gray-500 mt-0.5 max-w-xs">
-                        Timpa semua field pada record <strong>draft</strong> yang berbeda dengan sheet.
-                    </p>
-                </div>
-            </label>
-
-            <label class="flex items-start gap-2.5 cursor-pointer select-none" id="syncRecallBox">
-                <input type="checkbox" id="sheetAllowRecall" value="1"
-                       class="mt-0.5 w-4 h-4 text-red-600 border-gray-300 rounded-sm focus:ring-red-500"
-                       onchange="onOptionChange()">
-                <div>
-                    <div class="text-sm font-semibold text-gray-800 flex items-center gap-1.5">
-                        Allow Recall
-                        <span id="arBadgeOff" class="text-xs bg-gray-200 text-gray-600 px-1.5 py-0.5 rounded-full">OFF</span>
-                        <span id="arBadgeOn"  class="text-xs bg-red-500 text-white px-1.5 py-0.5 rounded-full hidden">ON</span>
-                    </div>
-                    <p class="text-xs text-gray-500 mt-0.5 max-w-xs">
-                        Izinkan update record <strong>acc_tracer / acc_cgp</strong> — reset ke <code>draft</code> + photo approval di-reset.
-                    </p>
-                </div>
-            </label>
-        </div>
-
-        {{-- Fetch button --}}
-        <form action="{{ route('jalur.joint.import.sheet-sync-preview') }}" method="POST" id="sheetSyncForm">
-            @csrf
-            <input type="hidden" name="force_update" id="hiddenForceUpdate" value="0">
-            <input type="hidden" name="allow_recall" id="hiddenAllowRecall" value="0">
-            <button type="submit"
-                    class="inline-flex items-center gap-2 bg-green-600 hover:bg-green-700 text-white px-5 py-2.5 rounded-lg font-semibold transition shadow-xs">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
-                </svg>
-                Fetch Preview dari Sheet
-            </button>
-        </form>
-    </div>
-
-    {{-- ======================== TAB 2: MANUAL EXCEL ======================== --}}
-    <div id="tabManual" class="hidden bg-white rounded-b-lg rounded-tr-lg shadow-sm">
+    {{-- Manual Excel import --}}
+    <div id="tabManual" class="bg-white rounded-lg shadow-sm">
 
         {{-- Instructions --}}
         <div class="bg-purple-50 border-b border-purple-100 px-6 py-5">
@@ -132,7 +58,7 @@
             </h2>
             <ol class="list-decimal list-inside space-y-1.5 text-purple-900 text-sm">
                 <li>Download template → isi data → upload</li>
-                <li><strong>joint_number:</strong> Format <code>{CLUSTER}-{FITTING}{CODE}</code> (mis. <code>KRG-CP001</code>). Untuk diameter 180: <code>BF.05</code> / <code>EF.010</code>. <span class="text-red-600 font-semibold">WAJIB ada hyperlink foto.</span></li>
+                <li><strong>joint_number:</strong> Format <code>{CLUSTER}-{FITTING}{CODE}</code> (mis. <code>KRG-CP001</code>). Untuk diameter 180: <code>BF.05</code> / <code>EF.010</code>.</li>
                 <li><strong>tanggal_joint:</strong> Format YYYY-MM-DD</li>
                 <li><strong>diameter:</strong> 63, 90, 110, 160, 180, atau 200</li>
                 <li><strong>joint_line_from / joint_line_to:</strong> Nomor line (mis. <code>63-KRG-LN001</code>). Isi <code>EXISTING</code> jika sudah ada.</li>
@@ -225,29 +151,6 @@
 </div>
 
 <script>
-function switchTab(tab) {
-    const isSheet = tab === 'sheet';
-    document.getElementById('tabSheet').classList.toggle('hidden', !isSheet);
-    document.getElementById('tabManual').classList.toggle('hidden', isSheet);
-    document.getElementById('tabBtnSheet').className  = isSheet
-        ? 'px-6 py-3 text-sm font-semibold border-b-2 transition-colors flex items-center gap-2 border-green-600 text-green-700'
-        : 'px-6 py-3 text-sm font-semibold border-b-2 transition-colors flex items-center gap-2 border-transparent text-gray-500 hover:text-gray-700';
-    document.getElementById('tabBtnManual').className = !isSheet
-        ? 'px-6 py-3 text-sm font-semibold border-b-2 transition-colors flex items-center gap-2 border-purple-600 text-purple-700'
-        : 'px-6 py-3 text-sm font-semibold border-b-2 transition-colors flex items-center gap-2 border-transparent text-gray-500 hover:text-gray-700';
-}
-
-function onOptionChange() {
-    const fu = document.getElementById('sheetForceUpdate').checked;
-    const ar = document.getElementById('sheetAllowRecall').checked;
-    document.getElementById('fuBadgeOff').classList.toggle('hidden', fu);
-    document.getElementById('fuBadgeOn').classList.toggle('hidden', !fu);
-    document.getElementById('arBadgeOff').classList.toggle('hidden', ar);
-    document.getElementById('arBadgeOn').classList.toggle('hidden', !ar);
-    document.getElementById('hiddenForceUpdate').value = fu ? '1' : '0';
-    document.getElementById('hiddenAllowRecall').value = ar ? '1' : '0';
-}
-
 function updateOptionStyles() {
     const fu = document.getElementById('force_update').checked;
     const ar = document.getElementById('allow_recall').checked;
@@ -256,11 +159,6 @@ function updateOptionStyles() {
     document.getElementById('arBadgeOffM').classList.toggle('hidden', ar);
     document.getElementById('arBadgeOnM').classList.toggle('hidden', !ar);
 }
-
-document.getElementById('sheetSyncForm').addEventListener('submit', function() {
-    document.getElementById('loadingText').textContent = 'Mengambil data dari Google Sheet...';
-    document.getElementById('loadingOverlay').style.display = 'flex';
-});
 
 document.getElementById('file-upload').addEventListener('change', function() {
     const name = this.files[0]?.name;

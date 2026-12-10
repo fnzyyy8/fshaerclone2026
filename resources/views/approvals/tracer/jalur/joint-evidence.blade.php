@@ -275,32 +275,13 @@
                                 <div class="aspect-w-4 aspect-h-3 bg-gray-100">
                                     @if($photo->photo_url && !empty(trim($photo->photo_url)))
                                         @php
-                                            // Extract Google Drive file ID and use direct URL
                                             $imageUrl = $photo->photo_url;
-                                            $fileId = null;
 
-                                            if (str_contains($imageUrl, 'drive.google.com')) {
-                                                // Extract file ID from various Google Drive URL formats
-                                                if (preg_match('/\/file\/d\/([a-zA-Z0-9_-]+)/', $imageUrl, $matches)) {
-                                                    $fileId = $matches[1];
-                                                } elseif (preg_match('/id=([a-zA-Z0-9_-]+)/', $imageUrl, $matches)) {
-                                                    $fileId = $matches[1];
-                                                } elseif (preg_match('/\/d\/([a-zA-Z0-9_-]+)/', $imageUrl, $matches)) {
-                                                    $fileId = $matches[1];
-                                                }
-
-                                                // Use Google's high-quality image URL (lh3.googleusercontent.com)
-                                                if ($fileId) {
-                                                    $imageUrl = "https://lh3.googleusercontent.com/d/{$fileId}";
-                                                }
-                                            }
                                         @endphp
                                         <img src="{{ $imageUrl }}"
                                              alt="{{ $photo->photo_field_name }}"
                                              class="photo-preview w-full h-48 object-cover lazy-image"
                                              onclick="openPhotoModal('{{ $imageUrl }}', '{{ $photo->photo_field_name }}')"
-                                             data-file-id="{{ $fileId }}"
-                                             data-original-url="{{ $photo->photo_url }}"
                                              onerror="this.onerror=null; this.src='data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMjAwIiBoZWlnaHQ9IjIwMCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48cmVjdCB3aWR0aD0iMjAwIiBoZWlnaHQ9IjIwMCIgZmlsbD0iI2VlZSIvPjx0ZXh0IHg9IjUwJSIgeT0iNTAlIiBmb250LWZhbWlseT0iQXJpYWwiIGZvbnQtc2l6ZT0iMTQiIGZpbGw9IiM5OTkiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGR5PSIuM2VtIj5JbWFnZSBFcnJvcjwvdGV4dD48L3N2Zz4=';"
                                              onload="this.classList.add('loaded');">
                                     @else

@@ -15,7 +15,6 @@ use App\Models\SkData;
 use App\Models\SrData;
 use App\Models\User;
 use App\Models\UserRole;
-use App\Services\GoogleDriveService;
 use App\Services\TelegramService;
 use App\Traits\HasMultiRoleAuth;
 use Exception;
@@ -38,20 +37,6 @@ class AdminController extends Controller
         TelegramService $telegramService
     ) {
         $this->telegramService = $telegramService;
-    }
-
-    /**
-     * Get Google Drive service instance with error handling
-     */
-    private function getGoogleDriveService(): ?GoogleDriveService
-    {
-        try {
-            return app(GoogleDriveService::class);
-        } catch (Exception $e) {
-            Log::warning('Failed to get Google Drive service', ['error' => $e->getMessage()]);
-
-            return null;
-        }
     }
 
     /**
@@ -706,32 +691,6 @@ class AdminController extends Controller
             $results['telegram'] = ['status' => 'error', 'message' => $e->getMessage(), 'tested_at' => now()->toISOString()];
         }
 
-        // Google Drive
-        try {
-            $googleDriveService = $this->getGoogleDriveService();
-            if ($googleDriveService && method_exists($googleDriveService, 'testConnection')) {
-                $g = $googleDriveService->testConnection();
-                $results['google_drive'] = [
-                    'status' => ! empty($g['success']) ? 'success' : 'failed',
-                    'message' => $g['message'] ?? '',
-                    'user_email' => $g['user_email'] ?? null,
-                    'storage_stats' => isset($g['storage_used']) ? [
-                        'used' => $g['storage_used'],
-                        'limit' => $g['storage_limit'] ?? null,
-                    ] : null,
-                    'tested_at' => now()->toISOString(),
-                ];
-            } else {
-                $results['google_drive'] = [
-                    'status' => 'failed',
-                    'message' => 'Google Drive service not available',
-                    'tested_at' => now()->toISOString(),
-                ];
-            }
-        } catch (Exception $e) {
-            $results['google_drive'] = ['status' => 'error', 'message' => $e->getMessage(), 'tested_at' => now()->toISOString()];
-        }
-
         // Database
         try {
             DB::connection()->getPdo();
@@ -748,35 +707,6 @@ class AdminController extends Controller
             'results' => $results,
             'tested_at' => now()->toISOString(),
         ]);
-    }
-
-    /**
-     * Google Drive storage statistics
-     */
-    public function getGoogleDriveStats(): JsonResponse
-    {
-        try {
-            $googleDriveService = $this->getGoogleDriveService();
-
-            if (! $googleDriveService) {
-                return response()->json([
-                    'success' => false,
-                    'message' => 'Google Drive service not available',
-                ], 503);
-            }
-
-            if (! method_exists($googleDriveService, 'getStorageStats')) {
-                return response()->json(['success' => false, 'message' => 'getStorageStats() not implemented in GoogleDriveService'], 501);
-            }
-
-            $stats = $googleDriveService->getStorageStats();
-
-            return response()->json(['success' => true, 'data' => $stats]);
-        } catch (Exception $e) {
-            Log::error('Error fetching Google Drive stats', ['error' => $e->getMessage()]);
-
-            return response()->json(['success' => false, 'message' => 'Failed to fetch Google Drive statistics'], 500);
-        }
     }
 
     // ------------------- Private helpers -------------------

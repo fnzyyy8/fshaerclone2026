@@ -424,10 +424,7 @@ function comprehensiveReport() {
         },
 
         getEvidenceUrl(photo) {
-            if (photo.drive_file_id) {
-                return `https://drive.google.com/file/d/${photo.drive_file_id}/view`;
-            }
-            return '#';
+            return photo.photo_url || '#';
         },
 
         get paginationPages() {

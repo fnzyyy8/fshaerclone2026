@@ -183,24 +183,8 @@
                     <div class="mb-4">
                         @php
                             $photoUrl = $photo->photo_url;
-                            $fileId = null;
 
-                            // Extract Google Drive file ID and use direct thumbnail URL
-                            if (str_contains($photoUrl, 'drive.google.com')) {
-                                // Extract file ID from various Google Drive URL formats
-                                if (preg_match('/\/file\/d\/([a-zA-Z0-9_-]+)/', $photoUrl, $matches)) {
-                                    $fileId = $matches[1];
-                                } elseif (preg_match('/id=([a-zA-Z0-9_-]+)/', $photoUrl, $matches)) {
-                                    $fileId = $matches[1];
-                                } elseif (preg_match('/\/d\/([a-zA-Z0-9_-]+)/', $photoUrl, $matches)) {
-                                    $fileId = $matches[1];
-                                }
-
-                                // Use Google's high-quality image URL (lh3.googleusercontent.com)
-                                if ($fileId) {
-                                    $photoUrl = "https://lh3.googleusercontent.com/d/{$fileId}";
-                                }
-                            } elseif (strpos($photoUrl, 'http') !== 0) {
+                            if (strpos($photoUrl, 'http') !== 0) {
                                 $photoUrl = asset('storage/' . ltrim($photoUrl, '/'));
                             }
                         @endphp
@@ -209,10 +193,8 @@
                             <img src="{{ $photoUrl }}"
                                  alt="{{ $photo->photo_field_name }}"
                                  class="w-full photo-preview rounded-lg border border-gray-200 bg-gray-100"
-                                 data-file-id="{{ $fileId ?? '' }}"
-                                 data-original-url="{{ $photo->photo_url }}"
                                  onclick="openPhotoModal('{{ addslashes($photoUrl) }}')"
-                                 onerror="tryAlternativeUrls(this)">
+                                 onerror="showImageUnavailable(this)">
 
                             <div class="absolute inset-0 flex items-center justify-center bg-gray-100 rounded-lg loading-placeholder">
                                 <div class="text-gray-400">
@@ -575,30 +557,8 @@ document.addEventListener('keydown', function(e) {
     }
 });
 
-// Advanced Google Drive Photo Display with Multiple Fallbacks
-function tryAlternativeUrls(imgElement) {
-    const fileId = imgElement.dataset.fileId;
-    if (!fileId) {
-        imgElement.parentElement.innerHTML = '<div class="flex flex-col items-center justify-center h-48 text-red-400"><svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.964-.833-2.732 0L4.082 15.5c-.77.833.192 2.5 1.732 2.5z"></path></svg><p class="text-xs mt-2">Image unavailable</p></div>';
-        return;
-    }
-
-    const alternatives = [
-        `https://drive.google.com/uc?export=view&id=${fileId}`,
-        `https://drive.google.com/uc?id=${fileId}`,
-        `https://docs.google.com/uc?id=${fileId}`
-    ];
-
-    let currentIndex = imgElement.dataset.attemptIndex || 0;
-    currentIndex = parseInt(currentIndex);
-
-    if (currentIndex < alternatives.length) {
-        imgElement.dataset.attemptIndex = currentIndex + 1;
-        imgElement.src = alternatives[currentIndex];
-    } else {
-        // All alternatives failed, show fallback
-        imgElement.parentElement.innerHTML = '<div class="flex flex-col items-center justify-center h-48 text-orange-400"><svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg><p class="text-xs mt-2">Foto Google Drive</p><p class="text-xs text-gray-500 mt-1">Gagal memuat dari semua sumber</p></div>';
-    }
+function showImageUnavailable(imgElement) {
+    imgElement.parentElement.innerHTML = '<div class="flex flex-col items-center justify-center h-48 text-red-400"><i class="fas fa-exclamation-triangle text-2xl"></i><p class="text-xs mt-2">Image unavailable</p></div>';
 }
 
 document.addEventListener('DOMContentLoaded', function() {

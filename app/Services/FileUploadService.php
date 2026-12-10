@@ -12,12 +12,8 @@ use Illuminate\Support\Str;
 
 class FileUploadService
 {
-    public function __construct(
-        private ?GoogleDriveService $googleDriveService = null
-    ) {}
-
     /**
-     * Upload foto ke Google Drive (prioritas). Jika Drive tidak tersedia/konfigurasi kosong → fallback ke disk lokal.
+     * Upload foto ke disk lokal (public).
      *
      * Folder: aergas/{MODULE}/{reff}__{slug-nama}/
      *
@@ -28,10 +24,8 @@ class FileUploadService
      * @param  array  $options  ['target_name' => 'custom_name.ext']  // opsional
      * @return array{
      *   url:string,
-     *   disk:string,          // 'gdrive' | 'public' (fallback)
-     *   path:string,          // path pseudo (gdrive) atau path lokal
-     *   drive_file_id:?string,
-     *   drive_link:?string,
+     *   disk:string,          // 'public'
+     *   path:string,          // path lokal
      *   file_storage_id:?int,
      *   filename:string,
      *   mime:string,
@@ -91,44 +85,17 @@ class FileUploadService
             }
         }
 
-        // Variabel hasil
-        $usedDisk = 'public';
-        $finalPath = $folderPath.'/'.$targetName;
-        $driveId = null;
-        $driveLink = null;
-        $publicUrl = '';
         $bytes = (int) $file->getSize();
         $mime = (string) $file->getMimeType();
         $fileHash = hash_file('sha256', $file->getRealPath());
 
-        // ===== 1) Coba upload langsung ke Google Drive =====
-        if ($this->canUseDrive()) {
-            try {
-                $folderId = $this->googleDriveService->ensureNestedFolders($folderPath);
-                $u = $this->googleDriveService->uploadFile($file, $folderId, $targetName);
+        // ===== 1) Simpan ke disk lokal (public) =====
+        /** @var FilesystemAdapter $diskAdapter */
+        $diskAdapter = Storage::disk('public');
+        $finalPath = $file->storeAs($folderPath, $targetName, 'public');
+        $publicUrl = $this->makePublicUrl($diskAdapter, 'public', $finalPath);
 
-                $driveId = $u['id'] ?? null;
-                $driveLink = $u['webViewLink'] ?? ($u['webContentLink'] ?? null);
-
-                $usedDisk = 'gdrive';
-                $publicUrl = $driveLink ?? '';
-                // Simpan path pseudo agar tetap ada informasi struktur
-                $finalPath = $folderPath.'/'.($u['name'] ?? $targetName);
-            } catch (\Throwable $e) {
-                Log::warning('Upload to Google Drive failed; falling back to local', ['err' => $e->getMessage()]);
-            }
-        }
-
-        // ===== 2) Fallback ke disk lokal (public) =====
-        if ($usedDisk !== 'gdrive') {
-            /** @var FilesystemAdapter $diskAdapter */
-            $diskAdapter = Storage::disk('public');
-            $stored = $file->storeAs($folderPath, $targetName, 'public');
-            $finalPath = $stored;
-            $publicUrl = $this->makePublicUrl($diskAdapter, 'public', $stored);
-        }
-
-        // ===== 3) Catat ke file_storages (jika tabel/model tersedia) =====
+        // ===== 2) Catat ke file_storages (jika tabel/model tersedia) =====
         $fsId = null;
         try {
             Log::info('FileUploadService creating FileStorage with payload keys', [
@@ -152,11 +119,6 @@ class FileUploadService
                 'uploaded_by' => $uploadedBy,
             ];
 
-            // kolom drive opsional
-            if ($driveId) {
-                $payload['google_drive_id'] = $driveId;
-            }
-
             Log::info('FileUploadService about to create FileStorage', [
                 'payload_keys' => array_keys($payload),
                 'payload' => $payload,
@@ -171,10 +133,8 @@ class FileUploadService
 
         return [
             'url' => $publicUrl,
-            'disk' => $usedDisk,
+            'disk' => 'public',
             'path' => $finalPath,
-            'drive_file_id' => $driveId,
-            'drive_link' => $driveLink,
             'file_storage_id' => $fsId,
             'filename' => $targetName,
             'mime' => $mime,
@@ -183,8 +143,32 @@ class FileUploadService
     }
 
     /**
+     * Simpan file ke disk lokal (public) di folder dan nama yang ditentukan caller.
+     * Nama tanpa ekstensi akan diberi ekstensi dari file asli.
+     *
+     * @return array{disk:string, path:string, url:string, filename:string}
+     */
+    public function storeLocal(UploadedFile $file, string $folder, string $fileName): array
+    {
+        if (! Str::of($fileName)->contains('.')) {
+            $fileName .= '.'.strtolower($file->getClientOriginalExtension() ?: 'jpg');
+        }
+
+        /** @var FilesystemAdapter $diskAdapter */
+        $diskAdapter = Storage::disk('public');
+        $path = (string) $file->storeAs(trim($folder, '/'), $fileName, 'public');
+
+        return [
+            'disk' => 'public',
+            'path' => $path,
+            'url' => $this->makePublicUrl($diskAdapter, 'public', $path),
+            'filename' => $fileName,
+        ];
+    }
+
+    /**
      * Hapus semua file untuk kombinasi (reff, module, field).
-     * Menghapus di Drive kalau ada, dan file lokal bila fallback pernah dibuat.
+     * Menghapus file lokal dan record-nya.
      */
     public function deleteExistingPhoto(string $reffId, string $module, string $photoField): void
     {
@@ -199,17 +183,6 @@ class FileUploadService
 
             foreach ($records as $rec) {
                 $recDisk = $rec->storage_disk ?: 'public';
-
-                // Hapus dari Google Drive
-                if (($recDisk === 'gdrive' || ! empty($rec->drive_file_id)) && $this->googleDriveService) {
-                    try {
-                        if (! empty($rec->drive_file_id)) {
-                            $this->googleDriveService->deleteFile($rec->drive_file_id);
-                        }
-                    } catch (\Throwable $e) {
-                        Log::warning('delete drive file failed (non fatal)', ['err' => $e->getMessage()]);
-                    }
-                }
 
                 // Hapus file lokal bila ada
                 if ($rec->path && $recDisk !== 'gdrive') {
@@ -265,17 +238,6 @@ class FileUploadService
         if (! in_array($file->getMimeType(), $allowedMimes, true)) {
             throw new Exception('Tipe file tidak diizinkan: '.$file->getMimeType());
         }
-    }
-
-    /** Pakai Drive kalau service terpasang & folder root diset */
-    private function canUseDrive(): bool
-    {
-        if (! $this->googleDriveService) {
-            return false;
-        }
-        $root = (string) (config('services.google_drive.folder_id') ?? '');
-
-        return $root !== '';
     }
 
     /** aergas/{MODULE}/{reff}__{slug-nama} */

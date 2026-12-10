@@ -364,16 +364,11 @@
                                 <div class="photo-container">
                                     @php
                                         try {
-                                            $thumbnailUrl = "https://drive.google.com/thumbnail?id={$photo->drive_file_id}&sz=w400";
-                                            $imageContent = @file_get_contents($thumbnailUrl);
-
-                                            if ($imageContent !== false) {
-                                                $base64 = base64_encode($imageContent);
-                                                $mimeType = 'image/jpeg';
-                                                $src = "data:{$mimeType};base64,{$base64}";
-                                                unset($imageContent);
-                                            } else {
-                                                $src = '';
+                                            $src = '';
+                                            $photoDisk = \Illuminate\Support\Facades\Storage::disk($photo->storage_disk ?: 'public');
+                                            if ($photo->storage_path && $photoDisk->exists($photo->storage_path)) {
+                                                $mimeType = $photoDisk->mimeType($photo->storage_path) ?: 'image/jpeg';
+                                                $src = "data:{$mimeType};base64,".base64_encode($photoDisk->get($photo->storage_path));
                                             }
                                         } catch (\Exception $e) {
                                             $src = '';

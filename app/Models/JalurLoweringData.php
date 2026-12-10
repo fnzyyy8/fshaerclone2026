@@ -2,11 +2,8 @@
 
 namespace App\Models;
 
-use App\Jobs\ReorganizeJalurLoweringFolder;
 use App\Services\FolderOrganizationService;
-use App\Services\GoogleDriveService;
 use App\Support\ProjectScope;
-use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -16,8 +13,6 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 class JalurLoweringData extends BaseModuleModel
 {
     use HasFactory, SoftDeletes;
-
-    private static array $originalDates = [];
 
     protected $table = 'jalur_lowering_data';
 
@@ -424,120 +419,12 @@ class JalurLoweringData extends BaseModuleModel
             $lowering->updateLineNumberTotals();
         });
 
-        static::updating(function (JalurLoweringData $lowering) {
-            // Store original date before update for comparison using static array
-            $originalDate = $lowering->getOriginal('tanggal_jalur');
-            if ($originalDate) {
-                self::$originalDates[$lowering->id] = $originalDate;
-            }
-        });
-
         static::updated(function (JalurLoweringData $lowering) {
             $lowering->updateLineNumberTotals();
-
-            // Check if tanggal_jalur was changed and trigger folder reorganization
-            if (isset(self::$originalDates[$lowering->id])) {
-                $oldDate = self::$originalDates[$lowering->id];
-                $newDate = $lowering->tanggal_jalur->format('Y-m-d');
-
-                // Convert old date to string format if it's a Carbon instance
-                if ($oldDate instanceof Carbon) {
-                    $oldDate = $oldDate->format('Y-m-d');
-                }
-
-                \Log::info('Date change detected', [
-                    'lowering_id' => $lowering->id,
-                    'old_date' => $oldDate,
-                    'new_date' => $newDate,
-                ]);
-
-                if ($oldDate !== $newDate) {
-                    $lowering->handleDateChangeFolderReorganization($oldDate, $newDate);
-                }
-
-                // Clean up static array entry
-                unset(self::$originalDates[$lowering->id]);
-            }
         });
 
         static::deleted(function (JalurLoweringData $lowering) {
             $lowering->updateLineNumberTotals();
         });
-    }
-
-    /**
-     * Handle folder reorganization when tanggal_jalur changes
-     */
-    protected function handleDateChangeFolderReorganization(string $oldDate, string $newDate): void
-    {
-        try {
-            // Only reorganize if there are photos to move
-            $photos = PhotoApproval::where('module_name', 'jalur_lowering')
-                ->where('module_record_id', $this->id)
-                ->get();
-
-            if ($photos->isEmpty()) {
-                \Log::info('No photos to reorganize for date change', [
-                    'lowering_id' => $this->id,
-                    'old_date' => $oldDate,
-                    'new_date' => $newDate,
-                ]);
-
-                return;
-            }
-
-            \Log::info('Starting folder reorganization', [
-                'lowering_id' => $this->id,
-                'old_date' => $oldDate,
-                'new_date' => $newDate,
-                'photo_count' => $photos->count(),
-            ]);
-
-            // Get Google Drive service
-            $googleDriveService = app(GoogleDriveService::class);
-
-            // Run reorganization immediately for better user experience
-            $result = $googleDriveService->reorganizeJalurLoweringFiles(
-                $this->id,
-                $oldDate,
-                $newDate
-            );
-
-            \Log::info('Folder reorganization completed', [
-                'lowering_id' => $this->id,
-                'old_date' => $oldDate,
-                'new_date' => $newDate,
-                'result' => $result,
-            ]);
-
-        } catch (\Exception $e) {
-            \Log::error('Failed to reorganize folders after date change', [
-                'lowering_id' => $this->id,
-                'old_date' => $oldDate,
-                'new_date' => $newDate,
-                'error' => $e->getMessage(),
-                'trace' => $e->getTraceAsString(),
-            ]);
-
-            // Fallback: queue the job if immediate execution fails
-            try {
-                ReorganizeJalurLoweringFolder::dispatch(
-                    $this->id,
-                    $oldDate,
-                    $newDate
-                )->onQueue('default');
-
-                \Log::info('Folder reorganization job queued as fallback', [
-                    'lowering_id' => $this->id,
-                    'old_date' => $oldDate,
-                    'new_date' => $newDate,
-                ]);
-            } catch (\Exception $jobException) {
-                \Log::error('Failed to queue reorganization job as fallback', [
-                    'lowering_id' => $this->id,
-                    'error' => $jobException->getMessage(),
-                ]);
-            }
-        }
     }
 }

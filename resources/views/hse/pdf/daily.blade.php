@@ -368,21 +368,13 @@
                         <div class="photo-cell">
                             <div class="photo-container">
                                 @php
-                                    // Get image from Google Drive and convert to base64
-                                    // Use smaller thumbnail size (w600) to reduce memory usage
+                                    // Embed the stored photo as base64
                                     try {
-                                        $thumbnailUrl = "https://drive.google.com/thumbnail?id={$photo->drive_file_id}&sz=w600";
-                                        $imageContent = @file_get_contents($thumbnailUrl);
-
-                                        if ($imageContent !== false) {
-                                            $base64 = base64_encode($imageContent);
-                                            $mimeType = 'image/jpeg'; // Google Drive thumbnails are JPEG
-                                            $src = "data:{$mimeType};base64,{$base64}";
-
-                                            // Free memory immediately
-                                            unset($imageContent);
-                                        } else {
-                                            $src = '';
+                                        $src = '';
+                                        $photoDisk = \Illuminate\Support\Facades\Storage::disk($photo->storage_disk ?: 'public');
+                                        if ($photo->storage_path && $photoDisk->exists($photo->storage_path)) {
+                                            $mimeType = $photoDisk->mimeType($photo->storage_path) ?: 'image/jpeg';
+                                            $src = "data:{$mimeType};base64,".base64_encode($photoDisk->get($photo->storage_path));
                                         }
                                     } catch (\Exception $e) {
                                         $src = '';

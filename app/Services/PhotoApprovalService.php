@@ -107,8 +107,6 @@ class PhotoApprovalService
                 'photo_url' => $up['url'] ?? '',
                 'storage_disk' => $up['disk'] ?? config('filesystems.default', 'public'),
                 'storage_path' => $up['path'] ?? '',
-                'drive_file_id' => $up['drive_file_id'] ?? null,
-                'drive_link' => $up['drive_link'] ?? null,
                 'uploaded_by' => $uid,
                 'uploaded_at' => now(),
                 'photo_status' => 'tracer_pending',
@@ -135,7 +133,6 @@ class PhotoApprovalService
             'module' => $moduleKey,
             'slot' => $slotKey,
             'photo_url' => $up['url'] ?? '',
-            'drive_id' => $up['drive_file_id'] ?? null,
         ]);
 
         // Notify tracer that photo is ready for review
@@ -151,7 +148,7 @@ class PhotoApprovalService
             'photo_id' => $pa->id,
             'photo_status' => $pa->photo_status,
             'preview_url' => $up['url'] ?? '',
-            'file' => ['disk' => $up['disk'] ?? null, 'path' => $up['path'] ?? null, 'drive_file_id' => $up['drive_file_id'] ?? null],
+            'file' => ['disk' => $up['disk'] ?? null, 'path' => $up['path'] ?? null],
             'module' => $moduleKey,
             'reff_id' => $reffId,
             'slot' => $slotKey,
@@ -234,8 +231,6 @@ class PhotoApprovalService
                 'photo_url' => $up['url'] ?? '',
                 'storage_disk' => $up['disk'] ?? config('filesystems.default', 'public'),
                 'storage_path' => $up['path'] ?? '',
-                'drive_file_id' => $up['drive_file_id'] ?? null,
-                'drive_link' => $up['drive_link'] ?? null,
                 'uploaded_by' => $uploadedBy,
                 'uploaded_at' => now(),
                 'photo_status' => 'draft',
@@ -269,8 +264,6 @@ class PhotoApprovalService
             'url' => $up['url'] ?? '',
             'disk' => $up['disk'] ?? null,
             'path' => $up['path'] ?? null,
-            'drive_file_id' => $up['drive_file_id'] ?? null,
-            'drive_link' => $up['drive_link'] ?? null,
             'filename' => $targetFileName,
         ];
     }
@@ -724,8 +717,6 @@ class PhotoApprovalService
                 'photo_url' => $up['url'] ?? '',
                 'storage_disk' => $up['disk'] ?? config('filesystems.default', 'public'),
                 'storage_path' => $up['path'] ?? '',
-                'drive_file_id' => $up['drive_file_id'] ?? null,
-                'drive_link' => $up['drive_link'] ?? null,
                 'uploaded_by' => $uid,
                 'uploaded_at' => now(),
                 'photo_status' => 'tracer_pending',
@@ -762,7 +753,7 @@ class PhotoApprovalService
             'success' => true,
             'photo_id' => $pa->id,
             'preview_url' => $up['url'] ?? '',
-            'file' => ['disk' => $up['disk'] ?? null, 'path' => $up['path'] ?? null, 'drive_file_id' => $up['drive_file_id'] ?? null],
+            'file' => ['disk' => $up['disk'] ?? null, 'path' => $up['path'] ?? null],
             'module' => $moduleKey,
             'reff_id' => $reffId,
             'slot' => $slotKey,

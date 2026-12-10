@@ -100,25 +100,11 @@
                                         <div class="aspect-w-4 aspect-h-3 bg-gray-200">
                                             @if($photo->photo_url && !empty(trim($photo->photo_url)))
                                                 @php
-                                                    // Convert Google Drive URL to direct image URL
                                                     $imageUrl = $photo->photo_url;
                                                     $isPdf = str_ends_with(Str::lower($imageUrl), '.pdf');
-                                                    $fileId = null;
 
-                                                    // Handle Google Drive URLs
-                                                    if (str_contains($imageUrl, 'drive.google.com')) {
-                                                        // Extract file ID from various Google Drive URL formats
-                                                        if (preg_match('/\/file\/d\/([a-zA-Z0-9_-]+)/', $imageUrl, $matches)) {
-                                                            $fileId = $matches[1];
-                                                            // Primary Google Drive image URL (most reliable)
-                                                            $imageUrl = "https://lh3.googleusercontent.com/d/{$fileId}=w800";
-                                                        } elseif (preg_match('/id=([a-zA-Z0-9_-]+)/', $imageUrl, $matches)) {
-                                                            $fileId = $matches[1];
-                                                            $imageUrl = "https://lh3.googleusercontent.com/d/{$fileId}=w800";
-                                                        }
-                                                    }
                                                     // Local storage files
-                                                    elseif (!str_contains($imageUrl, 'http') && !str_starts_with($imageUrl, 'jalur/joint/') && Storage::disk('public')->exists($imageUrl)) {
+                                                    if (!str_contains($imageUrl, 'http') && !str_starts_with($imageUrl, 'jalur/joint/') && Storage::disk('public')->exists($imageUrl)) {
                                                         $imageUrl = asset('storage/' . $imageUrl);
                                                     }
                                                     // Local jalur joint files
@@ -131,8 +117,7 @@
                                                     <img src="{{ $imageUrl }}"
                                                         class="w-full h-48 object-cover cursor-pointer hover:opacity-90 transition-opacity"
                                                         alt="{{ $photo->photo_field_name }}" loading="lazy"
-                                                        data-file-id="{{ $fileId ?? '' }}" data-original-url="{{ $photo->photo_url }}"
-                                                        onerror="tryAlternativeUrls(this)"
+                                                        onerror="showImageUnavailable(this)"
                                                         onclick="openImageModal('{{ $imageUrl }}', '{{ str_replace('foto_evidence_', '', $photo->photo_field_name) }}')">
                                                 @else
                                                     <div class="flex flex-col items-center justify-center h-48 text-gray-400">
@@ -412,56 +397,11 @@
     </style>
 
     <script>
-        // Advanced Google Drive Photo Display with Multiple Fallbacks (from lowering view)
-        function tryAlternativeUrls(imgElement) {
-            if (imgElement.dataset.tried) {
-                imgElement.parentElement.innerHTML = '<div class="flex flex-col items-center justify-center h-48 text-red-400"><svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.964-.833-2.732 0L4.082 15.5c-.77.833.192 2.5 1.732 2.5z"></path></svg><p class="text-xs mt-2">Image unavailable</p><button onclick="viewGoogleDrivePhoto(\'' + imgElement.dataset.originalUrl + '\')" class="text-xs text-blue-500 hover:text-blue-700 mt-1">📁 Buka di Drive</button></div>';
-                return;
-            }
-
-            imgElement.dataset.tried = 'true';
-            const fileId = imgElement.dataset.fileId;
-            const originalUrl = imgElement.dataset.originalUrl;
-
-            if (fileId) {
-                // Try alternative Google Drive URLs
-                const alternatives = [
-                    `https://lh3.googleusercontent.com/d/${fileId}`,
-                    `https://drive.google.com/thumbnail?id=${fileId}&sz=w800`,
-                    `https://drive.google.com/uc?id=${fileId}`,
-                ];
-
-                for (let altUrl of alternatives) {
-                    if (imgElement.src !== altUrl) {
-                        imgElement.src = altUrl;
-                        return;
-                    }
-                }
-            }
-
-            // If all alternatives fail, show Google Drive placeholder
-            imgElement.parentElement.innerHTML = '<div class="flex flex-col items-center justify-center h-48 text-orange-400"><svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg><p class="text-xs mt-2">Foto Google Drive</p><button onclick="viewGoogleDrivePhoto(\'' + originalUrl + '\')" class="text-xs text-blue-500 hover:text-blue-700 mt-1 px-2 py-1 border border-blue-300 rounded-sm">📁 Buka di Drive</button></div>';
+        function showImageUnavailable(imgElement) {
+            imgElement.parentElement.innerHTML = '<div class="flex flex-col items-center justify-center h-48 text-red-400"><i class="fas fa-exclamation-triangle text-2xl"></i><p class="text-xs mt-2">Image unavailable</p></div>';
         }
 
         // ... existing code ...
 
-        function viewGoogleDrivePhoto(path) {
-            const modal = document.createElement('div');
-            modal.className = 'fixed inset-0 bg-black/50 flex items-center justify-center z-50';
-            modal.innerHTML = `
-            <div class="bg-white rounded-lg p-6 max-w-md mx-4">
-                <div class="flex justify-between items-center mb-4">
-                    <h3 class="text-lg font-semibold mb-2">Foto Google Drive</h3>
-                    <button onclick="this.closest('.fixed').remove()" class="text-gray-500 hover:text-gray-700">✕</button>
-                </div>
-                <p class="text-sm text-gray-500 mb-6">Foto tersimpan di Google Drive. Klik tombol di bawah untuk membuka folder Drive.</p>
-                <div class="flex space-x-3">
-                    <button onclick="this.closest('.fixed').remove()" class="flex-1 px-4 py-2 bg-gray-200 text-gray-800 rounded-sm hover:bg-gray-300">Tutup</button>
-                    <a href="${path}" target="_blank" class="flex-1 px-4 py-2 bg-blue-600 text-white rounded-sm hover:bg-blue-700 text-center">📁 Buka Drive</a>
-                </div>
-            </div>
-        `;
-            document.body.appendChild(modal);
-        }
     </script>
 @endsection

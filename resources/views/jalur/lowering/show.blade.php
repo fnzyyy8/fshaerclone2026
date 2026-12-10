@@ -213,25 +213,11 @@
               <div class="aspect-w-4 aspect-h-3 bg-gray-100">
                 @if($photo->photo_url && !empty(trim($photo->photo_url)))
                   @php
-                    // Convert Google Drive URL to direct image URL
                     $imageUrl = $photo->photo_url;
                     $isPdf = str_ends_with(Str::lower($imageUrl), '.pdf');
-                    $fileId = null;
 
-                    // Handle Google Drive URLs
-                    if (str_contains($imageUrl, 'drive.google.com')) {
-                      // Extract file ID from various Google Drive URL formats
-                      if (preg_match('/\/file\/d\/([a-zA-Z0-9_-]+)/', $imageUrl, $matches)) {
-                        $fileId = $matches[1];
-                        // Use lh3.googleusercontent.com - fastest and most reliable for thumbnails
-                        $imageUrl = "https://lh3.googleusercontent.com/d/{$fileId}=w800";
-                      } elseif (preg_match('/id=([a-zA-Z0-9_-]+)/', $imageUrl, $matches)) {
-                        $fileId = $matches[1];
-                        $imageUrl = "https://lh3.googleusercontent.com/d/{$fileId}=w800";
-                      }
-                    }
                     // Local storage files
-                    elseif (!str_contains($imageUrl, 'http') && !str_starts_with($imageUrl, 'JALUR_LOWERING/') && !str_starts_with($imageUrl, 'aergas/')) {
+                    if (!str_contains($imageUrl, 'http') && !str_starts_with($imageUrl, 'JALUR_LOWERING/') && !str_starts_with($imageUrl, 'aergas/')) {
                       $cleanPath = str_replace('/storage/', '', $imageUrl);
                       // Remove leading slash if present
                       $cleanPath = ltrim($cleanPath, '/');
@@ -251,8 +237,7 @@
 
                   @if($imageUrl && !$isPdf)
                     <img src="{{ $imageUrl }}" class="w-full h-48 object-cover cursor-pointer hover:opacity-90 transition-opacity"
-                      alt="Evidence foto" loading="lazy" data-file-id="{{ $fileId ?? '' }}"
-                      data-original-url="{{ $photo->photo_url }}" onerror="tryAlternativeUrls(this)"
+                      alt="Evidence foto" loading="lazy" onerror="showImageUnavailable(this)"
                       onclick="openImageModal('{{ $imageUrl }}', '{{ str_replace('foto_evidence_', '', $photo->photo_field_name) }}')">
                   @elseif($isPdf)
                     <div class="w-full h-48 flex flex-col items-center justify-center bg-gray-50 cursor-pointer hover:bg-gray-100"
@@ -265,19 +250,8 @@
                     {{-- Show placeholder for internal paths or unavailable images --}}
                     @php
                       $fileName = basename($photo->photo_url);
-                      $isInternalPath = str_starts_with($photo->photo_url, 'JALUR_LOWERING/') || str_starts_with($photo->photo_url, 'aergas/');
                     @endphp
 
-                    @if($isInternalPath)
-                      {{-- Google Drive internal path - show nice placeholder --}}
-                      <div
-                        class="w-full h-48 bg-linear-to-br from-blue-50 to-blue-100 flex flex-col items-center justify-center p-4">
-                        <i class="fas fa-cloud text-blue-500 text-3xl mb-3"></i>
-                        <span class="text-blue-800 font-medium mb-1">Foto Google Drive</span>
-                        <span class="text-xs text-blue-600 mb-2 text-center break-all">{{ $fileName }}</span>
-                        <div class="text-xs text-blue-500">File tersimpan di cloud storage</div>
-                      </div>
-                    @else
                       {{-- General unavailable image placeholder --}}
                       <div
                         class="w-full h-48 bg-linear-to-br from-gray-50 to-gray-100 flex flex-col items-center justify-center p-4">
@@ -286,7 +260,6 @@
                         <span class="text-xs text-gray-600 mb-2 text-center break-all">{{ $fileName }}</span>
                         <div class="text-xs text-gray-500">File tidak dapat dimuat</div>
                       </div>
-                    @endif
                   @endif
                 @else
                   <div class="w-full h-48 flex items-center justify-center bg-gray-50">
@@ -459,40 +432,12 @@
       // Load image with error handling
       img.onerror = function () {
         console.error('Failed to load image:', imageUrl);
-
-        // Extract file ID and try alternative URLs
-        const fileIdMatch = imageUrl.match(/\/file\/d\/([a-zA-Z0-9_-]+)|[?&]id=([a-zA-Z0-9_-]+)/);
-        const fileId = fileIdMatch ? (fileIdMatch[1] || fileIdMatch[2]) : null;
-
-        if (fileId && !img.dataset.modalRetried) {
-          console.log('Trying alternative URL for file ID:', fileId);
-          img.dataset.modalRetried = 'true';
-
-          // Try different URL formats (alternatives to lh3 which is the primary)
-          const alternatives = [
-            `https://drive.google.com/uc?export=view&id=${fileId}`,
-            `https://drive.google.com/uc?id=${fileId}`,
-            `https://docs.google.com/uc?id=${fileId}`
-          ];
-
-          const currentSrc = img.src;
-          const nextAlt = alternatives.find(alt => alt !== currentSrc);
-
-          if (nextAlt) {
-            console.log('Retrying with:', nextAlt);
-            img.src = nextAlt;
-          } else {
-            showImageError(img, modalTitle, imageUrl);
-          }
-        } else {
-          showImageError(img, modalTitle, imageUrl);
-        }
+        showImageError(img, modalTitle, imageUrl);
       };
 
       img.onload = function () {
         console.log('Image loaded successfully');
         modalTitle.textContent = title;
-        delete img.dataset.modalRetried;
       };
 
       // Set image source
@@ -684,33 +629,8 @@
       `;
     }
 
-    // Advanced Google Drive Photo Display with Multiple Fallbacks (from tracer review)
-    function tryAlternativeUrls(imgElement) {
-      const fileId = imgElement.dataset.fileId;
-      if (!fileId) {
-        imgElement.parentElement.innerHTML = '<div class="flex flex-col items-center justify-center h-48 text-red-400"><svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.964-.833-2.732 0L4.082 15.5c-.77.833.192 2.5 1.732 2.5z"></path></svg><p class="text-xs mt-2">Image unavailable</p><button onclick="viewGoogleDrivePhoto(\'' + imgElement.dataset.originalUrl + '\')" class="text-xs text-blue-500 hover:text-blue-700 mt-1">📁 Buka di Drive</button></div>';
-        return;
-      }
-
-      const alternatives = [
-        `https://lh3.googleusercontent.com/d/${fileId}=w800`,
-        `https://drive.google.com/uc?id=${fileId}`,
-        `https://docs.google.com/uc?id=${fileId}`,
-        `https://drive.google.com/thumbnail?id=${fileId}&sz=w800`
-      ];
-
-      let currentIndex = imgElement.dataset.attemptIndex || 0;
-      currentIndex = parseInt(currentIndex);
-
-      if (currentIndex < alternatives.length) {
-        imgElement.dataset.attemptIndex = currentIndex + 1;
-        console.log(`Trying alternative URL ${currentIndex + 1}/${alternatives.length}: ${alternatives[currentIndex]}`);
-        imgElement.src = alternatives[currentIndex];
-      } else {
-        // All alternatives failed, show fallback with link to open in Drive
-        console.log('All alternative URLs failed, showing fallback UI');
-        imgElement.parentElement.innerHTML = '<div class="flex flex-col items-center justify-center h-48 text-orange-400"><svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg><p class="text-xs mt-2">Foto Google Drive</p><button onclick="viewGoogleDrivePhoto(\'' + imgElement.dataset.originalUrl + '\')" class="text-xs text-blue-500 hover:text-blue-700 mt-1 px-2 py-1 border border-blue-300 rounded-sm">📁 Buka di Drive</button></div>';
-      }
+    function showImageUnavailable(imgElement) {
+        imgElement.parentElement.innerHTML = '<div class="flex flex-col items-center justify-center h-48 text-red-400"><i class="fas fa-exclamation-triangle text-2xl"></i><p class="text-xs mt-2">Image unavailable</p></div>';
     }
 
     function loweringShow() {
@@ -719,39 +639,5 @@
       }
     }
 
-    function viewGoogleDrivePhoto(path) {
-      // Tampilkan info dan buka Google Drive folder
-      const modal = document.createElement('div');
-      modal.className = 'fixed inset-0 bg-black/50 flex items-center justify-center z-50';
-      modal.innerHTML = `
-          <div class="bg-white rounded-lg p-6 max-w-md mx-4">
-              <div class="text-center">
-                  <i class="fas fa-cloud text-blue-500 text-4xl mb-4"></i>
-                  <h3 class="text-lg font-semibold mb-2">Foto Google Drive</h3>
-                  <p class="text-sm text-gray-600 mb-4">File: ${path}</p>
-                  <p class="text-sm text-gray-500 mb-6">Foto tersimpan di Google Drive. Klik tombol di bawah untuk membuka folder Drive.</p>
-                  <div class="flex gap-2 justify-center">
-                      <button onclick="this.parentElement.parentElement.parentElement.parentElement.remove()" 
-                              class="px-4 py-2 bg-gray-300 text-gray-700 rounded-sm hover:bg-gray-400">
-                          Tutup
-                      </button>
-                      <button onclick="window.open('https://drive.google.com/drive/folders/{{ config('services.google_drive.folder_id') }}', '_blank'); this.parentElement.parentElement.parentElement.parentElement.remove();" 
-                              class="px-4 py-2 bg-blue-500 text-white rounded-sm hover:bg-blue-600">
-                          <i class="fas fa-external-link-alt mr-1"></i> Buka Drive
-                      </button>
-                  </div>
-              </div>
-          </div>
-      `;
-
-      // Close on background click
-      modal.addEventListener('click', function (e) {
-        if (e.target === modal) {
-          modal.remove();
-        }
-      });
-
-      document.body.appendChild(modal);
-    }
   </script>
 @endsection

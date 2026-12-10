@@ -6,11 +6,10 @@ use App\Http\Controllers\Controller;
 use App\Models\HseDailyReport;
 use App\Models\HseEmergencyContact;
 use App\Models\HsePhoto;
-use App\Services\GoogleDriveService;
+use App\Services\FileUploadService;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
-use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
@@ -281,69 +280,8 @@ class HseDailyReportController extends Controller
             }
 
             // Upload Photos if any
-            if (! empty($validated['photos'])) {
-                $driveService = app(GoogleDriveService::class);
-
-                if ($driveService->isAvailable()) {
-                    foreach ($validated['photos'] as $photoData) {
-                        try {
-                            // Decode base64
-                            $base64Data = $photoData['file'];
-                            if (preg_match('/^data:image\/(\w+);base64,/', $base64Data, $type)) {
-                                $base64Data = substr($base64Data, strpos($base64Data, ',') + 1);
-                                $type = strtolower($type[1]); // jpg, png, gif
-                                $imageData = base64_decode($base64Data);
-
-                                // Create temp file
-                                $tempFile = tmpfile();
-                                $tempPath = stream_get_meta_data($tempFile)['uri'];
-                                fwrite($tempFile, $imageData);
-
-                                // Build folder path with full date (YYYY-MM-DD)
-                                $dateFolder = Carbon::parse($report->tanggal_laporan)->format('Y-m-d');
-                                $folderPath = "HSE_Data/{$dateFolder}/{$photoData['category']}";
-                                $folderId = $driveService->ensureNestedFolders($folderPath);
-
-                                // Upload to Google Drive
-                                $uploadedFile = new UploadedFile(
-                                    $tempPath,
-                                    $photoData['filename'],
-                                    mime_content_type($tempPath),
-                                    null,
-                                    true
-                                );
-
-                                $result = $driveService->uploadFile($uploadedFile, $folderId, $photoData['filename']);
-
-                                // Save to database
-                                $report->photos()->create([
-                                    'photo_category' => $photoData['category'],
-                                    'photo_url' => $result['webViewLink'],
-                                    'drive_file_id' => $result['id'],
-                                    'drive_link' => $result['webViewLink'],
-                                    'storage_path' => $folderPath.'/'.$photoData['filename'],
-                                    'storage_disk' => 'gdrive',
-                                    'keterangan' => $photoData['keterangan'] ?? null,
-                                    'uploaded_by' => auth()->id(),
-                                ]);
-
-                                fclose($tempFile);
-
-                                Log::info('HSE photo uploaded during create', [
-                                    'report_id' => $report->id,
-                                    'category' => $photoData['category'],
-                                    'filename' => $photoData['filename'],
-                                ]);
-                            }
-                        } catch (\Exception $e) {
-                            Log::error('Failed to upload photo during create', [
-                                'report_id' => $report->id,
-                                'error' => $e->getMessage(),
-                            ]);
-                            // Continue with other photos
-                        }
-                    }
-                }
+            foreach ($validated['photos'] ?? [] as $photoData) {
+                $this->storeBase64Photo($report, $photoData, 'create');
             }
 
             DB::commit();
@@ -576,26 +514,13 @@ class HseDailyReportController extends Controller
 
             // Handle Photo Deletions
             if (! empty($validated['delete_photos'])) {
-                $driveService = app(GoogleDriveService::class);
-
                 foreach ($validated['delete_photos'] as $photoId) {
                     $photo = HsePhoto::where('id', $photoId)
                         ->where('daily_report_id', $report->id)
                         ->first();
 
                     if ($photo) {
-                        // Delete from Google Drive
-                        if ($photo->drive_file_id && $driveService->isAvailable()) {
-                            try {
-                                $driveService->deleteFile($photo->drive_file_id);
-                            } catch (\Exception $e) {
-                                Log::warning('Failed to delete photo from Drive', [
-                                    'photo_id' => $photoId,
-                                    'error' => $e->getMessage(),
-                                ]);
-                            }
-                        }
-
+                        $this->deletePhotoFile($photo);
                         $photo->delete();
                         Log::info('HSE photo deleted during edit', ['photo_id' => $photoId]);
                     }
@@ -603,69 +528,8 @@ class HseDailyReportController extends Controller
             }
 
             // Upload New Photos
-            if (! empty($validated['photos'])) {
-                $driveService = app(GoogleDriveService::class);
-
-                if ($driveService->isAvailable()) {
-                    foreach ($validated['photos'] as $photoData) {
-                        try {
-                            // Decode base64
-                            $base64Data = $photoData['file'];
-                            if (preg_match('/^data:image\/(\w+);base64,/', $base64Data, $type)) {
-                                $base64Data = substr($base64Data, strpos($base64Data, ',') + 1);
-                                $type = strtolower($type[1]); // jpg, png, gif
-                                $imageData = base64_decode($base64Data);
-
-                                // Create temp file
-                                $tempFile = tmpfile();
-                                $tempPath = stream_get_meta_data($tempFile)['uri'];
-                                fwrite($tempFile, $imageData);
-
-                                // Build folder path with full date (YYYY-MM-DD)
-                                $dateFolder = Carbon::parse($report->tanggal_laporan)->format('Y-m-d');
-                                $folderPath = "HSE_Data/{$dateFolder}/{$photoData['category']}";
-                                $folderId = $driveService->ensureNestedFolders($folderPath);
-
-                                // Upload to Google Drive
-                                $uploadedFile = new UploadedFile(
-                                    $tempPath,
-                                    $photoData['filename'],
-                                    mime_content_type($tempPath),
-                                    null,
-                                    true
-                                );
-
-                                $result = $driveService->uploadFile($uploadedFile, $folderId, $photoData['filename']);
-
-                                // Save to database
-                                $report->photos()->create([
-                                    'photo_category' => $photoData['category'],
-                                    'photo_url' => $result['webViewLink'],
-                                    'drive_file_id' => $result['id'],
-                                    'drive_link' => $result['webViewLink'],
-                                    'storage_path' => $folderPath.'/'.$photoData['filename'],
-                                    'storage_disk' => 'gdrive',
-                                    'keterangan' => $photoData['keterangan'] ?? null,
-                                    'uploaded_by' => auth()->id(),
-                                ]);
-
-                                fclose($tempFile);
-
-                                Log::info('HSE photo uploaded during edit', [
-                                    'report_id' => $report->id,
-                                    'category' => $photoData['category'],
-                                    'filename' => $photoData['filename'],
-                                ]);
-                            }
-                        } catch (\Exception $e) {
-                            Log::error('Failed to upload photo during edit', [
-                                'report_id' => $report->id,
-                                'error' => $e->getMessage(),
-                            ]);
-                            // Continue with other photos
-                        }
-                    }
-                }
+            foreach ($validated['photos'] ?? [] as $photoData) {
+                $this->storeBase64Photo($report, $photoData, 'edit');
             }
 
             DB::commit();
@@ -792,7 +656,7 @@ class HseDailyReportController extends Controller
     }
 
     /**
-     * Upload photos to Google Drive
+     * Upload photo to local storage
      */
     public function uploadPhoto(Request $request, string $id)
     {
@@ -809,31 +673,21 @@ class HseDailyReportController extends Controller
         ]);
 
         try {
-            $driveService = app(GoogleDriveService::class);
-
-            if (! $driveService->isAvailable()) {
-                throw new \Exception('Google Drive service tidak tersedia');
-            }
-
             // Build folder path: HSE_Data/{report_id}/{category}
             $folderPath = "HSE_Data/{$report->id}/{$request->category}";
-            $folderId = $driveService->ensureNestedFolders($folderPath);
 
             // Generate unique filename
             $extension = $request->file('photo')->getClientOriginalExtension();
             $filename = time().'_'.uniqid().'.'.$extension;
 
-            // Upload to Google Drive
-            $result = $driveService->uploadFile($request->file('photo'), $folderId, $filename);
+            $stored = app(FileUploadService::class)->storeLocal($request->file('photo'), $folderPath, $filename);
 
             // Save to database
             $photo = $report->photos()->create([
                 'photo_category' => $request->category,
-                'photo_url' => $result['webViewLink'],
-                'drive_file_id' => $result['id'],
-                'drive_link' => $result['webViewLink'],
-                'storage_path' => $folderPath.'/'.$filename,
-                'storage_disk' => 'gdrive',
+                'photo_url' => $stored['url'],
+                'storage_path' => $stored['path'],
+                'storage_disk' => $stored['disk'],
                 'keterangan' => $request->keterangan,
                 'uploaded_by' => auth()->id(),
             ]);
@@ -842,7 +696,6 @@ class HseDailyReportController extends Controller
                 'report_id' => $report->id,
                 'photo_id' => $photo->id,
                 'category' => $request->category,
-                'drive_file_id' => $result['id'],
             ]);
 
             return back()->with('success', 'Foto berhasil diupload');
@@ -858,7 +711,7 @@ class HseDailyReportController extends Controller
     }
 
     /**
-     * Delete photo from Google Drive
+     * Delete photo
      */
     public function deletePhoto(string $id, string $photoId)
     {
@@ -873,18 +726,7 @@ class HseDailyReportController extends Controller
                 ->where('id', $photoId)
                 ->firstOrFail();
 
-            // Delete from Google Drive
-            if ($photo->drive_file_id) {
-                $driveService = app(GoogleDriveService::class);
-                if ($driveService->isAvailable()) {
-                    $driveService->deleteFile($photo->drive_file_id);
-                }
-            }
-
-            // Delete from local storage (fallback)
-            if ($photo->storage_disk === 'local' && $photo->storage_path) {
-                Storage::disk('local')->delete($photo->storage_path);
-            }
+            $this->deletePhotoFile($photo);
 
             $photo->delete();
 
@@ -1019,5 +861,68 @@ class HseDailyReportController extends Controller
         $filename = 'Laporan_HSE_Bulanan_'.$date->format('Y-m').'.pdf';
 
         return $pdf->download($filename);
+    }
+
+    /**
+     * Simpan satu foto base64 dari form ke disk lokal dan catat di laporan.
+     * Foto yang gagal hanya dicatat di log supaya foto lain tetap tersimpan.
+     *
+     * @param  array{file:string, filename:string, category:string, keterangan?:string|null}  $photoData
+     */
+    private function storeBase64Photo(HseDailyReport $report, array $photoData, string $stage): void
+    {
+        try {
+            if (! preg_match('/^data:image\/(\w+);base64,/', $photoData['file'])) {
+                return;
+            }
+
+            $imageData = base64_decode(substr($photoData['file'], strpos($photoData['file'], ',') + 1));
+
+            // Build folder path with full date (YYYY-MM-DD)
+            $dateFolder = Carbon::parse($report->tanggal_laporan)->format('Y-m-d');
+            $folderPath = "HSE_Data/{$dateFolder}/{$photoData['category']}";
+            $path = $folderPath.'/'.basename($photoData['filename']);
+
+            Storage::disk('public')->put($path, $imageData);
+
+            $report->photos()->create([
+                'photo_category' => $photoData['category'],
+                'photo_url' => Storage::disk('public')->url($path),
+                'storage_path' => $path,
+                'storage_disk' => 'public',
+                'keterangan' => $photoData['keterangan'] ?? null,
+                'uploaded_by' => auth()->id(),
+            ]);
+
+            Log::info("HSE photo uploaded during {$stage}", [
+                'report_id' => $report->id,
+                'category' => $photoData['category'],
+                'filename' => $photoData['filename'],
+            ]);
+        } catch (\Exception $e) {
+            Log::error("Failed to upload photo during {$stage}", [
+                'report_id' => $report->id,
+                'error' => $e->getMessage(),
+            ]);
+        }
+    }
+
+    /**
+     * Hapus file foto dari disk lokal. Foto lama dari Google Drive tidak punya file lokal.
+     */
+    private function deletePhotoFile(HsePhoto $photo): void
+    {
+        if (! $photo->storage_path || ! in_array($photo->storage_disk, ['public', 'local'], true)) {
+            return;
+        }
+
+        try {
+            Storage::disk($photo->storage_disk)->delete($photo->storage_path);
+        } catch (\Exception $e) {
+            Log::warning('Failed to delete HSE photo file', [
+                'photo_id' => $photo->id,
+                'error' => $e->getMessage(),
+            ]);
+        }
     }
 }

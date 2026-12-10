@@ -6,19 +6,14 @@ use App\Models\JalurCluster;
 use App\Models\JalurFittingType;
 use App\Models\JalurJointData;
 use App\Models\JalurLineNumber;
-use App\Models\PhotoApproval;
-use App\Services\GoogleDriveService;
 use Carbon\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Str;
 use Maatwebsite\Excel\Concerns\ToCollection;
 use Maatwebsite\Excel\Concerns\WithChunkReading;
 use Maatwebsite\Excel\Concerns\WithHeadingRow;
-use PhpOffice\PhpSpreadsheet\Cell\Coordinate;
-use PhpOffice\PhpSpreadsheet\IOFactory;
 use PhpOffice\PhpSpreadsheet\Shared\Date;
 
 class JalurJointImport implements ToCollection, WithChunkReading, WithHeadingRow
@@ -33,13 +28,9 @@ class JalurJointImport implements ToCollection, WithChunkReading, WithHeadingRow
 
     private string $filePath;
 
-    private array $hyperlinks = [];
-
     private array $rowMapping = [];    // "joint_number|date" => excel_row
 
     private array $seenInFile = [];    // joint_number => first_row (duplicate guard)
-
-    private GoogleDriveService $googleDriveService;
 
     /**
      * @param  bool  $dryRun  true = preview only, no DB writes
@@ -53,12 +44,6 @@ class JalurJointImport implements ToCollection, WithChunkReading, WithHeadingRow
         $this->filePath = $filePath;
         $this->forceUpdate = $forceUpdate;
         $this->allowRecall = $allowRecall;
-
-        $this->googleDriveService = app(GoogleDriveService::class);
-
-        if ($filePath && file_exists($filePath)) {
-            $this->extractAllHyperlinks();
-        }
     }
 
     // ──────────────────────────────────────────────────────────────────────
@@ -199,10 +184,7 @@ class JalurJointImport implements ToCollection, WithChunkReading, WithHeadingRow
             throw new \Exception("Tipe penyambungan harus 'EF' atau 'BF'");
         }
 
-        // 9. Foto hyperlink (column A)
-        $fotoHyperlink = $this->getHyperlink($row, 'A');
-
-        // 10. Build canonical newData payload
+        // 9. Build canonical newData payload
         $newData = [
             'cluster_id' => $cluster->id,
             'cluster_name' => $cluster->nama_cluster,
@@ -215,10 +197,9 @@ class JalurJointImport implements ToCollection, WithChunkReading, WithHeadingRow
             'joint_line_optional' => $jointLineOptional,
             'tipe_penyambungan' => $tipePenyambungan,
             'keterangan' => $data['keterangan'] ?? null,
-            'foto_hyperlink' => $fotoHyperlink,
         ];
 
-        // 11. Existing or new?
+        // 10. Existing or new?
         // Lookup pakai composite key: nomor_joint + tanggal_joint + joint_line_from + joint_line_to
         $matchingRecords = JalurJointData::where('nomor_joint', $jointNumber)
             ->where('tanggal_joint', $tanggalJoint)
@@ -262,23 +243,22 @@ class JalurJointImport implements ToCollection, WithChunkReading, WithHeadingRow
         $isApproved = $this->isApproved($existing);
 
         $diff = $this->computeDiff($existing, $newData);
-        $photoChanged = $this->hasPhotoChange($existing, $newData['foto_hyperlink']);
 
         $hasKrusial = collect($diff)->where('krusial', true)->isNotEmpty();
         $hasNonKrusial = collect($diff)->where('krusial', false)->isNotEmpty();
-        $noDiff = empty($diff) && ! $photoChanged;
+        $noDiff = empty($diff);
 
         // ── No changes at all ────────────────────────────────────────────
         if ($noDiff) {
-            return $this->buildResult($row, 'skip_no_change', $existing, $jointNumber, $cluster, $fittingType, $newData, [], false, 'Data sama persis, tidak ada perubahan');
+            return $this->buildResult($row, 'skip_no_change', $existing, $jointNumber, $cluster, $fittingType, $newData, [], 'Data sama persis, tidak ada perubahan');
         }
 
         // ── APPROVED / REJECTED record ───────────────────────────────────
         if ($isApproved) {
-            if ($hasKrusial || $photoChanged) {
+            if ($hasKrusial) {
                 if (! $this->allowRecall) {
                     // Protected → skip
-                    return $this->buildResult($row, 'skip_approved', $existing, $jointNumber, $cluster, $fittingType, $newData, $diff, $photoChanged,
+                    return $this->buildResult($row, 'skip_approved', $existing, $jointNumber, $cluster, $fittingType, $newData, $diff,
                         "Data sudah {$existing->status_laporan}. Aktifkan 'Allow Recall' untuk mengubah data krusial.");
                 }
 
@@ -289,16 +269,12 @@ class JalurJointImport implements ToCollection, WithChunkReading, WithHeadingRow
                         'joint_line_from', 'joint_line_to', 'joint_line_optional',
                         'tipe_penyambungan', 'keterangan',
                     ], resetStatus: true);
-
-                    if ($photoChanged && ! empty($newData['foto_hyperlink'])) {
-                        $this->replacePhoto($existing, $newData['foto_hyperlink']);
-                    }
                 }
 
                 // Mark all diff as will_apply = true (recall forces overwrite)
                 $diff = array_map(fn ($d) => array_merge($d, ['will_apply' => true]), $diff);
 
-                return $this->buildResult($row, 'recall', $existing, $jointNumber, $cluster, $fittingType, $newData, $diff, $photoChanged,
+                return $this->buildResult($row, 'recall', $existing, $jointNumber, $cluster, $fittingType, $newData, $diff,
                     "Di-recall dari '{$existing->status_laporan}' → draft dan diupdate");
             }
 
@@ -307,7 +283,7 @@ class JalurJointImport implements ToCollection, WithChunkReading, WithHeadingRow
                 $this->applyUpdate($existing, $newData, ['keterangan'], resetStatus: false);
             }
 
-            return $this->buildResult($row, 'update', $existing, $jointNumber, $cluster, $fittingType, $newData, $diff, false,
+            return $this->buildResult($row, 'update', $existing, $jointNumber, $cluster, $fittingType, $newData, $diff,
                 "Non-krusial diupdate (status tetap: {$existing->status_laporan})");
         }
 
@@ -323,11 +299,9 @@ class JalurJointImport implements ToCollection, WithChunkReading, WithHeadingRow
             return $d;
         }, $diff);
 
-        $photoWillApply = $photoChanged && $this->forceUpdate;
-
         $willApplyCount = collect($diff)->where('will_apply', true)->count();
-        if ($willApplyCount === 0 && ! $photoWillApply) {
-            return $this->buildResult($row, 'skip_no_change', $existing, $jointNumber, $cluster, $fittingType, $newData, $diff, false,
+        if ($willApplyCount === 0) {
+            return $this->buildResult($row, 'skip_no_change', $existing, $jointNumber, $cluster, $fittingType, $newData, $diff,
                 'Tidak ada perubahan yang akan diterapkan (Force Update OFF, semua field sudah terisi)');
         }
 
@@ -336,12 +310,9 @@ class JalurJointImport implements ToCollection, WithChunkReading, WithHeadingRow
             if (! empty($fieldsToApply)) {
                 $this->applyUpdate($existing, $newData, $fieldsToApply, resetStatus: false);
             }
-            if ($photoWillApply) {
-                $this->replacePhoto($existing, $newData['foto_hyperlink']);
-            }
         }
 
-        return $this->buildResult($row, 'update', $existing, $jointNumber, $cluster, $fittingType, $newData, $diff, $photoWillApply,
+        return $this->buildResult($row, 'update', $existing, $jointNumber, $cluster, $fittingType, $newData, $diff,
             'Updated field yang berubah (status: draft)');
     }
 
@@ -370,10 +341,6 @@ class JalurJointImport implements ToCollection, WithChunkReading, WithHeadingRow
                     'updated_by' => Auth::id(),
                 ]);
 
-                if (! empty($newData['foto_hyperlink'])) {
-                    $this->copyPhotoFromDrive($joint, $newData['foto_hyperlink'], 'foto_evidence_joint');
-                }
-
                 DB::commit();
             } catch (\Exception $e) {
                 DB::rollBack();
@@ -392,7 +359,6 @@ class JalurJointImport implements ToCollection, WithChunkReading, WithHeadingRow
                 'joint_line_from' => $newData['joint_line_from'],
                 'joint_line_to' => $newData['joint_line_to'],
                 'tipe_penyambungan' => $newData['tipe_penyambungan'],
-                'foto_hyperlink' => $newData['foto_hyperlink'],
             ],
             'diff' => [],
             'message' => 'Baru — akan dibuat',
@@ -482,18 +448,6 @@ class JalurJointImport implements ToCollection, WithChunkReading, WithHeadingRow
         ]);
     }
 
-    private function hasPhotoChange($joint, ?string $newLink): bool
-    {
-        if (empty($newLink)) {
-            return false;
-        }
-
-        return PhotoApproval::where('module_name', 'jalur_joint')
-            ->where('module_record_id', $joint->id)
-            ->where('photo_field_name', 'foto_evidence_joint')
-            ->exists();
-    }
-
     private function applyUpdate($joint, array $newData, array $fields, bool $resetStatus): void
     {
         $payload = ['updated_by' => Auth::id()];
@@ -508,50 +462,6 @@ class JalurJointImport implements ToCollection, WithChunkReading, WithHeadingRow
         $joint->update($payload);
     }
 
-    private function replacePhoto($joint, string $newLink): void
-    {
-        PhotoApproval::where('module_name', 'jalur_joint')
-            ->where('module_record_id', $joint->id)
-            ->delete();
-
-        $this->copyPhotoFromDrive($joint, $newLink, 'foto_evidence_joint');
-    }
-
-    private function copyPhotoFromDrive(JalurJointData $joint, string $driveLink, string $fieldName): void
-    {
-        try {
-            $clusterSlug = Str::slug($joint->cluster->nama_cluster, '_');
-            $dateFolder = $joint->tanggal_joint->format('Y-m-d');
-            $customPath = "jalur_joint/{$clusterSlug}/{$joint->nomor_joint}/{$dateFolder}";
-            $fileName = "{$fieldName}_".now()->format('YmdHis');
-
-            $result = $this->googleDriveService->copyFromDriveLink($driveLink, $customPath, $fileName);
-
-            PhotoApproval::create([
-                'module_name' => 'jalur_joint',
-                'module_record_id' => $joint->id,
-                'photo_field_name' => $fieldName,
-                'photo_url' => $result['url'],
-                'drive_file_id' => $result['id'] ?? null,
-                'photo_status' => 'tracer_pending',
-                'uploaded_by' => Auth::id(),
-                'uploaded_at' => now(),
-            ]);
-
-            Log::info('Joint photo copied from Drive', [
-                'joint_id' => $joint->id,
-                'field' => $fieldName,
-                'drive_link' => $driveLink,
-            ]);
-        } catch (\Exception $e) {
-            Log::error('Failed to copy joint photo from Drive', [
-                'joint_id' => $joint->id,
-                'error' => $e->getMessage(),
-            ]);
-            throw new \Exception("Gagal copy foto {$fieldName} dari Google Drive: ".$e->getMessage());
-        }
-    }
-
     private function buildResult(
         int $row,
         string $status,
@@ -561,7 +471,6 @@ class JalurJointImport implements ToCollection, WithChunkReading, WithHeadingRow
         $fittingType,
         array $newData,
         array $diff,
-        bool $photoChanged,
         string $message
     ): array {
         return [
@@ -576,10 +485,8 @@ class JalurJointImport implements ToCollection, WithChunkReading, WithHeadingRow
                 'joint_line_to' => $newData['joint_line_to'],
                 'tipe_penyambungan' => $newData['tipe_penyambungan'],
                 'existing_status' => $existing->status_laporan,
-                'foto_hyperlink' => $newData['foto_hyperlink'],
             ],
             'diff' => $diff,
-            'photo_changed' => $photoChanged,
             'previous_status' => $existing->status_laporan,
             'message' => $message,
         ];
@@ -729,53 +636,6 @@ class JalurJointImport implements ToCollection, WithChunkReading, WithHeadingRow
     // ──────────────────────────────────────────────────────────────────────
     //  HYPERLINK EXTRACTION
     // ──────────────────────────────────────────────────────────────────────
-
-    private function extractAllHyperlinks(): void
-    {
-        try {
-            $spreadsheet = IOFactory::load($this->filePath);
-            $worksheet = $spreadsheet->getActiveSheet();
-            $highestRow = $worksheet->getHighestRow();
-            $highestColIndex = Coordinate::columnIndexFromString(
-                $worksheet->getHighestColumn()
-            );
-
-            for ($row = 2; $row <= $highestRow; $row++) {
-                $jointNumber = $worksheet->getCell('A'.$row)->getValue();
-                $tanggal = $worksheet->getCell('B'.$row)->getValue();
-
-                if ($tanggal && is_numeric($tanggal)) {
-                    $tanggal = $this->excelDateToString($tanggal);
-                }
-
-                if ($jointNumber && $tanggal) {
-                    $this->rowMapping[$jointNumber.'|'.$tanggal] = $row;
-                }
-
-                for ($col = 1; $col <= $highestColIndex; $col++) {
-                    $coord = Coordinate::stringFromColumnIndex($col).$row;
-                    $cell = $worksheet->getCell($coord);
-
-                    if ($cell->getHyperlink() && $cell->getHyperlink()->getUrl()) {
-                        $colLetter = Coordinate::stringFromColumnIndex($col);
-                        $this->hyperlinks[$row][$colLetter] = $cell->getHyperlink()->getUrl();
-                    }
-                }
-            }
-
-            Log::info('Joint hyperlinks extracted', ['count' => array_sum(array_map('count', $this->hyperlinks))]);
-        } catch (\Exception $e) {
-            Log::error('Failed to extract joint hyperlinks', [
-                'file' => $this->filePath,
-                'error' => $e->getMessage(),
-            ]);
-        }
-    }
-
-    private function getHyperlink(int $excelRow, string $column): ?string
-    {
-        return $this->hyperlinks[$excelRow][$column] ?? null;
-    }
 
     // ──────────────────────────────────────────────────────────────────────
     //  PUBLIC API

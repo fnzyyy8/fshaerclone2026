@@ -8,34 +8,6 @@ export interface SummaryItem {
     color: SummaryColor;
 }
 
-/** Result of POST /imports/evidence (App\Imports\EvidenceImport::getResults()). */
-export interface EvidenceDetail {
-    row: number;
-    reff_id: string;
-    nama_file?: string | null;
-    status: 'uploaded' | 'force_updated' | 'validated' | 'skipped' | string;
-    message: string;
-    file_found?: boolean;
-    drive_filename?: string;
-    module_data_created?: boolean;
-    module?: string;
-    will_replace?: boolean;
-}
-
-export interface ImportFailure {
-    row: number;
-    data: Record<string, unknown>;
-    errors: string[];
-}
-
-export interface EvidenceResults {
-    success: number;
-    skipped: number;
-    failed: ImportFailure[];
-    details?: EvidenceDetail[];
-    report_path?: string;
-}
-
 /** CalonPelangganBulkImport::getSummary(). */
 export interface BulkUpdatedDetail {
     row: number;

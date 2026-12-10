@@ -10,11 +10,11 @@ use App\Models\IsometricDrawing;
 use App\Models\SkData;
 use App\Services\BaSignatureService;
 use App\Services\BeritaAcaraService;
-use App\Services\GoogleDriveService;
 use App\Services\PhotoApprovalService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
@@ -74,7 +74,7 @@ class SkDataController extends Controller
 
             // Count corrupt/broken photos (uploaded but file is missing/corrupt)
             $corruptCount = $skItem->photoApprovals->filter(function ($photo) {
-                return empty($photo->photo_url) || empty($photo->storage_path) || empty($photo->drive_file_id);
+                return empty($photo->photo_url) || empty($photo->storage_path);
             })->count();
 
             // Missing photos = (total slots - uploaded) + corrupt photos
@@ -283,10 +283,10 @@ class SkDataController extends Controller
             // Delete the database record first
             $sk->delete();
 
-            // Delete folders from Google Drive (this will delete all files in the folders)
+            // Delete photo folders (this will delete all files in the folders)
             $deletedFolders = 0;
             if (! empty($folderPathsToDelete)) {
-                $deletedFolders = $this->deleteFoldersFromDrive($folderPathsToDelete);
+                $deletedFolders = $this->deleteLocalFolders($folderPathsToDelete);
             }
 
             $this->audit('delete', $sk, $old, [
@@ -720,38 +720,25 @@ class SkDataController extends Controller
     }
 
     /**
-     * Delete folders from Google Drive
+     * Delete photo folders from local storage (public disk)
      */
-    private function deleteFoldersFromDrive(array $folderPaths): int
+    private function deleteLocalFolders(array $folderPaths): int
     {
         $deletedCount = 0;
+        $disk = Storage::disk('public');
 
-        try {
-            $googleDriveService = app(GoogleDriveService::class);
-
-            foreach ($folderPaths as $folderPath) {
-                try {
-                    if ($googleDriveService->deleteFolder($folderPath)) {
-                        $deletedCount++;
-                        Log::info('Deleted folder from Google Drive', ['folder_path' => $folderPath]);
-                    } else {
-                        Log::warning('Failed to delete folder from Google Drive', [
-                            'folder_path' => $folderPath,
-                            'reason' => 'Service returned false',
-                        ]);
-                    }
-                } catch (\Exception $e) {
-                    Log::warning('Failed to delete folder from Google Drive', [
-                        'folder_path' => $folderPath,
-                        'error' => $e->getMessage(),
-                    ]);
+        foreach ($folderPaths as $folderPath) {
+            try {
+                if ($disk->directoryExists($folderPath) && $disk->deleteDirectory($folderPath)) {
+                    $deletedCount++;
+                    Log::info('Deleted photo folder', ['folder_path' => $folderPath]);
                 }
+            } catch (\Exception $e) {
+                Log::warning('Failed to delete photo folder', [
+                    'folder_path' => $folderPath,
+                    'error' => $e->getMessage(),
+                ]);
             }
-        } catch (\Exception $e) {
-            Log::error('Google Drive folder deletion error', [
-                'folder_paths' => $folderPaths,
-                'error' => $e->getMessage(),
-            ]);
         }
 
         return $deletedCount;
@@ -854,7 +841,7 @@ class SkDataController extends Controller
                     ];
                 } else {
                     // Check if photo is corrupt (uploaded but file missing/broken)
-                    $isCorrupt = empty($photo->photo_url) || empty($photo->storage_path) || empty($photo->drive_file_id);
+                    $isCorrupt = empty($photo->photo_url) || empty($photo->storage_path);
 
                     if ($isCorrupt) {
                         $incompleteItems[] = [

@@ -13,10 +13,6 @@ use Illuminate\Support\Facades\Storage;
 
 class FolderOrganizationService
 {
-    public function __construct(
-        private ?GoogleDriveService $googleDriveService = null
-    ) {}
-
     /**
      * Organize photos into dedicated folders after CGP approval
      */
@@ -121,46 +117,8 @@ class FolderOrganizationService
             // No slot subfolders - put files directly in module folder
             $targetFolder = $baseFolder;
 
-            // Try to extract drive_file_id from photo_url if not available (for old data)
-            $driveFileId = $photo->drive_file_id;
-            if (! $driveFileId && $photo->photo_url) {
-                // Extract file ID from Google Drive URL
-                if (preg_match('/\/d\/([a-zA-Z0-9_-]+)/', $photo->photo_url, $matches)) {
-                    $driveFileId = $matches[1];
-                    Log::info('Extracted drive_file_id from photo_url for old data', [
-                        'photo_id' => $photo->id,
-                        'extracted_file_id' => $driveFileId,
-                    ]);
-                } elseif (preg_match('/id=([a-zA-Z0-9_-]+)/', $photo->photo_url, $matches)) {
-                    $driveFileId = $matches[1];
-                    Log::info('Extracted drive_file_id from photo_url (id parameter) for old data', [
-                        'photo_id' => $photo->id,
-                        'extracted_file_id' => $driveFileId,
-                    ]);
-                }
-            }
-
             // Get original filename
-            $originalFilename = $photo->stored_filename ?? basename($photo->storage_path);
-
-            // If filename not available and we have drive_file_id, get it from Google Drive
-            if (! $originalFilename && $driveFileId && $this->canUseDrive()) {
-                try {
-                    $fileInfo = $this->googleDriveService->getFileInfo($driveFileId);
-                    $originalFilename = $fileInfo['name'] ?? null;
-                    Log::info('Retrieved filename from Google Drive for old data', [
-                        'photo_id' => $photo->id,
-                        'drive_file_id' => $driveFileId,
-                        'filename' => $originalFilename,
-                    ]);
-                } catch (Exception $e) {
-                    Log::warning('Failed to get filename from Google Drive, using fallback', [
-                        'photo_id' => $photo->id,
-                        'error' => $e->getMessage(),
-                    ]);
-                    $originalFilename = null;
-                }
-            }
+            $originalFilename = $photo->stored_filename ?? basename((string) $photo->storage_path);
 
             // Fallback: generate filename from photo field and timestamp
             if (! $originalFilename) {
@@ -177,41 +135,16 @@ class FolderOrganizationService
 
             $moveResult = null;
 
-            // Handle Google Drive files
-            if ($driveFileId && $this->canUseDrive()) {
-                // Temporarily set drive_file_id for processing
-                $originalDriveFileId = $photo->drive_file_id;
-                $photo->drive_file_id = $driveFileId;
-
-                // Check if database is cloned from production
-                if ($this->isDatabaseClone()) {
-                    // COPY file instead of MOVE to protect production data
-                    Log::info('Database clone detected, copying file instead of moving', [
-                        'photo_id' => $photo->id,
-                        'drive_file_id' => $driveFileId,
-                        'is_extracted' => ! $originalDriveFileId,
-                    ]);
-                    $moveResult = $this->copyFileInDrive($photo, $targetFolder, $targetFilename);
-                } else {
-                    // Normal flow: MOVE file
-                    $moveResult = $this->moveFileInDrive($photo, $targetFolder, $targetFilename);
-                }
-
-                // Restore original value
-                $photo->drive_file_id = $originalDriveFileId;
-            }
-            // Handle local files
-            elseif ($photo->storage_path && $photo->storage_disk) {
+            // Only files on a local disk can be moved. Photos left from the removed
+            // Google Drive storage are marked as organized without moving them.
+            if ($this->isLocalFile($photo)) {
                 $moveResult = $this->moveFileLocal($photo, $targetFolder, $targetFilename);
-            }
-            // Handle photos with only photo_url but couldn't extract file ID
-            elseif ($photo->photo_url && ! $driveFileId) {
-                Log::warning("Photo has photo_url but couldn't extract file ID, skipping file operation", [
+            } elseif ($photo->photo_url) {
+                Log::warning('Photo is not on a local disk, skipping file operation', [
                     'photo_id' => $photo->id,
                     'photo_url' => $photo->photo_url,
                 ]);
 
-                // Mark as organized but don't move file
                 $photo->update([
                     'organized_at' => now(),
                     'organized_folder' => $targetFolder,
@@ -222,7 +155,7 @@ class FolderOrganizationService
                     'photo_id' => $photo->id,
                     'slot' => $photo->photo_field_name,
                     'skipped' => true,
-                    'reason' => 'Could not extract file ID from photo_url',
+                    'reason' => 'Photo is not on a local disk',
                     'target_folder' => $targetFolder,
                 ];
             } else {
@@ -234,8 +167,6 @@ class FolderOrganizationService
                 $photo->update([
                     'storage_path' => $moveResult['new_path'],
                     'photo_url' => $moveResult['new_url'],
-                    'drive_file_id' => $moveResult['new_drive_id'] ?? $photo->drive_file_id,
-                    'drive_link' => $moveResult['new_drive_link'] ?? $photo->drive_link,
                     'organized_at' => now(),
                     'organized_folder' => $targetFolder,
                 ]);
@@ -299,32 +230,20 @@ class FolderOrganizationService
     }
 
     /**
-     * Move file in Google Drive
+     * True when the photo file exists on a local disk. Photos from the removed
+     * Google Drive storage only have a Drive URL, so this is false for them.
      */
-    private function moveFileInDrive(PhotoApproval $photo, string $targetFolder, string $targetFilename): array
+    private function isLocalFile(PhotoApproval $photo): bool
     {
-        if (! $this->googleDriveService) {
-            throw new Exception('Google Drive service not available');
+        if (! $photo->storage_path || ! $photo->storage_disk || $photo->storage_disk === 'gdrive') {
+            return false;
         }
 
-        // Ensure target folder exists
-        $targetFolderId = $this->googleDriveService->ensureNestedFolders($targetFolder);
-
-        // Move and rename file
-        $result = $this->googleDriveService->moveFile($photo->drive_file_id, $targetFolderId, $targetFilename);
-
-        // Generate direct image URL using file ID for faster loading
-        // Use lh3.googleusercontent.com format for direct image access
-        $fileId = $result['id'];
-        $directImageUrl = "https://drive.google.com/file/d/{$fileId}/view";
-
-        return [
-            'success' => true,
-            'new_path' => "{$targetFolder}/{$targetFilename}",
-            'new_url' => $directImageUrl,
-            'new_drive_id' => $fileId,
-            'new_drive_link' => $result['webViewLink'] ?? $result['webContentLink'] ?? $directImageUrl,
-        ];
+        try {
+            return Storage::disk($photo->storage_disk)->exists($photo->storage_path);
+        } catch (Exception) {
+            return false;
+        }
     }
 
     /**
@@ -375,70 +294,6 @@ class FolderOrganizationService
     }
 
     /**
-     * Check if Google Drive is available
-     */
-    private function canUseDrive(): bool
-    {
-        if (! $this->googleDriveService) {
-            return false;
-        }
-        $root = (string) (config('services.google_drive.folder_id') ?? '');
-
-        return $root !== '';
-    }
-
-    /**
-     * Check if database is cloned from production
-     * When true, files will be COPIED instead of MOVED to protect production data
-     */
-    private function isDatabaseClone(): bool
-    {
-        return config('app.db_is_clone', false) === true;
-    }
-
-    /**
-     * Copy file in Google Drive (for database clone scenarios)
-     * This protects production files by creating copies instead of moving them
-     */
-    private function copyFileInDrive(PhotoApproval $photo, string $targetFolder, string $targetFilename): array
-    {
-        if (! $this->googleDriveService) {
-            throw new Exception('Google Drive service not available');
-        }
-
-        Log::info('Copying file for database clone scenario', [
-            'photo_id' => $photo->id,
-            'source_file_id' => $photo->drive_file_id,
-            'target_folder' => $targetFolder,
-        ]);
-
-        // Ensure target folder exists
-        $targetFolderId = $this->googleDriveService->ensureNestedFolders($targetFolder);
-
-        // Copy file from production to test folder
-        $result = $this->googleDriveService->copyFile(
-            $photo->drive_file_id,  // Source file ID (from production)
-            $targetFolderId,        // Target folder ID (in test/dev)
-            $targetFilename         // New filename
-        );
-
-        Log::info('File copied successfully for database clone', [
-            'photo_id' => $photo->id,
-            'old_file_id' => $photo->drive_file_id,
-            'new_file_id' => $result['id'],
-            'target_folder' => $targetFolder,
-        ]);
-
-        return [
-            'success' => true,
-            'new_path' => "{$targetFolder}/{$targetFilename}",
-            'new_url' => $result['webViewLink'] ?? $result['webContentLink'] ?? '',
-            'new_drive_id' => $result['id'],
-            'new_drive_link' => $result['webViewLink'] ?? $result['webContentLink'] ?? '',
-        ];
-    }
-
-    /**
      * Revert photo organization - move file back to original upload folder
      */
     public function revertPhotoOrganization(PhotoApproval $photo): array
@@ -481,9 +336,7 @@ class FolderOrganizationService
             }
 
             // Move file back to original folder
-            if ($photo->drive_file_id && $this->canUseDrive()) {
-                $result = $this->moveFileInDrive($photo, $originalFolder, $originalFilename);
-            } elseif ($photo->storage_path && $photo->storage_disk) {
+            if ($this->isLocalFile($photo)) {
                 $result = $this->moveFileLocal($photo, $originalFolder, $originalFilename);
             } else {
                 throw new Exception("No valid file location found for photo {$photo->id}");
@@ -494,8 +347,6 @@ class FolderOrganizationService
                 $photo->update([
                     'storage_path' => $result['new_path'],
                     'photo_url' => $result['new_url'],
-                    'drive_file_id' => $result['new_drive_id'] ?? $photo->drive_file_id,
-                    'drive_link' => $result['new_drive_link'] ?? $photo->drive_link,
                     'organized_at' => null,
                     'organized_folder' => null,
                 ]);
@@ -837,9 +688,7 @@ class FolderOrganizationService
             }
 
             // Move file back to original folder
-            if ($photo->drive_file_id && $this->canUseDrive()) {
-                $result = $this->moveFileInDrive($photo, $originalFolder, $originalFilename);
-            } elseif ($photo->storage_path && $photo->storage_disk) {
+            if ($this->isLocalFile($photo)) {
                 $result = $this->moveFileLocal($photo, $originalFolder, $originalFilename);
             } else {
                 throw new Exception("No valid file location found for photo {$photo->id}");
@@ -850,8 +699,6 @@ class FolderOrganizationService
                 $photo->update([
                     'storage_path' => $result['new_path'],
                     'photo_url' => $result['new_url'],
-                    'drive_file_id' => $result['new_drive_id'] ?? $photo->drive_file_id,
-                    'drive_link' => $result['new_drive_link'] ?? $photo->drive_link,
                     'organized_at' => null,
                     'organized_folder' => null,
                 ]);

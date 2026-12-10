@@ -14,12 +14,6 @@
     $existingIsPdf = str_ends_with(\Illuminate\Support\Str::lower(strtok($existingUrl, '?')), '.pdf');
     $existingThumb = $existingUrl;
     $existingFull = $existingUrl;
-    if (preg_match('~drive\.google\.com/file/d/([a-zA-Z0-9_-]+)~', $existingUrl, $m)) {
-        $existingThumb = $existingIsPdf
-            ? "https://drive.google.com/thumbnail?id={$m[1]}&sz=w400"
-            : "https://lh3.googleusercontent.com/d/{$m[1]}";
-        $existingFull = $existingIsPdf ? "https://drive.google.com/file/d/{$m[1]}/preview" : $existingThumb;
-    }
 
     $statusMap = [
         'draft' => ['Draft', 'bg-gray-600'],
@@ -36,12 +30,12 @@
   <div class="relative">
     @if ($existingIsPdf)
       <a href="{{ $existingFull }}" target="_blank" rel="noopener" class="block" title="Buka PDF">
-        <img src="{{ $existingThumb }}" alt="{{ $label }}" loading="lazy" referrerpolicy="no-referrer"
+        <img src="{{ $existingThumb }}" alt="{{ $label }}" loading="lazy"
           class="h-32 w-full object-cover rounded-sm border bg-gray-50"
           onerror="this.replaceWith(Object.assign(document.createElement('div'), {className: 'h-32 flex items-center justify-center bg-gray-50 rounded-sm border text-gray-500 text-sm', innerHTML: '<i class=\'fas fa-file-pdf text-red-600 mr-2\'></i>PDF tersimpan'}))">
       </a>
     @else
-      <img src="{{ $existingThumb }}" alt="{{ $label }}" loading="lazy" referrerpolicy="no-referrer"
+      <img src="{{ $existingThumb }}" alt="{{ $label }}" loading="lazy"
         class="h-32 w-full object-cover rounded-sm border cursor-zoom-in"
         @click="Alpine.store('previewModal').open(@js($existingFull), @js($label))"
         onerror="this.onerror=null; this.src=@js($existingUrl);">

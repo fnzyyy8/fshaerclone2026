@@ -8,7 +8,6 @@ use App\Models\JalurLineNumber;
 use App\Models\JalurLoweringData;
 use App\Models\PhotoApproval;
 use App\Services\FileUploadService;
-use App\Services\GoogleDriveService;
 use App\Services\PhotoApprovalService;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
@@ -73,7 +72,7 @@ class JalurLoweringController extends Controller
 
     public function store(Request $request)
     {
-        // Increase execution time for Google Drive uploads (multiple photos can take time)
+        // Increase execution time for photo uploads (multiple photos can take time)
         set_time_limit(120); // 2 minutes
 
         // DEBUG: Log all incoming request data
@@ -83,9 +82,6 @@ class JalurLoweringController extends Controller
         Log::info('cassing_quantity: '.($request->has('cassing_quantity') ? $request->input('cassing_quantity') : 'NOT SENT'));
         Log::info('cassing_type: '.($request->has('cassing_type') ? $request->input('cassing_type') : 'NOT SENT'));
         Log::info('All request data: '.json_encode($request->all()));
-
-        // Determine upload method
-        $uploadMethod = $request->input('upload_method', 'file');
 
         $validationRules = [
             'diameter' => 'required|in:63,90,180',
@@ -109,54 +105,12 @@ class JalurLoweringController extends Controller
             'keterangan' => 'nullable|string|max:1000',
         ];
 
-        // Add conditional validation for main photo upload method
-        if ($uploadMethod === 'file') {
-            $validationRules['foto_evidence_penggelaran_bongkaran'] = 'required|image|mimes:jpeg,jpg,png|max:35840';
-        } else {
-            $validationRules['foto_evidence_penggelaran_bongkaran_link'] = 'required|url';
-        }
+        $validationRules['foto_evidence_penggelaran_bongkaran'] = 'required|image|mimes:jpeg,jpg,png|max:35840';
 
-        // Add conditional validation for cassing photo (if cassing checkbox is checked)
-        if ($request->has('aksesoris_cassing')) {
-            $uploadMethodCassing = $request->input('upload_method_cassing', 'file');
-
-            if ($uploadMethodCassing === 'file') {
-                $validationRules['foto_evidence_cassing'] = 'required|image|mimes:jpeg,jpg,png|max:35840';
-            } else {
-                $validationRules['foto_evidence_cassing_link'] = 'required|url';
-            }
-        }
-
-        // Add conditional validation for marker tape photo
-        if ($request->has('aksesoris_marker_tape')) {
-            $uploadMethodMarkerTape = $request->input('upload_method_marker_tape', 'file');
-
-            if ($uploadMethodMarkerTape === 'file') {
-                $validationRules['foto_evidence_marker_tape'] = 'required|image|mimes:jpeg,jpg,png|max:35840';
-            } else {
-                $validationRules['foto_evidence_marker_tape_link'] = 'required|url';
-            }
-        }
-
-        // Add conditional validation for concrete slab photo
-        if ($request->has('aksesoris_concrete_slab')) {
-            $uploadMethodConcreteSlab = $request->input('upload_method_concrete_slab', 'file');
-
-            if ($uploadMethodConcreteSlab === 'file') {
-                $validationRules['foto_evidence_concrete_slab'] = 'required|image|mimes:jpeg,jpg,png|max:35840';
-            } else {
-                $validationRules['foto_evidence_concrete_slab_link'] = 'required|url';
-            }
-        }
-
-        // Add conditional validation for landasan photo
-        if ($request->has('aksesoris_landasan')) {
-            $uploadMethodLandasan = $request->input('upload_method_landasan', 'file');
-
-            if ($uploadMethodLandasan === 'file') {
-                $validationRules['foto_evidence_landasan'] = 'required|image|mimes:jpeg,jpg,png|max:35840';
-            } else {
-                $validationRules['foto_evidence_landasan_link'] = 'required|url';
+        // Accessory photos are required when their checkbox is checked
+        foreach (['cassing', 'marker_tape', 'concrete_slab', 'landasan'] as $accessory) {
+            if ($request->has("aksesoris_{$accessory}")) {
+                $validationRules["foto_evidence_{$accessory}"] = 'required|image|mimes:jpeg,jpg,png|max:35840';
             }
         }
 
@@ -213,9 +167,10 @@ class JalurLoweringController extends Controller
         // Auto-fill bongkaran dengan nilai penggelaran
         $validated['bongkaran'] = $validated['penggelaran'];
 
-        // Remove file/link fields from validated data (handled separately)
-        unset($validated['foto_evidence_penggelaran_bongkaran']);
-        unset($validated['foto_evidence_penggelaran_bongkaran_link']);
+        // Remove file fields from validated data (handled separately)
+        foreach (['penggelaran_bongkaran', 'cassing', 'marker_tape', 'concrete_slab', 'landasan'] as $photo) {
+            unset($validated["foto_evidence_{$photo}"]);
+        }
 
         $validated['created_by'] = Auth::id();
         $validated['updated_by'] = Auth::id();
@@ -227,281 +182,24 @@ class JalurLoweringController extends Controller
             // Create lowering data record
             $lowering = JalurLoweringData::create($validated);
 
-            // Handle main photo upload (file or Google Drive link)
-            if ($uploadMethod === 'file') {
-                // Handle photo uploads - multiple photos based on accessories
-                $photoFields = ['foto_evidence_penggelaran_bongkaran']; // Always required
+            // Handle photo uploads - multiple photos based on accessories
+            $photoFields = ['foto_evidence_penggelaran_bongkaran']; // Always required
 
-                // Add accessory photos based on what checkboxes are checked (flexible for all tipe bongkaran)
-                if ($request->has('aksesoris_marker_tape') && $request->hasFile('foto_evidence_marker_tape')) {
-                    $photoFields[] = 'foto_evidence_marker_tape';
-                }
-                if ($request->has('aksesoris_concrete_slab') && $request->hasFile('foto_evidence_concrete_slab')) {
-                    $photoFields[] = 'foto_evidence_concrete_slab';
-                }
-                if ($request->has('aksesoris_cassing') && $request->hasFile('foto_evidence_cassing')) {
-                    $photoFields[] = 'foto_evidence_cassing';
-                }
-                if ($request->has('aksesoris_landasan') && $request->hasFile('foto_evidence_landasan')) {
-                    $photoFields[] = 'foto_evidence_landasan';
-                }
-
-                $this->handlePhotoUploads($request, $lowering, $photoFields);
-            } else {
-                // Handle Google Drive link for main photo
-                $driveLink = $request->input('foto_evidence_penggelaran_bongkaran_link');
-
-                try {
-                    $googleDriveService = app(GoogleDriveService::class);
-
-                    // Use same path structure as direct upload
-                    $lineNumber = $lowering->lineNumber->line_number;
-                    $clusterName = $lowering->lineNumber->cluster->nama_cluster;
-                    $clusterSlug = Str::slug($clusterName, '_');
-                    $tanggalFolder = Carbon::parse($lowering->tanggal_jalur)->format('Y-m-d');
-                    $customDrivePath = "jalur_lowering/{$clusterSlug}/{$lineNumber}/{$tanggalFolder}";
-
-                    // Generate descriptive filename
-                    $waktu = date('H-i-s');
-                    $fieldSlug = 'penggelaran-bongkaran';
-                    $customFileName = "LOWERING_{$lineNumber}_{$tanggalFolder}_{$waktu}_{$fieldSlug}";
-
-                    $result = $googleDriveService->copyFromDriveLink(
-                        $driveLink,
-                        $customDrivePath,
-                        $customFileName
-                    );
-
-                    // Create photo approval record directly for jalur lowering
-                    PhotoApproval::create([
-                        'reff_id_pelanggan' => null, // Jalur doesn't have pelanggan
-                        'module_name' => 'jalur_lowering',
-                        'module_record_id' => $lowering->id,
-                        'photo_field_name' => 'foto_evidence_penggelaran_bongkaran',
-                        'photo_url' => $result['url'],
-                        'drive_link' => $result['url'],
-                        'photo_status' => 'tracer_pending', // Skip AI, go directly to tracer
-                        'uploaded_by' => Auth::id(),
-                        'uploaded_at' => now(),
-                    ]);
-
-                    Log::info('Google Drive photo copied successfully', [
-                        'lowering_id' => $lowering->id,
-                        'drive_link' => $driveLink,
-                        'result' => $result,
-                    ]);
-
-                } catch (\Exception $e) {
-                    Log::error('Failed to copy photo from Google Drive link', [
-                        'lowering_id' => $lowering->id,
-                        'drive_link' => $driveLink,
-                        'error' => $e->getMessage(),
-                    ]);
-                    throw new \Exception('Gagal mengunduh foto dari Google Drive: '.$e->getMessage());
-                }
+            // Add accessory photos based on what checkboxes are checked (flexible for all tipe bongkaran)
+            if ($request->has('aksesoris_marker_tape') && $request->hasFile('foto_evidence_marker_tape')) {
+                $photoFields[] = 'foto_evidence_marker_tape';
+            }
+            if ($request->has('aksesoris_concrete_slab') && $request->hasFile('foto_evidence_concrete_slab')) {
+                $photoFields[] = 'foto_evidence_concrete_slab';
+            }
+            if ($request->has('aksesoris_cassing') && $request->hasFile('foto_evidence_cassing')) {
+                $photoFields[] = 'foto_evidence_cassing';
+            }
+            if ($request->has('aksesoris_landasan') && $request->hasFile('foto_evidence_landasan')) {
+                $photoFields[] = 'foto_evidence_landasan';
             }
 
-            // Handle cassing photo from Google Drive link (if provided)
-            if ($request->filled('foto_evidence_cassing_link') && $request->has('aksesoris_cassing')) {
-                $cassingDriveLink = $request->input('foto_evidence_cassing_link');
-
-                try {
-                    $googleDriveService = app(GoogleDriveService::class);
-
-                    $lineNumber = $lowering->lineNumber->line_number;
-                    $clusterName = $lowering->lineNumber->cluster->nama_cluster;
-                    $clusterSlug = Str::slug($clusterName, '_');
-                    $tanggalFolder = Carbon::parse($lowering->tanggal_jalur)->format('Y-m-d');
-                    $customDrivePath = "jalur_lowering/{$clusterSlug}/{$lineNumber}/{$tanggalFolder}";
-
-                    // Generate descriptive filename
-                    $waktu = date('H-i-s');
-                    $fieldSlug = 'cassing';
-                    $customFileName = "LOWERING_{$lineNumber}_{$tanggalFolder}_{$waktu}_{$fieldSlug}";
-
-                    $result = $googleDriveService->copyFromDriveLink(
-                        $cassingDriveLink,
-                        $customDrivePath,
-                        $customFileName
-                    );
-
-                    PhotoApproval::create([
-                        'reff_id_pelanggan' => null,
-                        'module_name' => 'jalur_lowering',
-                        'module_record_id' => $lowering->id,
-                        'photo_field_name' => 'foto_evidence_cassing',
-                        'photo_url' => $result['url'],
-                        'drive_link' => $result['url'],
-                        'photo_status' => 'tracer_pending',
-                        'uploaded_by' => Auth::id(),
-                        'uploaded_at' => now(),
-                    ]);
-
-                    Log::info('Google Drive cassing photo copied successfully', [
-                        'lowering_id' => $lowering->id,
-                        'drive_link' => $cassingDriveLink,
-                        'result' => $result,
-                    ]);
-
-                } catch (\Exception $e) {
-                    Log::error('Failed to copy cassing photo from Google Drive link', [
-                        'lowering_id' => $lowering->id,
-                        'drive_link' => $cassingDriveLink,
-                        'error' => $e->getMessage(),
-                    ]);
-                    // Don't throw, just log - cassing photo is optional
-                }
-            }
-
-            // Handle marker tape photo from Google Drive link (if provided)
-            if ($request->filled('foto_evidence_marker_tape_link') && $request->has('aksesoris_marker_tape')) {
-                $markerTapeDriveLink = $request->input('foto_evidence_marker_tape_link');
-
-                try {
-                    $googleDriveService = app(GoogleDriveService::class);
-
-                    $lineNumber = $lowering->lineNumber->line_number;
-                    $clusterName = $lowering->lineNumber->cluster->nama_cluster;
-                    $tanggalFolder = Carbon::parse($lowering->tanggal_jalur)->format('Y-m-d');
-                    $customDrivePath = "JALUR_LOWERING/{$clusterName}/{$lineNumber}/{$tanggalFolder}";
-
-                    // Generate descriptive filename
-                    $waktu = date('H-i-s');
-                    $fieldSlug = 'marker-tape';
-                    $customFileName = "LOWERING_{$lineNumber}_{$tanggalFolder}_{$waktu}_{$fieldSlug}";
-
-                    $result = $googleDriveService->copyFromDriveLink(
-                        $markerTapeDriveLink,
-                        $customDrivePath,
-                        $customFileName
-                    );
-
-                    PhotoApproval::create([
-                        'reff_id_pelanggan' => null,
-                        'module_name' => 'jalur_lowering',
-                        'module_record_id' => $lowering->id,
-                        'photo_field_name' => 'foto_evidence_marker_tape',
-                        'photo_url' => $result['url'],
-                        'drive_link' => $result['url'],
-                        'photo_status' => 'tracer_pending',
-                        'uploaded_by' => Auth::id(),
-                        'uploaded_at' => now(),
-                    ]);
-
-                    Log::info('Google Drive marker tape photo copied successfully', [
-                        'lowering_id' => $lowering->id,
-                        'drive_link' => $markerTapeDriveLink,
-                        'result' => $result,
-                    ]);
-
-                } catch (\Exception $e) {
-                    Log::error('Failed to copy marker tape photo from Google Drive link', [
-                        'lowering_id' => $lowering->id,
-                        'drive_link' => $markerTapeDriveLink,
-                        'error' => $e->getMessage(),
-                    ]);
-                }
-            }
-
-            // Handle concrete slab photo from Google Drive link (if provided)
-            if ($request->filled('foto_evidence_concrete_slab_link') && $request->has('aksesoris_concrete_slab')) {
-                $concreteSlabDriveLink = $request->input('foto_evidence_concrete_slab_link');
-
-                try {
-                    $googleDriveService = app(GoogleDriveService::class);
-
-                    $lineNumber = $lowering->lineNumber->line_number;
-                    $clusterName = $lowering->lineNumber->cluster->nama_cluster;
-                    $tanggalFolder = Carbon::parse($lowering->tanggal_jalur)->format('Y-m-d');
-                    $customDrivePath = "JALUR_LOWERING/{$clusterName}/{$lineNumber}/{$tanggalFolder}";
-
-                    // Generate descriptive filename
-                    $waktu = date('H-i-s');
-                    $fieldSlug = 'concrete-slab';
-                    $customFileName = "LOWERING_{$lineNumber}_{$tanggalFolder}_{$waktu}_{$fieldSlug}";
-
-                    $result = $googleDriveService->copyFromDriveLink(
-                        $concreteSlabDriveLink,
-                        $customDrivePath,
-                        $customFileName
-                    );
-
-                    PhotoApproval::create([
-                        'reff_id_pelanggan' => null,
-                        'module_name' => 'jalur_lowering',
-                        'module_record_id' => $lowering->id,
-                        'photo_field_name' => 'foto_evidence_concrete_slab',
-                        'photo_url' => $result['url'],
-                        'drive_link' => $result['url'],
-                        'photo_status' => 'tracer_pending',
-                        'uploaded_by' => Auth::id(),
-                        'uploaded_at' => now(),
-                    ]);
-
-                    Log::info('Google Drive concrete slab photo copied successfully', [
-                        'lowering_id' => $lowering->id,
-                        'drive_link' => $concreteSlabDriveLink,
-                        'result' => $result,
-                    ]);
-
-                } catch (\Exception $e) {
-                    Log::error('Failed to copy concrete slab photo from Google Drive link', [
-                        'lowering_id' => $lowering->id,
-                        'drive_link' => $concreteSlabDriveLink,
-                        'error' => $e->getMessage(),
-                    ]);
-                }
-            }
-
-            // Handle landasan photo from Google Drive link (if provided)
-            if ($request->filled('foto_evidence_landasan_link') && $request->has('aksesoris_landasan')) {
-                $landasanDriveLink = $request->input('foto_evidence_landasan_link');
-
-                try {
-                    $googleDriveService = app(GoogleDriveService::class);
-
-                    $lineNumber = $lowering->lineNumber->line_number;
-                    $clusterName = $lowering->lineNumber->cluster->nama_cluster;
-                    $tanggalFolder = Carbon::parse($lowering->tanggal_jalur)->format('Y-m-d');
-                    $customDrivePath = "jalur_lowering/{$clusterSlug}/{$lineNumber}/{$tanggalFolder}";
-
-                    // Generate descriptive filename
-                    $waktu = date('H-i-s');
-                    $fieldSlug = 'landasan';
-                    $customFileName = "LOWERING_{$lineNumber}_{$tanggalFolder}_{$waktu}_{$fieldSlug}";
-
-                    $result = $googleDriveService->copyFromDriveLink(
-                        $landasanDriveLink,
-                        $customDrivePath,
-                        $customFileName
-                    );
-
-                    PhotoApproval::create([
-                        'reff_id_pelanggan' => null,
-                        'module_name' => 'jalur_lowering',
-                        'module_record_id' => $lowering->id,
-                        'photo_field_name' => 'foto_evidence_landasan',
-                        'photo_url' => $result['url'],
-                        'drive_link' => $result['url'],
-                        'photo_status' => 'tracer_pending',
-                        'uploaded_by' => Auth::id(),
-                        'uploaded_at' => now(),
-                    ]);
-
-                    Log::info('Google Drive landasan photo copied successfully', [
-                        'lowering_id' => $lowering->id,
-                        'drive_link' => $landasanDriveLink,
-                        'result' => $result,
-                    ]);
-
-                } catch (\Exception $e) {
-                    Log::error('Failed to copy landasan photo from Google Drive link', [
-                        'lowering_id' => $lowering->id,
-                        'drive_link' => $landasanDriveLink,
-                        'error' => $e->getMessage(),
-                    ]);
-                }
-            }
+            $this->handlePhotoUploads($request, $lowering, $photoFields);
 
             DB::commit();
 
@@ -569,9 +267,6 @@ class JalurLoweringController extends Controller
             }
         }
 
-        // Determine upload method and create conditional validation rules
-        $uploadMethod = $request->input('upload_method', 'file');
-
         $validationRules = [
             'tanggal_jalur' => 'required|date',
             'tipe_bongkaran' => 'required|in:Manual Boring,Open Cut,Crossing,Zinker,HDD,Manual Boring - PK,Crossing - PK',
@@ -591,18 +286,13 @@ class JalurLoweringController extends Controller
             'keterangan' => 'nullable|string|max:1000',
         ];
 
-        // Add conditional validation for photo updates (not required in edit)
-        if ($uploadMethod === 'file') {
-            $validationRules['foto_evidence_penggelaran_bongkaran'] = 'nullable|image|mimes:jpeg,jpg,png|max:35840';
-        } else {
-            $validationRules['foto_evidence_penggelaran_bongkaran_link'] = 'nullable|url';
-        }
+        // Photo updates are optional in edit
+        $validationRules['foto_evidence_penggelaran_bongkaran'] = 'nullable|image|mimes:jpeg,jpg,png|max:35840';
 
         $validated = $request->validate($validationRules);
 
-        // Remove file/link fields from validated data (handled separately)
+        // Remove file fields from validated data (handled separately)
         unset($validated['foto_evidence_penggelaran_bongkaran']);
-        unset($validated['foto_evidence_penggelaran_bongkaran_link']);
 
         $validated['updated_by'] = Auth::id();
 
@@ -612,185 +302,33 @@ class JalurLoweringController extends Controller
             $lowering->update($validated);
 
             // Handle photo updates if new photos are uploaded
-            if ($request->hasFile('foto_evidence_penggelaran_bongkaran') || $request->filled('foto_evidence_penggelaran_bongkaran_link')) {
-                if ($uploadMethod === 'file') {
-                    // Handle photo uploads - multiple photos based on accessories
-                    $photoFields = ['foto_evidence_penggelaran_bongkaran']; // Always required
+            if ($request->hasFile('foto_evidence_penggelaran_bongkaran')) {
+                // Handle photo uploads - multiple photos based on accessories
+                $photoFields = ['foto_evidence_penggelaran_bongkaran']; // Always required
 
-                    // Add accessory photos based on tipe_bongkaran and checkboxes
-                    if ($validated['tipe_bongkaran'] === 'Open Cut') {
-                        if ($request->hasFile('foto_evidence_marker_tape')) {
-                            $photoFields[] = 'foto_evidence_marker_tape';
-                        }
-                        if ($request->hasFile('foto_evidence_concrete_slab')) {
-                            $photoFields[] = 'foto_evidence_concrete_slab';
-                        }
-                        if ($request->has('aksesoris_cassing') && $request->hasFile('foto_evidence_cassing')) {
-                            $photoFields[] = 'foto_evidence_cassing';
-                        }
-                    } elseif (in_array($validated['tipe_bongkaran'], ['Crossing', 'Zinker'])) {
-                        if ($request->has('aksesoris_cassing') && $request->hasFile('foto_evidence_cassing')) {
-                            $photoFields[] = 'foto_evidence_cassing';
-                        }
+                // Add accessory photos based on tipe_bongkaran and checkboxes
+                if ($validated['tipe_bongkaran'] === 'Open Cut') {
+                    if ($request->hasFile('foto_evidence_marker_tape')) {
+                        $photoFields[] = 'foto_evidence_marker_tape';
                     }
-
-                    // Add landasan photo if checked
-                    if ($request->has('aksesoris_landasan') && $request->hasFile('foto_evidence_landasan')) {
-                        $photoFields[] = 'foto_evidence_landasan';
+                    if ($request->hasFile('foto_evidence_concrete_slab')) {
+                        $photoFields[] = 'foto_evidence_concrete_slab';
                     }
-
-                    $this->handlePhotoUploads($request, $lowering, $photoFields);
-                } else {
-                    // Handle Google Drive link for main photo
-                    $driveLink = $request->input('foto_evidence_penggelaran_bongkaran_link');
-
-                    try {
-                        $googleDriveService = app(GoogleDriveService::class);
-
-                        // Use same path structure as direct upload
-                        $lineNumber = $lowering->lineNumber->line_number;
-                        $clusterName = $lowering->lineNumber->cluster->nama_cluster;
-                        $clusterSlug = Str::slug($clusterName, '_');
-                        $tanggalFolder = Carbon::parse($lowering->tanggal_jalur)->format('Y-m-d');
-                        $customDrivePath = "jalur_lowering/{$clusterSlug}/{$lineNumber}/{$tanggalFolder}";
-
-                        // Generate descriptive filename
-                        $waktu = date('H-i-s');
-                        $fieldSlug = 'penggelaran-bongkaran';
-                        $customFileName = "LOWERING_{$lineNumber}_{$tanggalFolder}_{$waktu}_{$fieldSlug}";
-
-                        $result = $googleDriveService->copyFromDriveLink(
-                            $driveLink,
-                            $customDrivePath,
-                            $customFileName
-                        );
-
-                        // Replace existing photo or create new one
-                        $existingPhoto = PhotoApproval::where('module_name', 'jalur_lowering')
-                            ->where('module_record_id', $lowering->id)
-                            ->where('photo_field_name', 'foto_evidence_penggelaran_bongkaran')
-                            ->first();
-
-                        $photoData = [
-                            'reff_id_pelanggan' => null, // Jalur doesn't have pelanggan
-                            'module_name' => 'jalur_lowering',
-                            'module_record_id' => $lowering->id,
-                            'photo_field_name' => 'foto_evidence_penggelaran_bongkaran',
-                            'photo_url' => $result['url'],
-                            'drive_link' => $result['url'],
-                            'photo_status' => 'tracer_pending', // Reset to pending when replaced
-                            'uploaded_by' => Auth::id(),
-                            'uploaded_at' => now(),
-                            // Reset approval fields when photo is replaced
-                            'tracer_user_id' => null,
-                            'tracer_approved_at' => null,
-                            'tracer_rejected_at' => null,
-                            'tracer_notes' => null,
-                            'cgp_user_id' => null,
-                            'cgp_approved_at' => null,
-                            'cgp_rejected_at' => null,
-                            'cgp_notes' => null,
-                        ];
-
-                        if ($existingPhoto) {
-                            $existingPhoto->update($photoData);
-                            // Reset module status to draft when photo is replaced
-                            $this->resetModuleStatusWhenPhotoReplaced($lowering);
-                        } else {
-                            PhotoApproval::create($photoData);
-                        }
-
-                        Log::info('Google Drive photo copied successfully in update', [
-                            'lowering_id' => $lowering->id,
-                            'drive_link' => $driveLink,
-                            'result' => $result,
-                        ]);
-
-                    } catch (\Exception $e) {
-                        Log::error('Failed to copy photo from Google Drive link in update', [
-                            'lowering_id' => $lowering->id,
-                            'drive_link' => $driveLink,
-                            'error' => $e->getMessage(),
-                        ]);
-                        throw new \Exception('Gagal mengunduh foto dari Google Drive: '.$e->getMessage());
+                    if ($request->has('aksesoris_cassing') && $request->hasFile('foto_evidence_cassing')) {
+                        $photoFields[] = 'foto_evidence_cassing';
+                    }
+                } elseif (in_array($validated['tipe_bongkaran'], ['Crossing', 'Zinker'])) {
+                    if ($request->has('aksesoris_cassing') && $request->hasFile('foto_evidence_cassing')) {
+                        $photoFields[] = 'foto_evidence_cassing';
                     }
                 }
-            }
 
-            // Handle landasan photo from Google Drive link (if provided in update)
-            if ($request->filled('foto_evidence_landasan_link') && $request->has('aksesoris_landasan')) {
-                $landasanDriveLink = $request->input('foto_evidence_landasan_link');
-
-                try {
-                    $googleDriveService = app(GoogleDriveService::class);
-
-                    $lineNumber = $lowering->lineNumber->line_number;
-                    $clusterName = $lowering->lineNumber->cluster->nama_cluster;
-                    $clusterSlug = Str::slug($clusterName, '_');
-                    $tanggalFolder = Carbon::parse($lowering->tanggal_jalur)->format('Y-m-d');
-                    $customDrivePath = "jalur_lowering/{$clusterSlug}/{$lineNumber}/{$tanggalFolder}";
-
-                    // Generate descriptive filename
-                    $waktu = date('H-i-s');
-                    $fieldSlug = 'landasan';
-                    $customFileName = "LOWERING_{$lineNumber}_{$tanggalFolder}_{$waktu}_{$fieldSlug}";
-
-                    $result = $googleDriveService->copyFromDriveLink(
-                        $landasanDriveLink,
-                        $customDrivePath,
-                        $customFileName
-                    );
-
-                    // Replace existing photo or create new one
-                    $existingPhoto = PhotoApproval::where('module_name', 'jalur_lowering')
-                        ->where('module_record_id', $lowering->id)
-                        ->where('photo_field_name', 'foto_evidence_landasan')
-                        ->first();
-
-                    $photoData = [
-                        'reff_id_pelanggan' => null,
-                        'module_name' => 'jalur_lowering',
-                        'module_record_id' => $lowering->id,
-                        'photo_field_name' => 'foto_evidence_landasan',
-                        'photo_url' => $result['url'],
-                        'drive_link' => $result['url'],
-                        'photo_status' => 'tracer_pending',
-                        'uploaded_by' => Auth::id(),
-                        'uploaded_at' => now(),
-                        'tracer_user_id' => null,
-                        'tracer_approved_at' => null,
-                        'tracer_rejected_at' => null,
-                        'tracer_notes' => null,
-                        'cgp_user_id' => null,
-                        'cgp_approved_at' => null,
-                        'cgp_rejected_at' => null,
-                        'cgp_notes' => null,
-                    ];
-
-                    if ($existingPhoto) {
-                        $existingPhoto->update($photoData);
-                        $this->resetModuleStatusWhenPhotoReplaced($lowering);
-                    } else {
-                        PhotoApproval::create($photoData);
-                    }
-
-                    Log::info('Google Drive landasan photo copied successfully in update', [
-                        'lowering_id' => $lowering->id,
-                        'drive_link' => $landasanDriveLink,
-                        'result' => $result,
-                    ]);
-
-                } catch (\Exception $e) {
-                    Log::error('Failed to copy landasan photo from Google Drive link in update', [
-                        'lowering_id' => $lowering->id,
-                        'drive_link' => $landasanDriveLink,
-                        'error' => $e->getMessage(),
-                    ]);
-                    // Don't throw logic breaking error, just log and continue or flash warning?
-                    // User might want to know.
-                    // But for consistency with main photo catch (Line 712 throws Exception).
-                    throw new \Exception('Gagal mengunduh foto Landasan dari Google Drive: '.$e->getMessage());
+                // Add landasan photo if checked
+                if ($request->has('aksesoris_landasan') && $request->hasFile('foto_evidence_landasan')) {
+                    $photoFields[] = 'foto_evidence_landasan';
                 }
+
+                $this->handlePhotoUploads($request, $lowering, $photoFields);
             }
 
             // Update line number totals (handled by model events)
@@ -961,127 +499,59 @@ class JalurLoweringController extends Controller
         $fileUploadService = app(FileUploadService::class);
 
         foreach ($photoFields as $fieldName) {
-            if ($request->hasFile($fieldName)) {
-                $file = $request->file($fieldName);
+            if (! $request->hasFile($fieldName)) {
+                continue;
+            }
 
-                $lineNumber = $lowering->lineNumber->line_number;
-                $namaJalan = $lowering->nama_jalan;
+            $lineNumber = $lowering->lineNumber->line_number;
 
-                // Generate descriptive filename
-                $waktu = date('H-i-s');
-                $tanggalFolder = Carbon::parse($lowering->tanggal_jalur)->format('Y-m-d');
-                $fieldSlug = str_replace(['foto_evidence_', '_'], ['', '-'], $fieldName);
-                $customFileName = "LOWERING_{$lineNumber}_{$tanggalFolder}_{$waktu}_{$fieldSlug}";
+            // Generate descriptive filename
+            $waktu = date('H-i-s');
+            $tanggalFolder = Carbon::parse($lowering->tanggal_jalur)->format('Y-m-d');
+            $fieldSlug = str_replace(['foto_evidence_', '_'], ['', '-'], $fieldName);
+            $customFileName = "LOWERING_{$lineNumber}_{$tanggalFolder}_{$waktu}_{$fieldSlug}";
 
-                try {
-                    // Custom upload untuk struktur: jalur_lowering/cluster_slug/LineNumber/Date/
-                    $googleDriveService = app(GoogleDriveService::class);
+            // Struktur: jalur_lowering/cluster_slug/LineNumber/Date/
+            $clusterSlug = Str::slug($lowering->lineNumber->cluster->nama_cluster, '_');
+            $uploadResult = $fileUploadService->storeLocal(
+                $request->file($fieldName),
+                "jalur_lowering/{$clusterSlug}/{$lineNumber}/{$tanggalFolder}",
+                $customFileName
+            );
 
-                    // Buat path custom: jalur_lowering/karanggayam/63-KRG-LN001/2025-09-06/
-                    $clusterName = $lowering->lineNumber->cluster->nama_cluster; // Karanggayam
-                    $clusterSlug = Str::slug($clusterName, '_');
-                    $customDrivePath = "jalur_lowering/{$clusterSlug}/{$lineNumber}/{$tanggalFolder}";
+            // Replace existing photo or create new one
+            $existingPhoto = PhotoApproval::where('module_name', 'jalur_lowering')
+                ->where('module_record_id', $lowering->id)
+                ->where('photo_field_name', $fieldName)
+                ->first();
 
-                    // Upload dengan custom path
-                    $uploadResult = $this->uploadToCustomDrivePath(
-                        $googleDriveService,
-                        $file,
-                        $customDrivePath,
-                        $customFileName
-                    );
+            $photoData = [
+                'reff_id_pelanggan' => null, // Jalur doesn't have pelanggan
+                'module_name' => 'jalur_lowering',
+                'module_record_id' => $lowering->id,
+                'photo_field_name' => $fieldName,
+                'photo_url' => $uploadResult['url'],
+                'storage_disk' => $uploadResult['disk'],
+                'storage_path' => $uploadResult['path'],
+                'photo_status' => 'tracer_pending', // Reset to pending when replaced
+                'uploaded_by' => Auth::id(),
+                'uploaded_at' => now(),
+                // Reset approval fields when photo is replaced
+                'tracer_user_id' => null,
+                'tracer_approved_at' => null,
+                'tracer_rejected_at' => null,
+                'tracer_notes' => null,
+                'cgp_user_id' => null,
+                'cgp_approved_at' => null,
+                'cgp_notes' => null,
+            ];
 
-                    // Replace existing photo or create new one
-                    $existingPhoto = PhotoApproval::where('module_name', 'jalur_lowering')
-                        ->where('module_record_id', $lowering->id)
-                        ->where('photo_field_name', $fieldName)
-                        ->first();
-
-                    $photoData = [
-                        'reff_id_pelanggan' => null, // Jalur doesn't have pelanggan
-                        'module_name' => 'jalur_lowering',
-                        'module_record_id' => $lowering->id,
-                        'photo_field_name' => $fieldName,
-                        'photo_url' => $uploadResult['url'] ?? $uploadResult['path'],
-                        'storage_path' => $uploadResult['path'] ?? null,
-                        'drive_file_id' => $uploadResult['drive_file_id'] ?? null,
-                        'drive_link' => $uploadResult['url'] ?? null,
-                        'photo_status' => 'tracer_pending', // Reset to pending when replaced
-                        'uploaded_by' => Auth::id(),
-                        'uploaded_at' => now(),
-                        // Reset approval fields when photo is replaced
-                        'tracer_user_id' => null,
-                        'tracer_approved_at' => null,
-                        'tracer_rejected_at' => null,
-                        'tracer_notes' => null,
-                        'cgp_user_id' => null,
-                        'cgp_approved_at' => null,
-                        'cgp_notes' => null,
-                    ];
-
-                    if ($existingPhoto) {
-                        $existingPhoto->update($photoData);
-                        // Reset module status to draft when photo is replaced
-                        $this->resetModuleStatusWhenPhotoReplaced($lowering);
-                    } else {
-                        PhotoApproval::create($photoData);
-                    }
-
-                } catch (\Exception $e) {
-                    // Log error untuk debugging
-                    Log::error('Google Drive upload failed for lowering: '.$e->getMessage());
-
-                    // Fallback ke manual storage dengan struktur yang diinginkan
-                    $clusterCode = $lowering->lineNumber->cluster->code_cluster;
-                    $customPath = "jalur-lowering/{$clusterCode}/{$lineNumber}/{$tanggalFolder}";
-                    $fileName = $customFileName.'.'.strtolower($file->getClientOriginalExtension() ?: 'jpg');
-                    $fullPath = $customPath.'/'.$fileName;
-
-                    // Simpan ke public storage agar bisa diakses
-                    $publicPath = public_path('storage/'.$fullPath);
-                    $directory = dirname($publicPath);
-                    if (! file_exists($directory)) {
-                        mkdir($directory, 0755, true);
-                    }
-                    move_uploaded_file($file->getPathname(), $publicPath);
-
-                    // Backup ke storage/app/public
-                    Storage::disk('public')->put($fullPath, file_get_contents($publicPath));
-
-                    // Replace existing photo or create new one
-                    $existingPhoto = PhotoApproval::where('module_name', 'jalur_lowering')
-                        ->where('module_record_id', $lowering->id)
-                        ->where('photo_field_name', $fieldName)
-                        ->first();
-
-                    $photoData = [
-                        'reff_id_pelanggan' => null, // Jalur doesn't have pelanggan
-                        'module_name' => 'jalur_lowering',
-                        'module_record_id' => $lowering->id,
-                        'photo_field_name' => $fieldName,
-                        'photo_url' => Storage::url($fullPath),
-                        'storage_path' => $fullPath,
-                        'drive_file_id' => null, // Local storage fallback doesn't use Drive
-                        'photo_status' => 'tracer_pending', // Reset to pending when replaced
-                        'uploaded_by' => Auth::id(),
-                        'uploaded_at' => now(),
-                        // Reset approval fields when photo is replaced
-                        'tracer_user_id' => null,
-                        'tracer_approved_at' => null,
-                        'tracer_rejected_at' => null,
-                        'tracer_notes' => null,
-                        'cgp_user_id' => null,
-                        'cgp_approved_at' => null,
-                        'cgp_notes' => null,
-                    ];
-
-                    if ($existingPhoto) {
-                        $existingPhoto->update($photoData);
-                        // Reset module status to draft when photo is replaced
-                        $this->resetModuleStatusWhenPhotoReplaced($lowering);
-                    } else {
-                        PhotoApproval::create($photoData);
-                    }
-                }
+            if ($existingPhoto) {
+                $existingPhoto->update($photoData);
+                // Reset module status to draft when photo is replaced
+                $this->resetModuleStatusWhenPhotoReplaced($lowering);
+            } else {
+                PhotoApproval::create($photoData);
             }
         }
     }
@@ -1108,24 +578,6 @@ class JalurLoweringController extends Controller
                 'user_id' => Auth::id(),
             ]);
         }
-    }
-
-    private function uploadToCustomDrivePath($googleDriveService, $file, $customPath, $fileName)
-    {
-        // Gunakan ensureNestedFolders untuk membuat struktur folder secara otomatis
-        $folderId = $googleDriveService->ensureNestedFolders($customPath);
-
-        // Upload file ke folder terakhir
-        $ext = strtolower($file->getClientOriginalExtension() ?: 'jpg');
-        $fullFileName = $fileName.'.'.$ext;
-
-        $uploadResult = $googleDriveService->uploadFile($file, $folderId, $fullFileName);
-
-        return [
-            'path' => $customPath.'/'.$fullFileName,
-            'drive_file_id' => $uploadResult['id'] ?? null,
-            'url' => $uploadResult['webViewLink'] ?? $uploadResult['webContentLink'] ?? null,
-        ];
     }
 
     /**

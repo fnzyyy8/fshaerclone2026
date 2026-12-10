@@ -48,10 +48,7 @@ class JalurClusterController extends Controller
             ],
             'project_id' => 'nullable|integer|exists:projects,id',
             'deskripsi' => 'nullable|string|max:1000',
-            'rs_sektor' => 'nullable|string|max:255',
-            'spk_name' => 'nullable|string|max:255',
             'test_package_code' => 'nullable|string|max:255',
-            'sheet_cluster_name' => 'nullable|string|max:255',
             'is_active' => 'boolean',
         ]);
 
@@ -120,10 +117,7 @@ class JalurClusterController extends Controller
                 Rule::unique('jalur_clusters', 'code_cluster')->ignore($cluster->id),
             ],
             'deskripsi' => 'nullable|string|max:1000',
-            'rs_sektor' => 'nullable|string|max:255',
-            'spk_name' => 'nullable|string|max:255',
             'test_package_code' => 'nullable|string|max:255',
-            'sheet_cluster_name' => 'nullable|string|max:255',
             'is_active' => 'boolean',
         ]);
 

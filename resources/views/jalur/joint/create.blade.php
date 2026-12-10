@@ -320,25 +320,6 @@
                             <h3 class="text-lg font-medium text-gray-900 mb-4">Upload Foto Evidence Joint</h3>
                             <p class="text-sm text-gray-600 mb-4">Upload 1 foto evidence hasil penyambungan joint</p>
                             
-                            <!-- Upload Method Selection -->
-                            <div class="mb-4">
-                                <label class="block text-sm font-medium text-gray-700 mb-3">Metode Upload <span class="text-red-500">*</span></label>
-                                <div class="flex space-x-4">
-                                    <div class="flex items-center">
-                                        <input type="radio" id="upload_method_file" name="upload_method" value="file" checked
-                                               class="h-4 w-4 text-purple-600 focus:ring-purple-500 border-gray-300"
-                                               onchange="toggleUploadMethod()">
-                                        <label for="upload_method_file" class="ml-2 text-sm text-gray-700">Upload File</label>
-                                    </div>
-                                    <div class="flex items-center">
-                                        <input type="radio" id="upload_method_link" name="upload_method" value="link"
-                                               class="h-4 w-4 text-purple-600 focus:ring-purple-500 border-gray-300"
-                                               onchange="toggleUploadMethod()">
-                                        <label for="upload_method_link" class="ml-2 text-sm text-gray-700">Link Google Drive</label>
-                                    </div>
-                                </div>
-                            </div>
-
                             <!-- File Upload Section -->
                             <div id="file_upload_section">
                                 <label for="foto_evidence_joint" class="block text-sm font-medium text-gray-700 mb-2">
@@ -348,27 +329,12 @@
                                        id="foto_evidence_joint" 
                                        name="foto_evidence_joint" 
                                        accept="image/*"
+                                       required
                                        class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-hidden focus:ring-2 focus:ring-purple-500 @error('foto_evidence_joint') border-red-500 @enderror">
                                 @error('foto_evidence_joint')
                                     <p class="text-red-500 text-sm mt-1">{{ $message }}</p>
                                 @enderror
                                 <p class="text-xs text-gray-500 mt-1">Format: JPG, PNG. Max: 5MB</p>
-                            </div>
-
-                            <!-- Google Drive Link Section -->
-                            <div id="drive_link_section" class="hidden">
-                                <label for="foto_evidence_joint_link" class="block text-sm font-medium text-gray-700 mb-2">
-                                    Link Google Drive <span class="text-red-500">*</span>
-                                </label>
-                                <input type="url" 
-                                       id="foto_evidence_joint_link" 
-                                       name="foto_evidence_joint_link" 
-                                       placeholder="https://drive.google.com/file/d/xyz/view"
-                                       class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-hidden focus:ring-2 focus:ring-purple-500 @error('foto_evidence_joint_link') border-red-500 @enderror">
-                                @error('foto_evidence_joint_link')
-                                    <p class="text-red-500 text-sm mt-1">{{ $message }}</p>
-                                @enderror
-                                <p class="text-xs text-gray-500 mt-1">Masukkan link Google Drive. Sistem akan otomatis download dan simpan foto ke folder project.</p>
                             </div>
                         </div>
 
@@ -640,29 +606,6 @@ async function filterLineNumbersByDiameter() {
     }
 }
 
-// Toggle upload method between file and link
-function toggleUploadMethod() {
-    const fileSection = document.getElementById('file_upload_section');
-    const linkSection = document.getElementById('drive_link_section');
-    const fileInput = document.getElementById('foto_evidence_joint');
-    const linkInput = document.getElementById('foto_evidence_joint_link');
-    const uploadMethod = document.querySelector('input[name="upload_method"]:checked').value;
-    
-    if (uploadMethod === 'file') {
-        fileSection.classList.remove('hidden');
-        linkSection.classList.add('hidden');
-        fileInput.required = true;
-        linkInput.required = false;
-        linkInput.value = '';
-    } else {
-        fileSection.classList.add('hidden');
-        linkSection.classList.remove('hidden');
-        fileInput.required = false;
-        linkInput.required = true;
-        fileInput.value = '';
-    }
-}
-
 // Event listeners
 document.getElementById('cluster_id').addEventListener('change', function() {
     updateJointPrefix();
@@ -747,7 +690,6 @@ document.addEventListener('DOMContentLoaded', function() {
     updateJointLinePreview();
     updateJointPrefix();
     updateFittingTypeBehavior();
-    toggleUploadMethod(); // Initialize upload method display
     toggleJointNumberMode(); // Initialize joint number mode
     
     // Trigger filter if diameter already selected (e.g., after form error)

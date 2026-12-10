@@ -12,17 +12,11 @@ class ScheduleTest extends TestCase
         'sanctum:prune-expired --hours=24' => '0 0 * * *',
         'cleanup-audit-logs' => '0 3 * * *',
         'cleanup-notifications' => '30 3 * * *',
-        'sheets:auto-sync' => '* * * * *',
         'broadcasts:prune' => '0 * * * *',
         // Monitoring (spatie/laravel-health, spatie/laravel-schedule-monitor)
         'health:check' => '* * * * *',
         'health:schedule-check-heartbeat' => '* * * * *',
         'model:prune' => '30 2 * * *',
-    ];
-
-    private const GOOGLE_DRIVE = [
-        'google-drive:keep-alive' => '0 */6 * * *',
-        'google-drive:refresh-token' => '0 1 * * *',
     ];
 
     /**
@@ -31,37 +25,12 @@ class ScheduleTest extends TestCase
      */
     public function test_all_maintenance_tasks_are_scheduled(): void
     {
-        $this->assertScheduleIs(
-            $this->scheduleWith(['services.google_drive.folder_id' => 'test-folder-id']),
-            self::ALWAYS + self::GOOGLE_DRIVE,
-        );
+        $this->assertScheduleIs($this->freshSchedule(), self::ALWAYS);
     }
 
-    /** Without a Drive folder both Drive commands fail on every run. */
-    public function test_google_drive_tasks_are_not_scheduled_without_a_folder(): void
+    /** Build the schedule from routes/console.php again. */
+    private function freshSchedule(): Schedule
     {
-        $this->assertScheduleIs(
-            $this->scheduleWith(['services.google_drive.folder_id' => null]),
-            self::ALWAYS,
-        );
-    }
-
-    public function test_google_drive_tasks_are_not_scheduled_when_disabled(): void
-    {
-        $this->assertScheduleIs(
-            $this->scheduleWith([
-                'services.google_drive.enabled' => false,
-                'services.google_drive.folder_id' => 'test-folder-id',
-            ]),
-            self::ALWAYS,
-        );
-    }
-
-    /** Build the schedule from routes/console.php again under the given config. */
-    private function scheduleWith(array $config): Schedule
-    {
-        config($config);
-
         $schedule = new Schedule;
         $this->app->instance(Schedule::class, $schedule);
         ScheduleFacade::clearResolvedInstance(Schedule::class);

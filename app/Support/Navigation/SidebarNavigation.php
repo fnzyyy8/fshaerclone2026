@@ -236,7 +236,6 @@ class SidebarNavigation
                 $this->link('Calon Pelanggan', 'users', 'imports.calon-pelanggan.form', $this->is('imports.calon-pelanggan.*')),
                 $this->link('Update Data Pelanggan', 'file-import', 'customers.import-bulk-data.form', $this->is('customers.import-bulk-data.*')),
                 $this->link('Koordinat Calon Pelanggan', 'map-marker-alt', 'imports.coordinates.form', $this->is('imports.coordinates.*')),
-                $this->link('Evidence (SK/SR/GASIN)', 'camera', 'imports.evidence.form', $this->is('imports.evidence.*', 'imports.sk-berita-acara.*')),
             ]),
             ['type' => 'link', 'label' => 'Audit Logs', 'icon' => 'history', 'href' => null, 'active' => false, 'disabled' => true, 'badge' => 'Soon'],
         ];
@@ -256,7 +255,6 @@ class SidebarNavigation
             $this->link('System Settings', 'cogs', 'admin.settings', $this->is('admin.settings')),
             $this->link('User Management', 'users-cog', 'admin.users', $this->is('admin.users*')),
             $this->isSuperAdmin ? $this->link('Broadcasting', 'bullhorn', 'admin.broadcasts.index', $this->is('admin.broadcasts*')) : null,
-            $this->link('Sinkronisasi Sheets', 'sync', 'admin.sync-sheets.index', $this->is('admin.sync-sheets*')),
         ];
     }
 

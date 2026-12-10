@@ -3,19 +3,18 @@
 namespace App\Http\Controllers\Web;
 
 use App\Http\Controllers\Controller;
-use App\Jobs\SyncJointToGoogleSheets;
 use App\Models\JalurCluster;
 use App\Models\JalurFittingType;
 use App\Models\JalurJointData;
 use App\Models\JalurJointNumber;
 use App\Models\JalurLineNumber;
 use App\Models\PhotoApproval;
-use App\Services\GoogleDriveService;
+use App\Services\FileUploadService;
 use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
 class JalurJointController extends Controller
@@ -96,8 +95,7 @@ class JalurJointController extends Controller
         $fittingType = $fittingTypeId ? JalurFittingType::find($fittingTypeId) : null;
         $isEqualTee = $fittingType && $fittingType->code_fitting === 'ET';
 
-        // Validate upload method and joint number mode
-        $uploadMethod = $request->input('upload_method', 'file');
+        // Validate joint number mode
         $jointNumberMode = $request->input('joint_number_mode', 'manual');
 
         $validationRules = [
@@ -110,7 +108,7 @@ class JalurJointController extends Controller
             'joint_line_optional' => $isEqualTee ? 'required|string|max:50' : 'nullable|string|max:50',
             'tipe_penyambungan' => 'required|in:EF,BF',
             'keterangan' => 'nullable|string|max:1000',
-            'upload_method' => 'required|in:file,link',
+            'foto_evidence_joint' => 'required|image|mimes:jpeg,jpg,png|max:35840',
         ];
 
         // Conditional validation based on joint number mode
@@ -124,20 +122,11 @@ class JalurJointController extends Controller
             'nomor_joint_suffix.required' => 'Nomor joint wajib diisi.',
             'nomor_joint_suffix.regex' => 'Nomor joint hanya boleh mengandung huruf dan angka.',
             'joint_line_optional.required' => 'Joint Line Optional wajib diisi untuk Equal Tee (3-way connection).',
+            'foto_evidence_joint.required' => 'Foto evidence joint wajib diupload.',
+            'foto_evidence_joint.image' => 'File yang diupload harus berupa gambar.',
+            'foto_evidence_joint.mimes' => 'Format foto harus JPG, JPEG, atau PNG.',
+            'foto_evidence_joint.max' => 'Ukuran foto maksimal 35MB.',
         ];
-
-        // Conditional validation based on upload method
-        if ($uploadMethod === 'file') {
-            $validationRules['foto_evidence_joint'] = 'required|image|mimes:jpeg,jpg,png|max:35840';
-            $validationMessages['foto_evidence_joint.required'] = 'Foto evidence joint wajib diupload.';
-            $validationMessages['foto_evidence_joint.image'] = 'File yang diupload harus berupa gambar.';
-            $validationMessages['foto_evidence_joint.mimes'] = 'Format foto harus JPG, JPEG, atau PNG.';
-            $validationMessages['foto_evidence_joint.max'] = 'Ukuran foto maksimal 5MB.';
-        } else {
-            $validationRules['foto_evidence_joint_link'] = 'required|url';
-            $validationMessages['foto_evidence_joint_link.required'] = 'Link Google Drive wajib diisi.';
-            $validationMessages['foto_evidence_joint_link.url'] = 'Format link tidak valid.';
-        }
 
         $validated = $request->validate($validationRules, $validationMessages);
 
@@ -199,88 +188,22 @@ class JalurJointController extends Controller
                 ->with('error', "Nomor joint {$nomorJoint} sudah digunakan. Silakan gunakan nomor lain.");
         }
 
-        // Handle photo upload to Google Drive
-        $photoPath = null;
+        // Handle photo upload to local storage
         $uploadResult = null;
 
-        if ($uploadMethod === 'file' && $request->hasFile('foto_evidence_joint')) {
-            // Handle file upload
-            $file = $request->file('foto_evidence_joint');
-
+        if ($request->hasFile('foto_evidence_joint')) {
             // Generate descriptive filename
             $waktu = date('H-i-s');
             $tanggalFolder = date('Y-m-d');
-            $fieldName = 'foto_evidence_joint';
-            $fieldSlug = str_replace(['foto_evidence_', '_'], ['', '-'], $fieldName);
-            $customFileName = "JOINT_{$nomorJoint}_{$tanggalFolder}_{$waktu}_{$fieldSlug}";
+            $customFileName = "JOINT_{$nomorJoint}_{$tanggalFolder}_{$waktu}_joint";
 
-            try {
-                // Upload to Google Drive with custom path structure
-                $googleDriveService = app(GoogleDriveService::class);
-
-                // Create custom path: jalur_joint/cluster_slug/JointNumber/Date/
-                $clusterName = $cluster->nama_cluster;
-                $clusterSlug = Str::slug($clusterName, '_');
-                $customDrivePath = "jalur_joint/{$clusterSlug}/{$nomorJoint}/{$tanggalFolder}";
-
-                // Upload with custom path
-                $uploadResult = $this->uploadToCustomDrivePath(
-                    $googleDriveService,
-                    $file,
-                    $customDrivePath,
-                    $customFileName
-                );
-
-                $photoPath = $uploadResult['url'] ?? $uploadResult['path'];
-
-            } catch (\Exception $e) {
-                Log::error('Google Drive upload failed for joint: '.$e->getMessage());
-
-                // Fallback to local storage
-                $fileName = time().'_'.$file->getClientOriginalName();
-                $fallbackPath = "jalur/joint/{$nomorJoint}/".$fileName;
-                Storage::disk('public')->put($fallbackPath, file_get_contents($file));
-                $photoPath = $fallbackPath;
-            }
-        } elseif ($uploadMethod === 'link' && $validated['foto_evidence_joint_link']) {
-            // Handle Google Drive link download
-            $driveLink = $validated['foto_evidence_joint_link'];
-
-            // Generate descriptive filename
-            $waktu = date('H-i-s');
-            $tanggalFolder = date('Y-m-d');
-            $customFileName = "JOINT_{$nomorJoint}_{$tanggalFolder}_{$waktu}_drive-download";
-
-            try {
-                // Download and upload from Google Drive link
-                $googleDriveService = app(GoogleDriveService::class);
-
-                // Create custom path: jalur_joint/cluster_slug/JointNumber/Date/
-                $clusterName = $cluster->nama_cluster;
-                $clusterSlug = Str::slug($clusterName, '_');
-                $customDrivePath = "jalur_joint/{$clusterSlug}/{$nomorJoint}/{$tanggalFolder}";
-
-                // Copy from Google Drive link to our Drive folder
-                $copyResult = $googleDriveService->copyFromDriveLink($driveLink, $customDrivePath, $customFileName);
-
-                $photoPath = $copyResult['url'] ?? $copyResult['path'];
-
-                Log::info('Successfully downloaded and saved photo from Google Drive link', [
-                    'joint_number' => $nomorJoint,
-                    'drive_link' => $driveLink,
-                    'saved_path' => $photoPath,
-                ]);
-
-            } catch (\Exception $e) {
-                Log::error('Failed to download from Google Drive link: '.$e->getMessage(), [
-                    'joint_number' => $nomorJoint,
-                    'drive_link' => $driveLink,
-                ]);
-
-                return back()
-                    ->withInput()
-                    ->with('error', 'Gagal mendownload foto dari Google Drive. Pastikan link dapat diakses publik.');
-            }
+            // Custom path: jalur_joint/cluster_slug/JointNumber/Date/
+            $clusterSlug = Str::slug($cluster->nama_cluster, '_');
+            $uploadResult = $this->storePhoto(
+                $request->file('foto_evidence_joint'),
+                "jalur_joint/{$clusterSlug}/{$nomorJoint}/{$tanggalFolder}",
+                $customFileName
+            );
         }
 
         // Build joint_code based on mode
@@ -296,8 +219,6 @@ class JalurJointController extends Controller
 
         // Remove foto_evidence_joint and related fields from validated data
         unset($validated['foto_evidence_joint']);
-        unset($validated['foto_evidence_joint_link']);
-        unset($validated['upload_method']);
         unset($validated['joint_number_mode']);
 
         // Remove fields based on mode
@@ -360,7 +281,7 @@ class JalurJointController extends Controller
             // Note: For select mode, the joint number record already exists and doesn't need to be created
 
             // Create photo approval record if photo uploaded
-            if ($photoPath) {
+            if ($uploadResult) {
                 // Replace existing photo or create new one
                 $existingPhoto = PhotoApproval::where('module_name', 'jalur_joint')
                     ->where('module_record_id', $joint->id)
@@ -372,9 +293,9 @@ class JalurJointController extends Controller
                     'module_name' => 'jalur_joint',
                     'module_record_id' => $joint->id,
                     'photo_field_name' => 'foto_evidence_joint',
-                    'photo_url' => isset($uploadResult['url']) ? $uploadResult['url'] : Storage::url($photoPath),
-                    'storage_path' => $uploadResult['path'] ?? $photoPath,
-                    'drive_file_id' => $uploadResult['drive_file_id'] ?? null,
+                    'photo_url' => $uploadResult['url'],
+                    'storage_disk' => $uploadResult['disk'],
+                    'storage_path' => $uploadResult['path'],
                     'photo_status' => 'tracer_pending', // Reset to pending when replaced
                     'uploaded_by' => Auth::id(),
                     'uploaded_at' => now(),
@@ -480,11 +401,10 @@ class JalurJointController extends Controller
 
         // Handle Photo Uploads (Foto Sebelum & Sesudah)
         $singlePhotos = ['foto_sebelum', 'foto_sesudah'];
-        $googleDriveService = app(GoogleDriveService::class);
         $nomorJoint = $joint->nomor_joint;
         $clusterSlug = Str::slug($joint->cluster->nama_cluster, '_');
         $tanggalFolder = $joint->tanggal_joint->format('Y-m-d');
-        $customDrivePath = "jalur_joint/{$clusterSlug}/{$nomorJoint}/{$tanggalFolder}";
+        $photoFolder = "jalur_joint/{$clusterSlug}/{$nomorJoint}/{$tanggalFolder}";
 
         // Process Single Photos (Replace if exists)
         foreach ($singlePhotos as $fieldName) {
@@ -495,12 +415,7 @@ class JalurJointController extends Controller
                 $customFileName = "JOINT_{$nomorJoint}_{$tanggalFolder}_{$waktu}_{$fieldSlug}";
 
                 try {
-                    $uploadResult = $this->uploadToCustomDrivePath(
-                        $googleDriveService,
-                        $file,
-                        $customDrivePath,
-                        $customFileName
-                    );
+                    $uploadResult = $this->storePhoto($file, $photoFolder, $customFileName);
 
                     $existingPhoto = PhotoApproval::where('module_name', 'jalur_joint')
                         ->where('module_record_id', $joint->id)
@@ -511,9 +426,9 @@ class JalurJointController extends Controller
                         'module_name' => 'jalur_joint',
                         'module_record_id' => $joint->id,
                         'photo_field_name' => $fieldName,
-                        'photo_url' => $uploadResult['url'] ?? Storage::url($uploadResult['path']),
-                        'storage_path' => $uploadResult['path'] ?? null,
-                        'drive_file_id' => $uploadResult['drive_file_id'] ?? null,
+                        'photo_url' => $uploadResult['url'],
+                        'storage_disk' => $uploadResult['disk'],
+                        'storage_path' => $uploadResult['path'],
                         'photo_status' => 'tracer_pending',
                         'uploaded_by' => Auth::id(),
                         'uploaded_at' => now(),
@@ -538,7 +453,6 @@ class JalurJointController extends Controller
                     }
                 } catch (\Exception $e) {
                     Log::error("Failed to upload {$fieldName} for joint {$joint->id}: ".$e->getMessage());
-                    // Fallback to local not fully implemented here to save space, assuming Drive works or catching error
                 }
             }
         }
@@ -551,20 +465,15 @@ class JalurJointController extends Controller
                 $customFileName = "JOINT_{$nomorJoint}_{$tanggalFolder}_{$waktu}_tambahan-{$index}";
 
                 try {
-                    $uploadResult = $this->uploadToCustomDrivePath(
-                        $googleDriveService,
-                        $file,
-                        $customDrivePath,
-                        $customFileName
-                    );
+                    $uploadResult = $this->storePhoto($file, $photoFolder, $customFileName);
 
                     $photoData = [
                         'module_name' => 'jalur_joint',
                         'module_record_id' => $joint->id,
                         'photo_field_name' => $fieldName, // Duplicate field name allowed for HasMany
-                        'photo_url' => $uploadResult['url'] ?? Storage::url($uploadResult['path']),
-                        'storage_path' => $uploadResult['path'] ?? null,
-                        'drive_file_id' => $uploadResult['drive_file_id'] ?? null,
+                        'photo_url' => $uploadResult['url'],
+                        'storage_disk' => $uploadResult['disk'],
+                        'storage_path' => $uploadResult['path'],
                         'photo_status' => 'tracer_pending',
                         'uploaded_by' => Auth::id(),
                         'uploaded_at' => now(),
@@ -601,12 +510,7 @@ class JalurJointController extends Controller
                 $customFileName = "JOINT_{$nomorJoint}_{$tanggalFolder}_{$waktu}_evidence-{$index}";
 
                 try {
-                    $uploadResult = $this->uploadToCustomDrivePath(
-                        $googleDriveService,
-                        $file,
-                        $customDrivePath,
-                        $customFileName
-                    );
+                    $uploadResult = $this->storePhoto($file, $photoFolder, $customFileName);
 
                     Log::info("Update Joint: Upload success for {$fieldName}. URL: ".($uploadResult['url'] ?? 'N/A'));
 
@@ -614,10 +518,9 @@ class JalurJointController extends Controller
                         'module_name' => 'jalur_joint',
                         'module_record_id' => $joint->id,
                         'photo_field_name' => $fieldName,
-                        'photo_url' => $uploadResult['url'] ?? Storage::url($uploadResult['path']),
-                        'storage_path' => $uploadResult['path'] ?? null,
-                        'drive_file_id' => $uploadResult['drive_file_id'] ?? null,
-                        'drive_link' => $uploadResult['url'] ?? null,
+                        'photo_url' => $uploadResult['url'],
+                        'storage_disk' => $uploadResult['disk'],
+                        'storage_path' => $uploadResult['path'],
                         'photo_status' => 'tracer_pending',
                         'uploaded_by' => Auth::id(),
                         'uploaded_at' => now(),
@@ -649,9 +552,6 @@ class JalurJointController extends Controller
         } else {
             Log::info('Update Joint: No foto_evidence_joint file detected in request.');
         }
-
-        // Sync to Google Sheets after update
-        SyncJointToGoogleSheets::dispatch($joint);
 
         return redirect()
             ->route('jalur.joint.show', $joint)
@@ -772,35 +672,13 @@ class JalurJointController extends Controller
             $fieldSlug = str_replace(['foto_evidence_', '_'], ['', '-'], $fieldName);
             $customFileName = "JOINT_{$joint->nomor_joint}_{$tanggalFolder}_{$waktu}_{$fieldSlug}";
 
-            $photoPath = null;
-            try {
-                // Upload to Google Drive with custom path structure
-                $googleDriveService = app(GoogleDriveService::class);
-
-                // Create custom path: jalur_joint/cluster_slug/JointNumber/Date/
-                $clusterName = $joint->cluster->nama_cluster;
-                $clusterSlug = Str::slug($clusterName, '_');
-                $customDrivePath = "jalur_joint/{$clusterSlug}/{$joint->nomor_joint}/{$tanggalFolder}";
-
-                // Upload with custom path
-                $uploadResult = $this->uploadToCustomDrivePath(
-                    $googleDriveService,
-                    $file,
-                    $customDrivePath,
-                    $customFileName
-                );
-
-                $photoPath = $uploadResult['url'] ?? $uploadResult['path'];
-
-            } catch (\Exception $e) {
-                Log::error('Google Drive upload failed for joint photo: '.$e->getMessage());
-
-                // Fallback to local storage
-                $fileName = time().'_'.$file->getClientOriginalName();
-                $fallbackPath = "jalur/joint/{$joint->nomor_joint}/".$fileName;
-                Storage::disk('public')->put($fallbackPath, file_get_contents($file));
-                $photoPath = $fallbackPath;
-            }
+            // Custom path: jalur_joint/cluster_slug/JointNumber/Date/
+            $clusterSlug = Str::slug($joint->cluster->nama_cluster, '_');
+            $uploadResult = $this->storePhoto(
+                $file,
+                "jalur_joint/{$clusterSlug}/{$joint->nomor_joint}/{$tanggalFolder}",
+                $customFileName
+            );
 
             // Replace existing photo or create new one
             $existingPhoto = PhotoApproval::where('module_name', 'jalur_joint')
@@ -808,16 +686,14 @@ class JalurJointController extends Controller
                 ->where('photo_field_name', $validated['photo_field_name'])
                 ->first();
 
-            $photoUrl = str_starts_with($photoPath, 'http') ? $photoPath : Storage::url($photoPath);
-
             $photoData = [
                 'reff_id_pelanggan' => null, // Jalur doesn't have pelanggan
                 'module_name' => 'jalur_joint',
                 'module_record_id' => $joint->id,
                 'photo_field_name' => $validated['photo_field_name'],
-                'photo_url' => $photoUrl,
-                'storage_path' => $uploadResult['path'] ?? $photoPath,
-                'drive_file_id' => $uploadResult['drive_file_id'] ?? null,
+                'photo_url' => $uploadResult['url'],
+                'storage_disk' => $uploadResult['disk'],
+                'storage_path' => $uploadResult['path'],
                 'photo_status' => 'tracer_pending', // Reset to pending when replaced
                 'uploaded_by' => Auth::id(),
                 'uploaded_at' => now(),
@@ -1000,22 +876,12 @@ class JalurJointController extends Controller
         return 'Nomor joint tersedia dan dapat digunakan';
     }
 
-    private function uploadToCustomDrivePath($googleDriveService, $file, $customPath, $fileName)
+    /**
+     * @return array{disk:string, path:string, url:string, filename:string}
+     */
+    private function storePhoto(UploadedFile $file, string $folder, string $fileName): array
     {
-        // Gunakan ensureNestedFolders untuk membuat struktur folder secara otomatis
-        $folderId = $googleDriveService->ensureNestedFolders($customPath);
-
-        // Upload file ke folder terakhir
-        $ext = strtolower($file->getClientOriginalExtension() ?: 'jpg');
-        $fullFileName = $fileName.'.'.$ext;
-
-        $uploadResult = $googleDriveService->uploadFile($file, $folderId, $fullFileName);
-
-        return [
-            'path' => $customPath.'/'.$fullFileName,
-            'drive_file_id' => $uploadResult['id'] ?? null,
-            'url' => $uploadResult['webViewLink'] ?? $uploadResult['webContentLink'] ?? null,
-        ];
+        return app(FileUploadService::class)->storeLocal($file, $folder, $fileName);
     }
 
     public function checkJointAvailability(Request $request)

@@ -1,11 +1,10 @@
 <script setup lang="ts">
 import {Head, router, setLayoutProps} from '@inertiajs/vue3';
-import {computed, ref} from 'vue';
+import {computed} from 'vue';
 import CustomerListActions from '@/domains/customers/components/CustomerListActions.vue';
 import CustomerRowMenu from '@/domains/customers/components/CustomerRowMenu.vue';
 import DocumentPreviewModal from '@/domains/customers/components/DocumentPreviewModal.vue';
 import DocumentSelectionBar from '@/domains/customers/components/DocumentSelectionBar.vue';
-import SyncPreviewModal from '@/domains/customers/components/SyncPreviewModal.vue';
 import {useDocumentSelection} from '@/domains/customers/composables/useDocumentSelection';
 import {deleteCustomer, validateCustomer} from '@/domains/customers/services/customerApi';
 import type {
@@ -62,7 +61,6 @@ const {confirm} = useConfirm();
 const toast = useToast();
 
 const selection = useDocumentSelection(props.can.docTypes, () => filters);
-const syncOpen = ref(false);
 
 const statusOptions = [
     {value: 'pending', label: 'Pending'},
@@ -187,7 +185,6 @@ function exportData(): void {
                     :can="can"
                     :selecting="selection.active.value"
                     @documents="selection.toggleMode"
-                    @sync="syncOpen = true"
                     @export="exportData"
                 />
             </template>
@@ -345,5 +342,4 @@ function exportData(): void {
     <DocumentSelectionBar v-if="selection.active.value" :state="selection" :allowed-types="can.docTypes"
                           @select-page="selection.setMany(customers.data, true)"/>
     <DocumentPreviewModal :state="selection"/>
-    <SyncPreviewModal v-if="can.sync" v-model:open="syncOpen"/>
 </template>

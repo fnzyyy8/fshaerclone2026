@@ -146,7 +146,7 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
                     // App edit pages: header, materials and uploaded photos in the app's shape.
                     Route::get("/{{$param}}/detail", [ModuleController::class, 'detail'])->whereNumber($param)->name('detail');
                     Route::put("/{{$param}}", [$controller, 'update'])->whereNumber($param)->name('update');
-                    // Admin and super admin only, like deleting a customer; also removes the photo folders on Drive.
+                    // Admin and super admin only, like deleting a customer; also removes the photo folders on disk.
                     Route::delete("/{{$param}}", [$controller, 'destroy'])->whereNumber($param)
                         ->middleware('role:admin,super_admin')->name('destroy');
                     Route::post("/{{$param}}/photos", [$controller, 'uploadAndValidate'])

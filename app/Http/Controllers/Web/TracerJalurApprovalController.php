@@ -8,7 +8,7 @@ use App\Models\JalurJointData;
 use App\Models\JalurLineNumber;
 use App\Models\JalurLoweringData;
 use App\Models\PhotoApproval;
-use App\Services\GoogleDriveService;
+use App\Services\FileUploadService;
 use App\Services\PhotoApprovalService;
 use Exception;
 use Illuminate\Http\Request;
@@ -641,13 +641,8 @@ class TracerJalurApprovalController extends Controller
                 throw new Exception('Module data not found');
             }
 
-            // Upload new photo to Google Drive
+            // Upload new photo to local storage
             $uploadedFile = $request->file('photo');
-            $googleDriveService = app(GoogleDriveService::class);
-
-            if (! $googleDriveService->isAvailable()) {
-                throw new Exception('Google Drive service tidak tersedia: '.$googleDriveService->getError());
-            }
 
             // Generate filename
             $timestamp = now()->format('Ymd_His');
@@ -663,8 +658,8 @@ class TracerJalurApprovalController extends Controller
                     'reff_id_pelanggan' => $photoApproval->reff_id_pelanggan,
                     'old_values' => json_encode([
                         'photo_url' => $photoApproval->photo_url,
-                        'drive_file_id' => $photoApproval->drive_file_id,
-                        'drive_link' => $photoApproval->drive_link,
+                        'storage_disk' => $photoApproval->storage_disk,
+                        'storage_path' => $photoApproval->storage_path,
                         'stored_filename' => $photoApproval->stored_filename,
                         'photo_status' => $oldStatus,
                         'tracer_user_id' => $photoApproval->tracer_user_id,
@@ -678,20 +673,20 @@ class TracerJalurApprovalController extends Controller
                     ]),
                     'ip_address' => request()->ip(),
                     'user_agent' => request()->userAgent(),
-                    'description' => "Photo replaced for {$photoApproval->photo_field_name}. Old photo preserved in Google Drive for audit purposes.",
+                    'description' => "Photo replaced for {$photoApproval->photo_field_name}. Old photo file preserved for audit purposes.",
                     'created_at' => now(),
                     'updated_at' => now(),
                 ]);
 
                 Log::info('Old photo data saved to audit_logs for history', [
                     'photo_id' => $photoApproval->id,
-                    'old_drive_file_id' => $photoApproval->drive_file_id,
+                    'old_storage_path' => $photoApproval->storage_path,
                     'old_photo_url' => $photoApproval->photo_url,
                     'note' => 'Old photo NOT deleted - preserved for audit trail',
                 ]);
             }
 
-            // Build folder path for Google Drive
+            // Build folder path
             if ($photoApproval->module_name === 'jalur_lowering') {
                 $clusterSlug = strtolower(preg_replace('/[^A-Za-z0-9]+/', '_', $moduleData->lineNumber->cluster->nama_cluster));
                 $lineNumber = $moduleData->lineNumber->line_number;
@@ -704,28 +699,15 @@ class TracerJalurApprovalController extends Controller
                 $customPath = "jalur_joint/{$clusterSlug}/{$jointNumber}/{$date}";
             }
 
-            // Ensure folder structure exists in Google Drive
-            $folderId = $googleDriveService->ensureNestedFolders($customPath);
-
-            // Upload new photo to Google Drive with extension
-            $ext = strtolower($uploadedFile->getClientOriginalExtension() ?: 'jpg');
-            $fullFileName = $filename.'.'.$ext;
-
-            $uploadResult = $googleDriveService->uploadFile(
-                $uploadedFile,
-                $folderId,
-                $fullFileName
-            );
+            $uploadResult = app(FileUploadService::class)->storeLocal($uploadedFile, $customPath, $filename);
 
             // Prepare update data
             $updateData = [
-                'photo_url' => $uploadResult['webViewLink'] ?? $uploadResult['webContentLink'] ?? null,
-                'drive_file_id' => $uploadResult['id'] ?? null,
-                'drive_link' => $uploadResult['webViewLink'] ?? $uploadResult['webContentLink'] ?? null,
+                'photo_url' => $uploadResult['url'],
                 'photo_status' => 'tracer_pending', // Always reset to pending for re-approval
-                'stored_filename' => $fullFileName,
-                'storage_disk' => 'google_drive',
-                'storage_path' => "{$customPath}/{$fullFileName}",
+                'stored_filename' => $uploadResult['filename'],
+                'storage_disk' => $uploadResult['disk'],
+                'storage_path' => $uploadResult['path'],
             ];
 
             // Reset approval data based on old status

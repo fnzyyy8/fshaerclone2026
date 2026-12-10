@@ -8,7 +8,7 @@
   <div class="flex items-center justify-between">
     <div>
       <h1 class="text-3xl font-bold text-gray-800">PILOT Data Import</h1>
-      <p class="text-gray-600 mt-1">Import dan kelola data PILOT dari Google Sheets</p>
+      <p class="text-gray-600 mt-1">Import dan kelola data PILOT dari file Excel/CSV</p>
     </div>
     <div class="flex gap-2">
       <a href="{{ route('pilot-comparison.create') }}" class="px-4 py-2 bg-blue-600 text-white rounded-sm hover:bg-blue-700">
@@ -39,7 +39,7 @@
       <div class="p-8 text-center text-gray-500">
         <i class="fas fa-inbox text-6xl mb-4"></i>
         <p class="text-lg">Belum ada data PILOT.</p>
-        <p class="text-sm mt-2">Import data PILOT dari Google Sheets untuk memulai.</p>
+        <p class="text-sm mt-2">Upload file PILOT (Excel/CSV) untuk memulai.</p>
       </div>
     @else
       <div class="overflow-x-auto">

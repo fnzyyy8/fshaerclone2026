@@ -39,12 +39,11 @@ return [
             'connection' => env('DB_QUEUE_CONNECTION'),
             'table' => env('DB_QUEUE_TABLE', 'jobs'),
             'queue' => env('DB_QUEUE', 'default'),
-            // Longer than the slowest job's $timeout (SyncLineNumberToGoogleSheets,
-            // 180s), so a job that is still running is not picked up a second time.
+            // Longer than the slowest job's $timeout, so a job that is still
+            // running is not picked up a second time.
             'retry_after' => (int) env('DB_QUEUE_RETRY_AFTER', 240),
-            // Jobs are dispatched from model observers inside DB transactions
-            // (JalurLowering/JalurJoint controllers): wait for the commit so the
-            // worker never runs on rows that are not saved yet or were rolled back.
+            // Wait for the commit when a job is dispatched inside a DB transaction,
+            // so the worker never runs on rows that are not saved yet or were rolled back.
             'after_commit' => true,
         ],
 
