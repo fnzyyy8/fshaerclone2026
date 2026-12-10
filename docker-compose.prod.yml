@@ -84,3 +84,28 @@ services:
     ports:
       - "127.0.0.1:8092:8080"
     stop_grace_period: 30s
+
+  # Converts Word (.docx) BA templates to PDF with LibreOffice (App\Services\GotenbergService).
+  # No "ports:": only the app containers reach it, at http://gotenberg:3000 on this
+  # compose network. It has no authentication, so never expose it through Nginx.
+  # The limits keep a conversion from starving the app on the 4 GB VPS; if LibreOffice
+  # goes over mem_limit only this container is killed and Docker restarts it.
+  gotenberg:
+    image: gotenberg/gotenberg:8
+    container_name: aergas-prod-gotenberg
+    restart: unless-stopped
+    command:
+      - gotenberg
+      - --api-timeout=60s
+      # Restart LibreOffice every 50 conversions so leaked memory never piles up.
+      - --libreoffice-restart-after=50
+      - --libreoffice-max-queue-size=5
+      # Only the LibreOffice route is used; keep Chromium (about 200 MB) off.
+      - --chromium-auto-start=false
+    mem_limit: 768m
+    cpus: 1.0
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"

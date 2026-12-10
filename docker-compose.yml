@@ -31,6 +31,8 @@ services:
       LOCAL_SUPERADMIN_USERNAME: superadmin
       LOCAL_SUPERADMIN_EMAIL: superadmin@jars.local
       LOCAL_SUPERADMIN_PASSWORD: password123
+      # Word-to-PDF conversion for BA templates (see the gotenberg service below).
+      GOTENBERG_URL: http://gotenberg:3000
     depends_on:
       jars-db:
         condition: service_healthy
@@ -38,6 +40,19 @@ services:
       - ./:/var/www/html
       - jars_vendor:/var/www/html/vendor
       - jars_node_modules:/var/www/html/node_modules
+    restart: unless-stopped
+
+  # Word-to-PDF conversion (LibreOffice). Same settings as docker-compose.prod.yml.
+  gotenberg:
+    image: gotenberg/gotenberg:8
+    container_name: jars-gotenberg
+    command:
+      - gotenberg
+      - --api-timeout=60s
+      - --libreoffice-restart-after=50
+      - --libreoffice-max-queue-size=5
+      - --chromium-auto-start=false
+    mem_limit: 768m
     restart: unless-stopped
 
   jars-db:
