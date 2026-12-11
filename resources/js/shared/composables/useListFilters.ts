@@ -9,7 +9,7 @@ import { reactive, watch } from 'vue';
 // Usage:
 //   const { filters, goToPage } = useListFilters('/sk', { search: '', status: '' }, props.filters);
 //   <SearchInput v-model="filters.search" />
-//   <Pagination :paginator="props.items" @change="goToPage" />
+//   <DataTable :paginator="props.items" @page="goToPage" ... />  (or <Pagination> without a table)
 
 type FilterValue = string | number | boolean | null;
 

@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { Head, Link, router, setLayoutProps } from '@inertiajs/vue3';
+import { mdiCheck, mdiClose, mdiDelete, mdiEye, mdiPencil, mdiWhatsapp } from '@mdi/js';
+import { Head, router, setLayoutProps } from '@inertiajs/vue3';
 import { ref } from 'vue';
 import CustomerInfoCard from '@/domains/customers/components/CustomerInfoCard.vue';
 import CustomerModuleStatus from '@/domains/customers/components/CustomerModuleStatus.vue';
@@ -37,7 +38,6 @@ const reviewMode = ref<'validate' | 'reject' | null>(null);
 const reviewing = ref(false);
 const baPreviewOpen = ref(false);
 
-const btn = 'inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-medium text-white transition-colors';
 const contact = 'flex items-center gap-3 rounded-lg p-3 transition-colors';
 
 const capitalize = (value: string | null) => (value ? value.charAt(0).toUpperCase() + value.slice(1) : '');
@@ -104,22 +104,20 @@ async function remove(): Promise<void> {
                 <span v-if="customer.display_reff_id !== customer.reff_id_pelanggan" class="ml-1 text-xs text-gray-500">(Original: {{ customer.reff_id_pelanggan }})</span>
             </template>
             <template #badges>
-                <span class="inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold sm:text-sm" :class="customerStatusClass(customer.status)">{{ capitalize(customer.status) }}</span>
-                <span class="inline-flex rounded-full bg-aergas-orange/10 px-2.5 py-0.5 text-xs font-medium text-aergas-orange sm:text-sm">
-                    {{ capitalize(customer.progress_status) }} ({{ customer.progress_percentage }}%)
-                </span>
+                <v-chip size="small" variant="text" class="font-semibold" :class="customerStatusClass(customer.status)">{{ capitalize(customer.status) }}</v-chip>
+                <v-chip size="small" variant="tonal" color="secondary">{{ capitalize(customer.progress_status) }} ({{ customer.progress_percentage }}%)</v-chip>
             </template>
             <template v-if="can.copyWhatsapp || can.previewBaGasIn || can.manage || can.delete" #actions>
-                <button v-if="can.copyWhatsapp" type="button" :class="[btn, 'bg-green-600 hover:bg-green-700']" @click="copyWhatsapp"><i class="fab fa-whatsapp"></i>Salin Pesan WA</button>
-                <button v-if="can.previewBaGasIn" type="button" :class="[btn, 'bg-purple-600 hover:bg-purple-700']" @click="previewBaGasIn"><i class="fas fa-eye"></i>Preview BA</button>
+                <v-btn v-if="can.copyWhatsapp" color="success" variant="flat" :prepend-icon="mdiWhatsapp" @click="copyWhatsapp">Salin Pesan WA</v-btn>
+                <v-btn v-if="can.previewBaGasIn" color="#9333ea" variant="flat" :prepend-icon="mdiEye" @click="previewBaGasIn">Preview BA</v-btn>
                 <template v-if="can.manage">
                     <template v-if="customer.status === 'pending'">
-                        <button type="button" :class="[btn, 'bg-green-600 hover:bg-green-700']" @click="reviewMode = 'validate'"><i class="fas fa-check"></i>Validate</button>
-                        <button type="button" :class="[btn, 'bg-red-600 hover:bg-red-700']" @click="reviewMode = 'reject'"><i class="fas fa-times"></i>Reject</button>
+                        <v-btn color="success" variant="flat" :prepend-icon="mdiCheck" @click="reviewMode = 'validate'">Validate</v-btn>
+                        <v-btn color="error" variant="flat" :prepend-icon="mdiClose" @click="reviewMode = 'reject'">Reject</v-btn>
                     </template>
-                    <Link :href="`/customers/${customer.reff_id_pelanggan}/edit`" :class="[btn, 'bg-aergas-navy hover:bg-aergas-navy-dark']"><i class="fas fa-edit"></i>Edit</Link>
+                    <v-btn color="warning" variant="flat" :prepend-icon="mdiPencil" @click="router.visit(`/customers/${customer.reff_id_pelanggan}/edit`)">Edit</v-btn>
                 </template>
-                <button v-if="can.delete" type="button" :class="[btn, 'bg-red-600 hover:bg-red-700']" @click="remove"><i class="fas fa-trash-alt"></i>Hapus</button>
+                <v-btn v-if="can.delete" color="error" variant="outlined" :prepend-icon="mdiDelete" @click="remove">Hapus</v-btn>
             </template>
         </PageHeader>
 

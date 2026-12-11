@@ -1,9 +1,11 @@
 <script setup lang="ts">
-import { nextTick, onBeforeUnmount, ref, watch } from 'vue';
+import { mdiClose } from '@mdi/js';
+import { ref } from 'vue';
 
-// Overlay dialog used by every modal (confirm, approve/reject, forms).
-// Open/close with v-model:open. Closes on Esc and on a backdrop click.
-// On open, focus moves to the first element marked `autofocus` inside it.
+// Dialog used by every modal (confirm, approve/reject, forms), built on v-dialog.
+// Open/close with v-model:open. Closes on Esc and on a click outside unless
+// `dismissible` is false. Once open, focus moves to the first element marked
+// `autofocus` inside it.
 
 const props = withDefaults(
     defineProps<{
@@ -19,98 +21,55 @@ const props = withDefaults(
 
 const open = defineModel<boolean>('open', { required: true });
 
-const panel = ref<HTMLElement | null>(null);
+const card = ref<{ $el: HTMLElement } | null>(null);
 
-const sizeClass = {
-    sm: 'max-w-sm',
-    md: 'max-w-md',
-    lg: 'max-w-2xl',
-    xl: 'max-w-4xl',
-} as const;
+const maxWidth = { sm: 384, md: 448, lg: 672, xl: 896 } as const;
 
 function close(): void {
-    if (props.dismissible) {
-        open.value = false;
-    }
+    if (props.dismissible) open.value = false;
 }
 
-function onKeydown(event: KeyboardEvent): void {
-    if (event.key === 'Escape') {
-        close();
-    }
+function focusFirst(): void {
+    card.value?.$el.querySelector<HTMLElement>('[autofocus]')?.focus();
 }
-
-// Lock page scroll while open, like the Blade modals (body overflow hidden).
-watch(
-    open,
-    (isOpen) => {
-        document.body.style.overflow = isOpen ? 'hidden' : '';
-        if (isOpen) {
-            window.addEventListener('keydown', onKeydown);
-            void nextTick(() => panel.value?.querySelector<HTMLElement>('[autofocus]')?.focus());
-        } else {
-            window.removeEventListener('keydown', onKeydown);
-        }
-    },
-    { immediate: true },
-);
-
-onBeforeUnmount(() => {
-    document.body.style.overflow = '';
-    window.removeEventListener('keydown', onKeydown);
-});
 </script>
 
 <template>
-    <Teleport to="body">
-        <Transition
-            enter-active-class="transition duration-150 ease-out"
-            enter-from-class="opacity-0"
-            leave-active-class="transition duration-100 ease-in"
-            leave-to-class="opacity-0"
+    <v-dialog
+        :model-value="open"
+        :max-width="maxWidth[size]"
+        :persistent="!dismissible"
+        :fullscreen="fullHeight && $vuetify.display.xs"
+        scrollable
+        @update:model-value="(value) => !value && close()"
+        @after-enter="focusFirst"
+    >
+        <v-card
+            ref="card"
+            :aria-label="title || undefined"
+            :rounded="fullHeight && $vuetify.display.xs ? 0 : 'xl'"
+            :class="fullHeight ? 'flex h-dvh flex-col sm:h-[90dvh]' : undefined"
         >
-            <div
-                v-if="open"
-                class="fixed inset-0 z-9999 flex items-center justify-center bg-black/50"
-                :class="fullHeight ? 'p-0 sm:p-4' : 'p-4'"
-                @click.self="close"
-            >
-                <div
-                    ref="panel"
-                    role="dialog"
-                    aria-modal="true"
-                    :aria-label="title || undefined"
-                    class="w-full bg-white shadow-2xl"
-                    :class="[sizeClass[size], fullHeight ? 'flex h-dvh flex-col overflow-hidden sm:h-[90dvh] sm:rounded-2xl' : 'rounded-xl']"
-                >
-                    <slot name="header">
-                        <div v-if="title" class="flex items-center justify-between border-b border-gray-200 px-6 py-4">
-                            <h3 class="text-lg font-semibold text-gray-900">{{ title }}</h3>
-                            <button
-                                v-if="dismissible"
-                                type="button"
-                                class="text-gray-400 transition-colors hover:text-gray-600"
-                                aria-label="Tutup"
-                                @click="close"
-                            >
-                                <i class="fas fa-times"></i>
-                            </button>
-                        </div>
-                    </slot>
-
-                    <div :class="fullHeight ? 'flex min-h-0 flex-1 flex-col' : 'p-6'">
-                        <slot />
+            <slot name="header">
+                <template v-if="title">
+                    <div class="flex items-center justify-between gap-3 px-6 py-4">
+                        <h3 class="text-lg font-semibold text-gray-900">{{ title }}</h3>
+                        <v-btn v-if="dismissible" :icon="mdiClose" variant="text" size="small" color="neutral" aria-label="Tutup" @click="close" />
                     </div>
+                    <v-divider class="border-gray-200" opacity="1" />
+                </template>
+            </slot>
 
-                    <div
-                        v-if="$slots.footer"
-                        class="flex justify-end gap-3 border-t border-gray-200"
-                        :class="fullHeight ? 'shrink-0 bg-gray-50 px-4 py-3 sm:px-5' : 'px-6 py-4'"
-                    >
-                        <slot name="footer" />
-                    </div>
-                </div>
+            <div :class="fullHeight ? 'flex min-h-0 flex-1 flex-col' : 'overflow-y-auto p-6'">
+                <slot />
             </div>
-        </Transition>
-    </Teleport>
+
+            <template v-if="$slots.footer">
+                <v-divider class="border-gray-200" opacity="1" />
+                <div class="flex shrink-0 justify-end gap-3" :class="fullHeight ? 'bg-gray-50 px-4 py-3 sm:px-5' : 'px-6 py-4'">
+                    <slot name="footer" />
+                </div>
+            </template>
+        </v-card>
+    </v-dialog>
 </template>

@@ -26,17 +26,12 @@ const td = 'border border-gray-200 px-2 py-2 align-top';
     <div class="space-y-4">
         <ImportSummaryCards :items="cards" />
 
-        <div
-            v-if="preview"
-            class="rounded-lg border-2 p-3 text-sm"
-            :class="summary.force_update ? 'border-orange-400 bg-orange-50 text-orange-900' : 'border-blue-400 bg-blue-50 text-blue-900'"
-        >
-            <i class="fas mr-2" :class="summary.force_update ? 'fa-exclamation-triangle' : 'fa-shield-alt'"></i>
+        <v-alert v-if="preview" :type="summary.force_update ? 'warning' : 'info'" variant="tonal" density="compact" class="text-sm">
             <strong>Mode Update: {{ summary.force_update ? 'Force Update (Timpa Semua)' : 'Update Hanya Field Kosong' }}</strong>
-        </div>
+        </v-alert>
 
         <ResultSection v-if="changed.length" :title="preview ? 'Data yang Akan Diupdate' : 'Data Berhasil Diupdate'" :count="changed.length" icon="check-circle" color="green" open>
-            <table class="min-w-full border-collapse">
+            <v-table density="compact" fixed-header>
                 <thead class="sticky top-0"><tr><th :class="th">Baris</th><th :class="th">Reff ID</th><th :class="th">Nama Pelanggan</th><th :class="th">Perubahan</th><th :class="th">Field</th></tr></thead>
                 <tbody>
                     <tr v-for="d in changed" :key="d.row">
@@ -56,11 +51,11 @@ const td = 'border border-gray-200 px-2 py-2 align-top';
                         <td :class="[td, 'text-center']">{{ d.field_count }}</td>
                     </tr>
                 </tbody>
-            </table>
+            </v-table>
         </ResultSection>
 
         <ResultSection v-if="preview && skipped.length" title="Data yang Di-skip" :count="skipped.length" icon="ban" color="orange">
-            <table class="min-w-full border-collapse">
+            <v-table density="compact" fixed-header>
                 <thead class="sticky top-0"><tr><th :class="th">Baris</th><th :class="th">Reff ID</th><th :class="th">Nama Pelanggan</th><th :class="th">Field yang Di-skip</th></tr></thead>
                 <tbody>
                     <tr v-for="d in skipped" :key="d.row" :class="d.all_skipped ? 'bg-yellow-50' : ''">
@@ -76,26 +71,26 @@ const td = 'border border-gray-200 px-2 py-2 align-top';
                         </td>
                     </tr>
                 </tbody>
-            </table>
+            </v-table>
         </ResultSection>
 
         <ResultSection v-if="summary.not_found_reff_ids?.length" title="Reff ID Tidak Ditemukan" :count="summary.not_found_reff_ids.length" icon="exclamation-circle" color="red">
-            <table class="min-w-full border-collapse">
+            <v-table density="compact" fixed-header>
                 <thead class="sticky top-0"><tr><th :class="th">Baris</th><th :class="th">Reff ID</th><th :class="th">Alasan</th></tr></thead>
                 <tbody>
                     <tr v-for="item in summary.not_found_reff_ids" :key="item.row">
                         <td :class="td">{{ item.row }}</td><td :class="[td, 'font-mono text-red-700']">{{ item.reff_id }}</td><td :class="td">{{ item.reason }}</td>
                     </tr>
                 </tbody>
-            </table>
+            </v-table>
         </ResultSection>
 
         <ResultSection v-if="!preview && summary.missing_reff_ids?.length" title="Baris dengan Reff ID Kosong" :count="summary.missing_reff_ids.length" icon="times-circle" color="orange">
-            <table class="min-w-full border-collapse">
+            <v-table density="compact" fixed-header>
                 <tbody>
                     <tr v-for="item in summary.missing_reff_ids" :key="item.row"><td :class="td">Baris {{ item.row }}</td><td :class="td">{{ item.reason }}</td></tr>
                 </tbody>
-            </table>
+            </v-table>
         </ResultSection>
 
         <ResultSection v-if="!preview && summary.errors?.length" title="Semua Error/Warning" :count="summary.errors.length" icon="exclamation-triangle" color="yellow">

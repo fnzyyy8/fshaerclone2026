@@ -10,8 +10,7 @@ const example = [
 </script>
 
 <template>
-    <div class="rounded-lg border border-blue-200 bg-blue-50 p-4 text-sm text-blue-800">
-        <h4 class="mb-2 font-semibold text-blue-900"><i class="fas fa-info-circle mr-2"></i>Informasi Import</h4>
+    <v-alert type="info" variant="tonal" title="Informasi Import" class="text-sm">
         <p class="mb-2">Fitur ini <strong>mengupdate data pelanggan yang sudah ada</strong> secara massal.</p>
         <ol class="ml-2 list-inside list-decimal space-y-1">
             <li>Kolom <code class="rounded-sm bg-blue-100 px-1">reff_id</code> wajib, sebagai identifier.</li>
@@ -20,9 +19,9 @@ const example = [
             <li><strong>Kolom kosong diabaikan</strong>; nilai lama tetap dipertahankan. Kolom yang tidak ada di Excel tidak diubah.</li>
             <li>Untuk mengosongkan nilai (NULL), gunakan edit manual di halaman detail pelanggan.</li>
         </ol>
-    </div>
+    </v-alert>
 
-    <div class="space-y-4 rounded-xl border border-gray-200 bg-white p-6 shadow-xs">
+    <v-card variant="flat" rounded="xl" border class="space-y-4 p-6! shadow-xs">
         <h3 class="text-lg font-semibold">Format File Excel/CSV</h3>
         <div>
             <h4 class="mb-2 font-medium text-gray-700">Kolom opsional (dapat diupdate):</h4>
@@ -32,14 +31,14 @@ const example = [
         </div>
         <div class="overflow-x-auto rounded-sm border border-yellow-200 bg-yellow-50 p-3">
             <h4 class="mb-2 font-medium text-yellow-900"><i class="fas fa-table mr-2"></i>Contoh Format Excel</h4>
-            <table class="min-w-full border border-gray-300 text-xs">
-                <thead class="bg-gray-100">
+            <v-table density="compact" class="border border-gray-300 text-xs">
+                <thead>
                     <tr><th v-for="h in ['reff_id', 'nama_pelanggan', 'rt', 'rw', 'no_bagi', 'kelurahan']" :key="h" class="border border-gray-300 px-2 py-1">{{ h }}</th></tr>
                 </thead>
                 <tbody>
                     <tr v-for="row in example" :key="row[0]"><td v-for="cell in row" :key="cell" class="border border-gray-300 bg-white px-2 py-1">{{ cell }}</td></tr>
                 </tbody>
-            </table>
+            </v-table>
         </div>
-    </div>
+    </v-card>
 </template>

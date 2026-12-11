@@ -33,7 +33,7 @@ const performance = computed(() => [
 </script>
 
 <template>
-    <div class="rounded-xl bg-white p-6 shadow-lg">
+    <v-card variant="flat" rounded="xl" border class="p-6! shadow-xs">
         <h2 class="mb-6 text-xl font-semibold text-gray-900">System Overview</h2>
         <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
             <div v-for="item in overview" :key="item.label" class="flex items-center justify-between rounded-lg p-4" :class="item.box">
@@ -47,9 +47,9 @@ const performance = computed(() => [
                 <div class="text-2xl font-bold" :class="item.text">{{ item.value }}</div>
             </div>
         </div>
-    </div>
+    </v-card>
 
-    <div class="rounded-xl bg-white p-6 shadow-lg">
+    <v-card variant="flat" rounded="xl" border class="p-6! shadow-xs">
         <h2 class="mb-6 text-xl font-semibold text-gray-900">Storage Statistics</h2>
         <div class="grid grid-cols-1 gap-6 md:grid-cols-2">
             <div class="space-y-4">
@@ -68,9 +68,9 @@ const performance = computed(() => [
                 </div>
             </div>
         </div>
-    </div>
+    </v-card>
 
-    <div class="rounded-xl bg-white p-6 shadow-lg">
+    <v-card variant="flat" rounded="xl" border class="p-6! shadow-xs">
         <h2 class="mb-6 text-xl font-semibold text-gray-900">Performance Metrics</h2>
         <div class="grid grid-cols-1 gap-6 md:grid-cols-3">
             <div v-for="item in performance" :key="item.label" class="text-center">
@@ -78,5 +78,5 @@ const performance = computed(() => [
                 <div class="text-sm text-gray-600">{{ item.label }}</div>
             </div>
         </div>
-    </div>
+    </v-card>
 </template>

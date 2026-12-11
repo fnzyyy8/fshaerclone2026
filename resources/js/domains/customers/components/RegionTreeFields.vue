@@ -1,9 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted } from 'vue';
 import type { useCustomerForm } from '@/domains/customers/composables/useCustomerForm';
-import FormField from '@/shared/components/form/FormField.vue';
-import SelectInput from '@/shared/components/form/SelectInput.vue';
-import TextInput from '@/shared/components/form/TextInput.vue';
 
 // Provinsi → Kota → Kecamatan → Kelurahan (→ Padukuhan) limited to the chosen
 // project's area. Changing a level clears the levels below it, and a level with
@@ -59,6 +56,12 @@ onMounted(() => {
     if (form.project_id && !form.provinsi) cascadeFrom('project');
 });
 
+/** A level picked or cleared: store it ('' when cleared) and reset the levels below. */
+function pick(level: Level, value: string | null): void {
+    form[level] = value ?? '';
+    cascadeFrom(level);
+}
+
 defineExpose({ cascadeFrom });
 
 const placeholder = (level: Level, index: number) => {
@@ -70,28 +73,37 @@ const enabled = (index: number) => (index === 0 ? Boolean(form.project_id) : Boo
 </script>
 
 <template>
-    <FormField v-for="(level, index) in levels.slice(0, 4)" :key="level" :label="labels[level]" required :error="form.errors[level]">
-        <SelectInput
-            v-model="form[level]"
-            :options="choices[level].map((name) => ({ value: name, label: name }))"
-            :placeholder="placeholder(level, index)"
-            :disabled="!enabled(index)"
-            :invalid="!!form.errors[level]"
-            required
-            @change="cascadeFrom(level)"
-        />
-    </FormField>
+    <v-select
+        v-for="(level, index) in levels.slice(0, 4)"
+        :key="level"
+        :model-value="form[level] || null"
+        :items="choices[level]"
+        :label="`${labels[level]} *`"
+        :placeholder="placeholder(level, index)"
+        :disabled="!enabled(index)"
+        :error-messages="form.errors[level]"
+        clearable
+        @update:model-value="pick(level, $event)"
+    />
 
-    <FormField v-if="project?.has_padukuhan_detail" :label="labels.padukuhan" :required="padukuhanIsList" :error="form.errors.padukuhan">
-        <SelectInput
+    <template v-if="project?.has_padukuhan_detail">
+        <v-select
             v-if="padukuhanIsList"
-            v-model="form.padukuhan"
-            :options="choices.padukuhan.map((name) => ({ value: name, label: name }))"
+            :model-value="form.padukuhan || null"
+            :items="choices.padukuhan"
+            :label="`${labels.padukuhan} *`"
             :placeholder="placeholder('padukuhan', 4)"
             :disabled="!form.kelurahan"
-            :invalid="!!form.errors.padukuhan"
-            required
+            :error-messages="form.errors.padukuhan"
+            clearable
+            @update:model-value="form.padukuhan = $event ?? ''"
         />
-        <TextInput v-else v-model="form.padukuhan" placeholder="Nama padukuhan/desa" :invalid="!!form.errors.padukuhan" />
-    </FormField>
+        <v-text-field
+            v-else
+            v-model="form.padukuhan"
+            :label="labels.padukuhan"
+            placeholder="Nama padukuhan/desa"
+            :error-messages="form.errors.padukuhan"
+        />
+    </template>
 </template>

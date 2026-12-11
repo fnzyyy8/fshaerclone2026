@@ -1,18 +1,15 @@
 <script setup lang="ts">
+import { mdiCheckCircle, mdiRefresh } from '@mdi/js';
 import { Head, setLayoutProps } from '@inertiajs/vue3';
 import { onMounted, ref } from 'vue';
-import AsmeSpecsCard from '@/domains/admin/components/AsmeSpecsCard.vue';
-import LocationSettingsCard from '@/domains/admin/components/LocationSettingsCard.vue';
 import SystemStatsCards from '@/domains/admin/components/SystemStatsCards.vue';
 import { fetchSystemStats, testIntegrations } from '@/domains/admin/services/settingsApi';
-import type { AsmeSpecs, IntegrationResult, LocationDefaults, LocationOptionGroups, SystemStats } from '@/domains/admin/types/settings';
+import type { IntegrationResult, SystemStats } from '@/domains/admin/types/settings';
 import PageHeader from '@/shared/components/ui/PageHeader.vue';
 import { useConfirm } from '@/shared/composables/useConfirm';
 import { useToast } from '@/shared/composables/useToast';
 
 // /admin/settings — was resources/views/admin/settings.blade.php.
-
-defineProps<{ locationDefaults: LocationDefaults; locationOptions: LocationOptionGroups; asmeSpecs: AsmeSpecs }>();
 
 setLayoutProps({ title: 'System Settings' });
 
@@ -48,9 +45,9 @@ const integrationName = (name: string) => name.replace('_', ' ').replace(/\b\w/g
 
 // Placeholders kept from the Blade page: these actions are not built yet.
 const actions = [
-    { label: 'Clear Cache', icon: 'fa-broom', cls: 'bg-gray-100 text-gray-700 hover:bg-gray-200', ask: 'Are you sure you want to clear the cache?', info: 'Cache clearing functionality not implemented yet' },
-    { label: 'Export Logs', icon: 'fa-download', cls: 'bg-blue-100 text-blue-700 hover:bg-blue-200', ask: null, info: 'Log export functionality not implemented yet' },
-    { label: 'Backup Database', icon: 'fa-database', cls: 'bg-green-100 text-green-700 hover:bg-green-200', ask: 'Are you sure you want to create a database backup?', info: 'Database backup functionality not implemented yet' },
+    { label: 'Clear Cache', icon: 'fa-broom', color: 'neutral', ask: 'Are you sure you want to clear the cache?', info: 'Cache clearing functionality not implemented yet' },
+    { label: 'Export Logs', icon: 'fa-download', color: 'primary', ask: null, info: 'Log export functionality not implemented yet' },
+    { label: 'Backup Database', icon: 'fa-database', color: 'success', ask: 'Are you sure you want to create a database backup?', info: 'Database backup functionality not implemented yet' },
 ];
 
 async function runAction(action: (typeof actions)[number]): Promise<void> {
@@ -67,29 +64,18 @@ onMounted(() => loadStats());
     <div class="space-y-6">
         <PageHeader title="System Settings" subtitle="Monitor system performance and manage integrations">
             <template #actions>
-                <button type="button" :disabled="loading" class="inline-flex items-center gap-2 rounded-lg bg-gray-100 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-200 disabled:opacity-50" @click="loadStats(true)">
-                    <i class="fas fa-sync-alt" :class="{ 'animate-spin': loading }"></i><span>Refresh Stats</span>
-                </button>
-                <button
-                    type="button"
-                    :disabled="testing"
-                    class="inline-flex items-center gap-2 rounded-lg bg-linear-to-r from-aergas-navy to-aergas-orange px-4 py-2 text-sm font-medium text-white hover:shadow-lg disabled:opacity-50"
-                    @click="runIntegrationTest"
-                >
-                    <i class="fas fa-check-circle" :class="{ 'animate-spin': testing }"></i><span>{{ testing ? 'Testing...' : 'Test Integrations' }}</span>
-                </button>
+                <v-btn variant="tonal" color="neutral" :prepend-icon="mdiRefresh" :loading="loading" @click="loadStats(true)">Refresh Stats</v-btn>
+                <v-btn color="primary" variant="flat" :prepend-icon="mdiCheckCircle" :loading="testing" @click="runIntegrationTest">Test Integrations</v-btn>
             </template>
         </PageHeader>
 
         <div class="grid grid-cols-1 gap-6 lg:grid-cols-3">
             <div class="space-y-6 lg:col-span-2">
-                <LocationSettingsCard :options="locationOptions" :defaults="locationDefaults" />
-                <AsmeSpecsCard :initial="asmeSpecs" />
                 <SystemStatsCards :stats="stats" />
             </div>
 
             <div class="space-y-6">
-                <div class="rounded-xl bg-white p-6 shadow-lg">
+                <v-card variant="flat" rounded="xl" border class="p-6! shadow-xs">
                     <h2 class="mb-6 text-xl font-semibold text-gray-900">Integration Status</h2>
                     <div class="space-y-4">
                         <div v-for="(integration, name) in integrations" :key="name" class="flex items-center justify-between rounded-lg border border-gray-200 p-3">
@@ -107,9 +93,9 @@ onMounted(() => loadStats());
                             </span>
                         </div>
                     </div>
-                </div>
+                </v-card>
 
-                <div class="rounded-xl bg-white p-6 shadow-lg">
+                <v-card variant="flat" rounded="xl" border class="p-6! shadow-xs">
                     <h2 class="mb-6 text-xl font-semibold text-gray-900">Recent Activities</h2>
                     <div class="space-y-3">
                         <div v-for="activity in stats.recent_activities ?? []" :key="activity.id" class="flex items-start gap-3 rounded-lg p-3 hover:bg-gray-50">
@@ -120,16 +106,16 @@ onMounted(() => loadStats());
                             </div>
                         </div>
                     </div>
-                </div>
+                </v-card>
 
-                <div class="rounded-xl bg-white p-6 shadow-lg">
+                <v-card variant="flat" rounded="xl" border class="p-6! shadow-xs">
                     <h2 class="mb-6 text-xl font-semibold text-gray-900">System Actions</h2>
                     <div class="space-y-3">
-                        <button v-for="action in actions" :key="action.label" type="button" class="flex w-full items-center justify-center gap-2 rounded-lg px-4 py-3" :class="action.cls" @click="runAction(action)">
-                            <i class="fas" :class="action.icon"></i><span>{{ action.label }}</span>
-                        </button>
+                        <v-btn v-for="action in actions" :key="action.label" block variant="tonal" :color="action.color" height="44" @click="runAction(action)">
+                            <i class="fas mr-2" :class="action.icon"></i>{{ action.label }}
+                        </v-btn>
                     </div>
-                </div>
+                </v-card>
             </div>
         </div>
     </div>

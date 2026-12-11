@@ -1,5 +1,6 @@
 <script setup lang="ts" generic="K extends string">
-// Pill-style tab switcher (grey track, white active tab), e.g. Draw / Upload.
+// Pill-style tab switcher (grey track, white active tab), e.g. Draw / Upload,
+// built on v-btn-toggle.
 
 export interface SegmentedTab<Key extends string = string> {
     key: Key;
@@ -16,18 +17,11 @@ const active = defineModel<K>({ required: true });
 </script>
 
 <template>
-    <div class="inline-flex rounded-xl bg-gray-100 p-1">
-        <button
-            v-for="tab in tabs"
-            :key="tab.key"
-            type="button"
-            class="inline-flex flex-1 items-center justify-center gap-2 rounded-lg px-3.5 py-2 text-xs transition-all sm:flex-initial sm:text-sm"
-            :class="active === tab.key ? 'bg-white font-semibold text-aergas-navy shadow-xs' : 'font-medium text-gray-600 hover:text-gray-900'"
-            @click="active = tab.key"
-        >
-            <i v-if="tab.icon" class="fas" :class="tab.icon"></i>
+    <v-btn-toggle v-model="active" mandatory rounded="xl" color="primary" variant="text" density="comfortable" class="bg-gray-100 p-1">
+        <v-btn v-for="tab in tabs" :key="tab.key" :value="tab.key" rounded="lg" class="text-xs sm:text-sm" :class="{ 'bg-white! shadow-xs': active === tab.key }">
+            <i v-if="tab.icon" class="fas mr-2" :class="tab.icon"></i>
             <span>{{ tab.label }}</span>
-            <span v-if="tab.count !== undefined" class="rounded-full px-2 py-0.5 text-xs" :class="tab.countClass ?? 'bg-gray-200 text-gray-600'">{{ tab.count }}</span>
-        </button>
-    </div>
+            <span v-if="tab.count !== undefined" class="ml-2 rounded-full px-2 py-0.5 text-xs" :class="tab.countClass ?? 'bg-gray-200 text-gray-600'">{{ tab.count }}</span>
+        </v-btn>
+    </v-btn-toggle>
 </template>

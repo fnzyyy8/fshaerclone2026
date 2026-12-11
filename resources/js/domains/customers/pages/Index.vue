@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { mdiAccountCheck, mdiAccountClock, mdiAccountGroup, mdiCheckCircle, mdiCloseCircle, mdiFormatListChecks } from '@mdi/js';
 import {Head, router, setLayoutProps} from '@inertiajs/vue3';
 import {computed} from 'vue';
 import CustomerListActions from '@/domains/customers/components/CustomerListActions.vue';
@@ -21,11 +22,10 @@ import {
     moduleBadge
 } from '@/domains/customers/utils/customer-format';
 import {buildWhatsappMessage, copyText} from '@/domains/customers/utils/whatsapp-message';
-import DataTable, {type DataTableColumn} from '@/shared/components/ui/DataTable.vue';
+import DataTable, {type DataTableColumn, type DataTableSort} from '@/shared/components/ui/DataTable.vue';
+import FilterBar from '@/shared/components/ui/FilterBar.vue';
 import FilterSelect from '@/shared/components/ui/FilterSelect.vue';
 import PageHeader from '@/shared/components/ui/PageHeader.vue';
-import Pagination from '@/shared/components/ui/Pagination.vue';
-import SearchInput from '@/shared/components/ui/SearchInput.vue';
 import StatCard from '@/shared/components/ui/StatCard.vue';
 import {useConfirm} from '@/shared/composables/useConfirm';
 import {useListFilters} from '@/shared/composables/useListFilters';
@@ -76,48 +76,27 @@ const progressOptions = [
     {value: 'done', label: 'Done'},
     {value: 'batal', label: 'Batal'},
 ];
-const perPageOptions = ['25', '50'].map((n) => ({value: n, label: `${n} / halaman`}));
 
-// Quick filters set status / progress / registration date in one click.
-const today = new Date().toISOString().slice(0, 10);
-const quickFilters = [
-    {key: 'pending', label: 'Perlu Validasi', icon: 'user-clock', set: {status: 'pending'}},
-    {key: 'lanjut', label: 'Tervalidasi', icon: 'user-check', set: {status: 'lanjut'}},
-    {key: 'in_progress', label: 'Dalam Proses', icon: 'tasks', set: {status: 'in_progress'}},
-    {key: 'done', label: 'Selesai', icon: 'check-circle', set: {progress_status: 'done'}},
-    {key: 'batal', label: 'Batal', icon: 'times-circle', set: {progress_status: 'batal'}},
-    {key: 'today', label: 'Hari Ini', icon: 'calendar-day', set: {date_from: today, date_to: today}},
-] as const;
-
-function applyQuick(set: Partial<CustomerFilters>): void {
-    Object.assign(filters, {status: '', progress_status: '', date_from: '', date_to: '', ...set});
+// Sort and rows per page come from the table's column headers and footer.
+function applySort(sort: DataTableSort): void {
+    filters.sort_by = sort.by;
+    filters.sort_direction = sort.direction;
 }
 
-function isQuickActive(set: Partial<CustomerFilters>): boolean {
-    return Object.entries(set).every(([key, value]) => filters[key] === value);
-}
-
-function sortBy(field: string): void {
-    const same = (filters.sort_by || 'created_at') === field;
-    filters.sort_direction = same && filters.sort_direction === 'asc' ? 'desc' : 'asc';
-    filters.sort_by = field;
-}
-
-function sortIcon(field: string): string {
-    if (filters.sort_by !== field) return 'fa-sort text-gray-300';
-    return filters.sort_direction === 'asc' ? 'fa-sort-up' : 'fa-sort-down';
+function applyPerPage(perPage: number): void {
+    filters.per_page = perPage === 5 ? '' : String(perPage);
 }
 
 const columns = computed<DataTableColumn[]>(() => [
     ...(selection.active.value ? [{key: 'select', label: '', class: 'w-10'}] : []),
-    {key: 'reff', label: 'Reff ID'},
-    {key: 'customer', label: 'Calon Pelanggan'},
+    {key: 'reff', label: 'Reff ID', sortKey: 'reff_id_pelanggan'},
+    {key: 'customer', label: 'Calon Pelanggan', sortKey: 'nama_pelanggan'},
     {key: 'contact', label: 'Kontak'},
     {key: 'status', label: 'Status'},
     {key: 'progress', label: 'Progress'},
     {key: 'coords', label: 'Koordinat'},
     {key: 'validation', label: 'Validasi'},
-    {key: 'registered', label: 'Tgl Registrasi', class: 'whitespace-nowrap'},
+    {key: 'registered', label: 'Tgl Registrasi', class: 'whitespace-nowrap', sortKey: 'tanggal_registrasi'},
     {key: 'actions', label: 'Actions', class: 'text-right whitespace-nowrap'},
 ]);
 
@@ -191,52 +170,28 @@ function exportData(): void {
         </PageHeader>
 
         <div class="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-6">
-            <StatCard label="Total Calon Pelanggan" :value="stats.total_customers" icon="users" color="blue"/>
-            <StatCard label="Perlu Validasi" :value="stats.pending_validation" icon="user-clock" color="orange"/>
-            <StatCard label="Tervalidasi" :value="stats.validated_customers" icon="user-check" color="green"/>
-            <StatCard label="Dalam Proses" :value="stats.in_progress_customers" icon="tasks" color="purple"/>
-            <StatCard label="Selesai" :value="stats.completed_customers" icon="check-circle" color="green"/>
-            <StatCard label="Batal" :value="stats.cancelled_customers" icon="times-circle" color="red"/>
+            <StatCard label="Total Calon Pelanggan" :value="stats.total_customers" :icon="mdiAccountGroup" color="blue"/>
+            <StatCard label="Perlu Validasi" :value="stats.pending_validation" :icon="mdiAccountClock" color="orange"/>
+            <StatCard label="Tervalidasi" :value="stats.validated_customers" :icon="mdiAccountCheck" color="green"/>
+            <StatCard label="Dalam Proses" :value="stats.in_progress_customers" :icon="mdiFormatListChecks" color="purple"/>
+            <StatCard label="Selesai" :value="stats.completed_customers" :icon="mdiCheckCircle" color="green"/>
+            <StatCard label="Batal" :value="stats.cancelled_customers" :icon="mdiCloseCircle" color="red"/>
         </div>
 
-        <div class="space-y-3 rounded-xl border border-gray-200 bg-white p-4 shadow-xs">
-            <div class="grid grid-cols-1 gap-3 md:grid-cols-4">
-                <div class="md:col-span-2">
-                    <SearchInput v-model="filters.search" placeholder="Nama, Reff ID, atau alamat..."/>
-                </div>
-                <FilterSelect v-model="filters.status" :options="statusOptions" all-label="Semua Status"
-                              aria-label="Status"/>
-                <FilterSelect v-model="filters.progress_status" :options="progressOptions" all-label="Semua Progress"
-                              aria-label="Progress"/>
-            </div>
-            <div class="flex flex-wrap items-center gap-2">
-                <button
-                    v-for="quick in quickFilters"
-                    :key="quick.key"
-                    type="button"
-                    class="inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition-colors"
-                    :class="isQuickActive(quick.set) ? 'border-aergas-orange bg-aergas-orange text-white' : 'border-gray-300 bg-white text-gray-700 hover:bg-gray-50'"
-                    @click="applyQuick(quick.set)"
-                >
-                    <i class="fas" :class="`fa-${quick.icon}`"></i>{{ quick.label }}
-                </button>
-                <button type="button"
-                        class="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs text-gray-600 hover:bg-gray-100"
-                        @click="reset">
-                    <i class="fas fa-undo"></i>Reset
-                </button>
-                <div class="ml-auto w-40">
-                    <FilterSelect v-model="filters.per_page" :options="perPageOptions" all-label="15 / halaman"
-                                  aria-label="Per halaman"/>
-                </div>
-            </div>
-        </div>
+        <FilterBar v-model:search="filters.search" placeholder="Nama, Reff ID, atau alamat..." @reset="reset">
+            <FilterSelect v-model="filters.status" :options="statusOptions" all-label="Semua Status" aria-label="Status"/>
+            <FilterSelect v-model="filters.progress_status" :options="progressOptions" all-label="Semua Progress"
+                          aria-label="Progress"/>
+        </FilterBar>
 
-        <DataTable :columns="columns" :rows="customers.data" row-key="reff_id_pelanggan"
+        <DataTable :columns="columns" :paginator="customers" row-key="reff_id_pelanggan"
+                   :sort="{by: filters.sort_by, direction: filters.sort_direction}"
+                   :per-page-options="[5, 15, 25, 50]"
+                   @page="goToPage" @sort="applySort" @per-page="applyPerPage"
                    empty-title="Belum ada calon pelanggan" empty-description="Coba ubah kata kunci atau filter.">
             <template #cell-select="{ row }">
-                <input type="checkbox" class="rounded-sm text-aergas-orange"
-                       :checked="selection.isSelected(row.reff_id_pelanggan)" @change="selection.toggle(row)"/>
+                <v-checkbox-btn :model-value="selection.isSelected(row.reff_id_pelanggan)" color="primary" density="compact"
+                                @update:model-value="selection.toggle(row)"/>
             </template>
             <template #cell-reff="{ row }">
                 <div class="font-mono text-sm font-semibold text-aergas-navy">{{
@@ -289,8 +244,7 @@ function exportData(): void {
             <template #cell-validation="{ row }">
                 <template v-if="row.validated_at">
                     <span class="rounded-full bg-green-100 px-2 py-0.5 text-xs text-green-800">Validated</span>
-                    <div class="mt-1 text-xs text-gray-500">{{ formatDateId(row.validated_at) }}</div>
-                    <div v-if="row.validated_by_name" class="text-xs text-gray-500">by {{ row.validated_by_name }}</div>
+                    <div v-if="row.validated_by_name" class="mt-1 text-xs text-gray-500">by {{ row.validated_by_name }}</div>
                 </template>
                 <span v-else-if="row.status === 'pending'"
                       class="rounded-full bg-yellow-100 px-2 py-0.5 text-xs text-yellow-800">Menunggu Validasi</span>
@@ -302,39 +256,13 @@ function exportData(): void {
             </template>
             <template #cell-actions="{ row }">
                 <div class="inline-flex items-center gap-1">
-                    <a :href="`/customers/${row.reff_id_pelanggan}`"
-                       class="rounded-sm p-1.5 text-blue-600 hover:bg-blue-50" title="Detail Pelanggan"><i
-                        class="fas fa-eye"></i></a>
-                    <button v-if="can.copyWhatsapp" type="button"
-                            class="rounded-sm p-1.5 text-green-600 hover:bg-green-50" title="Salin Pesan WhatsApp"
-                            @click="copyWhatsapp(row)">
-                        <i class="fab fa-whatsapp"></i>
-                    </button>
-                    <a v-if="can.edit" :href="`/customers/${row.reff_id_pelanggan}/edit`"
-                       class="rounded-sm p-1.5 text-gray-600 hover:bg-gray-100" title="Edit"><i class="fas fa-edit"></i></a>
                     <CustomerRowMenu :customer="row" :can="can" @validate="validate(row)" @delete="destroy(row)"
                                      @copy-whatsapp="copyWhatsapp(row)"/>
                 </div>
             </template>
-            <template #footer>
-                <div
-                    class="flex flex-wrap items-center justify-between gap-2 border-t border-gray-100 px-4 pt-3 text-sm">
-                    <div class="flex items-center gap-3">
-                        <span class="text-gray-600">Sort:</span>
-                        <button
-                            v-for="[field, label] in [['reff_id_pelanggan', 'Reff ID'], ['nama_pelanggan', 'Nama'], ['tanggal_registrasi', 'Tgl Registrasi']]"
-                            :key="field" type="button" class="text-gray-700 hover:text-aergas-orange"
-                            @click="sortBy(field)">
-                            {{ label }} <i class="fas" :class="sortIcon(field)"></i>
-                        </button>
-                    </div>
-                    <label v-if="selection.active.value" class="flex items-center gap-2 text-gray-700">
-                        <input type="checkbox" class="rounded-sm text-aergas-orange" :checked="pageSelected"
-                               @change="selection.setMany(customers.data, ($event.target as HTMLInputElement).checked)"/>
-                        Pilih semua di halaman ini
-                    </label>
-                </div>
-                <Pagination :paginator="customers" @change="goToPage"/>
+            <template #head-select>
+                <v-checkbox-btn :model-value="pageSelected" color="primary" density="compact" aria-label="Pilih semua di halaman ini"
+                                @update:model-value="(checked) => selection.setMany(customers.data, !!checked)"/>
             </template>
         </DataTable>
     </div>

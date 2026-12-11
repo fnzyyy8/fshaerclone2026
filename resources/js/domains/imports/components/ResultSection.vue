@@ -1,27 +1,26 @@
 <script setup lang="ts">
 import type { SummaryColor } from '@/domains/imports/types/import';
 
-// Collapsible block of import details (<details>) with a coloured border.
+// Collapsible block of import details (v-expansion-panel), title in the block's colour.
 // The table or list goes in the default slot.
 
 withDefaults(defineProps<{ title: string; count: number; icon: string; color: SummaryColor | 'orange'; open?: boolean }>(), { open: false });
 
-const styles = {
-    green: 'border-green-300 text-green-800',
-    blue: 'border-blue-300 text-blue-800',
-    yellow: 'border-yellow-300 text-yellow-800',
-    red: 'border-red-300 text-red-800',
-    orange: 'border-orange-300 text-orange-800',
-} as const;
+// Title colour of each block (Tailwind 700 shades).
+const colors = { green: '#15803d', blue: '#1d4ed8', yellow: '#a16207', red: '#b91c1c', orange: '#c2410c' } as const;
 </script>
 
 <template>
-    <details class="rounded-lg border bg-white p-4" :class="styles[color].split(' ')[0]" :open="open">
-        <summary class="flex cursor-pointer items-center gap-2 text-sm font-semibold" :class="styles[color].split(' ')[1]">
-            <i class="fas" :class="`fa-${icon}`"></i>{{ title }} ({{ count }})
-        </summary>
-        <div class="mt-4 max-h-96 overflow-auto rounded-sm border border-gray-200 text-xs">
-            <slot />
-        </div>
-    </details>
+    <v-expansion-panels :model-value="open ? 0 : undefined" variant="accordion" rounded="lg">
+        <v-expansion-panel :value="0" elevation="0" class="border border-gray-200">
+            <v-expansion-panel-title class="text-sm font-semibold">
+                <span :style="{ color: colors[color] }"><i class="fas mr-2" :class="`fa-${icon}`"></i>{{ title }} ({{ count }})</span>
+            </v-expansion-panel-title>
+            <v-expansion-panel-text>
+                <div class="max-h-96 overflow-auto rounded-sm border border-gray-200 text-xs">
+                    <slot />
+                </div>
+            </v-expansion-panel-text>
+        </v-expansion-panel>
+    </v-expansion-panels>
 </template>

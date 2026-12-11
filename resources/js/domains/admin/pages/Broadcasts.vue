@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { mdiBullhornOutline } from '@mdi/js';
 import { Head, router, setLayoutProps } from '@inertiajs/vue3';
 import { ref } from 'vue';
 import BroadcastForm from '@/domains/admin/components/BroadcastForm.vue';
@@ -38,16 +39,21 @@ async function destroy(broadcast: BroadcastRow): Promise<void> {
         <div class="grid grid-cols-1 gap-6 xl:grid-cols-5">
             <BroadcastForm :users="users" :durations="durations" @preview="(item) => (preview = item)" />
 
-            <div class="self-start rounded-xl border border-gray-200 bg-white shadow-sm xl:col-span-3">
-                <div class="flex items-center justify-between border-b border-gray-200 px-5 py-4">
+            <v-card variant="flat" rounded="xl" border class="self-start shadow-xs xl:col-span-3">
+                <div class="flex items-center justify-between px-5 py-4">
                     <h2 class="text-lg font-semibold text-gray-900">Broadcast Aktif</h2>
-                    <span class="text-sm text-gray-500">{{ broadcasts.length }} pesan</span>
+                    <v-chip size="small" variant="tonal" color="neutral">{{ broadcasts.length }} pesan</v-chip>
                 </div>
-                <BroadcastListItem v-for="broadcast in broadcasts" :key="broadcast.id" :broadcast="broadcast" @preview="preview = broadcast" @delete="destroy(broadcast)" />
+                <v-divider class="border-gray-200" opacity="1" />
+                <template v-for="(broadcast, index) in broadcasts" :key="broadcast.id">
+                    <v-divider v-if="index > 0" class="border-gray-100" opacity="1" />
+                    <BroadcastListItem :broadcast="broadcast" @preview="preview = broadcast" @delete="destroy(broadcast)" />
+                </template>
                 <div v-if="broadcasts.length === 0" class="px-5 py-12 text-center text-sm text-gray-500">
-                    <i class="fas fa-bullhorn mb-3 block text-3xl text-gray-300"></i>Belum ada broadcast aktif.
+                    <v-icon :icon="mdiBullhornOutline" size="36" class="mb-3 text-gray-300" />
+                    <div>Belum ada broadcast aktif.</div>
                 </div>
-            </div>
+            </v-card>
         </div>
 
         <BroadcastPreviewModal v-model="preview" />

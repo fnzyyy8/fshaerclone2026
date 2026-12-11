@@ -18,12 +18,13 @@ const place = props.task.alamat + (props.task.kelurahan && props.task.kelurahan 
         :class="!task.officer_signed && selected.includes(task.id) ? 'bg-sky-50/40 hover:bg-sky-50/70' : 'hover:bg-gray-50/70'"
     >
         <div class="flex min-w-0 flex-1 items-start gap-3">
-            <input
+            <v-checkbox-btn
                 v-if="!task.officer_signed"
                 v-model="selected"
-                type="checkbox"
                 :value="task.id"
-                class="mt-1 h-4 w-4 shrink-0 cursor-pointer rounded-sm accent-[#049BD5]"
+                color="primary"
+                density="compact"
+                class="flex-none"
                 :aria-label="`Pilih ${task.ba_short_label} ${task.nama_pelanggan}`"
             />
             <div v-else class="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-emerald-600">
@@ -59,22 +60,12 @@ const place = props.task.alamat + (props.task.kelurahan && props.task.kelurahan 
         </div>
 
         <div class="flex shrink-0 flex-wrap items-center justify-end gap-2 pl-7 sm:pl-0">
-            <button
-                v-if="canRevoke && task.officer_signed"
-                type="button"
-                :disabled="revoking"
-                class="inline-flex items-center gap-1.5 rounded-lg border border-red-200 bg-white px-3 py-2 text-xs font-semibold text-red-600 hover:bg-red-50 disabled:opacity-50"
-                @click="$emit('revoke')"
-            >
+            <v-btn v-if="canRevoke && task.officer_signed" :disabled="revoking" @click="$emit('revoke')" size="small" color="error" variant="outlined">
                 <i class="fas" :class="revoking ? 'fa-spinner fa-spin' : 'fa-ban'"></i><span>Batalkan TTD</span>
-            </button>
-            <button
-                type="button"
-                class="inline-flex items-center gap-1.5 rounded-lg border border-aergas-navy/30 bg-white px-3.5 py-2 text-xs font-semibold text-aergas-navy hover:bg-aergas-light-blue"
-                @click="$emit('preview')"
-            >
+            </v-btn>
+            <v-btn @click="$emit('preview')" size="small" color="primary" variant="outlined">
                 <i class="fas fa-eye"></i><span>Preview Dokumen</span>
-            </button>
+            </v-btn>
         </div>
     </div>
 </template>

@@ -1,8 +1,7 @@
 <script setup lang="ts">
+import { mdiContentCopy, mdiDelete } from '@mdi/js';
 import { computed } from 'vue';
 import type { ProjectRegion } from '@/domains/projects/types/project';
-import FormField from '@/shared/components/form/FormField.vue';
-import TextInput from '@/shared/components/form/TextInput.vue';
 
 // One coverage-area row: Prov / Kota / Kec / Kel (+ Padukuhan). The inputs use
 // the <datalist>s rendered by ProjectRegionsSection for suggestions.
@@ -21,42 +20,24 @@ const fields = computed(() => [
 </script>
 
 <template>
-    <div class="rounded-xl border border-gray-200 bg-slate-50/70 p-3.5">
-        <div class="grid grid-cols-1 items-end gap-3 sm:grid-cols-2 lg:grid-cols-12">
-            <FormField
+    <v-card variant="flat" rounded="xl" border class="bg-slate-50/70! p-3.5!">
+        <div class="grid grid-cols-1 items-start gap-3 sm:grid-cols-2 lg:grid-cols-12">
+            <!-- `list` reaches the <input>, so the <datalist> suggestions of LocationDatalists still work. -->
+            <v-text-field
                 v-for="field in fields"
                 :key="field.key"
-                :label="field.label"
-                required
-                size="sm"
+                v-model="row[field.key]"
+                :label="`${field.label} *`"
+                :list="field.list"
                 :class="field.span"
-                :error="errors[`regions.${index}.${field.key}`]"
-            >
-                <TextInput v-model="row[field.key]" size="sm" :list="field.list" :placeholder="field.label" required />
-            </FormField>
-            <FormField v-if="withPadukuhan" label="Padukuhan/Desa" size="sm" class="lg:col-span-2">
-                <TextInput v-model="row.padukuhan" size="sm" placeholder="Padukuhan/Desa" />
-            </FormField>
+                :error-messages="errors[`regions.${index}.${field.key}`]"
+            />
+            <v-text-field v-if="withPadukuhan" v-model="row.padukuhan" label="Padukuhan/Desa" class="lg:col-span-2" />
 
-            <div class="flex items-center justify-end gap-1.5" :class="withPadukuhan ? 'lg:col-span-2' : 'lg:col-span-1'">
-                <button
-                    type="button"
-                    title="Duplikat baris ini (Prov/Kota/Kec sama)"
-                    class="rounded-lg border border-blue-200 bg-blue-50 p-2 text-xs text-blue-700 hover:bg-blue-100"
-                    @click="$emit('duplicate')"
-                >
-                    <i class="fas fa-copy"></i>
-                </button>
-                <button
-                    type="button"
-                    title="Hapus baris"
-                    :disabled="!removable"
-                    class="rounded-lg border border-red-200 bg-red-50 p-2 text-xs text-red-700 hover:bg-red-100 disabled:cursor-not-allowed disabled:opacity-40"
-                    @click="$emit('remove')"
-                >
-                    <i class="fas fa-trash"></i>
-                </button>
+            <div class="flex items-center justify-end gap-1 pt-1" :class="withPadukuhan ? 'lg:col-span-2' : 'lg:col-span-1'">
+                <v-btn :icon="mdiContentCopy" variant="tonal" color="primary" size="small" rounded="lg" title="Duplikat baris ini (Prov/Kota/Kec sama)" @click="$emit('duplicate')" />
+                <v-btn :icon="mdiDelete" variant="tonal" color="error" size="small" rounded="lg" title="Hapus baris" :disabled="!removable" @click="$emit('remove')" />
             </div>
         </div>
-    </div>
+    </v-card>
 </template>

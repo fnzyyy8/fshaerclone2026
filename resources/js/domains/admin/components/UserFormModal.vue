@@ -5,9 +5,6 @@ import UserProjectPicker from '@/domains/admin/components/UserProjectPicker.vue'
 import type { useUserForm } from '@/domains/admin/composables/useUserForm';
 import type { UserProject } from '@/domains/admin/types/user';
 import { roleLabel } from '@/domains/admin/utils/user-roles';
-import CheckboxInput from '@/shared/components/form/CheckboxInput.vue';
-import FormField from '@/shared/components/form/FormField.vue';
-import TextInput from '@/shared/components/form/TextInput.vue';
 import BaseModal from '@/shared/components/ui/BaseModal.vue';
 
 // Create / Edit User dialog. All state lives in useUserForm (passed as `state`).
@@ -34,77 +31,74 @@ const passwordItems = computed(() => [
     <BaseModal v-model:open="open" :title="editing ? 'Edit User' : 'Create New User'" size="lg">
         <form id="user-form" class="space-y-4" @submit.prevent="submit">
             <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                <FormField label="Name" required :error="errors.name">
-                    <TextInput v-model="form.name" required autofocus :invalid="!!errors.name" @input="clearError('name')" />
-                </FormField>
-                <FormField label="Full Name" required :error="errors.full_name">
-                    <TextInput v-model="form.full_name" required :invalid="!!errors.full_name" @input="clearError('full_name')" />
-                </FormField>
-                <FormField label="Username" required :error="errors.username">
-                    <TextInput v-model="form.username" required :invalid="!!errors.username" @input="clearError('username')" />
-                </FormField>
-                <FormField label="Email" required :error="errors.email">
-                    <TextInput v-model="form.email" type="email" required :invalid="!!errors.email" @input="clearError('email')" />
-                </FormField>
+                <v-text-field v-model="form.name" label="Name *" autofocus :error-messages="errors.name" @input="clearError('name')" />
+                <v-text-field v-model="form.full_name" label="Full Name *" :error-messages="errors.full_name" @input="clearError('full_name')" />
+                <v-text-field v-model="form.username" label="Username *" :error-messages="errors.username" @input="clearError('username')" />
+                <v-text-field v-model="form.email" label="Email *" type="email" :error-messages="errors.email" @input="clearError('email')" />
             </div>
 
-            <FormField label="Roles" required :error="errors.roles">
-                <div class="grid grid-cols-2 gap-2 rounded-lg border border-gray-200 p-2 md:grid-cols-3">
-                    <label v-for="role in assignableRoles" :key="role" class="flex cursor-pointer items-center gap-2 rounded-md p-2 hover:bg-gray-50">
-                        <input
+            <!-- Checkbox groups: v-input gives the Vuetify label and error message. -->
+            <v-input :error-messages="errors.roles">
+                <div class="w-full">
+                    <v-label class="mb-1 text-sm">Roles *</v-label>
+                    <div class="grid grid-cols-2 gap-1 rounded-lg border border-gray-200 p-2 md:grid-cols-3">
+                        <v-checkbox
+                            v-for="role in assignableRoles"
+                            :key="role"
                             v-model="form.roles"
-                            type="checkbox"
                             :value="role"
-                            class="h-4 w-4 rounded-sm border-gray-300 text-aergas-orange focus:ring-aergas-orange"
-                            @change="clearError('roles')"
+                            :label="roleLabel(role)"
+                            color="primary"
+                            density="compact"
+                            hide-details
+                            @update:model-value="clearError('roles')"
                         />
-                        <span class="text-sm text-gray-800">{{ roleLabel(role) }}</span>
-                    </label>
+                    </div>
                 </div>
-            </FormField>
+            </v-input>
 
-            <FormField v-if="!isSuperAdminAccount" label="Proyek" required hint="Bisa pilih lebih dari satu" :error="errors.project_ids">
-                <UserProjectPicker v-model="form.project_ids" :projects="projects" @update:model-value="clearError('project_ids')" />
-            </FormField>
+            <v-input v-if="!isSuperAdminAccount" :error-messages="errors.project_ids" hint="Bisa pilih lebih dari satu" persistent-hint>
+                <div class="w-full">
+                    <v-label class="mb-1 text-sm">Proyek *</v-label>
+                    <UserProjectPicker v-model="form.project_ids" :projects="projects" @update:model-value="clearError('project_ids')" />
+                </div>
+            </v-input>
 
             <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                <FormField
-                    label="Password"
-                    :required="!editing"
-                    :hint="editing ? 'Leave blank to keep current password' : undefined"
-                    :error="errors.password"
-                >
-                    <TextInput v-model="form.password" type="password" autocomplete="new-password" :required="!editing" @input="clearError('password')" />
-                    <PasswordChecklist v-if="!editing || form.password" :items="passwordItems" />
-                </FormField>
-                <FormField label="Confirm Password" :error="errors.password_confirmation">
-                    <TextInput
-                        v-model="form.password_confirmation"
+                <div>
+                    <v-text-field
+                        v-model="form.password"
+                        :label="editing ? 'Password' : 'Password *'"
                         type="password"
                         autocomplete="new-password"
-                        :required="form.password.length > 0"
+                        :hint="editing ? 'Leave blank to keep current password' : undefined"
+                        persistent-hint
+                        :error-messages="errors.password"
+                        @input="clearError('password')"
+                    />
+                    <PasswordChecklist v-if="!editing || form.password" :items="passwordItems" />
+                </div>
+                <div>
+                    <v-text-field
+                        v-model="form.password_confirmation"
+                        label="Confirm Password"
+                        type="password"
+                        autocomplete="new-password"
+                        :error-messages="errors.password_confirmation"
                         @input="clearError('password_confirmation')"
                     />
                     <PasswordChecklist v-if="form.password_confirmation" :items="[{ ok: passwordChecks.confirmation, label: 'Passwords match' }]" />
-                </FormField>
+                </div>
             </div>
 
-            <CheckboxInput v-model="form.is_active" label="Active User" />
+            <v-checkbox v-model="form.is_active" label="Active User" color="primary" density="compact" hide-details />
         </form>
 
         <template #footer>
-            <button type="button" class="rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50" @click="open = false">
-                Cancel
-            </button>
-            <button
-                type="submit"
-                form="user-form"
-                :disabled="submitting || !canSubmit"
-                class="inline-flex items-center rounded-lg bg-aergas-orange px-4 py-2 text-sm font-medium text-white hover:bg-aergas-orange/90 disabled:opacity-50"
-            >
-                <i v-if="submitting" class="fas fa-spinner mr-2 animate-spin"></i>
-                {{ submitting ? 'Saving...' : editing ? 'Update' : 'Create' }}
-            </button>
+            <v-btn variant="outlined" color="neutral" @click="open = false">Cancel</v-btn>
+            <v-btn type="submit" form="user-form" color="primary" variant="flat" :loading="submitting" :disabled="!canSubmit">
+                {{ editing ? 'Update' : 'Create' }}
+            </v-btn>
         </template>
     </BaseModal>
 </template>

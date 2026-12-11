@@ -28,6 +28,8 @@ export interface NotificationFilters extends Record<string, string> {
     is_read: string;
     type: string;
     priority: string;
+    /** '' = the default 5 rows */
+    per_page: string;
 }
 
 export interface NotificationTypeOption {

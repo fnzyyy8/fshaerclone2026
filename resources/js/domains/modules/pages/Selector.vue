@@ -28,11 +28,14 @@ setLayoutProps({ title: 'Pilih Modul' });
 
         <template v-if="modules.length > 0">
             <div class="grid gap-4 sm:gap-5" :class="modules.length === 1 ? 'max-w-md grid-cols-1' : 'grid-cols-1 sm:grid-cols-2'">
-                <a
+                <v-card
                     v-for="module in modules"
                     :key="module.key"
                     :href="module.url"
-                    class="group flex min-h-[136px] flex-col justify-between rounded-xl border border-slate-200 bg-white p-5 shadow-xs transition-colors duration-150 hover:border-aergas-navy hover:bg-aergas-light-blue/40 focus-visible:ring-2 focus-visible:ring-aergas-navy focus-visible:ring-offset-2 focus-visible:outline-hidden active:bg-aergas-light-blue sm:p-6"
+                    variant="flat"
+                    rounded="xl"
+                    border
+                    class="group flex! min-h-[136px] flex-col justify-between p-5! shadow-xs hover:border-aergas-navy! sm:p-6!"
                 >
                     <div class="flex items-start gap-4">
                         <div
@@ -54,31 +57,25 @@ setLayoutProps({ title: 'Pilih Modul' });
                         </span>
                         <i class="fas fa-chevron-right text-xs text-slate-400 transition-colors group-hover:text-aergas-navy" aria-hidden="true"></i>
                     </div>
-                </a>
+                </v-card>
             </div>
 
-            <div v-if="jalurExtras.length > 0" class="mt-6 rounded-xl border border-slate-200 bg-white p-4 sm:mt-8 sm:p-5">
+            <v-card v-if="jalurExtras.length > 0" variant="flat" rounded="xl" border class="mt-6 p-4! shadow-xs sm:mt-8 sm:p-5!">
                 <h2 class="mb-3 text-sm font-semibold text-slate-700">Input Data Pendukung Jalur</h2>
                 <div class="flex flex-wrap gap-2.5">
-                    <a
-                        v-for="extra in jalurExtras"
-                        :key="extra.url"
-                        :href="extra.url"
-                        class="inline-flex min-h-[44px] items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-4 py-2 text-sm font-medium text-slate-700 transition-colors hover:border-aergas-navy hover:bg-aergas-light-blue/60 hover:text-aergas-navy-dark"
-                    >
-                        <i class="text-aergas-navy" :class="extra.icon" aria-hidden="true"></i>
-                        <span>{{ extra.label }}</span>
-                    </a>
+                    <v-btn v-for="extra in jalurExtras" :key="extra.url" :href="extra.url" color="primary" variant="outlined">
+                        <i class="mr-2" :class="extra.icon" aria-hidden="true"></i>{{ extra.label }}
+                    </v-btn>
                 </div>
-            </div>
+            </v-card>
         </template>
 
-        <div v-else class="rounded-xl border border-slate-200 bg-white">
+        <v-card v-else variant="flat" rounded="xl" border class="shadow-xs">
             <EmptyState
                 icon="lock"
                 title="Belum Ada Modul yang Dapat Diakses"
                 description="Akun Anda belum memiliki akses modul input. Hubungi administrator untuk mengatur role akun Anda."
             />
-        </div>
+        </v-card>
     </div>
 </template>

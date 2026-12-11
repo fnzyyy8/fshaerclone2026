@@ -50,8 +50,6 @@ onBeforeUnmount(() => {
     window.removeEventListener('keydown', onKeydown);
 });
 
-const controlClass =
-    'flex h-10 w-10 items-center justify-center rounded-full bg-white/15 text-white transition-colors hover:bg-white/30';
 </script>
 
 <template>
@@ -66,18 +64,10 @@ const controlClass =
             @wheel.prevent="zoom.onWheel"
         >
             <div class="absolute top-5 right-5 z-10 flex gap-2.5">
-                <button type="button" :class="controlClass" title="Zoom In (+)" @click="zoom.zoomIn">
-                    <i class="fas fa-search-plus"></i>
-                </button>
-                <button type="button" :class="controlClass" title="Zoom Out (-)" @click="zoom.zoomOut">
-                    <i class="fas fa-search-minus"></i>
-                </button>
-                <button type="button" :class="controlClass" title="Reset (0)" @click="zoom.reset">
-                    <i class="fas fa-compress"></i>
-                </button>
-                <button type="button" :class="controlClass" title="Tutup (Esc)" @click="close">
-                    <i class="fas fa-times"></i>
-                </button>
+                <v-btn icon variant="tonal" color="white" title="Zoom In (+)" @click="zoom.zoomIn"><i class="fas fa-search-plus"></i></v-btn>
+                <v-btn icon variant="tonal" color="white" title="Zoom Out (-)" @click="zoom.zoomOut"><i class="fas fa-search-minus"></i></v-btn>
+                <v-btn icon variant="tonal" color="white" title="Reset (0)" @click="zoom.reset"><i class="fas fa-compress"></i></v-btn>
+                <v-btn icon variant="tonal" color="white" title="Tutup (Esc)" @click="close"><i class="fas fa-times"></i></v-btn>
             </div>
 
             <img

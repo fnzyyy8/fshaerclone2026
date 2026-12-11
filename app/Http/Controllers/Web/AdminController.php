@@ -182,11 +182,7 @@ class AdminController extends Controller
 
     public function settings()
     {
-        $locationDefaults = AppSetting::getLocationDefaults();
-        $locationOptions = LocationOption::getGroupedOptions();
-        $asmeSpecs = AppSetting::getIsometricAsmeSpecs();
-
-        return Inertia::render('admin/Settings', compact('locationDefaults', 'locationOptions', 'asmeSpecs'));
+        return Inertia::render('admin/Settings');
     }
 
     public function getLocationSettings(): JsonResponse
@@ -367,7 +363,7 @@ class AdminController extends Controller
     public function usersIndex(Request $request): Response
     {
         $users = $this->filteredUsersQuery($request)
-            ->paginate((int) $request->input('per_page', 15))
+            ->paginate(min(max((int) $request->input('per_page', 5), 5), 100))
             ->withQueryString()
             ->through(fn (User $user) => [
                 'id' => $user->id,

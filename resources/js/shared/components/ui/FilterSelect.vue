@@ -1,7 +1,7 @@
 <script setup lang="ts">
-// Dropdown filter whose first option ("Semua ...") means "no filter" (value "").
-// Styled like the global `select` rule of layouts/app.blade.php, which Inertia
-// pages do not load.
+// Vuetify select for a list filter. "" means "no filter": the field is then empty and
+// shows `allLabel` (e.g. "Semua Status") as its placeholder. The clear (x) button
+// sets the value back to "".
 
 export interface FilterOption {
     value: string | number;
@@ -11,7 +11,7 @@ export interface FilterOption {
 withDefaults(
     defineProps<{
         options: FilterOption[];
-        /** Label of the empty option, e.g. "Semua Status". */
+        /** Placeholder while no option is chosen, e.g. "Semua Status". */
         allLabel?: string;
         ariaLabel?: string;
     }>(),
@@ -22,14 +22,18 @@ const model = defineModel<string | number>({ required: true });
 </script>
 
 <template>
-    <select
-        v-model="model"
+    <v-select
+        :model-value="model === '' ? null : model"
+        :items="options"
+        item-title="label"
+        item-value="value"
+        :placeholder="allLabel"
         :aria-label="ariaLabel ?? allLabel"
-        class="w-full cursor-pointer rounded-lg border-[1.5px] border-gray-300 bg-white px-3.5 py-2 text-sm text-gray-800 transition hover:border-gray-400 focus:border-aergas-navy focus:ring-2 focus:ring-aergas-navy/20 focus:outline-none"
-    >
-        <option value="">{{ allLabel }}</option>
-        <option v-for="option in options" :key="option.value" :value="option.value">
-            {{ option.label }}
-        </option>
-    </select>
+        variant="outlined"
+        density="compact"
+        color="primary"
+        clearable
+        hide-details
+        @update:model-value="model = $event ?? ''"
+    />
 </template>

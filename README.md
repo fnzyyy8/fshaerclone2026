@@ -72,7 +72,7 @@ Satu pengguna dapat memiliki **lebih dari satu role** sekaligus (lihat [USER_MAN
 ## Tech Stack
 
 - **Backend:** Laravel 13, PHP 8.4, Laravel Sanctum
-- **Frontend:** Vue 3 + Inertia v3 + TypeScript, Tailwind CSS 4, shadcn-vue (Reka UI), Vite, PDF.js
+- **Frontend:** Vue 3 + Inertia v3 + TypeScript, Tailwind CSS 4, Vuetify 4, Vite, PDF.js
   - Halaman yang belum dimigrasi masih Blade + Alpine.js; status ada di [FRONTEND_MIGRATION.md](FRONTEND_MIGRATION.md)
 - **Database:** MySQL 8.4 (SQLite untuk pengembangan cepat)
 - **Dokumen:** DomPDF, FPDF/FPDI, Maatwebsite Excel

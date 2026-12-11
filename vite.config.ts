@@ -2,6 +2,7 @@ import { defineConfig } from 'vite';
 import laravel from 'laravel-vite-plugin';
 import tailwindcss from '@tailwindcss/vite';
 import vue from '@vitejs/plugin-vue';
+import vuetify from 'vite-plugin-vuetify';
 
 // Set by docker-compose.yml when the Vite dev server runs inside the
 // jars-app container. Only affects `vite` (dev); `vite build` ignores it.
@@ -19,6 +20,8 @@ export default defineConfig({
                 },
             },
         }),
+        // Imports the Vuetify components used in templates (Inertia pages only).
+        vuetify({ autoImport: true }),
         laravel({
             input: ['resources/css/app.css', 'resources/js/app.ts', 'resources/js/pdfjs.ts', 'resources/js/inertia.ts'],
             refresh: true,

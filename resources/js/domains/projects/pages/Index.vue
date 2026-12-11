@@ -1,12 +1,14 @@
 <script setup lang="ts">
-import { Head, Link, router, setLayoutProps } from '@inertiajs/vue3';
+import { mdiPlus } from '@mdi/js';
+import { Head, router, setLayoutProps } from '@inertiajs/vue3';
 import ProjectRegionSummary from '@/domains/projects/components/ProjectRegionSummary.vue';
+import ProjectRowMenu from '@/domains/projects/components/ProjectRowMenu.vue';
 import ProjectSpkSummary from '@/domains/projects/components/ProjectSpkSummary.vue';
 import type { ProjectFilters, ProjectListItem } from '@/domains/projects/types/project';
 import DataTable, { type DataTableColumn } from '@/shared/components/ui/DataTable.vue';
+import FilterBar from '@/shared/components/ui/FilterBar.vue';
 import FilterSelect from '@/shared/components/ui/FilterSelect.vue';
-import Pagination from '@/shared/components/ui/Pagination.vue';
-import SearchInput from '@/shared/components/ui/SearchInput.vue';
+import PageHeader from '@/shared/components/ui/PageHeader.vue';
 import { useConfirm } from '@/shared/composables/useConfirm';
 import { useListFilters } from '@/shared/composables/useListFilters';
 import type { Paginator } from '@/shared/types/pagination';
@@ -17,7 +19,7 @@ const props = defineProps<{ projects: Paginator<ProjectListItem>; filters: Proje
 
 setLayoutProps({ title: 'Manajemen Proyek' });
 
-const { filters, goToPage } = useListFilters<ProjectFilters>('/projects', { search: '', status: '' }, props.filters);
+const { filters, goToPage } = useListFilters<ProjectFilters>('/projects', { search: '', status: '', per_page: '' }, props.filters);
 const { confirm } = useConfirm();
 
 const statusOptions = [
@@ -25,13 +27,15 @@ const statusOptions = [
     { value: 'inactive', label: 'Nonaktif' },
 ];
 
+// Headers left-aligned like the customers list (Aksi on the right); rows are
+// multi-line, so only the cells align to the top.
 const columns: DataTableColumn[] = [
-    { key: 'proyek', label: 'Proyek', class: 'align-top' },
-    { key: 'spk', label: 'SPK & Periode', class: 'align-top' },
-    { key: 'wilayah', label: 'Cakupan Wilayah', class: 'align-top' },
-    { key: 'data', label: 'Data', class: 'align-top text-center' },
-    { key: 'status', label: 'Status', class: 'align-top text-center' },
-    { key: 'aksi', label: 'Aksi', class: 'align-top text-right whitespace-nowrap' },
+    { key: 'proyek', label: 'Proyek', cellClass: 'align-top' },
+    { key: 'spk', label: 'SPK & Periode', cellClass: 'align-top' },
+    { key: 'wilayah', label: 'Cakupan Wilayah', cellClass: 'align-top' },
+    { key: 'data', label: 'Data', cellClass: 'align-top' },
+    { key: 'status', label: 'Status', cellClass: 'align-top' },
+    { key: 'aksi', label: 'Aksi', class: 'text-right whitespace-nowrap', cellClass: 'align-top' },
 ];
 
 async function destroy(project: ProjectListItem): Promise<void> {
@@ -49,30 +53,23 @@ async function destroy(project: ProjectListItem): Promise<void> {
     <Head title="Manajemen Proyek" />
 
     <div class="space-y-6">
-        <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-            <div>
-                <h1 class="text-2xl font-bold text-gray-900">Manajemen Proyek</h1>
-                <p class="mt-1 text-sm text-gray-600">Kelola daftar proyek, SPK, periode pelaksanaan, dan cakupan wilayah.</p>
-            </div>
-            <Link
-                href="/projects/create"
-                class="inline-flex items-center justify-center gap-2 rounded-lg bg-linear-to-r from-aergas-navy to-aergas-orange px-4 py-2.5 text-sm font-semibold text-white transition-all hover:shadow-md"
-            >
-                <i class="fas fa-plus"></i><span>Tambah Proyek</span>
-            </Link>
-        </div>
+        <PageHeader title="Manajemen Proyek" subtitle="Kelola daftar proyek, SPK, periode pelaksanaan, dan cakupan wilayah.">
+            <template #actions>
+                <v-btn color="primary" variant="flat" :prepend-icon="mdiPlus" @click="router.visit('/projects/create')">Tambah Proyek</v-btn>
+            </template>
+        </PageHeader>
 
-        <div class="grid grid-cols-1 gap-3 rounded-xl border border-gray-200 bg-white p-4 shadow-xs md:grid-cols-3">
-            <div class="md:col-span-2">
-                <SearchInput v-model="filters.search" placeholder="Cari nama proyek, kode unik, nomor SPK, atau wilayah..." />
-            </div>
+        <FilterBar v-model:search="filters.search" placeholder="Cari nama proyek, kode unik, nomor SPK, atau wilayah...">
             <FilterSelect v-model="filters.status" :options="statusOptions" all-label="Semua Status" aria-label="Status" />
-        </div>
+        </FilterBar>
 
         <DataTable
             :columns="columns"
-            :rows="projects.data"
+            :paginator="projects"
+            :per-page-options="[5, 15, 25, 50]"
+            @per-page="(n) => (filters.per_page = n === 5 ? '' : String(n))"
             row-key="id"
+            @page="goToPage"
             empty-title="Belum ada data proyek"
             empty-description='Klik "Tambah Proyek" untuk membuat proyek baru.'
         >
@@ -101,16 +98,8 @@ async function destroy(project: ProjectListItem): Promise<void> {
                 </span>
             </template>
             <template #cell-aksi="{ row }">
-                <div class="inline-flex items-center gap-2">
-                    <Link :href="`/projects/${row.id}/edit`" class="inline-flex items-center gap-1 rounded-lg bg-blue-50 px-3 py-1.5 text-xs font-medium text-blue-700 hover:bg-blue-100">
-                        <i class="fas fa-edit"></i> Edit
-                    </Link>
-                    <button type="button" class="inline-flex items-center gap-1 rounded-lg bg-red-50 px-3 py-1.5 text-xs font-medium text-red-700 hover:bg-red-100" @click="destroy(row)">
-                        <i class="fas fa-trash"></i> Hapus
-                    </button>
-                </div>
+                <ProjectRowMenu :project="row" @delete="destroy(row)" />
             </template>
-            <template #footer><Pagination :paginator="projects" @change="goToPage" /></template>
         </DataTable>
     </div>
 </template>

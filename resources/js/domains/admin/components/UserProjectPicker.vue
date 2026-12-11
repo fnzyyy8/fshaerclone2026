@@ -16,12 +16,7 @@ const model = defineModel<number[]>({ required: true });
             class="flex cursor-pointer items-center justify-between gap-2 rounded-md border border-transparent p-2 hover:border-gray-200 hover:bg-white"
         >
             <span class="flex min-w-0 items-center gap-2">
-                <input
-                    v-model="model"
-                    type="checkbox"
-                    :value="project.id"
-                    class="h-4 w-4 shrink-0 rounded-sm border-gray-300 text-aergas-orange focus:ring-aergas-orange"
-                />
+                <v-checkbox-btn v-model="model" :value="project.id" color="primary" density="compact" class="flex-none" />
                 <span class="truncate text-sm text-gray-800">{{ project.nama_proyek }}</span>
             </span>
             <span class="shrink-0 rounded-sm bg-blue-50 px-2 py-0.5 font-mono text-[11px] text-blue-700">{{ project.kode_proyek }}</span>

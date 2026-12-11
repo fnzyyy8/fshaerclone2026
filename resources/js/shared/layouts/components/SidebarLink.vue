@@ -1,57 +1,46 @@
 <script setup lang="ts">
+import { router } from '@inertiajs/vue3';
 import type { NavLink } from '@/shared/types/layout';
 
-// One sidebar entry. `nested` renders the smaller style used inside a group.
-// Plain <a> (full page load): most targets are still Blade pages.
+// One sidebar entry as a Vuetify list item; `nested` is the smaller style used
+// inside a group. Links to Inertia (Vue) pages open with router.visit, so the
+// page changes without a full reload; Blade pages keep a normal link. The item
+// stays a real <a>, so Ctrl/Cmd/Shift or middle click still opens a new tab.
 
-defineProps<{
+const props = defineProps<{
     item: NavLink;
     nested?: boolean;
 }>();
+
+function open(event: MouseEvent | KeyboardEvent): void {
+    if (!props.item.inertia || !props.item.href) return;
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    if ('button' in event && event.button !== 0) return;
+    event.preventDefault();
+    router.visit(props.item.href);
+}
 </script>
 
 <template>
-    <span
-        v-if="item.disabled || !item.href"
-        class="flex cursor-not-allowed items-center rounded-lg px-3 py-2.5 text-sm font-medium text-gray-400"
+    <v-list-item
+        :href="item.disabled ? undefined : (item.href ?? undefined)"
+        :disabled="item.disabled || !item.href"
+        :active="item.active"
+        :title="item.label"
+        :density="nested ? 'compact' : 'default'"
+        color="secondary"
+        base-color="neutral"
+        rounded="lg"
+        @click="open"
     >
-        <i class="fas mr-3 w-5 text-lg text-gray-300" :class="`fa-${item.icon}`"></i>
-        {{ item.label }}
-        <span v-if="item.badge" class="ml-auto rounded-full bg-gray-200 px-2 py-1 text-xs text-gray-500">
-            {{ item.badge }}
-        </span>
-    </span>
-
-    <a
-        v-else-if="nested"
-        :href="item.href"
-        :title="item.title"
-        class="flex items-center rounded-lg px-3 py-2 text-sm transition-all duration-200"
-        :class="item.active ? 'bg-aergas-orange/10 text-aergas-orange' : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900'"
-    >
-        <i class="fas mr-3 w-5 text-sm" :class="`fa-${item.icon}`"></i>
-        <span class="flex-1">{{ item.label }}</span>
-        <span v-if="item.badge" class="rounded-full px-2 py-0.5 text-xs text-white" :class="item.badgeClass">
-            {{ item.badge }}
-        </span>
-    </a>
-
-    <a
-        v-else
-        :href="item.href"
-        :title="item.title"
-        class="group flex items-center rounded-lg px-3 py-2.5 text-sm font-medium transition-all duration-200"
-        :class="item.active ? 'sidebar-active' : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900'"
-    >
-        <i
-            class="fas mr-3 w-5 text-lg"
-            :class="[`fa-${item.icon}`, item.active ? 'text-aergas-orange' : 'text-gray-400 group-hover:text-gray-600']"
-        ></i>
-        <span class="flex-1">{{ item.label }}</span>
-        <span v-if="item.badge" class="rounded-full px-2 py-1 text-xs text-white" :class="item.badgeClass">
-            {{ item.badge }}
-        </span>
-        <span v-else-if="item.dot" class="block h-2.5 w-2.5 animate-pulse rounded-full bg-red-500"></span>
-        <span v-else-if="item.active" class="h-2 w-2 rounded-full bg-aergas-orange"></span>
-    </a>
+        <template #prepend>
+            <i class="fas mr-3 w-5 text-center" :class="[`fa-${item.icon}`, nested ? 'text-xs' : 'text-sm', { 'text-gray-400': !item.active }]"></i>
+        </template>
+        <template #append>
+            <span v-if="item.badge" class="rounded-full px-2 py-0.5 text-xs" :class="item.disabled ? 'bg-gray-200 text-gray-500' : ['text-white', item.badgeClass]">
+                {{ item.badge }}
+            </span>
+            <span v-else-if="item.dot" class="block h-2.5 w-2.5 animate-pulse rounded-full bg-red-500" :title="item.title"></span>
+        </template>
+    </v-list-item>
 </template>

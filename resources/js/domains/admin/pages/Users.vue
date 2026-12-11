@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { mdiAccountCog, mdiAccountGroup, mdiCancel, mdiCheck, mdiCheckCircle, mdiClockOutline, mdiCloseCircle, mdiDelete, mdiPencil, mdiPlus, mdiRefresh } from '@mdi/js';
 import { Head, router, setLayoutProps, usePage } from '@inertiajs/vue3';
 import UserFormModal from '@/domains/admin/components/UserFormModal.vue';
 import UserRolesModal from '@/domains/admin/components/UserRolesModal.vue';
@@ -8,10 +9,9 @@ import { deleteUser, toggleUser } from '@/domains/admin/services/userApi';
 import type { ManagedUser, UserFilters, UserProject, UserStats } from '@/domains/admin/types/user';
 import { roleBadgeClass, roleLabel } from '@/domains/admin/utils/user-roles';
 import DataTable, { type DataTableColumn } from '@/shared/components/ui/DataTable.vue';
+import FilterBar from '@/shared/components/ui/FilterBar.vue';
 import FilterSelect from '@/shared/components/ui/FilterSelect.vue';
 import PageHeader from '@/shared/components/ui/PageHeader.vue';
-import Pagination from '@/shared/components/ui/Pagination.vue';
-import SearchInput from '@/shared/components/ui/SearchInput.vue';
 import StatCard from '@/shared/components/ui/StatCard.vue';
 import { useConfirm } from '@/shared/composables/useConfirm';
 import { useListFilters } from '@/shared/composables/useListFilters';
@@ -47,7 +47,6 @@ const statusOptions = [
     { value: '1', label: 'Active' },
     { value: '0', label: 'Inactive' },
 ];
-const perPageOptions = [25, 50, 100].map((n) => ({ value: String(n), label: `${n} / halaman` }));
 
 const columns: DataTableColumn[] = [
     { key: 'user', label: 'User' },
@@ -97,38 +96,31 @@ async function destroy(user: ManagedUser): Promise<void> {
     <div class="space-y-6">
         <PageHeader title="User Management" subtitle="Manage system users and their permissions">
             <template #actions>
-                <button
-                    type="button"
-                    class="inline-flex items-center gap-2 rounded-lg bg-gray-100 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-200"
-                    @click="reload"
-                >
-                    <i class="fas fa-sync-alt"></i><span>Refresh</span>
-                </button>
-                <button
-                    type="button"
-                    class="inline-flex items-center gap-2 rounded-lg bg-linear-to-r from-aergas-navy to-aergas-orange px-4 py-2 text-sm font-medium text-white hover:shadow-lg"
-                    @click="userForm.start(null)"
-                >
-                    <i class="fas fa-plus"></i><span>Add User</span>
-                </button>
+                <v-btn variant="tonal" color="neutral" :prepend-icon="mdiRefresh" @click="reload">Refresh</v-btn>
+                <v-btn color="primary" variant="flat" :prepend-icon="mdiPlus" @click="userForm.start(null)">Add User</v-btn>
             </template>
         </PageHeader>
 
         <div class="grid grid-cols-2 gap-4 md:grid-cols-4">
-            <StatCard label="Total Users" :value="stats.total" icon="users" color="blue" />
-            <StatCard label="Active Users" :value="stats.active" icon="check-circle" color="green" />
-            <StatCard label="Inactive Users" :value="stats.inactive" icon="times-circle" color="red" />
-            <StatCard label="Login 7 Hari" :value="stats.recent_logins" icon="clock" color="purple" />
+            <StatCard label="Total Users" :value="stats.total" :icon="mdiAccountGroup" color="blue" />
+            <StatCard label="Active Users" :value="stats.active" :icon="mdiCheckCircle" color="green" />
+            <StatCard label="Inactive Users" :value="stats.inactive" :icon="mdiCloseCircle" color="red" />
+            <StatCard label="Login 7 Hari" :value="stats.recent_logins" :icon="mdiClockOutline" color="purple" />
         </div>
 
-        <div class="grid grid-cols-1 gap-3 rounded-xl border border-gray-200 bg-white p-4 shadow-xs md:grid-cols-4">
-            <SearchInput v-model="filters.search" placeholder="Search by name, username, email..." />
+        <FilterBar v-model:search="filters.search" placeholder="Search by name, username, email...">
             <FilterSelect v-model="filters.role" :options="roleOptions()" all-label="All Roles" aria-label="Role" />
             <FilterSelect v-model="filters.is_active" :options="statusOptions" all-label="All Status" aria-label="Status" />
-            <FilterSelect v-model="filters.per_page" :options="perPageOptions" all-label="15 / halaman" aria-label="Per halaman" />
-        </div>
+        </FilterBar>
 
-        <DataTable :columns="columns" :rows="users.data" row-key="id" empty-title="Tidak ada user" empty-description="Tidak ada user yang cocok dengan filter.">
+        <DataTable
+            :columns="columns"
+            :paginator="users"
+            row-key="id"
+            :per-page-options="[5, 15, 25, 50, 100]"
+            @page="goToPage"
+            @per-page="(n) => (filters.per_page = n === 5 ? '' : String(n))"
+            empty-title="Tidak ada user" empty-description="Tidak ada user yang cocok dengan filter.">
             <template #cell-user="{ row }">
                 <div class="flex items-center gap-3">
                     <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-linear-to-br from-aergas-navy to-aergas-orange text-sm font-medium text-white">
@@ -174,33 +166,19 @@ async function destroy(user: ManagedUser): Promise<void> {
             </template>
             <template #cell-actions="{ row }">
                 <div class="inline-flex items-center gap-1">
-                    <button type="button" class="rounded-sm p-1.5 text-purple-600 hover:text-purple-900" title="Manage Roles" @click="userRoles.start(row)">
-                        <i class="fas fa-users-cog"></i>
-                    </button>
-                    <button type="button" class="rounded-sm p-1.5 text-blue-600 hover:text-blue-900" title="Edit User" @click="userForm.start(row)">
-                        <i class="fas fa-edit"></i>
-                    </button>
-                    <button
-                        type="button"
-                        class="rounded-sm p-1.5"
-                        :class="row.is_active ? 'text-red-600 hover:text-red-900' : 'text-green-600 hover:text-green-900'"
+                    <v-btn :icon="mdiAccountCog" variant="text" size="small" color="#9333ea" title="Manage Roles" @click="userRoles.start(row)" />
+                    <v-btn :icon="mdiPencil" variant="text" size="small" color="warning" title="Edit User" @click="userForm.start(row)" />
+                    <v-btn
+                        :icon="row.is_active ? mdiCancel : mdiCheck"
+                        variant="text"
+                        size="small"
+                        :color="row.is_active ? 'error' : 'success'"
                         :title="row.is_active ? 'Deactivate User' : 'Activate User'"
                         @click="toggle(row)"
-                    >
-                        <i class="fas" :class="row.is_active ? 'fa-ban' : 'fa-check'"></i>
-                    </button>
-                    <button
-                        v-if="!isSuperAdmin(row) && row.id !== authId"
-                        type="button"
-                        class="rounded-sm p-1.5 text-red-600 hover:text-red-900"
-                        title="Delete User"
-                        @click="destroy(row)"
-                    >
-                        <i class="fas fa-trash"></i>
-                    </button>
+                    />
+                    <v-btn v-if="!isSuperAdmin(row) && row.id !== authId" :icon="mdiDelete" variant="text" size="small" color="error" title="Delete User" @click="destroy(row)" />
                 </div>
             </template>
-            <template #footer><Pagination :paginator="users" @change="goToPage" /></template>
         </DataTable>
     </div>
 

@@ -2,6 +2,7 @@ import { createInertiaApp } from '@inertiajs/vue3';
 import { configureEcho } from '@laravel/echo-vue';
 import { createApp, h, type DefineComponent } from 'vue';
 import AppLayout from '@/shared/layouts/AppLayout.vue';
+import { vuetify } from '@/shared/plugins/vuetify';
 import './bootstrap';
 
 // Entry for Inertia (Vue) pages, loaded by resources/views/app.blade.php.
@@ -42,6 +43,7 @@ createInertiaApp({
     setup({ el, App, props, plugin }) {
         createApp({ render: () => h(App, props) })
             .use(plugin)
+            .use(vuetify)
             .mount(el);
     },
     progress: {

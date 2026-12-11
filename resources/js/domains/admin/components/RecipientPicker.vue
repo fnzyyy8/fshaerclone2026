@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { mdiMagnify } from '@mdi/js';
 import { computed, ref } from 'vue';
 import type { BroadcastUserOption } from '@/domains/admin/types/broadcast';
 
@@ -18,17 +19,12 @@ const filtered = computed(() => {
 <template>
     <div class="rounded-lg border border-gray-200">
         <div class="flex items-center gap-2 border-b border-gray-200 p-2">
-            <input
-                v-model="search"
-                type="text"
-                placeholder="Cari nama atau username..."
-                class="min-w-0 flex-1 rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-transparent focus:ring-2 focus:ring-aergas-orange focus:outline-none"
-            />
-            <span class="text-xs whitespace-nowrap text-gray-500">{{ selected.length }} dipilih</span>
+            <v-text-field v-model="search" placeholder="Cari nama atau username..." :prepend-inner-icon="mdiMagnify" hide-details clearable class="min-w-0 flex-1" />
+            <v-chip size="small" variant="tonal" color="primary">{{ selected.length }} dipilih</v-chip>
         </div>
         <div class="max-h-56 divide-y divide-gray-100 overflow-y-auto">
             <label v-for="user in filtered" :key="user.id" class="flex cursor-pointer items-center gap-2 px-3 py-2 text-sm hover:bg-gray-50">
-                <input v-model="selected" type="checkbox" :value="user.id" class="rounded text-aergas-orange focus:ring-aergas-orange" />
+                <v-checkbox-btn v-model="selected" :value="user.id" color="primary" density="compact" class="flex-none" />
                 <span class="text-gray-800">{{ user.name }}</span>
                 <span class="text-xs text-gray-400">@{{ user.username }}</span>
             </label>

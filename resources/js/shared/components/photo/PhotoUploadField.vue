@@ -190,22 +190,8 @@ function openPreview(): void {
                 >
                     <i class="fas fa-file-pdf mr-1"></i>PDF
                 </span>
-                <button
-                    type="button"
-                    class="absolute top-2 right-2 rounded-sm bg-blue-500 p-1 text-xs text-white hover:bg-blue-600"
-                    title="Lihat"
-                    @click.stop="openPreview"
-                >
-                    <i class="fas fa-eye"></i>
-                </button>
-                <button
-                    type="button"
-                    class="absolute top-2 left-2 rounded-sm bg-red-500 p-1 text-xs text-white hover:bg-red-600"
-                    title="Hapus"
-                    @click.stop="clear"
-                >
-                    <i class="fas fa-trash"></i>
-                </button>
+                <v-btn title="Lihat" icon color="primary" variant="flat" size="x-small" class="absolute! top-2 right-2" @click.stop="openPreview"><i class="fas fa-eye"></i></v-btn>
+                <v-btn title="Hapus" icon color="error" variant="flat" size="x-small" class="absolute! top-2 left-2" @click.stop="clear"><i class="fas fa-trash"></i></v-btn>
             </div>
             <p class="mt-2 truncate text-xs text-gray-500">{{ file.name }} · {{ formatFileSize(file.size) }}</p>
         </div>
