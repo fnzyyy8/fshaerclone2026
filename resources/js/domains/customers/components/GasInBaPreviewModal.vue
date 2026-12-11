@@ -20,12 +20,10 @@ const base = computed(() => `/customers/${encodeURIComponent(props.reffId)}/beri
                     <p class="truncate text-xs text-gray-600">{{ subtitle }}</p>
                 </div>
                 <div class="flex shrink-0 items-center gap-2">
-                    <a :href="base" class="inline-flex items-center gap-2 rounded-lg bg-purple-600 px-3 py-2 text-sm text-white hover:bg-purple-700">
-                        <i class="fas fa-download"></i><span class="hidden sm:inline">Download PDF</span>
-                    </a>
-                    <button type="button" class="flex h-9 w-9 items-center justify-center rounded-lg text-gray-500 hover:bg-gray-100" aria-label="Tutup" @click="open = false">
-                        <i class="fas fa-times"></i>
-                    </button>
+                    <v-btn :href="base" color="#9333ea" variant="flat" size="small">
+                        <i class="fas fa-download"></i><span class="ml-1.5 hidden sm:inline">Download PDF</span>
+                    </v-btn>
+                    <v-btn aria-label="Tutup" icon variant="text" color="neutral" size="small" @click="open = false"><i class="fas fa-times"></i></v-btn>
                 </div>
             </div>
         </template>

@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { usePage } from '@inertiajs/vue3';
+import { mdiAccount, mdiChevronDown, mdiFileSign, mdiLogout } from '@mdi/js';
+import { router, usePage } from '@inertiajs/vue3';
 import { computed } from 'vue';
-import { useDropdown } from '@/shared/composables/useDropdown';
 import LogoutForm from '@/shared/layouts/components/LogoutForm.vue';
 
 // Avatar + name in the header with the Tugas Anda / My Profile / Logout menu,
@@ -15,59 +15,45 @@ const roleLabel = computed(() => {
     return text.charAt(0).toUpperCase() + text.slice(1);
 });
 
-const { open, root, toggle } = useDropdown();
-
-const itemClass = 'flex w-full items-center px-4 py-2 text-sm text-gray-700 transition-colors hover:bg-gray-100';
+/** Submit the surrounding LogoutForm (a plain POST, see LogoutForm.vue). */
+function logout(event: MouseEvent | KeyboardEvent): void {
+    (event.currentTarget as HTMLElement).closest('form')?.submit();
+}
 </script>
 
 <template>
-    <div v-if="user" ref="root" class="relative">
-        <button
-            type="button"
-            class="flex items-center space-x-3 rounded-full text-sm transition-all focus:ring-2 focus:ring-aergas-orange focus:ring-offset-2 focus:outline-hidden"
-            @click="toggle"
-        >
-            <div
-                class="relative flex h-8 w-8 items-center justify-center rounded-full bg-linear-to-br from-aergas-navy to-aergas-orange font-medium text-white shadow-md"
-            >
-                {{ user.name.charAt(0) }}
-                <span
-                    v-if="hasPendingTasks"
-                    class="absolute -top-0.5 -right-0.5 h-2.5 w-2.5 animate-pulse rounded-full bg-red-500 ring-2 ring-white"
-                    title="Ada dokumen menunggu tanda tangan Anda"
-                ></span>
-            </div>
-            <div class="hidden text-left md:block">
-                <div class="text-sm font-medium text-gray-700">{{ user.name }}</div>
-                <div class="text-xs text-gray-500">{{ roleLabel }}</div>
-            </div>
-            <i class="fas fa-chevron-down text-xs text-gray-400"></i>
-        </button>
+    <v-menu v-if="user" location="bottom end" offset="8">
+        <template #activator="{ props: activator }">
+            <v-btn v-bind="activator" variant="text" color="neutral" height="48" class="px-2!">
+                <v-badge :model-value="hasPendingTasks" dot color="error" title="Ada dokumen menunggu tanda tangan Anda">
+                    <v-avatar size="34" color="primary" class="font-semibold">{{ user.name.charAt(0) }}</v-avatar>
+                </v-badge>
+                <span class="ml-3 hidden text-left md:block">
+                    <span class="block text-sm font-medium text-gray-700">{{ user.name }}</span>
+                    <span class="block text-xs font-normal text-gray-500">{{ roleLabel }}</span>
+                </span>
+                <v-icon :icon="mdiChevronDown" size="18" class="ml-2 text-gray-400" />
+            </v-btn>
+        </template>
 
-        <Transition
-            enter-active-class="transition ease-out duration-200"
-            enter-from-class="opacity-0 scale-95"
-            leave-active-class="transition ease-in duration-75"
-            leave-to-class="opacity-0 scale-95"
-        >
-            <div v-if="open" class="absolute right-0 z-50 mt-2 w-48 rounded-md border border-gray-200 bg-white py-1 shadow-lg">
-                <a href="/tugas-anda" :class="itemClass">
-                    <i class="fas fa-file-signature mr-3 text-gray-400"></i>
-                    <span class="flex-1">Tugas Anda</span>
-                    <span v-if="hasPendingTasks" class="h-2.5 w-2.5 animate-pulse rounded-full bg-red-500"></span>
-                </a>
-                <a href="/me" :class="itemClass">
-                    <i class="fas fa-user mr-3 text-gray-400"></i>
-                    My Profile
-                </a>
-                <hr class="my-1" />
-                <LogoutForm>
-                    <button type="submit" :class="itemClass">
-                        <i class="fas fa-sign-out-alt mr-3 text-gray-400"></i>
-                        Logout
-                    </button>
-                </LogoutForm>
-            </div>
-        </Transition>
-    </div>
+        <v-list density="compact" min-width="200" rounded="lg" class="user-menu">
+            <v-list-item title="Tugas Anda" :prepend-icon="mdiFileSign" base-color="neutral" @click="router.visit('/tugas-anda')">
+                <template v-if="hasPendingTasks" #append>
+                    <span class="block h-2.5 w-2.5 animate-pulse rounded-full bg-red-500"></span>
+                </template>
+            </v-list-item>
+            <v-list-item title="My Profile" :prepend-icon="mdiAccount" base-color="neutral" @click="router.visit('/me')" />
+            <v-divider class="my-1 border-gray-200" opacity="1" />
+            <LogoutForm>
+                <v-list-item link title="Logout" :prepend-icon="mdiLogout" base-color="error" @click="logout" />
+            </LogoutForm>
+        </v-list>
+    </v-menu>
 </template>
+
+<style scoped>
+/* Vuetify dims list icons (medium emphasis); keep them as strong as the text. */
+.user-menu :deep(.v-list-item__prepend > .v-icon) {
+    opacity: 1;
+}
+</style>

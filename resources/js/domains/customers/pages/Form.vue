@@ -1,14 +1,11 @@
 <script setup lang="ts">
-import { Head, Link, router, setLayoutProps } from '@inertiajs/vue3';
+import { mdiCheckCircle, mdiContentSave, mdiCrosshairsGps, mdiOpenInNew, mdiRestore } from '@mdi/js';
+import { Head, router, setLayoutProps } from '@inertiajs/vue3';
 import { computed, ref } from 'vue';
 import LocationOptionFields from '@/domains/customers/components/LocationOptionFields.vue';
 import RegionTreeFields from '@/domains/customers/components/RegionTreeFields.vue';
 import { displayReffId, useCustomerForm } from '@/domains/customers/composables/useCustomerForm';
 import type { CustomerEditData, FormProject, LocationOptions, ProjectRegionHierarchy } from '@/domains/customers/types/customer';
-import FormField from '@/shared/components/form/FormField.vue';
-import SelectInput from '@/shared/components/form/SelectInput.vue';
-import TextareaInput from '@/shared/components/form/TextareaInput.vue';
-import TextInput from '@/shared/components/form/TextInput.vue';
 import PageHeader from '@/shared/components/ui/PageHeader.vue';
 import SectionCard from '@/shared/components/ui/SectionCard.vue';
 import { useConfirm } from '@/shared/composables/useConfirm';
@@ -25,6 +22,14 @@ const props = defineProps<{
 
 const state = useCustomerForm(props.customer, props.defaultProjectId, props.projectRegions);
 const { form, editing, reffState, checkReffId, locating, useCurrentLocation, canSubmit } = state;
+// Fields two per row inside each card. Flex-wrap instead of a grid so a field left
+// alone on its row (e.g. RW when Padukuhan is hidden) grows to the full width;
+// `row-full` gives a field a row of its own. `items-start` keeps each field its own
+// height, so a field with a hint below it does not stretch its neighbour.
+// Important (!) because Vuetify's own `flex` on .v-input would otherwise win.
+const fieldRows =
+    'flex flex-wrap items-start gap-x-5 gap-y-6 [&>*]:grow! [&>*]:basis-full! md:[&>*]:basis-[calc(50%-0.625rem)]! [&>.row-full]:basis-full!';
+
 const { confirm } = useConfirm();
 
 setLayoutProps({ title: editing ? 'Edit Calon Pelanggan' : 'Tambah Calon Pelanggan' });
@@ -59,9 +64,20 @@ const progressOptions = [
     { value: 'batal', label: 'Batal' },
 ];
 
-function onProjectChange(): void {
+function pickProject(value: string | null): void {
+    form.project_id = value ?? '';
     regionFields.value?.cascadeFrom('project');
 }
+
+// Under Reference ID while creating: how it will be shown, then the format tip.
+const reffMessages = computed(() => {
+    if (editing) return [];
+    const shown = form.reff_id_pelanggan ? displayReffId(form.reff_id_pelanggan) : '';
+    return [
+        ...(shown && shown !== form.reff_id_pelanggan ? [`Akan ditampilkan sebagai: ${shown}`] : []),
+        'Tip: 6 angka (123456) akan ditampilkan sebagai "00123456" di sistem',
+    ];
+});
 
 function submit(): void {
     locationFields.value?.commitPending();
@@ -93,128 +109,157 @@ async function cancel(): Promise<void> {
         </PageHeader>
 
         <form class="space-y-6" @submit.prevent="submit">
-            <SectionCard title="Informasi Dasar" icon="user" description="Data identitas calon pelanggan">
-                <div class="grid grid-cols-1 gap-5 md:grid-cols-2">
-                    <FormField label="Proyek" :required="!editing" :error="form.errors.project_id" class="md:col-span-2">
-                        <div v-if="lockedProject" class="flex items-center gap-2 rounded-lg border border-gray-200 bg-gray-50 px-3.5 py-2 text-sm">
-                            <span class="font-medium text-gray-900">{{ lockedProject.nama_proyek }}</span>
-                            <span class="rounded-sm bg-aergas-navy/10 px-2 py-0.5 text-xs text-aergas-navy">{{ lockedProject.kode_proyek }}</span>
-                        </div>
-                        <SelectInput
-                            v-else
-                            v-model="form.project_id"
-                            :options="projectOptions"
-                            :placeholder="editing ? '-- Belum Ada Proyek --' : '-- Pilih Proyek --'"
-                            :invalid="!!form.errors.project_id"
-                            :required="!editing"
-                            @change="onProjectChange"
-                        />
-                        <p v-if="!editing" class="mt-1 text-xs text-gray-500">
-                            Pilihan Provinsi, Kota/Kab, Kecamatan, Kelurahan, dan Padukuhan/Desa dibatasi sesuai cakupan wilayah proyek yang dipilih.
-                        </p>
-                    </FormField>
-
-                    <FormField label="Reference ID" :required="!editing" :error="form.errors.reff_id_pelanggan || (reffState === 'taken' ? 'Reference ID sudah digunakan' : undefined)">
-                        <TextInput
-                            v-model="form.reff_id_pelanggan"
-                            :readonly="editing"
-                            :class="{ 'bg-gray-100': editing }"
-                            placeholder="123456, REF001, AGS001, etc..."
-                            :invalid="!!form.errors.reff_id_pelanggan || reffState === 'taken'"
-                            :required="!editing"
-                            @input="checkReffId"
-                        />
-                        <template v-if="!editing">
-                            <p v-if="reffState === 'checking'" class="mt-1 text-xs text-gray-500"><i class="fas fa-spinner fa-spin mr-1"></i>Memeriksa...</p>
-                            <p v-else-if="reffState === 'available'" class="mt-1 text-xs text-green-600"><i class="fas fa-check-circle mr-1"></i>Reference ID tersedia</p>
-                            <p v-if="form.reff_id_pelanggan && displayReffId(form.reff_id_pelanggan) !== form.reff_id_pelanggan" class="mt-1 text-xs text-blue-600">
-                                <i class="fas fa-info-circle mr-1"></i>Akan ditampilkan sebagai: <strong>{{ displayReffId(form.reff_id_pelanggan) }}</strong>
-                            </p>
-                            <p class="mt-1 text-xs text-gray-500">💡 Tip: 6 angka (123456) akan ditampilkan sebagai "00123456" di sistem</p>
+            <SectionCard inset="p-3" title="Informasi Dasar" icon="user" description="Data identitas calon pelanggan">
+                <div :class="fieldRows">
+                    <v-text-field
+                        v-if="lockedProject"
+                        label="Proyek"
+                        :model-value="lockedProject.nama_proyek"
+                        readonly
+                        class="row-full"
+                    >
+                        <template #append-inner>
+                            <v-chip size="small" color="secondary" variant="tonal" label>{{ lockedProject.kode_proyek }}</v-chip>
                         </template>
-                    </FormField>
+                    </v-text-field>
+                    <v-select
+                        v-else
+                        :model-value="form.project_id || null"
+                        :items="projectOptions"
+                        item-title="label"
+                        item-value="value"
+                        :label="editing ? 'Proyek' : 'Proyek *'"
+                        :placeholder="editing ? '-- Belum Ada Proyek --' : '-- Pilih Proyek --'"
+                        :error-messages="form.errors.project_id"
+                        :hint="editing ? undefined : 'Pilihan Provinsi, Kota/Kab, Kecamatan, Kelurahan, dan Padukuhan/Desa dibatasi sesuai cakupan wilayah proyek yang dipilih.'"
+                        persistent-hint
+                        clearable
+                        class="row-full"
+                        @update:model-value="pickProject"
+                    />
 
-                    <FormField label="Nama Calon Pelanggan" required :error="form.errors.nama_pelanggan">
-                        <TextInput v-model="form.nama_pelanggan" placeholder="Nama lengkap calon pelanggan" :invalid="!!form.errors.nama_pelanggan" required />
-                    </FormField>
-                    <FormField label="Nomor Telepon" required :error="form.errors.no_telepon">
-                        <TextInput v-model="form.no_telepon" type="tel" placeholder="08123456789" :invalid="!!form.errors.no_telepon" required />
-                    </FormField>
-                    <FormField v-if="editing" label="No. KTP / NIK" :error="form.errors.no_ktp">
-                        <TextInput v-model="form.no_ktp" placeholder="16 digit NIK" maxlength="20" :invalid="!!form.errors.no_ktp" />
-                    </FormField>
-                    <FormField label="Email" :error="form.errors.email">
-                        <TextInput v-model="form.email" type="email" placeholder="email@example.com" :invalid="!!form.errors.email" />
-                    </FormField>
+                    <v-text-field
+                        v-model="form.reff_id_pelanggan"
+                        :label="editing ? 'Reference ID' : 'Reference ID *'"
+                        placeholder="123456, REF001, AGS001, etc..."
+                        :readonly="editing"
+                        :loading="reffState === 'checking'"
+                        :error-messages="form.errors.reff_id_pelanggan || (reffState === 'taken' ? 'Reference ID sudah digunakan' : undefined)"
+                        :messages="reffMessages"
+                        @input="checkReffId"
+                    >
+                        <template v-if="reffState === 'available'" #append-inner>
+                            <v-icon :icon="mdiCheckCircle" color="success" title="Reference ID tersedia" />
+                        </template>
+                    </v-text-field>
+
+                    <v-text-field
+                        v-model="form.nama_pelanggan"
+                        label="Nama Calon Pelanggan *"
+                        placeholder="Nama lengkap calon pelanggan"
+                        :error-messages="form.errors.nama_pelanggan"
+                    />
+                    <v-text-field
+                        v-model="form.no_telepon"
+                        label="Nomor Telepon *"
+                        type="tel"
+                        placeholder="08123456789"
+                        :error-messages="form.errors.no_telepon"
+                    />
+                    <v-text-field
+                        v-if="editing"
+                        v-model="form.no_ktp"
+                        label="No. KTP / NIK"
+                        placeholder="16 digit NIK"
+                        maxlength="20"
+                        :error-messages="form.errors.no_ktp"
+                    />
+                    <v-text-field v-model="form.email" label="Email" type="email" placeholder="email@example.com" :error-messages="form.errors.email" />
 
                     <LocationOptionFields v-if="editing && locationOptions" ref="locationFields" :state="state" :options="locationOptions" />
                     <RegionTreeFields v-else ref="regionFields" :state="state" />
 
-                    <FormField label="RT" :error="form.errors.rt">
-                        <TextInput v-model="form.rt" placeholder="01" maxlength="10" :invalid="!!form.errors.rt" />
-                    </FormField>
-                    <FormField label="RW" :error="form.errors.rw">
-                        <TextInput v-model="form.rw" placeholder="02" maxlength="10" :invalid="!!form.errors.rw" />
-                    </FormField>
-                    <FormField label="Jenis Calon Pelanggan">
-                        <SelectInput v-model="form.jenis_pelanggan" :options="jenisOptions" />
-                    </FormField>
-                    <FormField label="Alamat Lengkap" required :error="form.errors.alamat" class="md:col-span-2">
-                        <TextareaInput v-model="form.alamat" rows="3" placeholder="Alamat lengkap termasuk kode pos" :invalid="!!form.errors.alamat" required />
-                    </FormField>
-                    <FormField label="Keterangan" :error="form.errors.keterangan" class="md:col-span-2">
-                        <TextareaInput v-model="form.keterangan" rows="2" placeholder="Catatan tambahan (opsional)" />
-                    </FormField>
+                    <v-text-field v-model="form.rt" label="RT" placeholder="01" maxlength="10" :error-messages="form.errors.rt" />
+                    <v-text-field v-model="form.rw" label="RW" placeholder="02" maxlength="10" :error-messages="form.errors.rw" />
+                    <v-select v-model="form.jenis_pelanggan" :items="jenisOptions" item-title="label" item-value="value" label="Jenis Calon Pelanggan" />
+                    <v-textarea
+                        v-model="form.alamat"
+                        label="Alamat Lengkap *"
+                        placeholder="Alamat lengkap termasuk kode pos"
+                        rows="3"
+                        auto-grow
+                        :error-messages="form.errors.alamat"
+                        class="row-full"
+                    />
+                    <v-textarea
+                        v-model="form.keterangan"
+                        label="Keterangan"
+                        placeholder="Catatan tambahan (opsional)"
+                        rows="3"
+                        auto-grow
+                        :error-messages="form.errors.keterangan"
+                        class="row-full"
+                    />
                 </div>
             </SectionCard>
 
-            <SectionCard title="Informasi Lokasi" icon="map-marker-alt" description="Koordinat GPS lokasi pelanggan (opsional)">
-                <div class="grid grid-cols-1 gap-5 md:grid-cols-2">
-                    <FormField label="Latitude" :error="form.errors.latitude">
-                        <TextInput v-model="form.latitude" type="number" step="any" placeholder="-7.8014" :invalid="!!form.errors.latitude" />
-                    </FormField>
-                    <FormField label="Longitude" :error="form.errors.longitude">
-                        <TextInput v-model="form.longitude" type="number" step="any" placeholder="110.3695" :invalid="!!form.errors.longitude" />
-                    </FormField>
-                    <FormField label="Sumber Koordinat">
-                        <SelectInput v-model="form.coordinate_source" :options="sourceOptions" />
-                    </FormField>
+            <SectionCard inset="p-3" title="Informasi Lokasi" icon="map-marker-alt" description="Koordinat GPS lokasi pelanggan (opsional)">
+                <div :class="fieldRows">
+                    <v-text-field v-model="form.latitude" label="Latitude" type="number" step="any" placeholder="-7.8014" :error-messages="form.errors.latitude" />
+                    <v-text-field v-model="form.longitude" label="Longitude" type="number" step="any" placeholder="110.3695" :error-messages="form.errors.longitude" />
+                    <v-select v-model="form.coordinate_source" :items="sourceOptions" item-title="label" item-value="value" label="Sumber Koordinat" />
                     <div class="flex items-end">
-                        <button
-                            type="button"
-                            :disabled="locating"
-                            class="w-full rounded-lg bg-blue-600 px-4 py-2 text-sm text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
+                        <v-btn
+                            block
+                            color="secondary"
+                            variant="flat"
+                            height="40"
+                            :prepend-icon="mdiCrosshairsGps"
+                            :loading="locating"
                             @click="useCurrentLocation"
                         >
-                            <i class="fas mr-2" :class="locating ? 'fa-spinner fa-spin' : 'fa-crosshairs'"></i>{{ locating ? 'Mendapatkan Lokasi...' : 'Ambil Lokasi Saat Ini' }}
-                        </button>
+                            Ambil Lokasi Saat Ini
+                        </v-btn>
                     </div>
-                    <div v-if="form.latitude && form.longitude" class="rounded-lg border border-green-200 bg-green-50 p-3 text-sm md:col-span-2">
-                        <p class="font-medium text-green-800"><i class="fas fa-check-circle mr-1"></i>Koordinat Valid</p>
-                        <p class="text-green-700">Lokasi: {{ form.latitude }}, {{ form.longitude }}</p>
-                        <a :href="`https://www.google.com/maps?q=${form.latitude},${form.longitude}`" target="_blank" rel="noopener" class="mt-1 inline-flex items-center text-blue-600 hover:text-blue-800">
-                            <i class="fas fa-external-link-alt mr-1"></i>Lihat di Google Maps
-                        </a>
-                    </div>
+                    <v-alert v-if="form.latitude && form.longitude" type="success" variant="tonal" density="compact" title="Koordinat Valid" class="row-full text-sm">
+                        Lokasi: {{ form.latitude }}, {{ form.longitude }}
+                        <div>
+                            <v-btn
+                                :href="`https://www.google.com/maps?q=${form.latitude},${form.longitude}`"
+                                target="_blank"
+                                rel="noopener"
+                                variant="text"
+                                size="small"
+                                color="secondary"
+                                :append-icon="mdiOpenInNew"
+                                class="mt-1 px-0"
+                            >
+                                Lihat di Google Maps
+                            </v-btn>
+                        </div>
+                    </v-alert>
                 </div>
             </SectionCard>
 
-            <SectionCard v-if="editing && canManageStatus" title="Manajemen Status" icon="tasks" description="Update status dan progress calon pelanggan">
-                <div class="grid grid-cols-1 gap-5 md:grid-cols-2">
-                    <FormField label="Status Calon Pelanggan" :error="form.errors.status">
-                        <SelectInput v-model="form.status" :options="statusOptions" />
-                    </FormField>
-                    <FormField label="Progress Status" :error="form.errors.progress_status">
-                        <SelectInput v-model="form.progress_status" :options="progressOptions" />
-                    </FormField>
+            <SectionCard v-if="editing && canManageStatus" inset="p-3" title="Manajemen Status" icon="tasks" description="Update status dan progress calon pelanggan">
+                <div :class="fieldRows">
+                    <v-select v-model="form.status" :items="statusOptions" item-title="label" item-value="value" label="Status Calon Pelanggan" :error-messages="form.errors.status" />
+                    <v-select
+                        v-model="form.progress_status"
+                        :items="progressOptions"
+                        item-title="label"
+                        item-value="value"
+                        label="Progress Status"
+                        :error-messages="form.errors.progress_status"
+                    />
                 </div>
-                <p v-if="statusChanged" class="mt-4 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">
-                    <i class="fas fa-exclamation-triangle mr-1"></i>Perubahan status atau progress dapat mempengaruhi workflow calon pelanggan. Pastikan perubahan sudah sesuai
+                <v-alert v-if="statusChanged" type="warning" variant="tonal" density="compact" class="mt-4 text-sm">
+                    Perubahan status atau progress dapat mempengaruhi workflow calon pelanggan. Pastikan perubahan sudah sesuai
                     dengan kondisi aktual.
-                </p>
+                </v-alert>
             </SectionCard>
 
-            <SectionCard v-if="editing" title="Riwayat Perubahan" icon="history" description="Catatan perubahan terakhir">
+            <SectionCard v-if="editing" inset="p-3" title="Riwayat Perubahan" icon="history" description="Catatan perubahan terakhir">
                 <div class="space-y-1 text-sm text-gray-700">
                     <p><strong>Dibuat:</strong> {{ customer!.created_at ?? '-' }}</p>
                     <p><strong>Diperbarui:</strong> {{ customer!.updated_at ?? '-' }}</p>
@@ -222,39 +267,40 @@ async function cancel(): Promise<void> {
                 </div>
             </SectionCard>
 
-            <SectionCard v-else title="Ringkasan Registrasi">
+            <SectionCard v-else inset="p-3" title="Ringkasan Registrasi">
                 <dl class="grid grid-cols-1 gap-4 text-sm md:grid-cols-3">
                     <div><dt class="text-gray-500">Reference ID:</dt><dd class="font-medium text-gray-900">{{ form.reff_id_pelanggan ? displayReffId(form.reff_id_pelanggan) : 'Belum diisi' }}</dd></div>
                     <div><dt class="text-gray-500">Status Awal:</dt><dd class="font-medium text-yellow-700">Pending Validation</dd></div>
                     <div><dt class="text-gray-500">Tanggal Registrasi:</dt><dd class="font-medium text-gray-900">{{ new Date().toLocaleDateString('id-ID') }}</dd></div>
                 </dl>
-                <div class="mt-4 rounded-lg border border-blue-200 bg-blue-50 p-3 text-sm text-blue-800">
-                    <p class="font-medium">Langkah Selanjutnya:</p>
+                <v-alert type="info" variant="tonal" density="compact" title="Langkah Selanjutnya" class="mt-4 text-sm">
                     <ul class="mt-1 list-inside list-disc">
                         <li>Pelanggan akan masuk status "Pending Validation"</li>
                         <li>Tracer akan memvalidasi data pelanggan</li>
                         <li>Setelah divalidasi, dapat memulai proses SK</li>
                     </ul>
-                </div>
+                </v-alert>
             </SectionCard>
-
             <div class="flex flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <div class="flex gap-3">
-                    <button type="button" class="rounded-lg border border-gray-300 px-6 py-2 text-gray-700 hover:bg-gray-50" @click="reset">
+                    <v-btn variant="outlined" color="neutral" height="40" :prepend-icon="mdiRestore" @click="reset">
                         {{ editing ? 'Reset Changes' : 'Reset Form' }}
-                    </button>
-                    <button v-if="editing" type="button" class="rounded-lg bg-gray-500 px-6 py-2 text-white hover:bg-gray-600" @click="cancel">Cancel</button>
-                    <Link v-else href="/customers" class="rounded-lg bg-gray-500 px-6 py-2 text-white hover:bg-gray-600">Kembali</Link>
+                    </v-btn>
+                    <v-btn v-if="editing" variant="tonal" color="neutral" height="40" @click="cancel">Cancel</v-btn>
+                    <v-btn v-else variant="tonal" color="neutral" height="40" @click="router.visit('/customers')">Kembali</v-btn>
                 </div>
-                <button
+                <v-btn
                     type="submit"
+                    color="primary"
+                    variant="flat"
+                    height="40"
+                    :prepend-icon="mdiContentSave"
                     :disabled="!canSubmit"
-                    class="rounded-lg px-6 py-2 text-white transition-all disabled:cursor-not-allowed disabled:opacity-50"
-                    :class="canSubmit ? 'bg-linear-to-r from-aergas-navy to-aergas-orange hover:shadow-lg' : 'bg-gray-400'"
+                    :loading="form.processing"
+                   
                 >
-                    <i v-if="form.processing" class="fas fa-spinner fa-spin mr-2"></i>
-                    {{ editing ? (form.processing ? 'Menyimpan...' : 'Update Calon Pelanggan') : form.processing ? 'Mendaftarkan...' : 'Daftarkan Calon Pelanggan' }}
-                </button>
+                    {{ editing ? 'Update Calon Pelanggan' : 'Daftarkan Calon Pelanggan' }}
+                </v-btn>
             </div>
         </form>
     </div>

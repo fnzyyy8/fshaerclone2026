@@ -16,15 +16,15 @@ class ProjectRepository extends BaseRepository
         parent::__construct($model);
     }
 
-    /** Projects page: SPK rows, regions and counters, newest first, 15 per page. */
-    public function paginateForAdmin(array $filters): LengthAwarePaginator
+    /** Projects page: SPK rows, regions and counters, newest first, $perPage per page. */
+    public function paginateForAdmin(array $filters, int $perPage = 5): LengthAwarePaginator
     {
         $query = $this->query()
             ->with(['regions', 'spks'])
             ->withCount(['customers', 'users', 'jalurClusters', 'hseDailyReports'])
             ->orderByDesc('created_at');
 
-        return $this->applyFilters($query, $filters)->paginate(15)->withQueryString();
+        return $this->applyFilters($query, $filters)->paginate($perPage)->withQueryString();
     }
 
     /** @return Collection<int, Project> projects the user may work in (all of them for a super admin), by name */

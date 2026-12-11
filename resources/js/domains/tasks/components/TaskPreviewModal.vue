@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { mdiClose } from '@mdi/js';
 import { computed } from 'vue';
 import type { OfficerTask } from '@/domains/tasks/types/task';
 import PdfPagesViewer from '@/shared/components/pdf/PdfPagesViewer.vue';
@@ -30,12 +31,10 @@ const reloadKey = computed(() => (props.task?.officer_signed ? 1 : 0));
                     </h3>
                     <p v-if="task" class="mt-0.5 truncate text-xs text-white/90">Reff ID: {{ task.reff_id_pelanggan }} • Fungsi: {{ task.function_label }}</p>
                 </div>
-                <a v-if="task" :href="task.preview_url" target="_blank" rel="noopener" class="inline-flex items-center gap-1.5 rounded-lg bg-white/15 px-2.5 py-1.5 text-xs font-medium hover:bg-white/25">
-                    <i class="fas fa-external-link-alt"></i><span class="hidden sm:inline">Tab Baru</span>
-                </a>
-                <button type="button" class="flex h-9 w-9 items-center justify-center rounded-lg bg-white/15 hover:bg-white/25" aria-label="Tutup" @click="emit('close')">
-                    <i class="fas fa-times"></i>
-                </button>
+                <v-btn v-if="task" :href="task.preview_url" target="_blank" rel="noopener" color="white" variant="tonal" size="small">
+                    <i class="fas fa-external-link-alt"></i><span class="ml-1.5 hidden sm:inline">Tab Baru</span>
+                </v-btn>
+                <v-btn :icon="mdiClose" color="white" variant="text" size="small" aria-label="Tutup" @click="emit('close')" />
             </div>
         </template>
 
@@ -43,25 +42,25 @@ const reloadKey = computed(() => (props.task?.officer_signed ? 1 : 0));
 
         <template #footer>
             <div v-if="task" class="flex w-full flex-col justify-between gap-2.5 sm:flex-row sm:items-center">
-                <label v-if="!task.officer_signed" class="inline-flex cursor-pointer items-center gap-2 text-xs text-gray-700 select-none sm:text-sm">
-                    <input v-model="selected" type="checkbox" :value="task.id" class="h-4 w-4 cursor-pointer rounded-sm accent-[#049BD5]" />
-                    <span>Sertakan dokumen ini saat tanda tangan otomatis</span>
-                </label>
+                <v-checkbox
+                    v-if="!task.officer_signed"
+                    v-model="selected"
+                    :value="task.id"
+                    label="Sertakan dokumen ini saat tanda tangan otomatis"
+                    color="primary"
+                    density="compact"
+                    hide-details
+                    class="flex-none text-xs sm:text-sm"
+                />
                 <div v-else class="flex items-center gap-1.5 text-xs font-medium text-emerald-700 sm:text-sm">
                     <i class="fas fa-check-circle"></i><span>Sudah ditandatangani pada {{ task.officer_signed_at_formatted }}</span>
                 </div>
 
                 <div class="flex items-center justify-end gap-2">
-                    <button type="button" class="rounded-lg border border-gray-300 bg-white px-4 py-2 text-xs font-medium text-gray-700 hover:bg-gray-100 sm:text-sm" @click="emit('close')">Tutup</button>
-                    <button
-                        v-if="!task.officer_signed"
-                        type="button"
-                        :disabled="!hasSignature || signing"
-                        class="inline-flex items-center gap-1.5 rounded-lg bg-linear-to-r from-aergas-navy to-aergas-orange px-4 py-2 text-xs font-semibold text-white hover:shadow-sm disabled:opacity-50 sm:text-sm"
-                        @click="emit('sign', task.id)"
-                    >
+                    <v-btn @click="emit('close')" size="small" color="neutral" variant="outlined">Tutup</v-btn>
+                    <v-btn v-if="!task.officer_signed" :disabled="!hasSignature || signing" @click="emit('sign', task.id)" size="small" color="primary" variant="flat">
                         <i class="fas" :class="signing ? 'fa-spinner fa-spin' : 'fa-signature'"></i><span>Tandatangani Dokumen Ini</span>
-                    </button>
+                    </v-btn>
                 </div>
             </div>
         </template>

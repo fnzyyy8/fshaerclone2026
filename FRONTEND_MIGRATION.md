@@ -30,7 +30,7 @@ Perbarui tabel ini di commit yang sama dengan pekerjaan grupnya.
 resources/js/
 ├─ app.ts / inertia.ts        entry Vite; Inertia::render('<domain>/<Page>') → domains/<domain>/pages/<Page>.vue
 ├─ shared/                    dipakai banyak domain
-│  ├─ components/             ui, form, photo, pdf, signature, ba-signature, broadcast, shadcn
+│  ├─ components/             ui, form, photo, pdf, signature, ba-signature, broadcast
 │  ├─ composables/            useToast, useConfirm, useListFilters, useDropdown, useBaSignature, ...
 │  ├─ layouts/                AppLayout.vue + komponen header/sidebar
 │  ├─ services/  types/  utils/
@@ -45,8 +45,9 @@ resources/js/
 Aturan:
 
 - **Tanpa barrel file** (`index.ts` yang hanya re-export); import file `.vue` / `.ts` langsung.
-  Pengecualian: komponen shadcn-vue, yang `index.ts`-nya berisi varian (konvensi shadcn).
 - Domain boleh import `shared/`; `shared/` tidak import domain; antar-domain tidak saling import.
+- Komponen UI pihak ketiga: Vuetify 4 (`shared/plugins/vuetify.ts`), di-import otomatis oleh
+  `vite-plugin-vuetify`. Hanya `vuetify/styles/core` yang dimuat; utilitas tetap dari Tailwind.
 - Sidebar dibangun di PHP (`app/Support/Navigation/SidebarNavigation.php`) dan dikirim sebagai shared prop `layout`.
 
 ## Pola memindahkan satu halaman

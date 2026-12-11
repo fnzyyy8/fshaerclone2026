@@ -31,13 +31,7 @@ async function open(): Promise<void> {
 </script>
 
 <template>
-    <button
-        type="button"
-        :disabled="disabled || busy"
-        class="inline-flex items-center gap-2 rounded-lg bg-purple-600 px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-purple-700 disabled:cursor-not-allowed disabled:opacity-50"
-        @click.stop="open"
-    >
-        <i class="fas" :class="busy ? 'fa-spinner fa-spin' : 'fa-camera'"></i>
-        <span>Ambil Foto (Kamera + Lokasi)</span>
-    </button>
+    <v-btn :disabled="disabled" :loading="busy" size="small" color="#9333ea" variant="flat" @click.stop="open">
+        <i class="fas fa-camera mr-2"></i>Ambil Foto (Kamera + Lokasi)
+    </v-btn>
 </template>

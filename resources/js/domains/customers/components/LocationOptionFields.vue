@@ -2,8 +2,6 @@
 import { reactive, ref } from 'vue';
 import type { useCustomerForm } from '@/domains/customers/composables/useCustomerForm';
 import type { LocationLevel, LocationOptionItem, LocationOptions } from '@/domains/customers/types/customer';
-import FormField from '@/shared/components/form/FormField.vue';
-import TextInput from '@/shared/components/form/TextInput.vue';
 
 // Provinsi → Kota → Kecamatan → Kelurahan from the global location list (edit
 // form). Each level is filtered by its parent and can take a new name with
@@ -42,16 +40,22 @@ function clearBelow(level: LocationLevel): void {
     levels.slice(levels.indexOf(level) + 1).forEach((l) => (form[l] = ''));
 }
 
-function onSelect(level: LocationLevel, event: Event): void {
-    const value = (event.target as HTMLSelectElement).value;
+/** The level's choices plus "+ Tambah ... baru" (once the parent level is chosen). */
+function items(level: LocationLevel, index: number): { name: string; value: string }[] {
+    const names = choices(level, index).map((o) => ({ name: o.name, value: o.name }));
+    if (index > 0 && !form[levels[index - 1]!]) return names;
+    return [...names, { name: `+ Tambah ${labels[level].toLowerCase()} baru...`, value: ADD_NEW }];
+}
+
+function onSelect(level: LocationLevel, value: string | null): void {
+    // The select shows form[level], so picking "+ Tambah" leaves the current value shown.
     if (value === ADD_NEW) {
         adding[level] = true;
         draft[level] = '';
-        (event.target as HTMLSelectElement).value = form[level];
         return;
     }
     adding[level] = false;
-    form[level] = value;
+    form[level] = value ?? '';
     clearBelow(level);
 }
 
@@ -86,26 +90,35 @@ defineExpose({ commitPending });
 </script>
 
 <template>
-    <FormField v-for="(level, index) in levels" :key="level" :label="labels[level]" :error="form.errors[level]">
-        <select
-            :value="form[level]"
+    <div v-for="(level, index) in levels" :key="level">
+        <v-select
+            :model-value="form[level] || null"
+            :items="items(level, index)"
+            item-title="name"
+            item-value="value"
+            :label="labels[level]"
+            :placeholder="index === 0 || form[levels[index - 1]!] ? `-- Pilih ${labels[level]} --` : `-- Pilih ${labels[levels[index - 1]!]} dulu --`"
             :disabled="index > 0 && !form[levels[index - 1]!]"
-            class="w-full rounded-lg border bg-white px-3.5 py-2 text-sm focus:border-transparent focus:ring-2 focus:ring-aergas-orange disabled:bg-gray-100"
-            :class="form.errors[level] ? 'border-red-400' : 'border-gray-300'"
-            @change="onSelect(level, $event)"
-        >
-            <option value="">{{ index === 0 || form[levels[index - 1]!] ? `-- Pilih ${labels[level]} --` : `-- Pilih ${labels[levels[index - 1]!]} dulu --` }}</option>
-            <option v-for="option in choices(level, index)" :key="option.id" :value="option.name">{{ option.name }}</option>
-            <option v-if="index === 0 || form[levels[index - 1]!]" :value="ADD_NEW">+ Tambah {{ labels[level].toLowerCase() }} baru...</option>
-        </select>
-        <div v-if="adding[level]" class="mt-2 flex gap-2">
-            <TextInput v-model="draft[level]" :placeholder="`Nama ${labels[level].toLowerCase()} baru`" @keydown.enter.prevent="commit(level)" />
-            <button type="button" class="rounded-lg bg-aergas-navy px-3 text-sm text-white hover:bg-aergas-navy-dark" @click="commit(level)">OK</button>
-            <button type="button" class="rounded-lg border border-gray-300 px-3 text-sm text-gray-600 hover:bg-gray-100" @click="adding[level] = false">Batal</button>
+            :error-messages="form.errors[level]"
+            @update:model-value="onSelect(level, $event)"
+        />
+        <div v-if="adding[level]" class="mt-2 flex items-start gap-2">
+            <v-text-field
+                v-model="draft[level]"
+                :label="`Nama ${labels[level].toLowerCase()} baru`"
+                autofocus
+                @keydown.enter.prevent="commit(level)"
+            />
+            <v-btn color="secondary" variant="flat" height="40" @click="commit(level)">OK</v-btn>
+            <v-btn color="neutral" variant="outlined" height="40" @click="adding[level] = false">Batal</v-btn>
         </div>
-    </FormField>
+    </div>
 
-    <FormField v-if="!form.project_id || project?.has_padukuhan_detail" label="Padukuhan/Desa" :error="form.errors.padukuhan">
-        <TextInput v-model="form.padukuhan" placeholder="Nama padukuhan/desa" :invalid="!!form.errors.padukuhan" />
-    </FormField>
+    <v-text-field
+        v-if="!form.project_id || project?.has_padukuhan_detail"
+        v-model="form.padukuhan"
+        label="Padukuhan/Desa"
+        placeholder="Nama padukuhan/desa"
+        :error-messages="form.errors.padukuhan"
+    />
 </template>

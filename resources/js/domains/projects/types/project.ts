@@ -33,6 +33,8 @@ export type ProjectListItem = {
 export interface ProjectFilters extends Record<string, string> {
     search: string;
     status: string;
+    /** '' = the default 5 rows */
+    per_page: string;
 }
 
 export interface ProjectFormData {

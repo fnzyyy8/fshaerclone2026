@@ -12,12 +12,34 @@ use Illuminate\Http\Request;
  *
  * Returns a flat list of entries:
  *   ['type' => 'heading', 'label' => 'MODULES']
- *   ['type' => 'link', 'label', 'icon', 'href', 'active', 'badge'?, 'badgeClass'?, 'disabled'?]
+ *   ['type' => 'link', 'label', 'icon', 'href', 'active', 'inertia', 'badge'?, 'badgeClass'?, 'disabled'?]
  *   ['type' => 'group', 'label', 'icon', 'active', 'badge'?, 'badgeClass'?, 'children' => [link, ...]]
+ *
+ * `inertia` is true when the link opens an Inertia (Vue) page: the Vue sidebar
+ * then visits it without a full page load. Blade pages keep a normal link.
  */
 class SidebarNavigation
 {
     private const JALUR_MODULES = ['jalur_lowering', 'jalur_joint'];
+
+    /**
+     * Routes whose page is rendered with Inertia::render(). Add a route here when
+     * its page moves from Blade to Vue.
+     */
+    private const INERTIA_ROUTES = [
+        'admin.broadcasts.index',
+        'admin.settings',
+        'admin.users',
+        'auth.me',
+        'customers.import-bulk-data.form',
+        'customers.index',
+        'imports.calon-pelanggan.form',
+        'imports.coordinates.form',
+        'module.selector',
+        'notifications.index',
+        'projects.index',
+        'tasks.index',
+    ];
 
     /** @var list<string> */
     private array $roles;
@@ -78,7 +100,15 @@ class SidebarNavigation
      */
     private function link(string $label, string $icon, string $route, bool $active, array $extra = []): array
     {
-        return ['type' => 'link', 'label' => $label, 'icon' => $icon, 'href' => route($route), 'active' => $active, ...$extra];
+        return [
+            'type' => 'link',
+            'label' => $label,
+            'icon' => $icon,
+            'href' => route($route),
+            'active' => $active,
+            'inertia' => in_array($route, self::INERTIA_ROUTES, true),
+            ...$extra,
+        ];
     }
 
     /**

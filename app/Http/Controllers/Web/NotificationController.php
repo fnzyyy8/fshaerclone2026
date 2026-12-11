@@ -80,7 +80,8 @@ class NotificationController extends Controller implements HasMiddleware
             }
 
             // Pagination (cast integer)
-            $perPage = (int) min((int) $request->input('per_page', 20), 50);
+            // 5 rows by default, like every list table; at most 50.
+            $perPage = min(max((int) $request->input('per_page', 5), 5), 50);
             $notifications = $query->paginate($perPage);
 
             // Human-readable timestamps
@@ -112,6 +113,7 @@ class NotificationController extends Controller implements HasMiddleware
                     'is_read' => (string) $request->input('is_read', ''),
                     'type' => (string) $request->input('type', ''),
                     'priority' => (string) $request->input('priority', ''),
+                    'per_page' => (string) $request->input('per_page', ''),
                 ],
                 'types' => $this->typeOptions($user->id),
             ]);

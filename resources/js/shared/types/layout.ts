@@ -15,6 +15,8 @@ export interface NavLink {
     /** null for menu entries that are not available yet. */
     href: string | null;
     active: boolean;
+    /** True when href is an Inertia (Vue) page: visited without a full page load. */
+    inertia?: boolean;
     badge?: number | string;
     badgeClass?: string;
     disabled?: boolean;

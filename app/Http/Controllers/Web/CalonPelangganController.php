@@ -104,7 +104,7 @@ class CalonPelangganController extends Controller
             $query->orderBy($sortBy, $sortDirection);
 
             // Pagination
-            $perPage = min(max((int) $request->input('per_page', 15), 5), 50);
+            $perPage = min(max((int) $request->input('per_page', 5), 5), 50);
             $customers = $query->paginate($perPage)->appends($request->only([
                 'search',
                 'status',

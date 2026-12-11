@@ -27,9 +27,13 @@ class ProjectController extends Controller
         $filters = [
             'search' => (string) $request->input('search', ''),
             'status' => (string) $request->input('status', ''),
+            'per_page' => (string) $request->input('per_page', ''),
         ];
 
-        $projects = $this->projects->paginateForAdmin($filters)
+        // 5 rows by default, like every list table; at most 50.
+        $perPage = min(max((int) $request->input('per_page', 5), 5), 50);
+
+        $projects = $this->projects->paginateForAdmin($filters, $perPage)
             ->through(fn (Project $project) => (new ProjectIndexResource($project))->resolve());
 
         return Inertia::render('projects/Index', [

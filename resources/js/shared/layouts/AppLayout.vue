@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { mdiMenu } from '@mdi/js';
 import { router } from '@inertiajs/vue3';
 import { onBeforeUnmount, ref } from 'vue';
 import BaSignatureModal from '@/shared/components/ba-signature/BaSignatureModal.vue';
@@ -34,20 +35,20 @@ onBeforeUnmount(stopListening);
 
         <div class="flex flex-1 flex-col overflow-hidden">
             <header class="border-b border-gray-200 bg-white shadow-xs">
-                <div class="flex items-center justify-between px-6 py-4">
+                <div class="flex items-center justify-between px-6 py-3">
                     <div class="flex items-center space-x-4">
-                        <button
-                            type="button"
-                            class="rounded-md p-2 text-gray-400 transition-colors hover:bg-gray-100 hover:text-gray-500 lg:hidden"
+                        <v-btn
+                            :icon="mdiMenu"
+                            variant="text"
+                            color="neutral"
+                            class="lg:hidden!"
                             aria-label="Buka menu"
                             @click="sidebarOpen = !sidebarOpen"
-                        >
-                            <i class="fas fa-bars text-lg"></i>
-                        </button>
+                        />
                         <h1 class="text-xl font-semibold text-gray-900">{{ title }}</h1>
                     </div>
 
-                    <div class="flex items-center space-x-4">
+                    <div class="flex items-center gap-2">
                         <NotificationMenu />
                         <UserMenu />
                     </div>

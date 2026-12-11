@@ -1,6 +1,7 @@
 <script setup lang="ts">
+import { mdiClose } from '@mdi/js';
 import { usePage } from '@inertiajs/vue3';
-import { computed } from 'vue';
+import { computed, ref, watch } from 'vue';
 import LogoutForm from '@/shared/layouts/components/LogoutForm.vue';
 import SidebarGroup from '@/shared/layouts/components/SidebarGroup.vue';
 import SidebarLink from '@/shared/layouts/components/SidebarLink.vue';
@@ -14,6 +15,23 @@ const open = defineModel<boolean>('open', { required: true });
 const page = usePage();
 const user = computed(() => page.props.auth.user);
 const layout = computed(() => page.props.layout);
+
+// Groups that are expanded (by label). The group holding the current page opens
+// after every visit; groups the user opened stay open.
+const opened = ref<string[]>([]);
+watch(
+    () => layout.value?.navigation,
+    (items) => {
+        const active = (items ?? []).filter((item) => item.type === 'group' && item.active).map((item) => item.label);
+        opened.value = [...new Set([...opened.value, ...active])];
+    },
+    { immediate: true },
+);
+
+/** Submit the surrounding LogoutForm (a plain POST, see LogoutForm.vue). */
+function logout(event: MouseEvent | KeyboardEvent): void {
+    (event.currentTarget as HTMLElement).closest('form')?.submit();
+}
 
 function roleLabel(role: string): string {
     const text = role.replace(/_/g, ' ');
@@ -40,65 +58,48 @@ function roleLabel(role: string): string {
                 <div class="flex flex-1 items-center justify-center">
                     <img src="/assets/JARS_ICON_SIDEBAR.png" alt="JARS Logo" class="h-12 w-auto" />
                 </div>
-                <button
-                    type="button"
-                    class="rounded-md p-2 text-gray-600 transition-colors hover:bg-gray-100 hover:text-gray-800 lg:hidden"
-                    aria-label="Tutup menu"
-                    @click="open = false"
-                >
-                    <i class="fas fa-times text-lg"></i>
-                </button>
+                <v-btn :icon="mdiClose" variant="text" size="small" color="neutral" class="lg:hidden!" aria-label="Tutup menu" @click="open = false" />
             </div>
 
             <div v-if="user" class="shrink-0 border-b border-gray-200 bg-linear-to-br from-gray-50 to-white p-6">
-                <div class="flex items-center space-x-3">
-                    <div
-                        class="flex h-12 w-12 items-center justify-center rounded-full bg-linear-to-br from-aergas-navy to-aergas-orange font-medium text-white shadow-md"
-                    >
+                <div class="flex items-center gap-3">
+                    <v-avatar size="44" color="primary" class="font-semibold">
                         {{ user.name.charAt(0) }}
-                    </div>
+                    </v-avatar>
                     <div class="min-w-0 flex-1">
                         <div class="truncate text-sm font-semibold text-gray-900">{{ user.name }}</div>
                         <div class="mt-1 flex flex-wrap gap-1">
-                            <span
-                                v-for="role in user.roles"
-                                :key="role"
-                                class="rounded-full bg-gray-100 px-2 py-1 text-xs text-gray-500"
-                            >
+                            <v-chip v-for="role in user.roles" :key="role" size="x-small" color="neutral" variant="tonal">
                                 {{ roleLabel(role) }}
-                            </span>
+                            </v-chip>
                         </div>
                     </div>
                 </div>
             </div>
 
-            <nav class="sidebar-scroll flex-1 overflow-y-auto px-4 py-6">
-                <div class="space-y-1">
-                    <template v-for="(item, index) in layout?.navigation ?? []" :key="`${item.type}-${item.label}-${index}`">
-                        <div v-if="item.type === 'heading'">
-                            <div class="my-4 border-t border-gray-200"></div>
-                            <div class="mb-2 px-3">
-                                <span class="text-xs font-semibold tracking-wider text-gray-400 uppercase">{{ item.label }}</span>
-                            </div>
-                        </div>
-                        <SidebarGroup v-else-if="item.type === 'group'" :item="item" />
-                        <SidebarLink v-else :item="item" />
+            <v-list v-model:opened="opened" nav density="compact" class="sidebar-scroll flex-1 px-3! py-3!">
+                <template v-for="(item, index) in layout?.navigation ?? []" :key="`${item.type}-${item.label}-${index}`">
+                    <template v-if="item.type === 'heading'">
+                        <v-divider class="mt-3 mb-1 border-gray-200" opacity="1" />
+                        <v-list-subheader class="text-[0.7rem]! font-semibold tracking-wider text-gray-400! uppercase">{{ item.label }}</v-list-subheader>
                     </template>
-                </div>
-            </nav>
+                    <SidebarGroup v-else-if="item.type === 'group'" :item="item" />
+                    <SidebarLink v-else :item="item" />
+                </template>
+            </v-list>
 
-            <div class="shrink-0 space-y-1 border-t border-gray-200 px-4 py-4">
+            <v-divider class="border-gray-200" opacity="1" />
+            <v-list nav density="compact" class="shrink-0 px-3! py-2!">
                 <SidebarLink v-for="item in layout?.footerNavigation ?? []" :key="item.label" :item="item" />
-                <LogoutForm class="pt-1">
-                    <button
-                        type="submit"
-                        class="group flex w-full items-center rounded-lg px-3 py-2.5 text-sm font-medium text-gray-600 transition-all duration-200 hover:bg-red-50 hover:text-red-600"
-                    >
-                        <i class="fas fa-sign-out-alt mr-3 w-5 text-lg text-gray-400 group-hover:text-red-500"></i>
-                        Logout
-                    </button>
+                <LogoutForm>
+                    <!-- A list item (not a <button>) keeps Vuetify's hover and left-aligned text; it submits the form itself. -->
+                    <v-list-item link title="Logout" base-color="error" rounded="lg" @click="logout">
+                        <template #prepend>
+                            <i class="fas fa-sign-out-alt mr-3 w-5 text-center text-sm"></i>
+                        </template>
+                    </v-list-item>
                 </LogoutForm>
-            </div>
+            </v-list>
         </aside>
     </div>
 </template>

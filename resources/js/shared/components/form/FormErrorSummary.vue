@@ -12,10 +12,9 @@ const messages = computed(() => [...new Set(Object.values(props.errors).filter((
 </script>
 
 <template>
-    <div v-if="messages.length > 0" class="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800">
-        <div class="mb-1 font-semibold"><i class="fas fa-exclamation-triangle mr-1"></i> {{ title }}</div>
+    <v-alert v-if="messages.length > 0" type="error" variant="tonal" density="compact" :title="title" class="text-sm">
         <ul class="list-inside list-disc space-y-0.5">
             <li v-for="message in messages" :key="message">{{ message }}</li>
         </ul>
-    </div>
+    </v-alert>
 </template>

@@ -8,11 +8,10 @@ import PhotoViewer from '@/shared/components/photo/PhotoViewer.vue';
 import BaseModal from '@/shared/components/ui/BaseModal.vue';
 import DataTable, { type DataTableColumn } from '@/shared/components/ui/DataTable.vue';
 import EmptyState from '@/shared/components/ui/EmptyState.vue';
+import FilterBar from '@/shared/components/ui/FilterBar.vue';
 import FilterSelect from '@/shared/components/ui/FilterSelect.vue';
 import LoadingSpinner from '@/shared/components/ui/LoadingSpinner.vue';
 import PageHeader from '@/shared/components/ui/PageHeader.vue';
-import Pagination from '@/shared/components/ui/Pagination.vue';
-import SearchInput from '@/shared/components/ui/SearchInput.vue';
 import StatusBadge from '@/shared/components/ui/StatusBadge.vue';
 import { useConfirm } from '@/shared/composables/useConfirm';
 import { useToast } from '@/shared/composables/useToast';
@@ -108,46 +107,35 @@ const sampleImage = '/assets/JARS_ICON.png';
                 <StatusBadge status="tracer_review" />
             </template>
             <template #actions>
-                <button
-                    type="button"
-                    class="rounded-lg bg-aergas-navy px-4 py-2 text-sm font-medium text-white hover:bg-aergas-navy-dark"
-                    @click="toast.info('Tombol aksi diklik')"
-                >
+                <v-btn @click="toast.info('Tombol aksi diklik')" color="primary" variant="flat">
                     <i class="fas fa-plus mr-1"></i>Aksi
-                </button>
+                </v-btn>
             </template>
         </PageHeader>
 
         <section class="space-y-3">
             <h2 class="text-lg font-semibold text-gray-800">Toast &amp; Confirm</h2>
             <div class="flex flex-wrap gap-2">
-                <button type="button" class="rounded-lg bg-emerald-600 px-3 py-2 text-sm text-white" @click="toast.success('Data berhasil disimpan')">Success</button>
-                <button type="button" class="rounded-lg bg-red-600 px-3 py-2 text-sm text-white" @click="toast.error('Gagal menyimpan data')">Error</button>
-                <button type="button" class="rounded-lg bg-amber-500 px-3 py-2 text-sm text-white" @click="toast.warning('Periksa kembali isian')">Warning</button>
-                <button type="button" class="rounded-lg bg-blue-600 px-3 py-2 text-sm text-white" @click="toast.info('Informasi')">Info</button>
-                <button
-                    type="button"
-                    class="rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm"
-                    @click="confirm({ text: 'Lanjutkan proses?' }).then((ok) => toast.info(ok ? 'Dipilih: Ya' : 'Dipilih: Batal'))"
-                >
+                <v-btn @click="toast.success('Data berhasil disimpan')" color="success" variant="flat">Success</v-btn>
+                <v-btn @click="toast.error('Gagal menyimpan data')" color="error" variant="flat">Error</v-btn>
+                <v-btn @click="toast.warning('Periksa kembali isian')" color="warning" variant="flat">Warning</v-btn>
+                <v-btn @click="toast.info('Informasi')" color="primary" variant="flat">Info</v-btn>
+                <v-btn @click="confirm({ text: 'Lanjutkan proses?' }).then((ok) => toast.info(ok ? 'Dipilih: Ya' : 'Dipilih: Batal'))" color="neutral" variant="outlined">
                     Confirm
-                </button>
-                <button type="button" class="rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm" @click="modalOpen = true">
+                </v-btn>
+                <v-btn @click="modalOpen = true" color="neutral" variant="outlined">
                     BaseModal
-                </button>
+                </v-btn>
             </div>
         </section>
 
         <section class="space-y-3">
-            <h2 class="text-lg font-semibold text-gray-800">DataTable + filter + Pagination</h2>
-            <div class="grid gap-3 sm:grid-cols-3">
-                <div class="sm:col-span-2">
-                    <SearchInput v-model="search" placeholder="Cari Reff ID atau nama..." />
-                </div>
+            <h2 class="text-lg font-semibold text-gray-800">DataTable + filter</h2>
+            <FilterBar v-model:search="search" placeholder="Cari Reff ID atau nama..." @reset="search = ''; status = ''">
                 <FilterSelect v-model="status" :options="statusOptions" all-label="Semua Status" />
-            </div>
+            </FilterBar>
 
-            <DataTable :columns="columns" :rows="paginator.data" row-key="id" :loading="loading" empty-title="Data tidak ditemukan">
+            <DataTable :columns="columns" :paginator="paginator" row-key="id" :loading="loading" empty-title="Data tidak ditemukan" @page="page = $event">
                 <template #cell-status="{ row }">
                     <StatusBadge :status="row.status" />
                 </template>
@@ -155,32 +143,27 @@ const sampleImage = '/assets/JARS_ICON.png';
                     {{ formatDate(row.created_at) }}
                 </template>
                 <template #cell-actions="{ row }">
-                    <button type="button" class="rounded-sm bg-red-100 px-3 py-1.5 text-xs text-red-700 hover:bg-red-200" @click="remove(row)">
+                    <v-btn @click="remove(row)" size="small" color="error" variant="text">
                         <i class="fas fa-trash mr-1"></i>Hapus
-                    </button>
-                </template>
-                <template #footer>
-                    <Pagination :paginator="paginator" @change="page = $event" />
+                    </v-btn>
                 </template>
             </DataTable>
 
-            <label class="inline-flex items-center gap-2 text-sm text-gray-600">
-                <input v-model="loading" type="checkbox" /> Tampilkan loading
-            </label>
+            <v-checkbox v-model="loading" label="Tampilkan loading" color="primary" density="compact" hide-details />
         </section>
 
         <section class="grid gap-6 md:grid-cols-3">
-            <div class="rounded-xl border border-gray-200 bg-white">
+            <v-card variant="flat" rounded="xl" border class="shadow-xs">
                 <EmptyState title="Belum ada data SK" description="Silakan buat SK baru untuk memulai">
-                    <button type="button" class="rounded-sm bg-blue-600 px-4 py-2 text-white">Buat SK</button>
+                    <v-btn  color="primary" variant="flat">Buat SK</v-btn>
                 </EmptyState>
-            </div>
-            <div class="flex items-center justify-center rounded-xl border border-gray-200 bg-white p-6">
+            </v-card>
+            <v-card variant="flat" rounded="xl" border class="flex! items-center justify-center p-6! shadow-xs">
                 <LoadingSpinner label="Memuat data..." />
-            </div>
-            <div class="flex flex-wrap content-center items-center justify-center gap-2 rounded-xl border border-gray-200 bg-white p-6">
+            </v-card>
+            <v-card variant="flat" rounded="xl" border class="flex! flex-wrap content-center items-center justify-center gap-2 p-6! shadow-xs">
                 <StatusBadge v-for="s in ['pending', 'lanjut', 'batal', 'cgp_approved', 'tracer_rejected', 'something_else']" :key="s" :status="s" />
-            </div>
+            </v-card>
         </section>
 
         <section class="space-y-3">
@@ -195,11 +178,11 @@ const sampleImage = '/assets/JARS_ICON.png';
                     :photo="{ photo_url: sampleImage, photo_status: 'cgp_approved', created_at: '2026-12-01T09:30:00' }"
                 />
                 <ExistingPhoto label="Kosong" :photo="null" />
-                <div class="flex items-center justify-center rounded-xl border border-gray-200 bg-white p-6">
-                    <button type="button" class="rounded-lg bg-gray-800 px-4 py-2 text-sm text-white" @click="viewerOpen = true">
+                <v-card variant="flat" rounded="xl" border class="flex! items-center justify-center p-6! shadow-xs">
+                    <v-btn @click="viewerOpen = true" color="neutral" variant="text">
                         <i class="fas fa-search-plus mr-1"></i>PhotoViewer
-                    </button>
-                </div>
+                    </v-btn>
+                </v-card>
             </div>
         </section>
 
@@ -215,7 +198,7 @@ const sampleImage = '/assets/JARS_ICON.png';
     <BaseModal v-model:open="modalOpen" title="Contoh BaseModal">
         <p class="text-gray-600">Tutup dengan Esc, klik di luar, atau tombol.</p>
         <template #footer>
-            <button type="button" class="rounded-lg bg-gray-200 px-4 py-2 text-sm" @click="modalOpen = false">Tutup</button>
+            <v-btn @click="modalOpen = false" color="neutral" variant="tonal">Tutup</v-btn>
         </template>
     </BaseModal>
 

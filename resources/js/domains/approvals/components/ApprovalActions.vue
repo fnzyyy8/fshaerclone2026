@@ -59,22 +59,12 @@ function confirmReject(): void {
 
 <template>
     <div class="flex gap-2">
-        <button
-            type="button"
-            :disabled="processing"
-            class="flex-1 rounded-lg bg-green-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-green-700 disabled:cursor-not-allowed disabled:opacity-50"
-            @click="openApprove"
-        >
+        <v-btn :disabled="processing" @click="openApprove" color="success" variant="flat" class="flex-1">
             <i class="fas fa-check mr-1"></i>Approve
-        </button>
-        <button
-            type="button"
-            :disabled="processing"
-            class="flex-1 rounded-lg bg-red-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-50"
-            @click="openReject"
-        >
+        </v-btn>
+        <v-btn :disabled="processing" @click="openReject" color="error" variant="flat" class="flex-1">
             <i class="fas fa-times mr-1"></i>Reject
-        </button>
+        </v-btn>
 
         <BaseModal v-model:open="approveOpen">
             <template #header>
@@ -84,33 +74,15 @@ function confirmReject(): void {
                 </div>
             </template>
 
-            <label class="mb-2 block text-sm font-medium text-gray-700" for="approval-approve-notes">
-                Notes (Optional)
-            </label>
-            <textarea
-                id="approval-approve-notes"
-                v-model="approveNotes"
-                rows="3"
-                autofocus
-                class="w-full rounded-lg border border-gray-300 px-3 py-2 focus:border-transparent focus:ring-2 focus:ring-green-500"
-                placeholder="Tambahkan catatan (opsional)..."
-            ></textarea>
+            <v-textarea v-model="approveNotes" label="Notes (Optional)" placeholder="Tambahkan catatan (opsional)..." rows="3" auto-grow autofocus />
 
             <div class="mt-4 flex gap-3">
-                <button
-                    type="button"
-                    class="flex-1 rounded-lg bg-gray-200 px-4 py-2 font-medium text-gray-700 transition hover:bg-gray-300"
-                    @click="approveOpen = false"
-                >
+                <v-btn @click="approveOpen = false" color="neutral" variant="tonal" class="flex-1">
                     Batal
-                </button>
-                <button
-                    type="button"
-                    class="flex-1 rounded-lg bg-green-600 px-4 py-2 font-medium text-white transition hover:bg-green-700"
-                    @click="confirmApprove"
-                >
+                </v-btn>
+                <v-btn @click="confirmApprove" color="success" variant="flat" class="flex-1">
                     ✓ Approve
-                </button>
+                </v-btn>
             </div>
         </BaseModal>
 
@@ -122,37 +94,24 @@ function confirmReject(): void {
                 </div>
             </template>
 
-            <label class="mb-2 block text-sm font-medium text-gray-700" for="approval-reject-notes">
-                Alasan Reject <span class="text-red-500">*</span>
-            </label>
-            <textarea
-                id="approval-reject-notes"
+            <v-textarea
                 v-model="rejectNotes"
-                rows="3"
-                autofocus
-                required
-                class="w-full rounded-lg border border-gray-300 px-3 py-2 focus:border-transparent focus:ring-2 focus:ring-red-500"
+                label="Alasan Reject *"
                 :placeholder="`Masukkan alasan reject (minimal ${minRejectLength} karakter)...`"
-            ></textarea>
-            <p class="mt-1 text-xs" :class="rejectNotes && rejectTooShort ? 'text-red-500' : 'text-gray-500'">
-                Minimal {{ minRejectLength }} karakter ({{ rejectNotes.trim().length }})
-            </p>
+                rows="3"
+                auto-grow
+                autofocus
+                :error="!!rejectNotes && rejectTooShort"
+                :messages="`Minimal ${minRejectLength} karakter (${rejectNotes.trim().length})`"
+            />
 
             <div class="mt-4 flex gap-3">
-                <button
-                    type="button"
-                    class="flex-1 rounded-lg bg-gray-200 px-4 py-2 font-medium text-gray-700 transition hover:bg-gray-300"
-                    @click="rejectOpen = false"
-                >
+                <v-btn @click="rejectOpen = false" color="neutral" variant="tonal" class="flex-1">
                     Batal
-                </button>
-                <button
-                    type="button"
-                    class="flex-1 rounded-lg bg-red-600 px-4 py-2 font-medium text-white transition hover:bg-red-700"
-                    @click="confirmReject"
-                >
+                </v-btn>
+                <v-btn @click="confirmReject" color="error" variant="flat" class="flex-1">
                     ✗ Reject
-                </button>
+                </v-btn>
             </div>
         </BaseModal>
     </div>

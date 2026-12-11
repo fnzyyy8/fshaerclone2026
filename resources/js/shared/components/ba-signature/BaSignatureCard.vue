@@ -96,7 +96,7 @@ async function remove(type: string, role: BaSignerRole): Promise<void> {
 </script>
 
 <template>
-    <div v-if="Object.keys(items).length" class="rounded-xl border border-gray-200 bg-white shadow-xs" :class="compact ? 'p-4' : 'p-6'">
+    <v-card v-if="Object.keys(items).length" :class="compact ? 'p-4!' : 'p-6!'" variant="flat" rounded="xl" border class="shadow-xs">
         <div class="mb-4 flex items-center gap-2.5">
             <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-linear-to-br from-aergas-navy to-aergas-orange text-white">
                 <i class="fas fa-signature"></i>
@@ -119,13 +119,13 @@ async function remove(type: string, role: BaSignerRole): Promise<void> {
                     </span>
                 </div>
 
-                <div v-if="item.signed && item.image_url" class="flex flex-col items-center rounded-lg border border-gray-200 bg-white p-2.5">
+                <v-card v-if="item.signed && item.image_url" variant="flat" rounded="lg" border class="flex! flex-col items-center p-2.5! shadow-xs">
                     <img :src="item.image_url" :alt="`Tanda tangan ${item.short_label}`" class="max-h-20 w-auto object-contain" />
                     <div class="mt-2 flex w-full flex-wrap items-center justify-between gap-1 border-t border-gray-100 pt-2 text-[11px] text-gray-500">
                         <span><i class="fas fa-user mr-1"></i>{{ item.signer_name || customerName }}</span>
                         <span><i class="fas fa-calendar-check mr-1"></i>{{ item.signed_at_formatted }}</span>
                     </div>
-                </div>
+                </v-card>
                 <div v-else-if="item.can_preview_and_sign" class="rounded-lg border border-dashed border-amber-300 bg-white/80 px-3 py-4 text-center text-xs text-amber-800">
                     Belum ada tanda tangan pelanggan untuk <strong>{{ item.short_label }}</strong>.
                 </div>
@@ -143,15 +143,9 @@ async function remove(type: string, role: BaSignerRole): Promise<void> {
                         <strong>{{ officerLabel(item) }}</strong>:
                         {{ item.officer_signed ? `${item.officer_signer_name} (${item.officer_signed_at_formatted || '-'})` : 'Menunggu TTD petugas' }}
                     </span>
-                    <button
-                        v-if="canCancel && item.officer_signed"
-                        type="button"
-                        :disabled="busy[`${type}:petugas`]"
-                        class="inline-flex shrink-0 items-center gap-1 rounded-md border border-red-200 bg-white px-2 py-1 text-[11px] font-medium text-red-600 hover:bg-red-50 disabled:opacity-50"
-                        @click="remove(type, 'petugas')"
-                    >
+                    <v-btn v-if="canCancel && item.officer_signed" :disabled="busy[`${type}:petugas`]" @click="remove(type, 'petugas')" size="small" color="error" variant="outlined" class="shrink-0">
                         <i class="fas fa-ban"></i>Batalkan TTD Pembuat
-                    </button>
+                    </v-btn>
                 </div>
 
                 <div v-if="item.signed && item.review" class="rounded-lg border px-3 py-2 text-xs" :class="reviewClass[item.review.review_status]">
@@ -161,48 +155,23 @@ async function remove(type: string, role: BaSignerRole): Promise<void> {
                 </div>
 
                 <div class="flex flex-wrap items-center justify-end gap-2">
-                    <a
-                        v-if="item.can_preview_and_sign || item.signed"
-                        :href="item.preview_url"
-                        target="_blank"
-                        rel="noopener"
-                        class="inline-flex items-center gap-1.5 rounded-lg border border-aergas-navy/30 bg-white px-3 py-1.5 text-xs font-medium text-aergas-navy hover:bg-aergas-light-blue"
-                    >
+                    <v-btn v-if="item.can_preview_and_sign || item.signed" :href="item.preview_url" target="_blank" rel="noopener" size="small" color="primary" variant="outlined">
                         <i class="fas fa-eye"></i>Preview BA
-                    </a>
-                    <button
-                        v-if="canCancel && item.signed"
-                        type="button"
-                        :disabled="busy[`${type}:pelanggan`] || item.officer_signed"
-                        :title="item.officer_signed ? `Batalkan TTD ${officerLabel(item)} terlebih dahulu` : 'Batalkan Tanda Tangan Pelanggan'"
-                        class="inline-flex items-center gap-1.5 rounded-lg border border-red-200 bg-white px-3 py-1.5 text-xs font-medium text-red-600 hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-45"
-                        @click="remove(type, 'pelanggan')"
-                    >
+                    </v-btn>
+                    <v-btn v-if="canCancel && item.signed" :disabled="busy[`${type}:pelanggan`] || item.officer_signed" :title="item.officer_signed ? `Batalkan TTD ${officerLabel(item)} terlebih dahulu` : 'Batalkan Tanda Tangan Pelanggan'" @click="remove(type, 'pelanggan')" size="small" color="error" variant="outlined">
                         <i class="fas fa-ban"></i>Batalkan TTD Pelanggan
-                    </button>
-                    <button
-                        v-if="canSign(item)"
-                        type="button"
-                        class="inline-flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-semibold text-white"
-                        :class="item.signed ? 'bg-aergas-navy hover:bg-aergas-navy-dark' : 'bg-linear-to-r from-aergas-navy to-aergas-orange hover:shadow-sm'"
-                        @click="sign(type)"
-                    >
+                    </v-btn>
+                    <v-btn v-if="canSign(item)" size="small" color="primary" :variant="item.signed ? 'tonal' : 'flat'" @click="sign(type)">
                         <i class="fas fa-pen-nib"></i>{{ item.signed ? 'Preview & TTD Ulang' : 'Preview & Tanda Tangan' }}
-                    </button>
-                    <button
-                        v-if="!item.signed && !item.can_preview_and_sign"
-                        type="button"
-                        disabled
-                        :title="blockedReason(item)"
-                        class="inline-flex cursor-not-allowed items-center gap-1.5 rounded-lg bg-gray-200 px-3.5 py-1.5 text-xs font-semibold text-gray-400"
-                    >
+                    </v-btn>
+                    <v-btn v-if="!item.signed && !item.can_preview_and_sign" disabled :title="blockedReason(item)" size="small" color="neutral" variant="tonal">
                         <i class="fas fa-lock"></i>Preview &amp; Tanda Tangan
-                    </button>
+                    </v-btn>
                 </div>
                 <p v-if="canCancel && item.signed && item.officer_signed" class="text-right text-[11px] text-amber-700">
                     <i class="fas fa-info-circle mr-1"></i>Batalkan TTD {{ officerLabel(item) }} terlebih dahulu untuk membatalkan TTD Pelanggan.
                 </p>
             </div>
         </div>
-    </div>
+    </v-card>
 </template>

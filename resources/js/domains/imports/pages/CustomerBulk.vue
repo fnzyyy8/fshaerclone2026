@@ -1,11 +1,9 @@
 <script setup lang="ts">
+import { mdiCheckCircle, mdiEye, mdiUpload } from '@mdi/js';
 import { Head, router, setLayoutProps, useForm } from '@inertiajs/vue3';
 import BulkImportGuide from '@/domains/imports/components/BulkImportGuide.vue';
 import BulkImportReport from '@/domains/imports/components/BulkImportReport.vue';
-import ExcelFileInput from '@/domains/imports/components/ExcelFileInput.vue';
 import type { BulkPreview, BulkResults } from '@/domains/imports/types/import';
-import CheckboxInput from '@/shared/components/form/CheckboxInput.vue';
-import FormField from '@/shared/components/form/FormField.vue';
 import PageHeader from '@/shared/components/ui/PageHeader.vue';
 
 // /customers/import-bulk-data — was resources/views/imports/calon-pelanggan-bulk.blade.php.
@@ -37,53 +35,53 @@ function commitPreview(): void {
 
         <BulkImportGuide :allowed-columns="allowedColumns" />
 
-        <form class="space-y-4 rounded-xl border border-gray-200 bg-white p-6 shadow-xs" @submit.prevent="submit('preview')">
-            <FormField label="Pilih File (.xlsx / .xls / .csv)" required hint="Maksimal ukuran file: 5MB" :error="form.errors.file">
-                <ExcelFileInput v-model="form.file" required :invalid="!!form.errors.file" />
-            </FormField>
-            <div class="border-t border-gray-200 pt-4 text-sm">
-                <CheckboxInput v-model="form.force_update" label="Force Update (Timpa Data yang Sudah Ada)" />
-                <p class="mt-1 ml-6 text-xs text-gray-600">
+        <v-card variant="flat" rounded="xl" border class="shadow-xs">
+            <form class="space-y-4 p-6" @submit.prevent="submit('preview')">
+            <v-file-input
+                :model-value="form.file"
+                label="Pilih File (.xlsx / .xls / .csv) *"
+                accept=".xlsx,.xls,.csv"
+                prepend-icon=""
+                prepend-inner-icon="$file"
+                hint="Maksimal ukuran file: 5MB"
+                persistent-hint
+                :error-messages="form.errors.file"
+                @update:model-value="(file) => (form.file = (Array.isArray(file) ? file[0] : file) ?? null)"
+            />
+            <div class="pt-2 text-sm">
+                <v-checkbox v-model="form.force_update" label="Force Update (Timpa Data yang Sudah Ada)" color="primary" density="compact" hide-details />
+                <p class="mt-1 ml-10 text-xs text-gray-600">
                     <strong>Tidak dicentang:</strong> hanya kolom yang masih kosong di database yang diupdate.
                     <strong>Dicentang:</strong> semua kolom di Excel menimpa data yang sudah ada.
                 </p>
             </div>
             <div class="flex flex-wrap gap-3">
-                <button type="submit" :disabled="form.processing || !form.file" class="inline-flex items-center gap-2 rounded-lg bg-yellow-600 px-6 py-3 text-white hover:bg-yellow-700 disabled:opacity-50">
-                    <i class="fas" :class="form.processing ? 'fa-spinner animate-spin' : 'fa-eye'"></i>Preview (Dry Run)
-                </button>
-                <button type="button" :disabled="form.processing || !form.file" class="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-6 py-3 text-white hover:bg-blue-700 disabled:opacity-50" @click="submit('commit')">
-                    <i class="fas fa-upload"></i>Commit (Langsung Simpan)
-                </button>
+                <v-btn type="submit" color="warning" variant="flat" height="44" :prepend-icon="mdiEye" :loading="form.processing" :disabled="!form.file">Preview (Dry Run)</v-btn>
+                <v-btn color="primary" variant="flat" height="44" :prepend-icon="mdiUpload" :disabled="form.processing || !form.file" @click="submit('commit')">Commit (Langsung Simpan)</v-btn>
             </div>
-        </form>
+            </form>
+        </v-card>
 
-        <section v-if="preview" class="space-y-4 rounded-lg border-2 border-yellow-400 bg-yellow-50 p-6 shadow-lg">
-            <div>
-                <h2 class="text-xl font-semibold text-yellow-900"><i class="fas fa-eye mr-2"></i>Preview Mode - Data Belum Tersimpan</h2>
-                <p class="mt-1 text-sm text-yellow-800">{{ preview.message }}</p>
-            </div>
+        <v-card v-if="preview" variant="flat" rounded="xl" border class="space-y-4 p-6! shadow-xs">
+            <v-alert type="warning" variant="tonal" title="Preview Mode - Data Belum Tersimpan" class="text-sm">{{ preview.message }}</v-alert>
             <BulkImportReport v-if="preview.summary" :summary="preview.summary" preview />
-            <div class="flex flex-wrap items-center justify-between gap-3 rounded-lg border-2 border-blue-400 bg-white p-4">
+            <div class="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-gray-200 bg-gray-50 p-4">
                 <div>
                     <h3 class="text-lg font-semibold text-gray-900">Lanjutkan Import?</h3>
                     <p class="text-sm text-gray-600">Simpan perubahan di atas ke database.</p>
                 </div>
-                <button type="button" class="inline-flex items-center gap-2 rounded-lg bg-green-600 px-6 py-3 font-semibold text-white hover:bg-green-700" @click="commitPreview">
-                    <i class="fas fa-check-circle"></i>Commit &amp; Simpan
-                </button>
+                <v-btn color="success" variant="flat" height="44" :prepend-icon="mdiCheckCircle" @click="commitPreview">Commit &amp; Simpan</v-btn>
             </div>
-        </section>
+        </v-card>
 
-        <section v-if="results" class="space-y-4 rounded-lg border p-6" :class="results.success ? 'border-green-200 bg-green-50' : 'border-red-200 bg-red-50'">
-            <h2 class="text-lg font-semibold" :class="results.success ? 'text-green-900' : 'text-red-900'">
-                <i class="fas mr-2" :class="results.success ? 'fa-check-circle' : 'fa-exclamation-circle'"></i>{{ results.success ? 'Import Berhasil!' : 'Import Gagal' }}
-            </h2>
-            <p class="text-sm" :class="results.success ? 'text-green-800' : 'text-red-800'">{{ results.message }}</p>
+        <v-card v-if="results" variant="flat" rounded="xl" border class="space-y-4 p-6! shadow-xs">
+            <v-alert :type="results.success ? 'success' : 'error'" variant="tonal" :title="results.success ? 'Import Berhasil!' : 'Import Gagal'" class="text-sm">
+                {{ results.message }}
+            </v-alert>
             <BulkImportReport v-if="results.success && results.summary" :summary="results.summary" :preview="false" />
             <ul v-else-if="results.errors?.length" class="space-y-1 text-sm text-red-700">
                 <li v-for="(error, i) in results.errors" :key="i"><i class="fas fa-times-circle mr-2"></i>{{ error }}</li>
             </ul>
-        </section>
+        </v-card>
     </div>
 </template>
