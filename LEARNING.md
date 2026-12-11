@@ -11,6 +11,7 @@ Dirangkum 2026-12-10: fokus ke yang akan dikerjakan. Catatan lengkap sebelumnya 
 - Baru selesai 2026-12-11 (mode kerja): integrasi Google Drive + Sheets dihapus total (PR #41); foto Jalur/HSE/Test Package
   kini di disk `public`; foto lama yang hanya ada di Drive tidak tampil lagi. Kolom `drive_*` di DB belum di-drop.
   Test AI sekali-pakai dihapus (PR #42).
+- Baru selesai 2026-12-11: komponen UI web pindah dari shadcn-vue ke Vuetify 4 (PR #43).
 - Baru selesai 2026-12-10: push notification Expo, backend saja (PR #38; mobile belum mendaftarkan token);
   Laravel 13.46.0 (PR #39, 6 advisory keamanan); Gotenberg di produksi (PR #37);
   validasi AI foto dihapus (PR #36); mobile: kode mati `src/domains/sk` dihapus + date picker `onValueChange` (PR #17).
@@ -22,17 +23,19 @@ Dirangkum 2026-12-10: fokus ke yang akan dikerjakan. Catatan lengkap sebelumnya 
 ### Rapikan backend: helper controller web + API (dimulai 2026-12-11)
 
 Tujuan: controller web dan API tetap terpisah (`Web/*` dan `Api/V1/*`), tetapi memakai Service + Resource yang sama,
-dan masing-masing punya base class dengan helper pendek. API sudah punya `Api/ApiController` (`ok`, `created`,
+dan masing-masing punya base class dengan helper pendek. Opsi satu controller untuk web + API (`expectsJson()`) ditolak 2026-12-12: login, respons, dan
+stabilitas `/api/v1` (APK lama) berbeda. Dikonfirmasi ulang: tambahan kerja A hanya controller tipis (Broadcast: 38 dari 527 baris);
+logika yang terulang di dua controller → pindahkan ke Service. API sudah punya `Api/ApiController` (`ok`, `created`,
 `paginated`, `noContent` → `ApiResponse`). Yang dibuat: `Web/WebController` untuk Inertia.
 
 | # | Langkah | Status | Catatan |
 |---|---|---|---|
-| H1 | Branch `refactor/web-controller` dari `main` | 🟡 | |
-| H2 | `Web/WebController` + `render()` (props boleh Resource / paginator, di-resolve otomatis) | ⬜ | `php artisan make:class Http/Controllers/Web/WebController` |
-| H3 | Helper redirect: `success()` dan `failure()` (flash `success` / `error` yang sudah dibagikan `HandleInertiaRequests`) | ⬜ | |
-| H4 | Test helper | ⬜ | |
-| H5 | Pilot: `Web/BroadcastController` memakai `WebController` | ⬜ | Bandingkan dengan `Api/V1/BroadcastController`. Sesudahnya `Web/ProjectController` dengan pola yang sama |
-| H6 | Test, Pint, commit, PR | ⬜ | |
+| H1 | Branch `refactor/web-controller` dari `main` | ✅ | |
+| H2 | `Web/WebController` + `render()` (props boleh Resource / paginator, di-resolve otomatis) | ✅ | `php artisan make:class Http/Controllers/Web/WebController` |
+| H3 | Helper redirect: `success()` dan `failure()` (flash `success` / `error` yang sudah dibagikan `HandleInertiaRequests`) | ✅ | |
+| H4 | Test helper | ✅ | `tests/Unit/WebControllerTest.php` (ditulis Claude), 5 test lolos |
+| H5 | Pilot: `Web/BroadcastController` memakai `WebController` | ✅ | Broadcast selesai 2026-12-12. `Web/ProjectController` dipindah ke PR terpisah (lihat Antrean) |
+| H6 | Test, Pint, commit, PR | 🟡 | |
 
 ### Rapikan backend: hapus kode mati (dimulai 2026-12-11)
 
@@ -80,6 +83,9 @@ Gotenberg: container `aergas-prod-gotenberg` (tanpa port publik, `mem_limit 768m
 
 ### Antrean berikutnya (urut)
 
+0. **Sesudah PR helper:** (a) `chore/faster-local-mysql`: MySQL test di RAM (opsi B) + `command` MySQL di
+   `docker-compose.yml`; (b) `Web/ProjectController` memakai `WebController` (`paginated()`, `render()`, `success()`),
+   langkahnya sudah pernah diberikan; test `ProjectPageTest`, `ProjectScopedApprovalTest`.
 1. **Push notification di mobile:** `expo-notifications`, minta izin, ambil token, `POST /api/v1/push-tokens`
    setelah login dan `DELETE` sebelum logout. Modul native → perlu APK baru. Backend sudah ada (PR #38).
 2. **Migrasi Vue, Grup 5–9** (sk/sr/gas-in, hse/reports/dashboard, approvals, jalur, auth). Status di
@@ -96,17 +102,27 @@ Gotenberg: container `aergas-prod-gotenberg` (tanpa port publik, `mem_limit 768m
 ## Kesepakatan cara belajar
 
 - **Mode Belajar** default: Claude memberi kode di chat, pengguna mengetik. **Mode kerja** hanya bila pengguna menulisnya.
-- **Pertanyaan di tengah proses:** jawab dulu, lalu kirim ulang langkah yang sedang berjalan secara lengkap.
-- **Sarankan CLI generator** dulu (`docker compose exec jars-app php artisan make:...`), baru isi kodenya.
+- **Pertanyaan / interupsi di tengah proses:** jawab dulu, lalu tampilkan ulang **seluruh** jawaban sebelumnya
+  (bukan ringkasan, bukan "lihat di atas").
+- **Sarankan CLI generator** dulu (`php artisan make:...` di laptop), baru isi kodenya.
+- **Laptop vs Docker:** `make:*` dan Pint di laptop. Test, `migrate`, `tinker`, `route:list` (butuh DB `jars-db`)
+  tetap di container. **Semua test di laptop** (disepakati 2026-12-12): `php artisan test --filter=...`.
+  `.env` laptop: `DB_HOST=127.0.0.1`, `DB_PORT=3307` (container tetap `jars-db:3306` dari env compose).
+  PHP laptop 8.5, container/produksi 8.4.
 - **Posisi kode di file yang sudah ada:** satu blok kode berisi `// ---- kode sebelum` (1–3 baris asli),
   `// ---- ketik di sini` / `// ---- ganti dengan` (kode baru), `// ---- kode sesudahnya` (1–3 baris asli).
-  Baris yang diganti disebut di teks, bukan di blok. File baru ditulis utuh.
+  Baris yang diganti disebut di teks, bukan di blok. File baru ditulis utuh. Berlaku juga untuk `use` import.
 - **Class NativeWind:** class pendek/sekali pakai langsung di `className`; objek `styles` hanya untuk yang panjang/berulang.
 - **Commit:** tanpa baris `Co-Authored-By`. Satu pekerjaan = satu branch (`feat/...`, `fix/...`, `chore/...`) dari `main`.
+- **`LEARNING.md` ikut branch kerja aktif:** di-commit dan di-push bersama pekerjaannya, satu PR (disepakati 2026-12-11).
+- **Pengingat test:** setiap langkah yang punya test (baru atau terdampak) diberi pengingat + perintahnya; full test sebelum commit.
+- **Test ditulis Claude** (juga di Mode Belajar), langsung ke `tests/`; pengguna menjalankan dan membaca penjelasannya.
+- **Hasil test/Pint dipercayakan ke pengguna:** Claude tidak menjalankan ulang, hanya me-review kode.
 
-### Contekan CLI generator (Laravel 13, dijalankan di container)
+### Contekan CLI generator (Laravel 13)
 
-Awali setiap perintah dengan `docker compose exec jars-app`.
+`make:*` dan Pint dijalankan di laptop dari folder aergas. Perintah yang butuh database diawali
+`docker compose exec jars-app`.
 
 | Membuat | Perintah | Hasil |
 |---|---|---|
@@ -137,7 +153,7 @@ Bantuan: tambahkan `--help`. Dokumentasi: https://laravel.com/docs/13.x/artisan
 ## Catatan teknis yang masih berlaku
 
 **Backend aergas**
-- Test & artisan dijalankan di container: `docker exec jars-app php artisan test` (dari Windows host `jars-db` tidak dikenal).
+- Test dan artisan di laptop: `php artisan ...`. `.env` laptop menunjuk `127.0.0.1:3307`; host `jars-db` hanya dikenal di dalam Docker.
 - Pint selalu dengan nama file atau `--dirty`; tanpa argumen merapikan seluruh proyek.
 - Pola lapisan baru: Repository → Service → Controller + Form Request + Resource + `ApiResponse`
   (rencana: [BACKEND_MIGRATION.md](BACKEND_MIGRATION.md)).
@@ -195,8 +211,12 @@ Bantuan: tambahkan `--help`. Dokumentasi: https://laravel.com/docs/13.x/artisan
   1 ability (mis. `recap.read`). Grup mobile di `routes/api.php:41` diberi `abilities:mobile` agar token integrasi
   ditolak di sana. Daftarkan alias `abilities`/`ability` (Sanctum `CheckAbilities`/`CheckForAnyAbility`) di
   `bootstrap/app.php`. Token dikirim lewat header `Authorization: Bearer`, bukan URL.
+- **Percepat test DB:** `php artisan schema:dump` meringkas 118 migration jadi satu SQL (belum ada `database/schema/`).
+  Catatan: memuat dump butuh program `mysql` (CLI) di mesin yang menjalankan test; di laptop belum terpasang.
 - Bug lama: `HseDailyReportController` memanggil `route('hse.index')` yang tidak ada.
-- Test aergas selalu di container: `docker exec jars-app php artisan test`. Dari Windows macet (host `jars-db`).
+- **Test lambat (~60 dtk, hampir semuanya 118 migration).** `docker-compose.yml` lokal sudah diberi `command` MySQL
+  (flush=2, tanpa binlog; belum di-commit): 85 → 59 dtk. **Sesudah H6: opsi B**, MySQL khusus test di RAM (`tmpfs`, port
+  terpisah), branch `chore/faster-local-mysql`, bersama perubahan compose tadi. Jaga CI GitHub tetap jalan.
 - `npm run type-check` crash `ERR_PACKAGE_PATH_NOT_EXPORTED` (versi `vue-tsc` vs `typescript` tidak cocok).
 
 ## Glosarium
@@ -257,4 +277,4 @@ Bantuan: tambahkan `--help`. Dokumentasi: https://laravel.com/docs/13.x/artisan
 | 2026-12-07 | Refactor backend Fase 0–2 (fondasi, Broadcast, Auth API + Projects) |
 | 2026-12-08/09 | Mobile: form SK, kamera ber-stamp, halaman foto reusable, input material |
 | 2026-12-10 | Mode kerja: hapus validasi AI, test approval per proyek, Gotenberg di produksi, rancangan BA per SPK, 3.2 selesai (create reusable, data offline, daftar live). Mode belajar: hapus halaman Vue V2, commit push notification (PR #38), Laravel 13.46.0 (PR #39). Pelajaran git: `fetch origin main:main`, commit lewat pipe. LEARNING.md dirangkum |
-| 2026-12-11 | Hapus kode mati backend (PR #40, 30 file). Rancang helper `Web/WebController` (H1–H6), pilot Broadcast. Lanjut pagi ini dari H1. Mode kerja: hapus Google Drive + Sheets (PR #41), test AI (PR #42). Mode belajar: opsi koneksi Excel/Sheets, rancangan token per akses |
+| 2026-12-11 | Hapus kode mati backend (PR #40, 30 file). Rancang helper `Web/WebController` (H1–H6), pilot Broadcast. Lanjut pagi ini dari H1. Mode kerja: hapus Google Drive + Sheets (PR #41), test AI (PR #42). Mode belajar: opsi koneksi Excel/Sheets, rancangan token per akses. UI web ke Vuetify 4 (PR #43) |
