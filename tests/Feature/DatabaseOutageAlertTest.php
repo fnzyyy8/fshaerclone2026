@@ -47,6 +47,12 @@ class DatabaseOutageAlertTest extends TestCase
     /** Production setup: default cache in MySQL, and MySQL's socket missing. */
     private function cutTheDatabase(): void
     {
+        // Windows has no unix sockets: PDO falls back to TCP localhost:3306 and
+        // each refused connect waits ~4s, so these tests take minutes. CI (Linux) runs them.
+        if (PHP_OS_FAMILY === 'Windows') {
+            $this->markTestSkipped('Needs a missing MySQL unix socket to fail fast; runs on Linux (CI).');
+        }
+
         config([
             'cache.default' => 'database',
             'database.connections.mysql.unix_socket' => '/nonexistent/mysqld/mysqld.sock',
