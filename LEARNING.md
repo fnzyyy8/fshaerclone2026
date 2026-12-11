@@ -35,7 +35,7 @@ logika yang terulang di dua controller → pindahkan ke Service. API sudah punya
 | H3 | Helper redirect: `success()` dan `failure()` (flash `success` / `error` yang sudah dibagikan `HandleInertiaRequests`) | ✅ | |
 | H4 | Test helper | ✅ | `tests/Unit/WebControllerTest.php` (ditulis Claude), 5 test lolos |
 | H5 | Pilot: `Web/BroadcastController` memakai `WebController` | ✅ | Broadcast selesai 2026-12-12. `Web/ProjectController` dipindah ke PR terpisah (lihat Antrean) |
-| H6 | Test, Pint, commit, PR | 🟡 | |
+| H6 | Test, Pint, commit, PR | ✅ | PR #44 merged 2026-12-12 |
 
 ### Rapikan backend: hapus kode mati (dimulai 2026-12-11)
 
@@ -83,8 +83,8 @@ Gotenberg: container `aergas-prod-gotenberg` (tanpa port publik, `mem_limit 768m
 
 ### Antrean berikutnya (urut)
 
-0. **Sesudah PR helper:** (a) `chore/faster-local-mysql`: MySQL test di RAM (opsi B) + `command` MySQL di
-   `docker-compose.yml`; (b) `Web/ProjectController` memakai `WebController` (`paginated()`, `render()`, `success()`),
+0. **Sesudah PR helper:** (a) ✅ `chore/faster-local-mysql` (2026-12-12): service `jars-db-test` (tmpfs, port 3308)
+   + `.env.testing` (gitignored, salinan `.env` dengan `DB_PORT=3308`) + `command` MySQL dev; (b) `Web/ProjectController` memakai `WebController` (`paginated()`, `render()`, `success()`),
    langkahnya sudah pernah diberikan; test `ProjectPageTest`, `ProjectScopedApprovalTest`.
 1. **Push notification di mobile:** `expo-notifications`, minta izin, ambil token, `POST /api/v1/push-tokens`
    setelah login dan `DELETE` sebelum logout. Modul native → perlu APK baru. Backend sudah ada (PR #38).
@@ -214,9 +214,12 @@ Bantuan: tambahkan `--help`. Dokumentasi: https://laravel.com/docs/13.x/artisan
 - **Percepat test DB:** `php artisan schema:dump` meringkas 118 migration jadi satu SQL (belum ada `database/schema/`).
   Catatan: memuat dump butuh program `mysql` (CLI) di mesin yang menjalankan test; di laptop belum terpasang.
 - Bug lama: `HseDailyReportController` memanggil `route('hse.index')` yang tidak ada.
-- **Test lambat (~60 dtk, hampir semuanya 118 migration).** `docker-compose.yml` lokal sudah diberi `command` MySQL
-  (flush=2, tanpa binlog; belum di-commit): 85 → 59 dtk. **Sesudah H6: opsi B**, MySQL khusus test di RAM (`tmpfs`, port
-  terpisah), branch `chore/faster-local-mysql`, bersama perubahan compose tadi. Jaga CI GitHub tetap jalan.
+- **Test lambat (~60 dtk, hampir semuanya 118 migration).** Diatasi di `chore/faster-local-mysql`: MySQL dev tanpa
+  flush paksa (85 → 59 dtk), test pindah ke `jars-db-test` (data di RAM, port 3308) lewat `.env.testing`. Laravel
+  membaca `.env.testing` sebagai **pengganti** `.env` saat `APP_ENV=testing`; kalau `.env` dapat key baru, salin juga.
+  CI tidak terpengaruh (`.env.testing` tidak di-commit). Setelah laptop restart, `jars-db-test` butuh ~20 dtk siap.
+- **`DatabaseOutageAlertTest` di Windows:** socket unix palsu diabaikan, PDO coba TCP `localhost:3306`, tiap
+  penolakan ~4 dtk → test 100–200 dtk. 5 test yang memutus DB di-skip di Windows; CI (Linux) tetap menjalankan.
 - `npm run type-check` crash `ERR_PACKAGE_PATH_NOT_EXPORTED` (versi `vue-tsc` vs `typescript` tidak cocok).
 
 ## Glosarium
@@ -278,3 +281,4 @@ Bantuan: tambahkan `--help`. Dokumentasi: https://laravel.com/docs/13.x/artisan
 | 2026-12-08/09 | Mobile: form SK, kamera ber-stamp, halaman foto reusable, input material |
 | 2026-12-10 | Mode kerja: hapus validasi AI, test approval per proyek, Gotenberg di produksi, rancangan BA per SPK, 3.2 selesai (create reusable, data offline, daftar live). Mode belajar: hapus halaman Vue V2, commit push notification (PR #38), Laravel 13.46.0 (PR #39). Pelajaran git: `fetch origin main:main`, commit lewat pipe. LEARNING.md dirangkum |
 | 2026-12-11 | Hapus kode mati backend (PR #40, 30 file). Rancang helper `Web/WebController` (H1–H6), pilot Broadcast. Lanjut pagi ini dari H1. Mode kerja: hapus Google Drive + Sheets (PR #41), test AI (PR #42). Mode belajar: opsi koneksi Excel/Sheets, rancangan token per akses. UI web ke Vuetify 4 (PR #43) |
+| 2026-12-12 | Helper `Web/WebController` + pilot Broadcast (PR #44). Test lambat: MySQL lokal tanpa flush paksa (85 → 59 dtk), lalu MySQL test di RAM (`chore/faster-local-mysql`) |
