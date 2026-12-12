@@ -33,11 +33,8 @@ export type ProjectListItem = {
 
 export interface ProjectStorage {
     total_bytes: number;
-    file_count: number;
     /** e.g. { "Foto SK": 1234, "Database": 567 } */
     breakdown: Record<string, number>;
-    /** WIB, e.g. "13 Des 2026 01:30" */
-    measured_at: string;
 }
 
 export interface ProjectFilters extends Record<string, string> {

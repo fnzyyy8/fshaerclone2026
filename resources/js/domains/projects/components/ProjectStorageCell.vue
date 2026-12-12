@@ -32,7 +32,6 @@ const parts = computed(() =>
                 <div v-if="parts.length === 0">Belum ada data.</div>
             </div>
         </v-tooltip>
-        <div class="text-xs text-gray-500">{{ storage.file_count }} file · {{ storage.measured_at }}</div>
     </div>
     <span v-else class="text-xs text-gray-400">Belum diukur</span>
 </template>

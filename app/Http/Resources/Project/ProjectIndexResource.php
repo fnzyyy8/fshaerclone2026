@@ -35,9 +35,7 @@ class ProjectIndexResource extends JsonResource
             'first_spk_url' => $this->firstSpkUrl(),
             'storage' => $this->storageUsage ? [
                 'total_bytes' => $this->storageUsage->total_bytes,
-                'file_count' => $this->storageUsage->file_count,
                 'breakdown' => $this->storageUsage->breakdown ?? [],
-                'measured_at' => $this->storageUsage->measured_at->copy()->setTimezone('Asia/Jakarta')->translatedFormat('d M Y H:i'),
             ] : null,
             'spks' => $this->spks->map(fn (ProjectSpk $spk) => [
                 'id' => $spk->id,
