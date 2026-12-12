@@ -14,7 +14,5 @@ export interface ProfileUser {
     is_active: boolean;
     roles: string[];
     last_login: string | null;
-    last_login_human: string | null;
-    member_since: string;
     signature: UserSignature;
 }
