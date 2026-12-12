@@ -10,11 +10,11 @@ use App\Models\IsometricDrawing;
 use App\Models\SkData;
 use App\Services\BaSignatureService;
 use App\Services\BeritaAcaraService;
+use App\Services\ModuleRecordService;
 use App\Services\PhotoApprovalService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
@@ -258,41 +258,10 @@ class SkDataController extends Controller
         return response()->json(['success' => true, 'data' => $sk]);
     }
 
-    public function destroy(SkData $sk)
+    public function destroy(SkData $sk, ModuleRecordService $records)
     {
-        $old = $sk->toArray();
-
         try {
-            // Get all related photos/files
-            $photoApprovals = $sk->photoApprovals;
-
-            // Track folder paths for deletion
-            $folderPathsToDelete = [];
-
-            foreach ($photoApprovals as $photo) {
-                // Collect folder paths (extract folder path from storage_path)
-                if ($photo->storage_path) {
-                    // Extract folder path (everything before the filename)
-                    $folderPath = dirname($photo->storage_path);
-                    if ($folderPath && $folderPath !== '.' && ! in_array($folderPath, $folderPathsToDelete)) {
-                        $folderPathsToDelete[] = $folderPath;
-                    }
-                }
-            }
-
-            // Delete the database record first
-            $sk->delete();
-
-            // Delete photo folders (this will delete all files in the folders)
-            $deletedFolders = 0;
-            if (! empty($folderPathsToDelete)) {
-                $deletedFolders = $this->deleteLocalFolders($folderPathsToDelete);
-            }
-
-            $this->audit('delete', $sk, $old, [
-                'deleted_folders' => $deletedFolders,
-                'attempted_folders' => count($folderPathsToDelete),
-            ]);
+            $deletedFolders = $records->delete($sk);
 
             return response()->json([
                 'success' => true,
@@ -300,7 +269,6 @@ class SkDataController extends Controller
                 'files_deleted' => $deletedFolders > 0 ? 'All files in folders' : 0,
                 'folders_deleted' => $deletedFolders,
             ]);
-
         } catch (\Exception $e) {
             Log::error('SK delete error', [
                 'sk_id' => $sk->id,
@@ -717,31 +685,6 @@ class SkDataController extends Controller
         } catch (\Throwable $e) {
             Log::error('audit-failed: '.$e->getMessage());
         }
-    }
-
-    /**
-     * Delete photo folders from local storage (public disk)
-     */
-    private function deleteLocalFolders(array $folderPaths): int
-    {
-        $deletedCount = 0;
-        $disk = Storage::disk('public');
-
-        foreach ($folderPaths as $folderPath) {
-            try {
-                if ($disk->directoryExists($folderPath) && $disk->deleteDirectory($folderPath)) {
-                    $deletedCount++;
-                    Log::info('Deleted photo folder', ['folder_path' => $folderPath]);
-                }
-            } catch (\Exception $e) {
-                Log::warning('Failed to delete photo folder', [
-                    'folder_path' => $folderPath,
-                    'error' => $e->getMessage(),
-                ]);
-            }
-        }
-
-        return $deletedCount;
     }
 
     public function getRejectionDetails(SkData $sk)

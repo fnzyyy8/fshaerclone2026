@@ -38,6 +38,7 @@ class SidebarNavigation
         'module.selector',
         'notifications.index',
         'projects.index',
+        'sk.index',
         'tasks.index',
     ];
 

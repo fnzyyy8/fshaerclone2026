@@ -32,6 +32,7 @@ use App\Http\Controllers\Web\NotificationController;
 use App\Http\Controllers\Web\PhotoApprovalController;
 use App\Http\Controllers\Web\ProjectController;
 use App\Http\Controllers\Web\ReportDashboardController;
+use App\Http\Controllers\Web\SkController;
 use App\Http\Controllers\Web\SkDataController;
 use App\Http\Controllers\Web\SrDataController;
 use App\Http\Controllers\Web\TracerApprovalController;
@@ -375,7 +376,7 @@ Route::middleware(['auth', 'user.active'])->group(function () {
         ->name('sk.')
         ->middleware('role:sk,tracer,admin,super_admin')
         ->group(function () {
-            Route::get('/', [SkDataController::class, 'index'])->name('index');
+            Route::get('/', [SkController::class, 'index'])->name('index');
             Route::get('/create', [SkDataController::class, 'create'])
                 ->middleware('customer.validated:sk')
                 ->name('create');
@@ -392,7 +393,7 @@ Route::middleware(['auth', 'user.active'])->group(function () {
                 ->whereNumber('sk')
                 ->name('update');
             // Admin and super admin only (same as the API), like deleting a customer.
-            Route::delete('/{sk}', [SkDataController::class, 'destroy'])
+            Route::delete('/{sk}', [SkController::class, 'destroy'])
                 ->whereNumber('sk')
                 ->middleware('role:admin,super_admin')
                 ->name('destroy');
