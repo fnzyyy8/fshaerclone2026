@@ -7,6 +7,8 @@ use App\Repositories\ModuleRecordRepository;
 use App\Support\Modules\InputModuleRegistry;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -57,28 +59,60 @@ class ModuleRecordService
     }
 
     /**
-     * Deletes the record, then the photo folders it used on the public disk.
+     * Deletes the record for good with its photo approvals, BA signatures and BA reviews, then
+     * the photo folders it used on the public disk. A soft delete kept those rows: the photo
+     * approvals hang on the reff id, so the customer stayed in the review queues and a new
+     * record for the customer took over the old approvals.
      *
      * @return int folders deleted
      */
     public function delete(Model $record): int
     {
         $old = $record->toArray();
-        $folders = $record->photoApprovals
-            ->pluck('storage_path')
+        $reffId = (string) $record->reff_id_pelanggan;
+        $baTypes = InputModuleRegistry::detail($record->getModuleName())['signature_types'];
+        $folders = $this->photoFolders($record->photoApprovals->pluck('storage_path'));
+
+        DB::transaction(function () use ($record, $reffId, $baTypes) {
+            app(BaSignatureService::class)->deleteAllForCustomer($reffId, $baTypes);
+            $record->photoApprovals()->delete();
+            $record->forceDelete();
+        });
+
+        app(CustomerProgressService::class)->recalc($reffId);
+
+        $deleted = $this->deleteFolders($folders);
+
+        $this->audit($record, $old, ['deleted_folders' => $deleted, 'attempted_folders' => $folders->count()]);
+
+        return $deleted;
+    }
+
+    /**
+     * Folders on the public disk that hold the given photo storage paths.
+     *
+     * @param  iterable<string|null>  $storagePaths
+     * @return Collection<int, string>
+     */
+    public function photoFolders(iterable $storagePaths): Collection
+    {
+        return collect($storagePaths)
             ->filter()
             ->map(fn (string $path) => dirname($path))
             ->reject(fn (string $folder) => $folder === '' || $folder === '.')
             ->unique()
             ->values();
+    }
 
-        $record->delete();
-
-        $deleted = $folders->filter(fn (string $folder) => $this->deleteFolder($folder))->count();
-
-        $this->audit($record, $old, ['deleted_folders' => $deleted, 'attempted_folders' => $folders->count()]);
-
-        return $deleted;
+    /**
+     * Deletes folders on the public disk; a failure is only logged.
+     *
+     * @param  iterable<string>  $folders
+     * @return int folders deleted
+     */
+    public function deleteFolders(iterable $folders): int
+    {
+        return collect($folders)->filter(fn (string $folder) => $this->deleteFolder($folder))->count();
     }
 
     /**

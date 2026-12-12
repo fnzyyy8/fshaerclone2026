@@ -4,6 +4,9 @@ namespace App\Models;
 
 use App\Events\ModuleDataChanged;
 use App\Services\BaReviewService;
+use App\Services\BaSignatureService;
+use App\Services\CustomerProgressService;
+use App\Support\Modules\InputModuleRegistry;
 use App\Support\ProjectScope;
 use App\Support\Realtime;
 use Illuminate\Database\Eloquent\Builder;
@@ -182,11 +185,6 @@ abstract class BaseModuleModel extends Model
                 return [$key => $r->photo_status];
             });
 
-        // ada foto wajib yang belum pernah diupload
-        if ($required->some(fn ($f) => ! isset($rows[$f]))) {
-            return 'draft';
-        }
-
         $statuses = $rows->only(...$required)->values();
 
         // Gabungkan status review Berita Acara (generated BA) milik modul ini agar wajib direview Tracer & CGP
@@ -203,7 +201,14 @@ abstract class BaseModuleModel extends Model
             return 'rejected';
         }
 
-        // All photos AND all generated BAs CGP approved = completed
+        // ada foto wajib yang belum pernah diupload. Checked after the rejections, so a module
+        // rejected by the tracer for missing photos stays rejected (rejectModuleByTracer).
+        if ($required->some(fn ($f) => ! isset($rows[$f]))) {
+            return 'draft';
+        }
+
+        // All photos AND all generated BAs CGP approved = completed.
+        // BA review is optional: with no generated BA, $baStatuses is empty and every() is true.
         $allPhotosCgpApproved = $statuses->every(fn ($s) => $s === 'cgp_approved');
         $allBaCgpApproved = $baStatuses->every(fn ($s) => $s === 'cgp_approved');
         if ($allPhotosCgpApproved && $allBaCgpApproved) {
@@ -280,9 +285,48 @@ abstract class BaseModuleModel extends Model
 
         if ($save) {
             $this->save();
+
+            // Customer progress follows every module status change (approve, reject, re-upload).
+            if (in_array($this->getModuleName(), ['sk', 'sr', 'gas_in'], true)) {
+                app(CustomerProgressService::class)->recalc((string) $this->reff_id_pelanggan);
+            }
         }
 
         return $this->module_status;
+    }
+
+    /**
+     * Latest allowed work date (date rule before_or_equal): today in the easternmost Indonesian
+     * time zone, since the app runs in UTC and a field user in WIB/WITA/WIT is ahead of it.
+     */
+    public static function latestWorkDate(): string
+    {
+        return now('Asia/Jayapura')->toDateString();
+    }
+
+    /**
+     * Why the current user may not change this record now, or null when they may.
+     * Data (update): the module status (canEdit) and the signed BA of the module's material_lock
+     * (InputModuleRegistry). Photos: the status too; a signed BA locks only Gas In photos, since
+     * SK / SR still take the signed isometric scan after the customer signed.
+     */
+    public function editBlockReason(bool $forPhotos = false): ?string
+    {
+        if (method_exists($this, 'canEdit') && ! $this->canEdit()) {
+            return 'Tidak diizinkan untuk mengubah data ini. Status: '.($this->module_status ?? $this->status);
+        }
+
+        $module = $this->getModuleName();
+        if (! in_array($module, ['sk', 'sr', 'gas_in'], true) || ($forPhotos && $module !== 'gas_in')) {
+            return null;
+        }
+
+        $lock = app(BaSignatureService::class)->getEditLockStatus(
+            (string) $this->reff_id_pelanggan,
+            InputModuleRegistry::form($module)['material_lock']
+        );
+
+        return $lock['locked'] ? $lock['message'] : null;
     }
 
     /**

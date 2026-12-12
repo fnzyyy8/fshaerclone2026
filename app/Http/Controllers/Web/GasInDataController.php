@@ -145,7 +145,7 @@ class GasInDataController extends Controller
                 Rule::exists('calon_pelanggan', 'reff_id_pelanggan'),
                 Rule::unique('gas_in_data', 'reff_id_pelanggan')->whereNull('deleted_at'),
             ],
-            'tanggal_gas_in' => ['required', 'date'],
+            'tanggal_gas_in' => ['required', 'date', 'before_or_equal:'.GasInData::latestWorkDate()],
             'notes' => ['nullable', 'string'],
         ], [
             'reff_id_pelanggan.unique' => 'Gas In untuk reff_id ini sudah ada. Tidak boleh membuat Gas In duplikat.',
@@ -181,15 +181,13 @@ class GasInDataController extends Controller
 
     public function update(Request $r, GasInData $gasIn)
     {
-        if (! $gasIn->canEdit()) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Tidak diizinkan untuk mengedit data ini. Status: '.($gasIn->module_status ?? $gasIn->status),
-            ], 422);
+        // Status and signed BA (BaseModuleModel::editBlockReason).
+        if ($reason = $gasIn->editBlockReason()) {
+            return response()->json(['success' => false, 'message' => $reason], 422);
         }
 
         $v = Validator::make($r->all(), [
-            'tanggal_gas_in' => ['required', 'date'],
+            'tanggal_gas_in' => ['required', 'date', 'before_or_equal:'.GasInData::latestWorkDate()],
             'notes' => ['nullable', 'string'],
             'created_by' => ['nullable', 'integer', 'exists:users,id'],
         ]);
@@ -266,6 +264,10 @@ class GasInDataController extends Controller
 
     public function uploadAndValidate(Request $r, GasInData $gasIn)
     {
+        if ($reason = $gasIn->editBlockReason(forPhotos: true)) {
+            return response()->json(['success' => false, 'message' => $reason], 422);
+        }
+
         $v = Validator::make($r->all(), [
             'file' => ['required', 'file', 'mimes:jpg,jpeg,png,webp,pdf', 'max:35840'],
             'slot_type' => ['required', 'string', 'max:100'],
@@ -297,6 +299,10 @@ class GasInDataController extends Controller
             targetFileName: $targetName,
             meta: $meta
         );
+
+        if (! ($res['success'] ?? false)) {
+            return response()->json(['success' => false, 'message' => $res['message'] ?? 'Upload gagal'], 422);
+        }
 
         $this->recalcGasInStatus($gasIn);
 
@@ -413,6 +419,10 @@ class GasInDataController extends Controller
 
     public function uploadDraft(Request $r, GasInData $gasIn)
     {
+        if ($reason = $gasIn->editBlockReason(forPhotos: true)) {
+            return response()->json(['success' => false, 'message' => $reason], 422);
+        }
+
         $v = Validator::make($r->all(), [
             'file' => ['required', 'file', 'mimes:jpg,jpeg,png,webp,pdf', 'max:35840'],
             'slot_type' => ['required', 'string', 'max:100'],

@@ -521,6 +521,7 @@ class MobileApiTest extends TestCase
         ], $this->skMaterials()));
 
         $uploader = Mockery::mock(FileUploadService::class);
+        $uploader->shouldReceive('existingPhotoIds')->andReturn([]);
         $uploader->shouldReceive('deleteExistingPhoto')->andReturnNull();
         $uploader->shouldReceive('uploadPhoto')->once()->andReturn([
             'url' => 'https://example.test/foto.jpg',

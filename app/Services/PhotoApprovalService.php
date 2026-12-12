@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\AuditLog;
 use App\Models\BaReview;
+use App\Models\BaseModuleModel;
 use App\Models\CalonPelanggan;
 use App\Models\GasInData; // perbaiki case (bukan SRData)
 use App\Models\JalurJointData;
@@ -198,27 +199,34 @@ class PhotoApprovalService
         $replaceSameSlot = (bool) ($cfg['modules'][$moduleKey]['replace_same_slot'] ?? true);
         $uploader = $this->uploader ?? app(FileUploadService::class);
 
-        if ($replaceSameSlot) {
-            try {
-                $uploader->deleteExistingPhoto($reffId, $moduleKey, $slotKey);
-            } catch (\Throwable $e) {
-                Log::info('deleteExistingPhoto non-fatal', ['err' => $e->getMessage()]);
-            }
-        }
+        // Old files of the slot are deleted only after the new one is stored: a failed upload
+        // keeps the old photo.
+        $oldFileIds = $replaceSameSlot ? $uploader->existingPhotoIds($reffId, $moduleKey, $slotKey) : [];
 
         $customerName = $meta['customer_name'] ?? $this->getCustomerName($reffId);
-        $up = $uploader->uploadPhoto(
-            file: $file,
-            reffId: $reffId,
-            module: $moduleKey,
-            fieldName: $slotKey,
-            uploadedBy: $uploadedBy,
-            customerName: $customerName,
-            options: ['target_name' => $targetFileName]
-        );
+        // A failed upload (disk, Drive) answers as a failure instead of an error page.
+        try {
+            $up = $uploader->uploadPhoto(
+                file: $file,
+                reffId: $reffId,
+                module: $moduleKey,
+                fieldName: $slotKey,
+                uploadedBy: $uploadedBy,
+                customerName: $customerName,
+                options: ['target_name' => $targetFileName]
+            );
+        } catch (\Throwable $e) {
+            Log::warning('Photo upload failed', ['reff_id' => $reffId, 'slot' => $slotKey, 'error' => $e->getMessage()]);
+
+            return ['success' => false, 'message' => 'Upload gagal: '.$e->getMessage()];
+        }
 
         if (! $up || empty($up['url'])) {
             return ['success' => false, 'message' => 'Upload gagal'];
+        }
+
+        if ($oldFileIds) {
+            $uploader->deleteExistingPhoto($reffId, $moduleKey, $slotKey, $oldFileIds);
         }
 
         $pa = PhotoApproval::updateOrCreate(
@@ -266,6 +274,44 @@ class PhotoApprovalService
             'path' => $up['path'] ?? null,
             'filename' => $targetFileName,
         ];
+    }
+
+    /**
+     * Sends the draft photos of an SK / SR / Gas In record to the tracer (draft -> tracer_pending),
+     * once every required photo is there. The app saves photos as drafts while a record is
+     * incomplete; completing it later on the edit pages must send those drafts too.
+     *
+     * @return int photos sent
+     */
+    public function submitDrafts(BaseModuleModel $record, int $userId): int
+    {
+        $missing = $record->getMissingRequiredSlots();
+        if ($missing !== []) {
+            throw new Exception('Foto wajib belum lengkap: '.implode(', ', $missing));
+        }
+
+        $module = $record->getModuleName();
+        $reffId = (string) $record->reff_id_pelanggan;
+
+        $sent = PhotoApproval::where('reff_id_pelanggan', $reffId)
+            ->where('module_name', $module)
+            ->where('photo_status', 'draft')
+            ->update(['photo_status' => 'tracer_pending']);
+
+        if ($sent > 0) {
+            $this->createAuditLog($userId, 'drafts_submitted', get_class($record), $record->id, $reffId, [
+                'module' => $module,
+                'photos' => $sent,
+            ]);
+            try {
+                $this->notificationService->notifyTracerPhotoPending($reffId, $module);
+            } catch (\Throwable) {
+            }
+        }
+
+        $this->recalcModule($reffId, $module);
+
+        return $sent;
     }
 
     /* =============================================
@@ -374,7 +420,7 @@ class PhotoApprovalService
             if (! $user->isAdminLike() && ! $user->isCgp()) {
                 throw new Exception('Unauthorized: Only Admin/Super Admin can perform CGP approval');
             }
-            if (! in_array($pa->photo_status, ['tracer_approved', 'cgp_pending'])) {
+            if (! in_array($pa->photo_status, $this->cgpReadyStatuses($pa->module_name), true)) {
                 throw new Exception("Photo is not ready for CGP approval. Current: {$pa->photo_status}");
             }
 
@@ -397,12 +443,7 @@ class PhotoApprovalService
                 $this->checkModuleCompletion($pa->reff_id_pelanggan, $pa->module_name);
                 $this->notificationService->notifyPhotoApproved($pa->reff_id_pelanggan, $pa->module_name, $pa->photo_field_name);
                 // Telegram notification removed - only send on rejection
-
-                // Update customer incremental progress after CGP approval
-                $customer = CalonPelanggan::where('reff_id_pelanggan', $pa->reff_id_pelanggan)->first();
-                if ($customer) {
-                    $this->updateCustomerProgressIncremental($customer);
-                }
+                // Customer progress: recalcModule below (BaseModuleModel::syncModuleStatusFromPhotos).
             }
 
             DB::commit();
@@ -436,7 +477,7 @@ class PhotoApprovalService
             if (! $user->isAdminLike() && ! $user->isCgp()) {
                 throw new Exception('Unauthorized: Only Admin/Super Admin can perform CGP rejection');
             }
-            if (! in_array($pa->photo_status, ['tracer_approved', 'cgp_pending'])) {
+            if (! in_array($pa->photo_status, $this->cgpReadyStatuses($pa->module_name), true)) {
                 throw new Exception("Photo is not ready for CGP rejection. Current: {$pa->photo_status}");
             }
 
@@ -492,11 +533,12 @@ class PhotoApprovalService
                 throw new Exception('Unauthorized: Only CGP can perform this action');
             }
 
-            // Get photos ready for CGP approval (tracer_approved or cgp_pending)
+            // Photos ready for CGP approval: cgp_pending, i.e. promoted once the tracer approved
+            // every required photo (promoteToCgpPendingIfReady).
             // Group by photo_field_name to get only latest record
             $allPhotos = PhotoApproval::where('module_name', strtolower($module))
                 ->where('reff_id_pelanggan', $moduleData->reff_id_pelanggan)
-                ->whereIn('photo_status', ['tracer_approved', 'cgp_pending'])
+                ->whereIn('photo_status', $this->cgpReadyStatuses(strtolower($module)))
                 ->get()
                 ->groupBy('photo_field_name')
                 ->map(function ($photoGroup) {
@@ -549,26 +591,22 @@ class PhotoApprovalService
                 $notes
             );
 
-            // Update module-level CGP approval
-            $moduleData->update([
-                'cgp_approved_at' => now(),
-                'cgp_approved_by' => $cgpId,
-                'cgp_notes' => $notes,
-            ]);
-
-            // Update customer incremental progress
-            $customer = $moduleData->calonPelanggan;
-            if ($customer) {
-                $this->updateCustomerProgressIncremental($customer);
-            }
-
             DB::commit();
 
-            // Recalc module status
+            // Recalc module status (also the customer's progress)
             $this->recalcModule($moduleData->reff_id_pelanggan, $module);
 
             // Refresh module and customer data to get latest status
             $moduleData->refresh();
+
+            // Module-level CGP approval only once every required photo and BA is approved.
+            if ($moduleData->module_status === 'completed') {
+                $moduleData->update([
+                    'cgp_approved_at' => now(),
+                    'cgp_approved_by' => $cgpId,
+                    'cgp_notes' => $notes,
+                ]);
+            }
             $customer = $moduleData->calonPelanggan;
             if ($customer) {
                 $customer->refresh();
@@ -671,39 +709,38 @@ class PhotoApprovalService
         // 2) (opsional) hapus foto lama di slot yang sama
         $replaceSameSlot = (bool) ($cfg['modules'][$moduleKey]['replace_same_slot'] ?? true);
         $uploader = $this->uploader ?? app(FileUploadService::class);
-        if ($replaceSameSlot) {
-            try {
-                // GANTI BAGIAN INI:
-                PhotoApproval::where([
-                    'reff_id_pelanggan' => $reffId,
-                    'module_name' => $moduleSlug,
-                    'photo_field_name' => $slotKey,
-                ])->delete();
-
-                // Hapus file fisik
-                $uploader->deleteExistingPhoto($reffId, $moduleKey, $slotKey);
-            } catch (\Throwable $e) {
-                Log::info('deleteExistingPhoto non-fatal', ['err' => $e->getMessage()]);
-            }
-        }
+        // Old files of the slot are deleted only after the new one is stored (below): a failed
+        // upload keeps the old photo. The PhotoApproval row is replaced by updateOrCreate.
+        $oldFileIds = $replaceSameSlot ? $uploader->existingPhotoIds($reffId, $moduleKey, $slotKey) : [];
 
         // 3) Upload ke Drive (pakai nama target bila diberikan)
         $customerName = $meta['customer_name'] ?? $this->getCustomerName($reffId);
 
         // ==== Penting: pastikan FileUploadService mendukung target filename ====
         // Opsi A (disarankan): tambahkan argumen opsional $options = ['target_name' => $targetFileName]
-        $up = $uploader->uploadPhoto(
-            file: $file,
-            reffId: $reffId,
-            module: $moduleKey,
-            fieldName: $slotKey,
-            uploadedBy: $uid,
-            customerName: $customerName,
-            options: ['target_name' => $targetFileName] // ← tambahkan di service uploader
-        );
+        // A failed upload (disk, Drive) answers as a failure instead of an error page.
+        try {
+            $up = $uploader->uploadPhoto(
+                file: $file,
+                reffId: $reffId,
+                module: $moduleKey,
+                fieldName: $slotKey,
+                uploadedBy: $uid,
+                customerName: $customerName,
+                options: ['target_name' => $targetFileName] // ← tambahkan di service uploader
+            );
+        } catch (\Throwable $e) {
+            Log::warning('Photo upload failed', ['reff_id' => $reffId, 'slot' => $slotKey, 'error' => $e->getMessage()]);
+
+            return ['success' => false, 'message' => 'Upload gagal: '.$e->getMessage()];
+        }
 
         if (! $up || empty($up['url'])) {
             return ['success' => false, 'message' => 'Upload gagal'];
+        }
+
+        if ($oldFileIds) {
+            $uploader->deleteExistingPhoto($reffId, $moduleKey, $slotKey, $oldFileIds);
         }
 
         // 4) Simpan/Update PhotoApproval. Tanpa AI: setiap upload langsung menunggu review tracer.
@@ -915,6 +952,10 @@ class PhotoApprovalService
         $this->checkModuleCompletion($reffId, $moduleSlug);
     }
 
+    /**
+     * Recalculates the module from its photos and BA reviews (which also updates the customer's
+     * progress) and sends the completion notice when it has just become completed.
+     */
     private function checkModuleCompletion(string $reffId, string $moduleSlug): void
     {
         try {
@@ -924,59 +965,33 @@ class PhotoApprovalService
             }
 
             $mod = $class::where('reff_id_pelanggan', $reffId)->first();
-            if (! $mod || ! method_exists($mod, 'getRequiredPhotos')) {
+            if (! $mod || ! method_exists($mod, 'syncModuleStatusFromPhotos')) {
                 return;
             }
 
-            $required = (array) $mod->getRequiredPhotos();
-            $done = PhotoApproval::where('reff_id_pelanggan', $reffId)
-                ->where('module_name', $moduleSlug)
-                ->where('photo_status', 'cgp_approved')
-                ->count();
-
-            $allGeneratedBasApproved = app(BaReviewService::class)
-                ->areGeneratedBasCgpApproved($reffId, $moduleSlug);
-
-            if ($done >= count($required) && $allGeneratedBasApproved) {
-                $mod->update([
-                    'status' => 'completed',
-                    'module_status' => 'completed',
-                    'overall_photo_status' => 'completed',
-                ]);
+            $before = $mod->module_status;
+            if ($mod->syncModuleStatusFromPhotos() === 'completed' && $before !== 'completed') {
                 try {
                     $this->notificationService->notifyModuleCompletion($reffId, $moduleSlug);
                 } catch (\Throwable) {
                 }
-                $this->updateCustomerProgress($reffId, $moduleSlug);
             }
         } catch (Exception $e) {
             Log::error('checkModuleCompletion error', ['reff' => $reffId, 'module' => $moduleSlug, 'err' => $e->getMessage()]);
         }
     }
 
-    private function updateCustomerProgress(string $reffId, string $completedModule): void
+    /**
+     * Photo statuses the CGP may approve or reject. SK / SR / Gas In: only cgp_pending, so the
+     * CGP waits until the tracer approved every required photo. Jalur has no such promotion.
+     *
+     * @return list<string>
+     */
+    private function cgpReadyStatuses(string $moduleName): array
     {
-        try {
-            $c = CalonPelanggan::find($reffId);
-            if (! $c) {
-                return;
-            }
-
-            $next = [
-                'sk' => 'sr',
-                'sr' => 'gas_in',
-                'gas_in' => 'done',
-            ][$completedModule] ?? null;
-
-            if ($next) {
-                $c->update([
-                    'progress_status' => $next,
-                    'status' => $next === 'done' ? 'lanjut' : 'in_progress',
-                ]);
-            }
-        } catch (Exception $e) {
-            Log::warning('updateCustomerProgress failed', ['err' => $e->getMessage()]);
-        }
+        return in_array($moduleName, ['jalur_lowering', 'jalur_joint'], true)
+            ? ['tracer_approved', 'cgp_pending']
+            : ['cgp_pending'];
     }
 
     private function resolveModuleModelClass(string $moduleSlug): ?string
@@ -1061,6 +1076,11 @@ class PhotoApprovalService
                 throw new Exception('Unauthorized: Only Admin can perform this action');
             }
 
+            // Only a photo sent for review: not a draft, a rejected photo or one already approved.
+            if ($photo->photo_status !== 'tracer_pending') {
+                throw new Exception("Foto tidak menunggu review tracer. Status: {$photo->photo_status}");
+            }
+
             $oldStatus = $photo->photo_status;
 
             // Set to tracer_approved first (will be promoted to cgp_pending only if ALL required photos are uploaded and approved)
@@ -1120,6 +1140,10 @@ class PhotoApprovalService
 
             if (! $tracer->isAdmin() && ! $tracer->isSuperAdmin() && ! $tracer->isTracer()) {
                 throw new Exception('Unauthorized: Only Admin can perform this action');
+            }
+
+            if (! in_array($photo->photo_status, ['tracer_pending', 'tracer_approved', 'cgp_pending'], true)) {
+                throw new Exception("Foto tidak bisa ditolak tracer. Status: {$photo->photo_status}");
             }
 
             $oldStatus = $photo->photo_status;
@@ -1186,7 +1210,8 @@ class PhotoApprovalService
                 ->where('reff_id_pelanggan', $moduleData->reff_id_pelanggan)
                 ->whereNull('tracer_approved_at')
                 ->whereNull('tracer_rejected_at')
-                ->whereIn('photo_status', ['draft', 'tracer_pending'])
+                // Drafts are not sent for review yet (the field user sends them with /submit).
+                ->where('photo_status', 'tracer_pending')
                 ->get();
 
             $baReviewService = app(BaReviewService::class);
@@ -1279,6 +1304,20 @@ class PhotoApprovalService
                 throw new Exception('Unauthorized: Only Admin/Tracer can perform this action');
             }
 
+            // Every photo not yet approved by the CGP is rejected too: the module status is worked
+            // out from the photos, so without this the next recalc would drop the rejection.
+            PhotoApproval::where('module_name', strtolower($module))
+                ->where('reff_id_pelanggan', $moduleData->reff_id_pelanggan)
+                ->where('photo_status', '!=', 'cgp_approved')
+                ->update([
+                    'photo_status' => 'tracer_rejected',
+                    'tracer_user_id' => $tracerId,
+                    'tracer_approved_at' => null,
+                    'tracer_rejected_at' => now(),
+                    'tracer_notes' => $notes,
+                    'rejection_reason' => $notes,
+                ]);
+
             // Mark module as rejected
             $moduleData->update([
                 'tracer_approved_at' => null,
@@ -1296,6 +1335,8 @@ class PhotoApprovalService
             ]);
 
             DB::commit();
+
+            app(CustomerProgressService::class)->recalc((string) $moduleData->reff_id_pelanggan);
 
             return [
                 'success' => true,
@@ -1390,121 +1431,6 @@ class PhotoApprovalService
             Log::warning('Failed to auto-promote to cgp_pending', [
                 'module' => $module,
                 'reff_id' => $moduleData->reff_id_pelanggan ?? null,
-                'error' => $e->getMessage(),
-            ]);
-        }
-    }
-
-    /**
-     * Calculate incremental progress percentage based on CGP-approved photos
-     * Total 15 required photos across all modules (SK=5, SR=6, Gas_In=4)
-     * Each photo contributes: 100% / 15 = 6.67%
-     */
-    private function calculateIncrementalProgress(string $reffId): float
-    {
-        try {
-            // Count total CGP-approved photos across all modules
-            $cgpApprovedCount = PhotoApproval::where('reff_id_pelanggan', $reffId)
-                ->where('photo_status', 'cgp_approved')
-                ->whereIn('module_name', ['sk', 'sr', 'gas_in'])
-                ->count();
-
-            // Total required photos: SK(4) + SR(6) + Gas_In(3) = 13 (BA sudah di-generate, bukan scan)
-            $totalRequiredPhotos = 13;
-
-            // Calculate percentage (each photo = 6.67%)
-            $progress = ($cgpApprovedCount / $totalRequiredPhotos) * 100;
-
-            // Round to 2 decimal places
-            return round($progress, 2);
-
-        } catch (Exception $e) {
-            Log::error('Failed to calculate incremental progress', [
-                'reff_id' => $reffId,
-                'error' => $e->getMessage(),
-            ]);
-
-            return 0;
-        }
-    }
-
-    /**
-     * Update customer progress based on incremental photo approvals
-     * Progress updates happen per CGP-approved photo
-     * progress_status changes at milestones: 33.33% (SK done), 73.33% (SR done), 100% (Gas In done)
-     */
-    private function updateCustomerProgressIncremental(CalonPelanggan $customer): void
-    {
-        try {
-            $reffId = $customer->reff_id_pelanggan;
-
-            // Calculate current progress percentage
-            $progressPercentage = $this->calculateIncrementalProgress($reffId);
-
-            // Count approved photos per module
-            $skApproved = PhotoApproval::where('reff_id_pelanggan', $reffId)
-                ->where('module_name', 'sk')
-                ->where('photo_status', 'cgp_approved')
-                ->count();
-
-            $srApproved = PhotoApproval::where('reff_id_pelanggan', $reffId)
-                ->where('module_name', 'sr')
-                ->where('photo_status', 'cgp_approved')
-                ->count();
-
-            $gasInApproved = PhotoApproval::where('reff_id_pelanggan', $reffId)
-                ->where('module_name', 'gas_in')
-                ->where('photo_status', 'cgp_approved')
-                ->count();
-
-            // Determine progress_status based on milestone completion
-            $oldProgressStatus = $customer->progress_status;
-            $newProgressStatus = $oldProgressStatus;
-
-            // Milestones:
-            // - SK complete (5/5 photos): progress_status = 'sr'  (33.33%)
-            // - SR complete (6/6 photos): progress_status = 'gas_in' (73.33%)
-            // - Gas In complete (4/4 photos): progress_status = 'done' (100%)
-
-            if ($gasInApproved >= 4 && $srApproved >= 6 && $skApproved >= 5) {
-                // All modules complete
-                $newProgressStatus = 'done';
-                $customer->status = 'lanjut'; // Mark as successfully completed
-            } elseif ($srApproved >= 6 && $skApproved >= 5) {
-                // SK and SR complete, working on Gas In
-                $newProgressStatus = 'gas_in';
-            } elseif ($skApproved >= 5) {
-                // SK complete, working on SR
-                $newProgressStatus = 'sr';
-            } elseif ($customer->validated_at) {
-                // Customer validated, working on SK
-                $newProgressStatus = 'sk';
-            } else {
-                // Not yet validated
-                $newProgressStatus = 'validasi';
-            }
-
-            // Update customer
-            $customer->progress_status = $newProgressStatus;
-            $customer->progress_percentage = $progressPercentage;
-            $customer->save();
-
-            // Log progress update
-            if ($oldProgressStatus !== $newProgressStatus) {
-                Log::info('Customer progress updated after CGP approval', [
-                    'reff_id' => $reffId,
-                    'old_progress_status' => $oldProgressStatus,
-                    'new_progress_status' => $newProgressStatus,
-                    'progress_percentage' => $progressPercentage,
-                    'sk_approved' => $skApproved.'/5',
-                    'sr_approved' => $srApproved.'/6',
-                    'gas_in_approved' => $gasInApproved.'/4',
-                ]);
-            }
-
-        } catch (Exception $e) {
-            Log::error('Failed to update customer incremental progress', [
-                'reff_id' => $customer->reff_id_pelanggan ?? null,
                 'error' => $e->getMessage(),
             ]);
         }
@@ -1614,13 +1540,8 @@ class PhotoApprovalService
 
             // Recalculate module status and customer progress
             if (! in_array($photo->module_name, ['jalur_lowering', 'jalur_joint'])) {
+                // Also recalculates the customer's progress (BaseModuleModel::syncModuleStatusFromPhotos).
                 $this->recalcModule($photo->reff_id_pelanggan, $photo->module_name);
-
-                // Update customer progress (decremental)
-                $customer = CalonPelanggan::where('reff_id_pelanggan', $photo->reff_id_pelanggan)->first();
-                if ($customer) {
-                    $this->updateCustomerProgressIncremental($customer);
-                }
             }
 
             Log::info('CGP approval reverted successfully', [

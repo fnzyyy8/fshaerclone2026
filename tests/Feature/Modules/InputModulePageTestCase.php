@@ -2,6 +2,8 @@
 
 namespace Tests\Feature\Modules;
 
+use App\Models\BaReview;
+use App\Models\BaSignature;
 use App\Models\CalonPelanggan;
 use App\Models\PhotoApproval;
 use App\Models\Project;
@@ -202,6 +204,32 @@ abstract class InputModulePageTestCase extends TestCase
             ->assertOk()
             ->assertJsonPath('success', true)
             ->assertJsonPath('folders_deleted', 0);
+    }
+
+    public function test_deleting_removes_the_record_its_approvals_and_ba_data_for_good(): void
+    {
+        Storage::fake('public');
+        $reff = '940045';
+        $record = $this->record($reff, $this->ownProject);
+        $this->photo($reff, $this->slots()[0], null);
+        $baType = InputModuleRegistry::detail($this->module())['signature_types'][0];
+        BaSignature::create(['reff_id_pelanggan' => $reff, 'ba_type' => $baType, 'signature_path' => "signatures/{$reff}/{$baType}.png", 'signed_at' => now()]);
+        BaReview::create(['reff_id_pelanggan' => $reff, 'module_name' => $this->photoModule(), 'ba_type' => $baType, 'review_status' => 'cgp_approved']);
+
+        // Another module of the same customer must stay.
+        [$otherModule, $otherBa] = $this->photoModule() === 'sk' ? ['sr', 'ba_sr'] : ['sk', 'ba_sk'];
+        PhotoApproval::create(['reff_id_pelanggan' => $reff, 'module_name' => $otherModule, 'photo_field_name' => 'pneumatic_start', 'photo_url' => 'https://example.test/x.jpg', 'photo_status' => 'cgp_approved', 'uploaded_at' => now()]);
+        BaSignature::create(['reff_id_pelanggan' => $reff, 'ba_type' => $otherBa, 'signature_path' => "signatures/{$reff}/{$otherBa}.png", 'signed_at' => now()]);
+
+        $this->actingAs($this->account('admin'))->deleteJson("/api/v1/{$this->slug()}/{$record->id}")->assertOk();
+
+        // Gone for good, not only soft deleted: a new record for this customer starts clean.
+        $this->assertDatabaseMissing($this->table(), ['id' => $record->id]);
+        $this->assertDatabaseMissing('photo_approvals', ['reff_id_pelanggan' => $reff, 'module_name' => $this->photoModule()]);
+        $this->assertDatabaseMissing('ba_signatures', ['reff_id_pelanggan' => $reff, 'ba_type' => $baType]);
+        $this->assertDatabaseMissing('ba_reviews', ['reff_id_pelanggan' => $reff, 'ba_type' => $baType]);
+        $this->assertDatabaseHas('photo_approvals', ['reff_id_pelanggan' => $reff, 'module_name' => $otherModule]);
+        $this->assertDatabaseHas('ba_signatures', ['reff_id_pelanggan' => $reff, 'ba_type' => $otherBa]);
     }
 
     public function test_the_detail_page_shows_the_record(): void
