@@ -24,6 +24,12 @@ case "$*" in
   *"migrate:status --pending"*) [ -n "${FAKE_STATUS_FAIL:-}" ] && exit 1; [ -n "${FAKE_PENDING:-}" ] && echo "  2026_01_01_000000_example ... Pending" || echo "INFO  No pending migrations." ;;
   *"migrate --force"*) [ -n "${FAKE_MIGRATE_FAIL:-}" ] && exit 1 ;;
   *"compose -f docker-compose.prod.yml pull"*) [ -n "${FAKE_PULL_FAIL:-}" ] && exit 1 ;;
+  # Image of the deployed tag and of :rollback (FAKE_NO_KEEP: neither can be read).
+  *"image inspect -f {{.Id}}"*) [ -n "${FAKE_NO_KEEP:-}" ] && exit 1; echo "sha256:new"; echo "sha256:previous" ;;
+  *"images ghcr.io/fnzyyy8/fshaerclone2026"*)
+    repo=ghcr.io/fnzyyy8/fshaerclone2026
+    printf '%s\n' "sha256:new $repo:abcdef1234567890" "sha256:previous $repo:rollback" \
+      "sha256:previous $repo:prevsha" "sha256:old1 $repo:oldsha1" "sha256:old2 $repo:latest" ;;
 esac
 exit 0
 EOF
@@ -99,6 +105,13 @@ check "image pinned to commit sha" 'called "pull app IMAGE_TAG=abcdef1234567890"
 check "previous image tagged for rollback" 'called "tag sha256:previous ghcr.io/fnzyyy8/fshaerclone2026:rollback"'
 check "rollback tag saved before new containers" 'before ":rollback" "up -d --no-build"'
 check "deployed sha recorded in .env" 'grep -qx "IMAGE_TAG=abcdef1234567890" "$WORK/.env"'
+check "old app images removed" 'grep -E "^docker rmi .*fshaerclone2026:oldsha1" "$CALLS" | grep -q "fshaerclone2026:latest"'
+check "deployed and rollback images kept" '! grep -E "^docker rmi .*fshaerclone2026:(abcdef1234567890|rollback|prevsha)( |$)" "$CALLS"'
+check "old images removed only after health check" 'before "curl -fsS" "docker rmi"'
+
+run_case "keep list unreadable" 0 FAKE_NO_KEEP=1
+check "no image removed" 'not_called "docker rmi"'
+check "deploy still succeeds" 'grep -q "DEPLOY_SUCCESS" "$OUT"'
 
 run_case "pending migrations" 0 FAKE_PENDING=1
 check "backup before maintenance" 'before "mysqldump" "artisan down"'
@@ -131,6 +144,7 @@ check "previous image started again" 'called "up -d --no-build --remove-orphans 
 check "rollback reported healthy" 'grep -q "Rollback is healthy" "$OUT"'
 check "points to the backup" 'grep -q "backup: backups/db-" "$OUT"'
 check ".env keeps old version" '! grep -q "^IMAGE_TAG=" "$WORK/.env"'
+check "no image removed after failed deploy" 'not_called "docker rmi"'
 
 run_case "health fails, rollback also unhealthy" nonzero FAKE_HEALTH_FAIL=1
 check "says rollback unhealthy" 'grep -q "Rollback is NOT healthy" "$OUT"'

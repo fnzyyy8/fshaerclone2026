@@ -122,6 +122,16 @@ rollback() {
     fi
 }
 
+# Remove older images of this app. Keeps the deployed image and :rollback;
+# docker rmi (without -f) also refuses images a container still uses.
+prune_old_images() {
+    local keep
+    keep=$(docker image inspect -f '{{.Id}}' "$IMAGE_REPO:$DEPLOY_SHA" "$IMAGE_REPO:rollback" 2>/dev/null || true)
+    [ -n "$keep" ] || return 0
+    docker images "$IMAGE_REPO" --no-trunc --format '{{.ID}} {{.Repository}}:{{.Tag}}' \
+        | grep -vF "$keep" | awk '{print $2}' | xargs -r docker rmi > /dev/null 2>&1 || true
+}
+
 health_check() {
     local _
     for _ in $(seq 1 "$HEALTH_RETRIES"); do
@@ -202,6 +212,7 @@ main() {
     # Manual `docker compose` runs on the server keep using this version.
     upsert_env IMAGE_TAG "$DEPLOY_SHA"
 
+    prune_old_images
     docker image prune -f > /dev/null 2>&1 || true
     log "DEPLOY_SUCCESS ${DEPLOY_SHA}"
 }
