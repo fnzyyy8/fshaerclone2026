@@ -14,6 +14,7 @@ use App\Models\SrData;
 use App\Services\BaReviewService;
 use App\Services\NotificationService;
 use App\Services\PhotoApprovalService;
+use App\Services\Review\TracerCustomerReviewService;
 use Exception;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
@@ -26,7 +27,8 @@ class TracerApprovalController extends Controller implements HasMiddleware
 {
     public function __construct(
         private PhotoApprovalService $photoApprovalService,
-        private NotificationService $notificationService
+        private NotificationService $notificationService,
+        private TracerCustomerReviewService $reviewStatus,
     ) {}
 
     public static function middleware(): array
@@ -56,163 +58,6 @@ class TracerApprovalController extends Controller implements HasMiddleware
     }
 
     /**
-     * List pelanggan yang perlu review tracer
-     */
-    public function customers(Request $request)
-    {
-        try {
-            // Simple query first - get all customers with photo approvals
-            $query = CalonPelanggan::with(['skData', 'srData', 'gasInData', 'photoApprovals', 'baReviews']);
-
-            // Filter berdasarkan tanggal lapangan
-            $dateFrom = $request->input('date_from');
-            $dateTo = $request->input('date_to');
-            $dateModule = $request->input('date_module', 'all'); // all, sk, sr, gas_in
-
-            if ($dateFrom && $dateTo) {
-                $this->applyDateFilter($query, $dateFrom, $dateTo, $dateModule);
-            }
-
-            // Filter berdasarkan status
-            $status = $request->input('status');
-
-            if ($status === 'sk_pending') {
-                // Customers with SK photos pending tracer approval OR SK data without photos
-                $query->where(function ($q) {
-                    $q->whereHas('photoApprovals', function ($photoQ) {
-                        $photoQ->where('module_name', 'sk')
-                            ->where('photo_status', 'tracer_pending');
-                    })->orWhereHas('skData');
-                });
-            } elseif ($status === 'sr_pending') {
-                // SR Pending: SK must be completed (cgp_review or completed) AND SR has pending photos
-                $query->whereHas('skData', function ($skQ) {
-                    // SK harus sudah di-approve tracer (minimal cgp_review)
-                    $skQ->whereIn('module_status', ['cgp_review', 'completed']);
-                })->where(function ($q) {
-                    // DAN SR ada foto pending atau ada data SR
-                    $q->whereHas('photoApprovals', function ($photoQ) {
-                        $photoQ->where('module_name', 'sr')
-                            ->where('photo_status', 'tracer_pending');
-                    })->orWhereHas('srData');
-                });
-            } elseif ($status === 'gas_in_pending') {
-                // Gas In Pending: SK AND SR must be completed AND Gas In has pending photos
-                $query->whereHas('skData', function ($skQ) {
-                    // SK harus sudah di-approve tracer (minimal cgp_review)
-                    $skQ->whereIn('module_status', ['cgp_review', 'completed']);
-                })->whereHas('srData', function ($srQ) {
-                    // SR harus sudah di-approve tracer (minimal cgp_review)
-                    $srQ->whereIn('module_status', ['cgp_review', 'completed']);
-                })->where(function ($q) {
-                    // DAN Gas In ada foto pending atau ada data Gas In
-                    $q->whereHas('photoApprovals', function ($photoQ) {
-                        $photoQ->where('module_name', 'gas_in')
-                            ->where('photo_status', 'tracer_pending');
-                    })->orWhereHas('gasInData');
-                });
-            } elseif ($status === 'rejected') {
-                // Customers with any photos or generated BAs rejected by tracer or cgp
-                $query->where(function ($q) {
-                    $q->whereHas('photoApprovals', function ($photoQ) {
-                        $photoQ->whereIn('photo_status', ['tracer_rejected', 'cgp_rejected']);
-                    })->orWhereHas('baReviews', function ($baQ) {
-                        $baQ->whereIn('review_status', [BaReview::STATUS_TRACER_REJECTED, BaReview::STATUS_CGP_REJECTED]);
-                    });
-                });
-            } else {
-                // Default: show customers that have photos/BA pending tracer approval OR have any module data
-                $query->where(function ($q) {
-                    $q->whereHas('photoApprovals', function ($photoQ) {
-                        $photoQ->where('photo_status', 'tracer_pending');
-                    })->orWhereHas('baReviews', function ($baQ) {
-                        $baQ->where('review_status', BaReview::STATUS_TRACER_PENDING);
-                    })->orWhereHas('skData')
-                        ->orWhereHas('srData')
-                        ->orWhereHas('gasInData');
-                });
-            }
-
-            // Search
-            if ($request->filled('search')) {
-                $search = $request->input('search');
-                $query->where(function ($q) use ($search) {
-                    $q->where('reff_id_pelanggan', 'like', "%{$search}%")
-                        ->orWhere('nama_pelanggan', 'like', "%{$search}%")
-                        ->orWhere('alamat', 'like', "%{$search}%");
-                });
-            }
-
-            $customers = $query->orderBy('created_at', 'desc')->paginate(15);
-
-            // Add sequential status untuk setiap customer
-            $customers->getCollection()->transform(function ($customer) {
-                try {
-                    return $this->addSequentialStatus($customer);
-                } catch (Exception $e) {
-                    Log::warning('Failed to add sequential status for customer', [
-                        'reff_id' => $customer->reff_id_pelanggan,
-                        'error' => $e->getMessage(),
-                    ]);
-                    // Return customer without sequential status rather than failing
-                    $customer->sequential_status = $this->getDefaultSequentialStatus();
-
-                    return $customer;
-                }
-            });
-
-            if ($request->ajax() || $request->input('ajax')) {
-                // Transform items to include sequential_status
-                $items = $customers->getCollection()->map(function ($customer) {
-                    return [
-                        'reff_id_pelanggan' => $customer->reff_id_pelanggan,
-                        'nama_pelanggan' => $customer->nama_pelanggan,
-                        'alamat' => $customer->alamat,
-                        'sequential_status' => $customer->sequential_status ?? $this->getSequentialStatus($customer),
-                    ];
-                });
-
-                return response()->json([
-                    'success' => true,
-                    'data' => [
-                        'data' => $items,
-                        'current_page' => $customers->currentPage(),
-                        'last_page' => $customers->lastPage(),
-                        'per_page' => $customers->perPage(),
-                        'total' => $customers->total(),
-                        'from' => $customers->firstItem(),
-                        'to' => $customers->lastItem(),
-                    ],
-                ]);
-            }
-
-            // Get Dashboard Stats
-            $stats = $this->photoApprovalService->getDashboardStats('tracer');
-
-            return view('approvals.tracer.customers', compact('customers', 'stats'));
-
-        } catch (Exception $e) {
-            Log::error('Tracer customers error', [
-                'message' => $e->getMessage(),
-                'file' => $e->getFile(),
-                'line' => $e->getLine(),
-                'sql' => $e->getMessage(),
-                'status_filter' => $request->input('status'),
-                'search_filter' => $request->input('search'),
-            ]);
-
-            if ($request->ajax()) {
-                return response()->json([
-                    'success' => false,
-                    'message' => 'Terjadi kesalahan: '.$e->getMessage(),
-                ], 500);
-            }
-
-            return back()->with('error', 'Terjadi kesalahan saat memuat data: '.$e->getMessage());
-        }
-    }
-
-    /**
      * Detail photos per reff_id untuk review
      */
     public function customerPhotos(string $reffId)
@@ -224,7 +69,7 @@ class TracerApprovalController extends Controller implements HasMiddleware
 
             // Get photos dengan sequential logic + generated BA reviews
             $photos = $this->getPhotosForTracer($customer);
-            $sequential = $this->getSequentialStatus($customer);
+            $sequential = $this->reviewStatus->sequentialStatus($customer);
             $baReviews = app(BaReviewService::class)->getReviewsByModuleForCustomer($customer);
 
             return view('approvals.tracer.photos', compact('customer', 'photos', 'sequential', 'baReviews'));
@@ -575,45 +420,6 @@ class TracerApprovalController extends Controller implements HasMiddleware
 
     // ==================== PRIVATE METHODS ====================
 
-    /**
-     * Apply date filter based on module field dates (tanggal_instalasi, tanggal_pemasangan, tanggal_gas_in)
-     */
-    private function applyDateFilter($query, string $dateFrom, string $dateTo, string $dateModule): void
-    {
-        if ($dateModule === 'all') {
-            // Filter untuk semua module - customer muncul jika salah satu module ada dalam range tanggal
-            $query->where(function ($q) use ($dateFrom, $dateTo) {
-                // SK: tanggal_instalasi
-                $q->orWhereHas('skData', function ($skQ) use ($dateFrom, $dateTo) {
-                    $skQ->whereBetween('tanggal_instalasi', [$dateFrom, $dateTo]);
-                })
-                    // SR: tanggal_pemasangan
-                    ->orWhereHas('srData', function ($srQ) use ($dateFrom, $dateTo) {
-                        $srQ->whereBetween('tanggal_pemasangan', [$dateFrom, $dateTo]);
-                    })
-                    // Gas In: tanggal_gas_in
-                    ->orWhereHas('gasInData', function ($gasInQ) use ($dateFrom, $dateTo) {
-                        $gasInQ->whereBetween('tanggal_gas_in', [$dateFrom, $dateTo]);
-                    });
-            });
-        } elseif ($dateModule === 'sk') {
-            // Filter hanya SK berdasarkan tanggal_instalasi
-            $query->whereHas('skData', function ($skQ) use ($dateFrom, $dateTo) {
-                $skQ->whereBetween('tanggal_instalasi', [$dateFrom, $dateTo]);
-            });
-        } elseif ($dateModule === 'sr') {
-            // Filter hanya SR berdasarkan tanggal_pemasangan
-            $query->whereHas('srData', function ($srQ) use ($dateFrom, $dateTo) {
-                $srQ->whereBetween('tanggal_pemasangan', [$dateFrom, $dateTo]);
-            });
-        } elseif ($dateModule === 'gas_in') {
-            // Filter hanya Gas In berdasarkan tanggal_gas_in
-            $query->whereHas('gasInData', function ($gasInQ) use ($dateFrom, $dateTo) {
-                $gasInQ->whereBetween('tanggal_gas_in', [$dateFrom, $dateTo]);
-            });
-        }
-    }
-
     private function getTracerStats(): array
     {
         $baPendingAll = BaReviewService::tableExists() ? BaReview::where('review_status', BaReview::STATUS_TRACER_PENDING)->count() : 0;
@@ -640,177 +446,6 @@ class TracerApprovalController extends Controller implements HasMiddleware
             ->get();
     }
 
-    private function addSequentialStatus($customer)
-    {
-        $customer->sequential_status = $this->getSequentialStatus($customer);
-
-        return $customer;
-    }
-
-    private function getSequentialStatus($customer): array
-    {
-        $status = [
-            'current_step' => 'parallel',
-            'sk_completed' => false,
-            'sk_locked' => false,
-            'sk_rejected' => false,
-            'sr_available' => true, // Always available in parallel
-            'sr_completed' => false,
-            'sr_locked' => false, // Never locked
-            'sr_rejected' => false,
-            'gas_in_available' => true, // Always available in parallel
-            'gas_in_completed' => false,
-            'gas_in_locked' => false, // Never locked
-            'gas_in_rejected' => false,
-        ];
-
-        try {
-            // Check SK photos - use module status from database
-            $skData = $customer->skData;
-            if ($skData) {
-                $status['sk_rejected'] = $skData->module_status === 'rejected';
-                // SK completed only if module_status is cgp_review or completed
-                if (in_array($skData->module_status, ['cgp_review', 'completed'])) {
-                    $status['sk_completed'] = true;
-                }
-            }
-
-            // Check SR photos - Independent
-            $srData = $customer->srData;
-            if ($srData) {
-                $status['sr_rejected'] = $srData->module_status === 'rejected';
-                // SR completed only if module_status is cgp_review or completed
-                if (in_array($srData->module_status, ['cgp_review', 'completed'])) {
-                    $status['sr_completed'] = true;
-                }
-            }
-
-            // Check Gas In photos - Independent
-            $gasInData = $customer->gasInData;
-            if ($gasInData) {
-                $status['gas_in_rejected'] = $gasInData->module_status === 'rejected';
-                // Gas In completed only if module_status is cgp_review or completed
-                if (in_array($gasInData->module_status, ['cgp_review', 'completed'])) {
-                    $status['gas_in_completed'] = true;
-                }
-            }
-
-            // Determine if everything is completed
-            if ($status['sk_completed'] && $status['sr_completed'] && $status['gas_in_completed']) {
-                $status['current_step'] = 'completed';
-            }
-
-            // Add module-specific status info
-            $status['modules'] = [
-                'sk' => $this->getModuleStatus($customer, 'sk'),
-                'sr' => $this->getModuleStatus($customer, 'sr'),
-                'gas_in' => $this->getModuleStatus($customer, 'gas_in'),
-            ];
-        } catch (Exception $e) {
-            Log::warning('Error in getSequentialStatus', [
-                'reff_id' => $customer->reff_id_pelanggan ?? 'unknown',
-                'error' => $e->getMessage(),
-            ]);
-        }
-
-        return $status;
-    }
-
-    private function getModuleStatus($customer, $module): array
-    {
-        $moduleData = null;
-        $hasData = false;
-
-        switch ($module) {
-            case 'sk':
-                $moduleData = $customer->skData;
-                break;
-            case 'sr':
-                $moduleData = $customer->srData;
-                break;
-            case 'gas_in':
-                $moduleData = $customer->gasInData;
-                break;
-        }
-
-        $hasData = ! is_null($moduleData);
-        $photos = $customer->photoApprovals->where('module_name', $module);
-        $baReviews = $customer->relationLoaded('baReviews')
-            ? $customer->baReviews->where('module_name', $module)
-            : collect();
-        $hasPhotos = $photos->isNotEmpty() || $baReviews->isNotEmpty();
-
-        $photoStatus = null;
-        $photoCount = 0;
-        $pendingCount = 0;
-        $approvedCount = 0;
-        $rejectedCount = 0;
-
-        if ($hasPhotos) {
-            $photoCount = $photos->count() + $baReviews->count();
-            $rejectedCount = $photos->whereIn('photo_status', ['tracer_rejected', 'cgp_rejected'])->count()
-                + $baReviews->whereIn('review_status', [BaReview::STATUS_TRACER_REJECTED, BaReview::STATUS_CGP_REJECTED])->count();
-            $pendingCount = $photos->whereIn('photo_status', ['tracer_pending', 'cgp_pending'])->count()
-                + $baReviews->whereIn('review_status', [BaReview::STATUS_TRACER_PENDING, BaReview::STATUS_CGP_PENDING])->count();
-            $approvedCount = $photos->whereIn('photo_status', ['tracer_approved', 'cgp_approved'])->count()
-                + $baReviews->whereIn('review_status', [BaReview::STATUS_CGP_APPROVED])->count();
-
-            // Priority: rejected > pending > approved
-            if ($rejectedCount > 0) {
-                $photoStatus = 'has_rejected';
-            } elseif ($pendingCount > 0) {
-                $photoStatus = 'has_pending';
-            } elseif ($approvedCount > 0) {
-                $photoStatus = 'has_approved';
-            }
-        }
-
-        return [
-            'has_data' => $hasData,
-            'has_photos' => $hasPhotos,
-            'photo_count' => $photoCount,
-            'pending_count' => $pendingCount,
-            'approved_count' => $approvedCount,
-            'rejected_count' => $rejectedCount,
-            'photo_status' => $photoStatus,
-            'status_text' => $this->getModuleStatusText($hasData, $hasPhotos, $photoStatus),
-        ];
-    }
-
-    private function getModuleStatusText($hasData, $hasPhotos, $photoStatus): string
-    {
-        if (! $hasData) {
-            return 'No Data';
-        }
-
-        if (! $hasPhotos) {
-            return 'No Photos';
-        }
-
-        switch ($photoStatus) {
-            case 'has_rejected':
-                return 'Has Rejections';
-            case 'has_pending':
-                return 'Pending Review';
-            case 'has_approved':
-                return 'Approved';
-            default:
-                return 'Draft';
-        }
-    }
-
-    private function getDefaultSequentialStatus(): array
-    {
-        return [
-            'current_step' => 'sk',
-            'sk_completed' => false,
-            'sr_available' => false,
-            'sr_completed' => false,
-            'gas_in_available' => false,
-            'gas_in_completed' => false,
-        ];
-    }
-
     private function getPhotosForTracer($customer): array
     {
         $photos = [
@@ -819,7 +454,7 @@ class TracerApprovalController extends Controller implements HasMiddleware
             'gas_in' => [],
         ];
 
-        $sequential = $this->getSequentialStatus($customer);
+        $sequential = $this->reviewStatus->sequentialStatus($customer);
 
         // For each module, get slot completion status which includes ALL slots (uploaded + not uploaded)
         foreach (['sk', 'sr', 'gas_in'] as $module) {
@@ -891,7 +526,7 @@ class TracerApprovalController extends Controller implements HasMiddleware
             return false;
         }
 
-        $sequential = $this->getSequentialStatus($customer);
+        $sequential = $this->reviewStatus->sequentialStatus($customer);
 
         // Parallel workflow: All modules can be approved independently
         return true;

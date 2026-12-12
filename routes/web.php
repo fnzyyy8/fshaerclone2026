@@ -8,6 +8,7 @@ use App\Http\Controllers\Web\BroadcastController;
 use App\Http\Controllers\Web\CalonPelangganController;
 use App\Http\Controllers\Web\CgpApprovalController;
 use App\Http\Controllers\Web\CgpJalurApprovalController;
+use App\Http\Controllers\Web\CgpReviewController;
 use App\Http\Controllers\Web\ComprehensiveReportController;
 use App\Http\Controllers\Web\DashboardController;
 use App\Http\Controllers\Web\GasInDataController;
@@ -36,6 +37,7 @@ use App\Http\Controllers\Web\SkDataController;
 use App\Http\Controllers\Web\SrDataController;
 use App\Http\Controllers\Web\TracerApprovalController;
 use App\Http\Controllers\Web\TracerJalurApprovalController;
+use App\Http\Controllers\Web\TracerReviewController;
 use App\Http\Controllers\Web\UserSignatureController;
 use App\Http\Controllers\Web\UserTaskController;
 use Illuminate\Support\Facades\Auth;
@@ -988,7 +990,7 @@ Route::middleware(['auth', 'user.active'])->group(function () {
         ->middleware('role:tracer,admin,super_admin')
         ->group(function () {
             Route::get('/', [TracerApprovalController::class, 'index'])->name('index');
-            Route::get('/customers', [TracerApprovalController::class, 'customers'])->name('customers');
+            Route::get('/customers', [TracerReviewController::class, 'customers'])->name('customers');
             Route::get('/customers/{reffId}/photos', [TracerApprovalController::class, 'customerPhotos'])
                 ->where('reffId', '[A-Za-z0-9\-]+')
                 ->name('photos');
@@ -1031,7 +1033,7 @@ Route::middleware(['auth', 'user.active'])->group(function () {
         ->middleware('role:cgp,super_admin')
         ->group(function () {
             Route::get('/', [CgpApprovalController::class, 'index'])->name('index');
-            Route::get('/customers', [CgpApprovalController::class, 'customers'])->name('customers');
+            Route::get('/customers', [CgpReviewController::class, 'customers'])->name('customers');
             Route::get('/customers/{reffId}/photos', [CgpApprovalController::class, 'customerPhotos'])
                 ->where('reffId', '[A-Za-z0-9\-]+')
                 ->name('customer-photos');
