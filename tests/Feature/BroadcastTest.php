@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Jobs\SendBroadcastPush;
 use App\Models\Broadcast;
 use App\Models\BroadcastView;
+use App\Models\Project;
 use App\Models\User;
 use App\Services\BroadcastService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -59,11 +60,24 @@ class BroadcastTest extends TestCase
         return $broadcast;
     }
 
+    private function project(string $code): Project
+    {
+        return Project::create(['nama_proyek' => 'Proyek '.$code, 'kode_proyek' => $code]);
+    }
+
+    private function member(string $role, Project ...$projects): User
+    {
+        $user = $this->userWithRole($role);
+        $user->projects()->attach(collect($projects)->pluck('id'));
+
+        return $user;
+    }
+
     // ---------------------------------------------------------------- access
 
-    public function test_only_super_admin_can_open_the_broadcasting_page(): void
+    public function test_only_admins_can_open_the_broadcasting_page(): void
     {
-        $this->actingAs($this->userWithRole('admin'))
+        $this->actingAs($this->userWithRole('sk'))
             ->get(route('admin.broadcasts.index'))
             ->assertRedirect();
 
@@ -72,32 +86,52 @@ class BroadcastTest extends TestCase
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
                 ->component('admin/Broadcasts', false)
-                ->has('broadcasts', 0)
-                ->has('users', 2)
+                ->has('broadcastList', 0)
+                ->has('users', 2) // the super admin and the sk account: every active account
+                ->where('canTargetAll', true)
                 ->has('durations', count(Broadcast::DURATIONS))
             );
     }
 
-    public function test_admin_cannot_create_or_delete_broadcasts(): void
+    public function test_admin_sees_only_their_projects_and_members_on_the_page(): void
     {
-        $admin = $this->userWithRole('admin');
-        $broadcast = $this->makeBroadcast();
+        [$mine, $other] = [$this->project('A'), $this->project('B')];
+        $admin = $this->member('admin', $mine);
+        $member = $this->member('sk', $mine);
+        $this->member('sk', $other);
 
         $this->actingAs($admin)
-            ->postJson(route('admin.broadcasts.store'), [
-                'message' => 'x', 'display_mode' => 'once', 'duration' => '1d', 'audience' => 'all',
-            ])
-            ->assertForbidden();
-
-        $this->actingAs($admin)->deleteJson(route('admin.broadcasts.destroy', $broadcast))->assertForbidden();
-
-        $this->assertSame(1, Broadcast::count());
+            ->get(route('admin.broadcasts.index'))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('canTargetAll', false)
+                ->has('projects', 1)
+                ->where('projects.0.id', $mine->id)
+                ->has('users', 2)
+                ->where('users', fn ($users) => collect($users)->pluck('id')->sort()->values()->all()
+                    === collect([$admin->id, $member->id])->sort()->values()->all())
+            );
     }
 
-    public function test_sidebar_shows_broadcasting_only_to_super_admin(): void
+    public function test_the_broadcasting_page_does_not_turn_its_list_into_popups(): void
+    {
+        $project = $this->project('A');
+        $broadcast = $this->makeBroadcast(['audience' => Broadcast::AUDIENCE_PROJECTS]);
+        $broadcast->projects()->attach($project->id);
+
+        // The super admin is not a member: the list shows it, the popups do not.
+        $this->actingAs($this->superAdmin)
+            ->get(route('admin.broadcasts.index'))
+            ->assertInertia(fn (Assert $page) => $page
+                ->has('broadcastList', 1)
+                ->has('broadcasts', 0)
+            );
+    }
+
+    public function test_sidebar_shows_broadcasting_to_admins(): void
     {
         $this->assertContains(route('admin.broadcasts.index'), $this->sidebarHrefs($this->superAdmin));
-        $this->assertNotContains(route('admin.broadcasts.index'), $this->sidebarHrefs($this->userWithRole('admin')));
+        $this->assertContains(route('admin.broadcasts.index'), $this->sidebarHrefs($this->userWithRole('admin')));
     }
 
     /** Every link href in the sidebar the user sees on an Inertia page. */
@@ -116,6 +150,116 @@ class BroadcastTest extends TestCase
             });
 
         return $hrefs;
+    }
+
+    // ---------------------------------------------------------------- projects
+
+    public function test_project_broadcast_reaches_current_and_later_members_only(): void
+    {
+        [$mine, $other] = [$this->project('A'), $this->project('B')];
+        $admin = $this->member('admin', $mine);
+        $member = $this->member('sk', $mine);
+        $outsider = $this->member('sk', $other);
+
+        $this->actingAs($admin)
+            ->post(route('admin.broadcasts.store'), [
+                'message' => 'Apel proyek A',
+                'display_mode' => Broadcast::MODE_ONCE,
+                'duration' => '1d',
+                'audience' => Broadcast::AUDIENCE_PROJECTS,
+                'project_ids' => [$mine->id],
+            ])
+            ->assertSessionHasNoErrors();
+
+        $broadcast = Broadcast::sole();
+        $this->assertSame([$mine->id], $broadcast->projects()->pluck('projects.id')->all());
+        $this->assertCount(1, $this->service()->pendingFor($member));
+        $this->assertCount(0, $this->service()->pendingFor($outsider));
+
+        // Joining the project later is enough to see it while it is active.
+        $outsider->projects()->attach($mine->id);
+        $this->assertCount(1, $this->service()->pendingFor($outsider));
+        $this->assertSame(3, $this->service()->progress($broadcast)['target']);
+    }
+
+    public function test_admin_cannot_address_everyone_or_another_project(): void
+    {
+        [$mine, $other] = [$this->project('A'), $this->project('B')];
+        $admin = $this->member('admin', $mine);
+        $outsider = $this->member('sk', $other);
+        $fields = ['message' => 'x', 'display_mode' => 'once', 'duration' => '1d'];
+
+        $this->actingAs($admin);
+        $this->postJson(route('admin.broadcasts.store'), [...$fields, 'audience' => 'all'])
+            ->assertJsonValidationErrors('audience');
+        $this->postJson(route('admin.broadcasts.store'), [...$fields, 'audience' => 'projects', 'project_ids' => [$other->id]])
+            ->assertJsonValidationErrors('project_ids.0');
+        $this->postJson(route('admin.broadcasts.store'), [...$fields, 'audience' => 'projects'])
+            ->assertJsonValidationErrors('project_ids');
+        $this->postJson(route('admin.broadcasts.store'), [...$fields, 'audience' => 'selected', 'recipients' => [$outsider->id]])
+            ->assertJsonValidationErrors('project_ids');
+        $this->postJson(route('admin.broadcasts.store'), [
+            ...$fields, 'audience' => 'selected', 'project_ids' => [$mine->id], 'recipients' => [$outsider->id],
+        ])->assertJsonValidationErrors('recipients');
+
+        $this->assertSame(0, Broadcast::count());
+    }
+
+    public function test_admin_picks_accounts_of_their_project(): void
+    {
+        $mine = $this->project('A');
+        $admin = $this->member('admin', $mine);
+        $member = $this->member('sk', $mine);
+
+        $this->actingAs($admin)
+            ->post(route('admin.broadcasts.store'), [
+                'message' => 'Khusus Anda',
+                'display_mode' => 'once',
+                'duration' => '1d',
+                'audience' => Broadcast::AUDIENCE_SELECTED,
+                'project_ids' => [$mine->id],
+                'recipients' => [$member->id],
+            ])
+            ->assertSessionHasNoErrors();
+
+        $broadcast = Broadcast::sole();
+        $this->assertSame([$member->id], $broadcast->recipients()->pluck('users.id')->all());
+        $this->assertSame([$mine->id], $broadcast->projects()->pluck('projects.id')->all());
+    }
+
+    public function test_admin_manages_other_admins_broadcasts_of_their_project_but_not_super_admin_ones(): void
+    {
+        [$mine, $other] = [$this->project('A'), $this->project('B')];
+        $admin = $this->member('admin', $mine);
+        $colleague = $this->member('admin', $mine, $other);
+
+        $fromColleague = $this->makeBroadcast(['audience' => Broadcast::AUDIENCE_PROJECTS, 'created_by' => $colleague->id]);
+        $fromColleague->projects()->attach($mine->id);
+        $otherProject = $this->makeBroadcast(['audience' => Broadcast::AUDIENCE_PROJECTS, 'created_by' => $colleague->id]);
+        $otherProject->projects()->attach($other->id);
+        $fromSuperAdmin = $this->makeBroadcast(['audience' => Broadcast::AUDIENCE_PROJECTS]);
+        $fromSuperAdmin->projects()->attach($mine->id);
+        $this->makeBroadcast(); // super admin, everyone
+
+        $this->actingAs($admin)
+            ->get(route('admin.broadcasts.index'))
+            ->assertInertia(fn (Assert $page) => $page
+                ->has('broadcastList', 1)
+                ->where('broadcastList.0.id', $fromColleague->id)
+                ->where('broadcastList.0.projects', ['Proyek A'])
+            );
+
+        $this->deleteJson(route('admin.broadcasts.destroy', $fromSuperAdmin))->assertForbidden();
+        $this->deleteJson(route('admin.broadcasts.destroy', $otherProject))->assertForbidden();
+        $this->delete(route('admin.broadcasts.destroy', $fromColleague))->assertRedirect(route('admin.broadcasts.index'));
+
+        $this->assertModelMissing($fromColleague);
+        $this->assertSame(3, Broadcast::count());
+
+        // The super admin still sees everything.
+        $this->actingAs($this->superAdmin)
+            ->get(route('admin.broadcasts.index'))
+            ->assertInertia(fn (Assert $page) => $page->has('broadcastList', 3));
     }
 
     // ---------------------------------------------------------------- create

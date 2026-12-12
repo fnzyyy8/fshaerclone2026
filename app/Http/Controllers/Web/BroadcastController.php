@@ -4,8 +4,9 @@ namespace App\Http\Controllers\Web;
 
 use App\Http\Requests\Broadcast\StoreBroadcastRequest;
 use App\Http\Resources\Broadcast\BroadcastAdminResource;
-use App\Http\Resources\User\UserOptionResource;
+use App\Http\Resources\Broadcast\BroadcastRecipientOptionResource;
 use App\Models\Broadcast;
+use App\Models\Project;
 use App\Services\BroadcastService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -19,15 +20,23 @@ class BroadcastController extends WebController
         private readonly BroadcastService $broadcasts
     ) {}
 
-    public function index(): InertiaResponse
+    public function index(Request $request): InertiaResponse
     {
-        $broadcasts = $this->broadcasts->adminList()->map(
+        $user = $request->user();
+        $broadcasts = $this->broadcasts->adminList($user)->map(
             fn (Broadcast $broadcast) => new BroadcastAdminResource($broadcast, $this->broadcasts->progress($broadcast))->resolve()
         );
 
         return $this->render('admin/Broadcasts', [
-            'broadcasts' => $broadcasts,
-            'users' => UserOptionResource::collection($this->broadcasts->recipientOptions()),
+            // Not "broadcasts": that name is the shared prop of the popups (HandleInertiaRequests).
+            'broadcastList' => $broadcasts,
+            'users' => BroadcastRecipientOptionResource::collection($this->broadcasts->recipientOptions($user)),
+            'projects' => $this->broadcasts->projectOptions($user)->map(fn (Project $project) => [
+                'id' => $project->id,
+                'name' => $project->nama_proyek,
+            ])->values(),
+            // Only a super admin may address every active account.
+            'canTargetAll' => $user->isSuperAdmin(),
             'durations' => Broadcast::durationOptions(),
         ]);
     }
@@ -39,8 +48,11 @@ class BroadcastController extends WebController
         return $this->success('Broadcast has been created.', 'admin.broadcasts.index');
     }
 
-    public function destroy(Broadcast $broadcast): RedirectResponse
+    public function destroy(Request $request, Broadcast $broadcast): RedirectResponse
     {
+        // An admin deletes only broadcasts of their projects, never a super admin's.
+        abort_unless($this->broadcasts->canManage($broadcast, $request->user()), 403);
+
         $this->broadcasts->delete($broadcast);
 
         return $this->success('Broadcast has been deleted.', 'admin.broadcasts.index');
@@ -52,7 +64,7 @@ class BroadcastController extends WebController
         return response()->json(['recorded' => $this->broadcasts->markSeen($broadcast, $request->user())]);
     }
 
-    /** Images are served through this route so only addressed users (and super admins) can load them. */
+    /** Images are served through this route so only addressed users (and whoever manages the broadcast) can load them. */
     public function image(Request $request, Broadcast $broadcast): Response
     {
         $path = $this->broadcasts->imagePathFor($broadcast, $request->user());

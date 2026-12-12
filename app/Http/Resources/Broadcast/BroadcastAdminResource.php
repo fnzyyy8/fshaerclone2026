@@ -7,8 +7,8 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
 /**
- * One row of the super admin Broadcasting page (admin/Broadcasts.vue, type BroadcastRow).
- * Needs `creator` loaded and `recipients_count`; progress is counted by BroadcastService
+ * One row of the Broadcasting page (admin/Broadcasts.vue, type BroadcastRow).
+ * Needs `creator` and `projects` loaded and `recipients_count`; progress is counted by BroadcastService
  * and passed in, so this class runs no query.
  *
  * @mixin Broadcast
@@ -30,9 +30,12 @@ class BroadcastAdminResource extends JsonResource
             'image' => $this->image_path ? route('broadcasts.image', $this->resource) : null,
             'is_once' => $this->isOnce(),
             'expired' => $this->expires_at->isPast(),
-            'audience_label' => $this->audience === Broadcast::AUDIENCE_ALL
-                ? 'Semua akun aktif'
-                : $this->recipients_count.' akun dipilih',
+            'audience_label' => match ($this->audience) {
+                Broadcast::AUDIENCE_ALL => 'Semua akun aktif',
+                Broadcast::AUDIENCE_PROJECTS => 'Semua anggota proyek',
+                default => $this->recipients_count.' akun dipilih',
+            },
+            'projects' => $this->projects->pluck('nama_proyek')->values(),
             'progress' => $this->progress,
             'expires_at' => $this->expires_at->copy()->setTimezone(Broadcast::DISPLAY_TZ)->translatedFormat('d M Y H:i'),
             'creator' => $this->creator?->full_name ?: $this->creator?->name ?: '-',
