@@ -81,7 +81,8 @@ class ModuleSelectorRedirectTest extends TestCase
         }
     }
 
-    public function test_jalur_role_without_signature_goes_directly_to_module_selector(): void
+    // JALUR DINONAKTIFKAN: selama modul Jalur dimatikan, akun jalur masuk ke /dashboard.
+    public function test_jalur_role_goes_to_the_dashboard_while_jalur_is_disabled(): void
     {
         $user = User::factory()->create();
         $user->assignRole('jalur');
@@ -92,20 +93,14 @@ class ModuleSelectorRedirectTest extends TestCase
         ])
             ->assertOk()
             ->assertJsonPath('success', true)
-            ->assertJsonPath('redirect', '/pilih-modul');
+            ->assertJsonPath('redirect', '/dashboard');
 
-        $this->actingAs($user)
-            ->get('/pilih-modul')
-            ->assertOk();
-
-        $this->actingAs($user)
-            ->get('/setup-tanda-tangan')
-            ->assertRedirect('/pilih-modul');
+        $this->actingAs($user)->get('/jalur')->assertNotFound();
     }
 
     public function test_field_module_roles_with_signature_redirect_to_module_selector_on_login(): void
     {
-        foreach (['customer_inputer', 'sk', 'sr', 'gas_in', 'jalur'] as $role) {
+        foreach (['customer_inputer', 'sk', 'sr', 'gas_in' /* , 'jalur' JALUR DINONAKTIFKAN */] as $role) {
             $user = User::factory()->create();
             $user->assignRole($role);
             $this->attachDummySignature($user);
@@ -163,19 +158,14 @@ class ModuleSelectorRedirectTest extends TestCase
         $this->assertEqualsCanonicalizing([route('sr.create'), route('gas-in.create')], $this->createUrls($user));
     }
 
-    public function test_jalur_role_sees_only_jalur_create_buttons(): void
+    // JALUR DINONAKTIFKAN: modul Jalur tidak tampil di pemilih modul.
+    public function test_jalur_role_sees_no_create_buttons_while_jalur_is_disabled(): void
     {
         $user = User::factory()->create();
         $user->assignRole('jalur');
         $this->attachDummySignature($user);
 
-        $this->assertEqualsCanonicalizing([
-            route('jalur.lowering.create'),
-            route('jalur.joint.create'),
-            route('jalur.clusters.create'),
-            route('jalur.line-numbers.create'),
-            route('jalur.joint-numbers.create'),
-        ], $this->createUrls($user));
+        $this->assertSame([], $this->createUrls($user));
     }
 
     public function test_admin_and_cgp_keep_existing_login_redirects(): void

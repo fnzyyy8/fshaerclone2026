@@ -56,7 +56,8 @@ class TracerApprovalController extends Controller implements HasMiddleware
                     'title' => 'Tracer Approval Dashboard',
                     'subtitle' => 'Review dan approve foto dari SK, SR, Gas In, dan Jalur',
                     'customers_url' => route('approvals.tracer.customers'),
-                    'jalur_url' => route('approvals.tracer.jalur-photos'),
+                    // JALUR DINONAKTIFKAN: route('approvals.tracer.jalur-photos')
+                    'jalur_url' => null,
                 ],
                 'stats' => [
                     ['label' => 'Total Pending', 'value' => $stats['total_pending'], 'color' => 'red'],

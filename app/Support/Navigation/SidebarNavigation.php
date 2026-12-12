@@ -151,16 +151,17 @@ class SidebarNavigation
     private function top(): array
     {
         return [
-            $this->any(['customer_inputer', 'sk', 'sr', 'gas_in', 'jalur']) && ! $this->any(['admin', 'super_admin', 'tracer', 'cgp'])
+            $this->any(['customer_inputer', 'sk', 'sr', 'gas_in' /* , 'jalur' JALUR DINONAKTIFKAN */]) && ! $this->any(['admin', 'super_admin', 'tracer', 'cgp'])
                 ? $this->link('Pilih Modul', 'th-large', 'module.selector', $this->is('module.selector'))
                 : null,
 
             $this->any(['admin', 'cgp', 'tracer', 'super_admin', 'jalur'])
                 ? $this->group('Dashboard', 'chart-pie', [
                     $this->link('Dashboard Utama', 'tachometer-alt', 'dashboard', $this->is('dashboard')),
-                    $this->any(['admin', 'super_admin', 'jalur'])
-                        ? $this->link('Dashboard Jalur', 'chart-line', 'jalur.dashboard', $this->is('jalur.dashboard'))
-                        : null,
+                    // JALUR DINONAKTIFKAN: menu Jalur disembunyikan sementara (route-nya dikomentari di routes/web.php).
+                    // $this->any(['admin', 'super_admin', 'jalur'])
+                    //     ? $this->link('Dashboard Jalur', 'chart-line', 'jalur.dashboard', $this->is('jalur.dashboard'))
+                    //     : null,
                 ])
                 : null,
 
@@ -175,34 +176,35 @@ class SidebarNavigation
      */
     private function modules(): array
     {
-        $jalurActive = $this->is('jalur.*') && ! $this->is('jalur.reports*') && ! $this->is('jalur.dashboard');
-
-        $jalurChildren = [
-            $this->link('Clusters', 'layer-group', 'jalur.clusters.index', $this->is('jalur.clusters.*')),
-            $this->link('Line Numbers', 'list-ol', 'jalur.line-numbers.index', $this->is('jalur.line-numbers.*')),
-            $this->link('Lowering Data', 'arrow-down', 'jalur.lowering.index', $this->is('jalur.lowering.*')),
-            $this->link('Joint Data', 'link', 'jalur.joint.index', $this->is('jalur.joint.*')),
-            $this->link('Joint Numbers', 'hashtag', 'jalur.joint-numbers.index', $this->is('jalur.joint-numbers.*')),
-        ];
+        // JALUR DINONAKTIFKAN: menu Jalur disembunyikan sementara (route-nya dikomentari di routes/web.php).
+        // $jalurActive = $this->is('jalur.*') && ! $this->is('jalur.reports*') && ! $this->is('jalur.dashboard');
+        //
+        // $jalurChildren = [
+        //     $this->link('Clusters', 'layer-group', 'jalur.clusters.index', $this->is('jalur.clusters.*')),
+        //     $this->link('Line Numbers', 'list-ol', 'jalur.line-numbers.index', $this->is('jalur.line-numbers.*')),
+        //     $this->link('Lowering Data', 'arrow-down', 'jalur.lowering.index', $this->is('jalur.lowering.*')),
+        //     $this->link('Joint Data', 'link', 'jalur.joint.index', $this->is('jalur.joint.*')),
+        //     $this->link('Joint Numbers', 'hashtag', 'jalur.joint-numbers.index', $this->is('jalur.joint-numbers.*')),
+        // ];
 
         $items = [
             $this->any(['admin', 'sk', 'sr', 'gas_in', 'super_admin']) ? $this->heading('MODULES') : null,
             $this->any(['sk', 'admin', 'super_admin']) ? $this->link('SK Form', 'fire', 'sk.index', $this->is('sk.*')) : null,
             $this->any(['sr', 'admin', 'super_admin']) ? $this->link('SR Form', 'house-user', 'sr.index', $this->is('sr.*')) : null,
             $this->any(['gas_in', 'admin', 'super_admin']) ? $this->link('Gas In Form', 'gas-pump', 'gas-in.index', $this->is('gas-in.*')) : null,
-            $this->any(['hse', 'admin', 'super_admin']) ? $this->link('HSE Daily Reports', 'hard-hat', 'hse.daily-reports.index', $this->is('hse.*')) : null,
+            // $this->any(['hse', 'admin', 'super_admin']) ? $this->link('HSE Daily Reports', 'hard-hat', 'hse.daily-reports.index', $this->is('hse.*')) : null, // HSE DINONAKTIFKAN
         ];
 
-        if ($this->any(['admin', 'super_admin'])) {
-            $items[] = $this->group('Jalur Management', 'road', [
-                ...$jalurChildren,
-                $this->link('Fitting Types', 'cogs', 'jalur.fitting-types.index', $this->is('jalur.fitting-types.*')),
-                $this->link('Test Packages', 'vial', 'jalur.test-package.index', $this->is('jalur.test-package.*')),
-            ], ['active' => $jalurActive]);
-        } elseif ($this->any(['jalur'])) {
-            $items[] = $this->group('Jalur Management', 'road', $jalurChildren, ['active' => $jalurActive]);
-            $items[] = $this->link('Laporan Jalur', 'chart-bar', 'jalur.reports', $this->is('jalur.reports*'));
-        }
+        // if ($this->any(['admin', 'super_admin'])) {
+        //     $items[] = $this->group('Jalur Management', 'road', [
+        //         ...$jalurChildren,
+        //         $this->link('Fitting Types', 'cogs', 'jalur.fitting-types.index', $this->is('jalur.fitting-types.*')),
+        //         $this->link('Test Packages', 'vial', 'jalur.test-package.index', $this->is('jalur.test-package.*')),
+        //     ], ['active' => $jalurActive]);
+        // } elseif ($this->any(['jalur'])) {
+        //     $items[] = $this->group('Jalur Management', 'road', $jalurChildren, ['active' => $jalurActive]);
+        //     $items[] = $this->link('Laporan Jalur', 'chart-bar', 'jalur.reports', $this->is('jalur.reports*'));
+        // }
 
         return $items;
     }
@@ -217,40 +219,43 @@ class SidebarNavigation
         ];
 
         if ($this->any(['tracer', 'admin', 'super_admin'])) {
-            [$customers, $jalur] = $this->pendingCounts(['tracer_pending', 'draft']);
+            [$customers] = $this->pendingCounts(['tracer_pending', 'draft']);
             $items[] = $this->group('Tracer Review', 'search', [
                 $this->link('Calon Pelanggan (SK, SR, Gas In)', 'users', 'approvals.tracer.customers',
                     $this->is('approvals.tracer.customers', 'approvals.tracer.customer-photos'),
                     $this->badge($customers, 'bg-blue-500')),
-                $this->link('Jalur (Lowering, Joint)', 'road', 'approvals.tracer.jalur.clusters',
-                    $this->is('approvals.tracer.jalur.*'), $this->badge($jalur, 'bg-blue-500')),
-            ], ['active' => $this->is('approvals.tracer.*'), ...$this->badge($customers + $jalur, 'bg-blue-500')]);
+                // JALUR DINONAKTIFKAN: menu Jalur disembunyikan sementara (route-nya dikomentari di routes/web.php).
+                // $this->link('Jalur (Lowering, Joint)', 'road', 'approvals.tracer.jalur.clusters',
+                //     $this->is('approvals.tracer.jalur.*'), $this->badge($jalur, 'bg-blue-500')),
+            ], ['active' => $this->is('approvals.tracer.*'), ...$this->badge($customers, 'bg-blue-500')]);
         }
 
         if ($this->any(['cgp', 'super_admin'])) {
-            [$customers, $jalur] = $this->pendingCounts(['cgp_pending', 'tracer_approved']);
+            [$customers] = $this->pendingCounts(['cgp_pending', 'tracer_approved']);
             $items[] = $this->group('CGP Review', 'clipboard-check', [
                 $this->link('Calon Pelanggan (SK, SR, Gas In)', 'users', 'approvals.cgp.customers',
                     $this->is('approvals.cgp.customers', 'approvals.cgp.customer-photos'),
                     $this->badge($customers, 'bg-green-500')),
-                $this->link('Jalur (Lowering, Joint)', 'road', 'approvals.cgp.jalur.clusters',
-                    $this->is('approvals.cgp.jalur.*'), $this->badge($jalur, 'bg-green-500')),
-            ], ['active' => $this->is('approvals.cgp.*'), ...$this->badge($customers + $jalur, 'bg-green-500')]);
+                // JALUR DINONAKTIFKAN: menu Jalur disembunyikan sementara (route-nya dikomentari di routes/web.php).
+                // $this->link('Jalur (Lowering, Joint)', 'road', 'approvals.cgp.jalur.clusters',
+                //     $this->is('approvals.cgp.jalur.*'), $this->badge($jalur, 'bg-green-500')),
+            ], ['active' => $this->is('approvals.cgp.*'), ...$this->badge($customers, 'bg-green-500')]);
         }
 
-        if ($this->any(['jalur']) && ! $this->any(['cgp', 'super_admin'])) {
-            [, $jalur] = $this->pendingCounts(['cgp_pending', 'tracer_approved']);
-            $items[] = $this->heading('APPROVAL');
-            $items[] = $this->link('CGP Review - Jalur', 'clipboard-check', 'approvals.cgp.jalur.clusters',
-                $this->is('approvals.cgp.jalur.*'), ['badge' => $jalur, 'badgeClass' => 'bg-green-500']);
-        }
+        // JALUR DINONAKTIFKAN: menu Jalur disembunyikan sementara (route-nya dikomentari di routes/web.php).
+        // if ($this->any(['jalur']) && ! $this->any(['cgp', 'super_admin'])) {
+        //     [, $jalur] = $this->pendingCounts(['cgp_pending', 'tracer_approved']);
+        //     $items[] = $this->heading('APPROVAL');
+        //     $items[] = $this->link('CGP Review - Jalur', 'clipboard-check', 'approvals.cgp.jalur.clusters',
+        //         $this->is('approvals.cgp.jalur.*'), ['badge' => $jalur, 'badgeClass' => 'bg-green-500']);
+        // }
 
         if ($this->any(['admin', 'super_admin'])) {
             $items[] = $this->link('Notifications', 'bell', 'notifications.index', $this->is('notifications.*'));
             $items[] = $this->group('Reports', 'chart-bar', [
                 $this->link('Laporan Dashboard', 'tachometer-alt', 'reports.dashboard', $this->is('reports.dashboard')),
                 $this->link('Laporan Komprehensif', 'file-alt', 'reports.comprehensive', $this->is('reports.comprehensive')),
-                $this->link('Laporan Jalur', 'road', 'jalur.reports', $this->is('jalur.reports*')),
+                // $this->link('Laporan Jalur', 'road', 'jalur.reports', $this->is('jalur.reports*')), // JALUR DINONAKTIFKAN
                 $this->link('PILOT Comparison', 'balance-scale', 'pilot-comparison.index', $this->is('pilot-comparison.*')),
             ]);
         }

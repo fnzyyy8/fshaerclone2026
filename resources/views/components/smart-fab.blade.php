@@ -37,7 +37,7 @@
         if(!$isOnGasIn) $actions[] = ['route' => 'gas-in.index', 'label' => 'Gas In', 'icon' => 'fa-gas-pump', 'color' => 'orange'];
         if(!$isOnApprovals) $actions[] = ['route' => 'approvals.cgp.index', 'label' => 'CGP Approval', 'icon' => 'fa-check-circle', 'color' => 'purple'];
         if(!$isOnPhotos) $actions[] = ['route' => 'photos.index', 'label' => 'Photo Review', 'icon' => 'fa-clipboard-check', 'color' => 'indigo'];
-        if(!$isOnJalur) $actions[] = ['route' => 'jalur.index', 'label' => 'Jalur', 'icon' => 'fa-road', 'color' => 'teal'];
+        // if(!$isOnJalur) $actions[] = ['route' => 'jalur.index', 'label' => 'Jalur', 'icon' => 'fa-road', 'color' => 'teal']; // JALUR DINONAKTIFKAN
 
         // Create actions - tampil dari mana saja selama TIDAK di create page (untuk super_admin/admin bisa create dari mana saja)
         if(!$isOnCustomerCreate) $actions[] = ['route' => 'customers.create', 'label' => 'Add Customer', 'icon' => 'fa-user-plus', 'color' => 'blue'];
@@ -79,7 +79,7 @@
 
         // Jalur Role
         if($user->hasRole('jalur')) {
-            if(!$isOnJalur) $actions[] = ['route' => 'jalur.index', 'label' => 'Jalur', 'icon' => 'fa-road', 'color' => 'teal'];
+            // if(!$isOnJalur) $actions[] = ['route' => 'jalur.index', 'label' => 'Jalur', 'icon' => 'fa-road', 'color' => 'teal']; // JALUR DINONAKTIFKAN
         }
 
         // SK Officer Role

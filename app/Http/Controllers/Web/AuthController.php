@@ -21,7 +21,7 @@ class AuthController extends Controller
         'sk',
         'sr',
         'gas_in',
-        'jalur',
+        // 'jalur', // JALUR DINONAKTIFKAN: akun jalur ke /dashboard, bukan pemilih modul
     ];
 
     public const SIGNATURE_PROMPT_ROLES = [
