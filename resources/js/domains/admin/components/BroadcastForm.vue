@@ -1,11 +1,12 @@
 <script setup lang="ts">
-import { mdiBullhorn, mdiEye, mdiImageOutline, mdiInformationOutline, mdiSend } from '@mdi/js';
+import { mdiBullhorn, mdiEye, mdiInformationOutline, mdiSend } from '@mdi/js';
 import { useForm } from '@inertiajs/vue3';
 import { computed, onBeforeUnmount, ref } from 'vue';
 import RecipientPicker from '@/domains/admin/components/RecipientPicker.vue';
 import type { BroadcastPreviewItem, BroadcastUserOption } from '@/domains/admin/types/broadcast';
 import DatePickerField from '@/shared/components/form/DatePickerField.vue';
 import FormErrorSummary from '@/shared/components/form/FormErrorSummary.vue';
+import PhotoUploadField from '@/shared/components/photo/PhotoUploadField.vue';
 import type { FilterOption } from '@/shared/components/ui/FilterSelect.vue';
 
 // "Broadcast Baru" form: text and/or image, display mode, duration, recipients.
@@ -28,9 +29,7 @@ const form = useForm({
 const imagePreview = ref<string | null>(null);
 const canPreview = computed(() => form.message.trim() !== '' || imagePreview.value !== null);
 
-/** v-file-input gives a File, an array (cleared: []) or null. */
-function setImage(value: File | File[] | null | undefined): void {
-    const file = Array.isArray(value) ? (value[0] ?? null) : (value ?? null);
+function setImage(file: File | null): void {
     if (imagePreview.value) URL.revokeObjectURL(imagePreview.value);
     form.image = file;
     imagePreview.value = file ? URL.createObjectURL(file) : null;
@@ -94,23 +93,17 @@ const notifyOptions = [
                     :error-messages="form.errors.message"
                 />
 
-                <div>
-                    <v-file-input
-                        :model-value="form.image"
-                        label="Gambar (opsional)"
-                        accept="image/jpeg,image/png,image/webp"
-                        :prepend-icon="''"
-                        :prepend-inner-icon="mdiImageOutline"
-                        hint="JPG, PNG, atau WEBP, maks 2 MB"
-                        persistent-hint
-                        clearable
-                        :error-messages="form.errors.image"
-                        @update:model-value="setImage"
-                    />
-                    <div v-if="imagePreview" class="mt-2 overflow-hidden rounded-lg border border-gray-200 bg-gray-50">
-                        <img :src="imagePreview" alt="Pratinjau gambar" class="max-h-48 w-full object-contain" />
-                    </div>
-                </div>
+                <PhotoUploadField
+                    :model-value="form.image"
+                    label="Gambar (opsional)"
+                    field="broadcast_image"
+                    :accept="['image/jpeg', 'image/png', 'image/webp']"
+                    :max-size-mb="2"
+                    hint="JPG, PNG, atau WEBP, maks 2 MB"
+                    compact
+                    :error-messages="form.errors.image"
+                    @update:model-value="setImage"
+                />
 
                 <v-alert type="info" variant="tonal" density="compact" :icon="mdiInformationOutline" class="text-xs">
                     Isi pesan, gambar, atau keduanya.

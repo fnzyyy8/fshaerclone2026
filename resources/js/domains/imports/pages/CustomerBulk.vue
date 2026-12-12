@@ -4,6 +4,7 @@ import { Head, router, setLayoutProps, useForm } from '@inertiajs/vue3';
 import BulkImportGuide from '@/domains/imports/components/BulkImportGuide.vue';
 import BulkImportReport from '@/domains/imports/components/BulkImportReport.vue';
 import type { BulkPreview, BulkResults } from '@/domains/imports/types/import';
+import PhotoUploadField from '@/shared/components/photo/PhotoUploadField.vue';
 import PageHeader from '@/shared/components/ui/PageHeader.vue';
 
 // /customers/import-bulk-data — was resources/views/imports/calon-pelanggan-bulk.blade.php.
@@ -37,16 +38,15 @@ function commitPreview(): void {
 
         <v-card variant="flat" rounded="xl" border class="shadow-xs">
             <form class="space-y-4 p-6" @submit.prevent="submit('preview')">
-            <v-file-input
-                :model-value="form.file"
+            <PhotoUploadField
+                v-model="form.file"
                 label="Pilih File (.xlsx / .xls / .csv) *"
-                accept=".xlsx,.xls,.csv"
-                prepend-icon=""
-                prepend-inner-icon="$file"
+                field="import_file"
+                :accept="['.xlsx', '.xls', '.csv']"
+                :max-size-mb="5"
                 hint="Maksimal ukuran file: 5MB"
-                persistent-hint
+                compact
                 :error-messages="form.errors.file"
-                @update:model-value="(file) => (form.file = (Array.isArray(file) ? file[0] : file) ?? null)"
             />
             <div class="pt-2 text-sm">
                 <v-checkbox v-model="form.force_update" label="Force Update (Timpa Data yang Sudah Ada)" color="primary" density="compact" hide-details />

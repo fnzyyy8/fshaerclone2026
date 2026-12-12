@@ -10,25 +10,33 @@ import { renderPdfThumbnail } from '@/shared/utils/pdf-thumbnail';
 // One photo slot of an upload form: click or drag-drop a file, or take a photo
 // with GeoCamera ("Foto ..." slots only). Shows an image / PDF thumbnail preview.
 // v-model holds the picked File (null when empty). Same rules as the
-// photo slots of sk/sr/gas-in create & edit.
+// photo slots of sk/sr/gas-in create & edit. Also used for non-photo uploads
+// (broadcast image, SPK file, Excel imports): other files show an icon, no preview.
 
 const props = withDefaults(
     defineProps<{
         label: string;
         /** Field name, used as the camera file name. */
         field: string;
-        /** Accepted MIME types, e.g. ['image/*', 'application/pdf']. */
+        /** Accepted MIME types or extensions, e.g. ['image/*', 'application/pdf', '.xlsx']. */
         accept?: string[];
         maxSizeMb?: number;
         disabled?: boolean;
         /** Shown under the drop zone while disabled. */
         disabledMessage?: string;
+        /** Extra line under "Accept: ...", e.g. the size limit. */
+        hint?: string;
+        /** Validation error(s), e.g. form.errors.file. */
+        errorMessages?: string | string[];
+        /** Smaller drop zone for forms where 250px is too tall. */
+        compact?: boolean;
     }>(),
     {
         accept: () => ['image/*'],
         maxSizeMb: 35,
         disabled: false,
         disabledMessage: 'Isi Reference ID terlebih dahulu',
+        compact: false,
     },
 );
 
@@ -42,6 +50,8 @@ const viewerOpen = ref(false);
 
 const acceptString = computed(() => props.accept.join(','));
 const isPdf = computed(() => file.value?.type === 'application/pdf');
+const isImage = computed(() => !!file.value?.type.startsWith('image/'));
+const errors = computed(() => [props.errorMessages ?? []].flat().filter((m) => !!m));
 const showCamera = computed(() => isCameraSlot(props.label));
 
 let objectUrl: string | null = null;
@@ -68,7 +78,7 @@ watch(
             if (file.value === current) {
                 preview.value = thumbnail;
             }
-        } else {
+        } else if (current.type.startsWith('image/')) {
             objectUrl = URL.createObjectURL(current);
             preview.value = objectUrl;
         }
@@ -79,9 +89,13 @@ watch(
 onBeforeUnmount(revokeObjectUrl);
 
 function isAccepted(candidate: File): boolean {
-    return props.accept.some((type) =>
-        type.endsWith('/*') ? candidate.type.startsWith(type.slice(0, -1)) : candidate.type === type,
-    );
+    const name = candidate.name.toLowerCase();
+    return props.accept.some((type) => {
+        if (type.startsWith('.')) {
+            return name.endsWith(type.toLowerCase());
+        }
+        return type.endsWith('/*') ? candidate.type.startsWith(type.slice(0, -1)) : candidate.type === type;
+    });
 }
 
 function take(candidate: File): void {
@@ -140,76 +154,88 @@ function openPreview(): void {
 </script>
 
 <template>
-    <div
-        class="min-h-[250px] rounded-lg border-2 border-dashed p-4 transition"
-        :class="[
-            disabled
-                ? 'cursor-not-allowed border-gray-200 bg-gray-50'
-                : dragging
-                  ? 'scale-105 border-blue-400 bg-blue-50 shadow-lg'
-                  : file
-                    ? 'border-green-300 bg-green-50'
-                    : 'cursor-pointer border-gray-300 bg-gray-50 hover:border-gray-400 hover:bg-gray-100',
-        ]"
-        @click="openDialog"
-        @dragover.prevent="dragging = !disabled"
-        @dragleave.prevent="dragging = false"
-        @drop.prevent="onDrop"
-    >
-        <input ref="input" type="file" class="hidden" :accept="acceptString" :disabled="disabled" @change="onChange" />
+    <div>
+        <div
+            class="rounded-lg border-2 border-dashed p-4 transition"
+            :class="[
+                compact ? 'min-h-[160px]' : 'min-h-[250px]',
+                disabled
+                    ? 'cursor-not-allowed border-gray-200 bg-gray-50'
+                    : dragging
+                      ? 'scale-105 border-blue-400 bg-blue-50 shadow-lg'
+                      : errors.length
+                        ? 'cursor-pointer border-red-300 bg-red-50'
+                        : file
+                          ? 'border-green-300 bg-green-50'
+                          : 'cursor-pointer border-gray-300 bg-gray-50 hover:border-gray-400 hover:bg-gray-100',
+            ]"
+            @click="openDialog"
+            @dragover.prevent="dragging = !disabled"
+            @dragleave.prevent="dragging = false"
+            @drop.prevent="onDrop"
+        >
+            <input ref="input" type="file" class="hidden" :accept="acceptString" :disabled="disabled" @change="onChange" />
 
-        <div class="mb-3">
-            <h4 class="font-semibold text-gray-800">{{ label }}</h4>
-            <p class="text-xs text-gray-500">Accept: {{ acceptString }}</p>
-            <GeoCameraButton
-                v-if="showCamera"
-                class="mt-2"
-                :title="label"
-                :file-base="field"
-                :disabled="disabled"
-                @captured="take"
-            />
-        </div>
-
-        <div v-if="file">
-            <div class="relative">
-                <img
-                    v-if="preview"
-                    :src="preview"
-                    :alt="label"
-                    class="h-40 w-full rounded-sm border object-cover shadow-xs"
+            <div class="mb-3">
+                <h4 class="font-semibold text-gray-800">{{ label }}</h4>
+                <p class="text-xs text-gray-500">Accept: {{ acceptString }}</p>
+                <p v-if="hint" class="text-xs text-gray-500">{{ hint }}</p>
+                <GeoCameraButton
+                    v-if="showCamera"
+                    class="mt-2"
+                    :title="label"
+                    :file-base="field"
+                    :disabled="disabled"
+                    @captured="take"
                 />
-                <div v-else class="flex h-40 items-center justify-center rounded-sm border bg-white text-sm text-gray-500">
-                    <i class="fas mr-2" :class="isPdf ? 'fa-file-pdf text-red-600' : 'fa-spinner fa-spin'"></i>
-                    {{ isPdf ? 'PDF' : 'Memuat pratinjau...' }}
-                </div>
-
-                <span
-                    v-if="isPdf"
-                    class="absolute bottom-2 left-2 z-10 rounded-sm bg-red-600 px-2 py-1 text-xs text-white shadow-sm"
-                >
-                    <i class="fas fa-file-pdf mr-1"></i>PDF
-                </span>
-                <v-btn title="Lihat" icon color="primary" variant="flat" size="x-small" class="absolute! top-2 right-2" @click.stop="openPreview"><i class="fas fa-eye"></i></v-btn>
-                <v-btn title="Hapus" icon color="error" variant="flat" size="x-small" class="absolute! top-2 left-2" @click.stop="clear"><i class="fas fa-trash"></i></v-btn>
             </div>
-            <p class="mt-2 truncate text-xs text-gray-500">{{ file.name }} · {{ formatFileSize(file.size) }}</p>
-        </div>
 
-        <div v-else class="flex flex-col items-center justify-center py-8 text-center">
-            <i
-                class="fas fa-cloud-upload-alt mb-3 text-3xl"
-                :class="dragging ? 'animate-bounce text-blue-500' : 'text-gray-400'"
-            ></i>
-            <p class="font-medium" :class="dragging ? 'text-blue-600' : 'text-gray-600'">
-                {{ dragging ? 'Lepaskan file di sini' : 'Klik untuk upload' }}
-            </p>
-            <p class="mt-1 text-xs" :class="dragging ? 'text-blue-400' : 'text-gray-400'">
-                {{ dragging ? 'File siap di-upload' : 'Drag & drop juga didukung' }}
-            </p>
-            <p v-if="disabled && disabledMessage" class="mt-3 text-xs text-red-500">{{ disabledMessage }}</p>
-        </div>
+            <div v-if="file">
+                <div class="relative">
+                    <img
+                        v-if="preview"
+                        :src="preview"
+                        :alt="label"
+                        class="w-full rounded-sm border object-cover shadow-xs"
+                        :class="compact ? 'h-28' : 'h-40'"
+                    />
+                    <div v-else-if="isPdf || isImage" class="flex items-center justify-center rounded-sm border bg-white text-sm text-gray-500" :class="compact ? 'h-28' : 'h-40'">
+                        <i class="fas mr-2" :class="isPdf ? 'fa-file-pdf text-red-600' : 'fa-spinner fa-spin'"></i>
+                        {{ isPdf ? 'PDF' : 'Memuat pratinjau...' }}
+                    </div>
+                    <div v-else class="flex items-center justify-center rounded-sm border bg-white text-sm text-gray-600" :class="compact ? 'h-28' : 'h-40'">
+                        <i class="fas fa-file-alt mr-2 text-2xl text-green-600"></i>
+                        File siap di-upload
+                    </div>
 
-        <PhotoViewer v-if="preview && !isPdf" v-model:open="viewerOpen" :src="preview" :alt="label" />
+                    <span
+                        v-if="isPdf"
+                        class="absolute bottom-2 left-2 z-10 rounded-sm bg-red-600 px-2 py-1 text-xs text-white shadow-sm"
+                    >
+                        <i class="fas fa-file-pdf mr-1"></i>PDF
+                    </span>
+                    <v-btn v-if="isPdf || isImage" title="Lihat" icon color="primary" variant="flat" size="x-small" class="absolute! top-2 right-2" @click.stop="openPreview"><i class="fas fa-eye"></i></v-btn>
+                    <v-btn title="Hapus" icon color="error" variant="flat" size="x-small" class="absolute! top-2 left-2" @click.stop="clear"><i class="fas fa-trash"></i></v-btn>
+                </div>
+                <p class="mt-2 truncate text-xs text-gray-500">{{ file.name }} · {{ formatFileSize(file.size) }}</p>
+            </div>
+
+            <div v-else class="flex flex-col items-center justify-center text-center" :class="compact ? 'py-4' : 'py-8'">
+                <i
+                    class="fas fa-cloud-upload-alt mb-3 text-3xl"
+                    :class="dragging ? 'animate-bounce text-blue-500' : 'text-gray-400'"
+                ></i>
+                <p class="font-medium" :class="dragging ? 'text-blue-600' : 'text-gray-600'">
+                    {{ dragging ? 'Lepaskan file di sini' : 'Klik untuk upload' }}
+                </p>
+                <p class="mt-1 text-xs" :class="dragging ? 'text-blue-400' : 'text-gray-400'">
+                    {{ dragging ? 'File siap di-upload' : 'Drag & drop juga didukung' }}
+                </p>
+                <p v-if="disabled && disabledMessage" class="mt-3 text-xs text-red-500">{{ disabledMessage }}</p>
+            </div>
+
+            <PhotoViewer v-if="preview && !isPdf" v-model:open="viewerOpen" :src="preview" :alt="label" />
+        </div>
+        <p v-for="message in errors" :key="message" class="mt-1 px-1 text-xs text-red-600">{{ message }}</p>
     </div>
 </template>
