@@ -57,7 +57,7 @@ const shortMessage = (text: string) => (text.length > 150 ? `${text.slice(0, 150
 <template>
     <Head title="Notifications" />
 
-    <div class="mx-auto max-w-6xl space-y-6">
+    <div class="space-y-6">
         <v-card variant="flat" rounded="lg" border class="p-6! shadow-xs">
             <div class="mb-6 flex flex-wrap items-center justify-between gap-3">
                 <h1 class="text-2xl font-bold text-gray-900">Notifications</h1>

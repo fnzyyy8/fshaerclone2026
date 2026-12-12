@@ -514,13 +514,14 @@
                 --}}
 
                 @if(auth()->user()->hasAnyRole(['admin', 'super_admin']))
-                    <!-- Notifications -->
+                    {{-- Notifications: disembunyikan dari sidebar
                     <a href="{{ route('notifications.index') }}"
                         class="flex items-center px-3 py-2.5 text-sm font-medium rounded-lg transition-all duration-200 group {{ request()->routeIs('notifications.*') ? 'sidebar-active' : 'text-gray-600 hover:text-gray-900 hover:bg-gray-50' }}">
                         <i
                             class="fas fa-bell w-5 mr-3 text-lg {{ request()->routeIs('notifications.*') ? 'text-aergas-orange' : 'text-gray-400 group-hover:text-gray-600' }}"></i>
                         Notifications
                     </a>
+                    --}}
 
                     <!-- Reports with Submenu -->
                     <div class="relative"
@@ -639,6 +640,7 @@
                     </div>
                 @endif
 
+                {{-- Audit Logs: disembunyikan dari sidebar
                 @if(auth()->user()->hasAnyRole(['admin', 'super_admin']))
                     <!-- Audit Logs -->
                     <a href="#"
@@ -648,6 +650,7 @@
                         <span class="ml-auto text-xs bg-gray-200 text-gray-500 px-2 py-1 rounded-full">Soon</span>
                     </a>
                 @endif
+                --}}
 
                 @if(auth()->user()->hasAnyRole(['super_admin', 'admin']))
                     <!-- Divider -->
