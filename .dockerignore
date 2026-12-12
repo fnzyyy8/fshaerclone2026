@@ -29,7 +29,6 @@ backups
 phpunit.xml
 *.md
 *.sql
-deploy.ps1
 check_timeouts.sh
 debug_upload.sh
 fix_upload_limits.sh
