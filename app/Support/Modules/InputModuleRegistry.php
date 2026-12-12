@@ -2,6 +2,7 @@
 
 namespace App\Support\Modules;
 
+use App\Models\BaSignature;
 use App\Models\GasInData;
 use App\Models\SkData;
 use App\Models\SrData;
@@ -9,9 +10,9 @@ use Illuminate\Database\Eloquent\Model;
 use InvalidArgumentException;
 
 /**
- * The customer input modules (SK, SR and Gas In) as data, so their list and detail
+ * The customer input modules (SK, SR and Gas In) as data, so their list, detail, create and edit
  * pages share one repository, service, resource and Vue page (modules/RecordIndex.vue,
- * modules/RecordShow.vue).
+ * modules/RecordShow.vue, modules/RecordCreate.vue, modules/RecordEdit.vue).
  */
 final class InputModuleRegistry
 {
@@ -118,6 +119,79 @@ final class InputModuleRegistry
         ],
     ];
 
+    /**
+     * What the create and edit pages (modules/RecordCreate.vue, modules/RecordEdit.vue) show.
+     *
+     * - materials: number inputs, in form order. `required` blocks saving while empty;
+     *   `positive` also refuses 0; `max` matches the validation rules of the model;
+     *   unit "meter" takes decimals.
+     * - fields: other columns the edit page fills in (besides materials and the date).
+     * - isometric: shows the isometric editor (fills the materials from the drawing).
+     * - iso_lock / material_lock: BA signature types that lock the drawing / the
+     *   material update once signed (BaSignatureService::getEditLockStatus).
+     *
+     * @var array<string, array{
+     *     materials: list<array{field: string, label: string, unit: 'meter'|'pcs', required: bool, positive?: bool, min?: int, max: int, hint?: string, wide?: bool}>,
+     *     fields: list<string>,
+     *     isometric: bool,
+     *     iso_lock: list<string>,
+     *     material_lock: list<string>,
+     * }>
+     */
+    private const FORMS = [
+        'sk' => [
+            'materials' => [
+                ['field' => 'panjang_pipa_gl_medium_m', 'label' => 'Panjang Pipa 1/2" GL Medium (meter)', 'unit' => 'meter', 'required' => true, 'positive' => true, 'max' => 1000, 'wide' => true],
+                ['field' => 'qty_elbow_1_2_galvanis', 'label' => 'Elbow 1/2" Galvanis (Pcs)', 'unit' => 'pcs', 'required' => true, 'max' => 100],
+                ['field' => 'qty_sockdraft_galvanis_1_2', 'label' => 'SockDraft Galvanis Dia 1/2" (Pcs)', 'unit' => 'pcs', 'required' => true, 'max' => 100],
+                ['field' => 'qty_ball_valve_1_2', 'label' => 'Ball Valve 1/2" (Pcs)', 'unit' => 'pcs', 'required' => true, 'max' => 100],
+                ['field' => 'qty_nipel_selang_1_2', 'label' => 'Nipel Selang 1/2" (Pcs)', 'unit' => 'pcs', 'required' => true, 'max' => 100],
+                ['field' => 'qty_elbow_reduce_3_4_1_2', 'label' => 'Elbow Reduce 3/4" x 1/2" (Pcs)', 'unit' => 'pcs', 'required' => true, 'max' => 100],
+                ['field' => 'qty_long_elbow_3_4_male_female', 'label' => 'Long Elbow 3/4" Male Female (Pcs)', 'unit' => 'pcs', 'required' => true, 'max' => 100],
+                ['field' => 'qty_klem_pipa_1_2', 'label' => 'Klem Pipa 1/2" (Pcs)', 'unit' => 'pcs', 'required' => true, 'max' => 100],
+                ['field' => 'qty_double_nipple_1_2', 'label' => 'Double Nipple 1/2" (Pcs)', 'unit' => 'pcs', 'required' => true, 'max' => 100],
+                ['field' => 'qty_seal_tape', 'label' => 'Seal Tape (Pcs)', 'unit' => 'pcs', 'required' => true, 'max' => 100],
+                ['field' => 'qty_tee_1_2', 'label' => 'Tee 1/2" (Pcs) - Opsional', 'unit' => 'pcs', 'required' => false, 'max' => 100],
+                ['field' => 'jumlah_tungku', 'label' => 'Jumlah Tungku Kompor (opsional)', 'unit' => 'pcs', 'required' => false, 'min' => 1, 'max' => 10, 'hint' => 'Dicetak di tabel Kebutuhan Konversi Peralatan Gas pada BA SK.'],
+            ],
+            'fields' => [],
+            'isometric' => true,
+            'iso_lock' => [BaSignature::ISO_SK],
+            'material_lock' => [BaSignature::ISO_SK, BaSignature::BA_SK],
+        ],
+        'sr' => [
+            'materials' => [
+                ['field' => 'qty_tapping_saddle', 'label' => 'Tapping Saddle (Pcs)', 'unit' => 'pcs', 'required' => true, 'max' => 100],
+                ['field' => 'qty_coupler_20mm', 'label' => 'Coupler 20 mm (Pcs)', 'unit' => 'pcs', 'required' => true, 'max' => 100],
+                ['field' => 'panjang_pipa_pe_20mm_m', 'label' => 'Pipa PE 20 mm (meter)', 'unit' => 'meter', 'required' => true, 'max' => 1000],
+                ['field' => 'qty_elbow_90x20', 'label' => 'Elbow 90 x 20 mm (Pcs)', 'unit' => 'pcs', 'required' => true, 'max' => 100],
+                ['field' => 'qty_transition_fitting', 'label' => 'Transition Fitting (Pcs)', 'unit' => 'pcs', 'required' => true, 'max' => 100],
+                ['field' => 'panjang_pondasi_tiang_sr_m', 'label' => 'Pondasi Tiang SR (meter)', 'unit' => 'meter', 'required' => true, 'max' => 100],
+                ['field' => 'panjang_pipa_galvanize_3_4_m', 'label' => 'Pipa Galvanize 3/4" (meter)', 'unit' => 'meter', 'required' => true, 'max' => 100],
+                ['field' => 'qty_klem_pipa', 'label' => 'Klem Pipa (Pcs)', 'unit' => 'pcs', 'required' => true, 'max' => 100],
+                ['field' => 'qty_ball_valve_3_4', 'label' => 'Ball Valve 3/4" (Pcs)', 'unit' => 'pcs', 'required' => true, 'max' => 100],
+                ['field' => 'qty_double_nipple_3_4', 'label' => 'Double Nipple 3/4" (Pcs)', 'unit' => 'pcs', 'required' => true, 'max' => 100],
+                ['field' => 'qty_long_elbow_3_4', 'label' => 'Long Elbow 3/4" (Pcs)', 'unit' => 'pcs', 'required' => true, 'max' => 100],
+                ['field' => 'qty_regulator_service', 'label' => 'Regulator Service (Pcs)', 'unit' => 'pcs', 'required' => true, 'max' => 100],
+                ['field' => 'qty_coupling_mgrt', 'label' => 'Coupling MGRT (Pcs)', 'unit' => 'pcs', 'required' => true, 'max' => 100],
+                ['field' => 'qty_meter_gas_rumah_tangga', 'label' => 'Meter Gas Rumah Tangga (Pcs)', 'unit' => 'pcs', 'required' => true, 'max' => 100],
+                ['field' => 'panjang_casing_1_inch_m', 'label' => 'Casing 1" (meter)', 'unit' => 'meter', 'required' => true, 'max' => 100],
+                ['field' => 'qty_sealtape', 'label' => 'Sealtape (Pcs)', 'unit' => 'pcs', 'required' => true, 'max' => 100],
+            ],
+            'fields' => ['jenis_tapping', 'no_seri_mgrt', 'merk_brand_mgrt'],
+            'isometric' => true,
+            'iso_lock' => [BaSignature::ISO_SR],
+            'material_lock' => [BaSignature::ISO_SR, BaSignature::BA_SR, BaSignature::BA_MGRT],
+        ],
+        'gas_in' => [
+            'materials' => [],
+            'fields' => ['notes'],
+            'isometric' => false,
+            'iso_lock' => [],
+            'material_lock' => [],
+        ],
+    ];
+
     /** Statuses of the module_status filter, in workflow order. */
     public const STATUSES = [
         'draft' => 'Draft',
@@ -137,5 +211,11 @@ final class InputModuleRegistry
     public static function detail(string $module): array
     {
         return self::DETAILS[$module] ?? throw new InvalidArgumentException("Unknown input module [{$module}].");
+    }
+
+    /** @return array{materials: list<array<string, mixed>>, fields: list<string>, isometric: bool, iso_lock: list<string>, material_lock: list<string>} */
+    public static function form(string $module): array
+    {
+        return self::FORMS[$module] ?? throw new InvalidArgumentException("Unknown input module [{$module}].");
     }
 }

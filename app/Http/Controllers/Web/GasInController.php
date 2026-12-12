@@ -8,8 +8,8 @@ use Illuminate\Http\Request;
 use Inertia\Response as InertiaResponse;
 
 /**
- * Gas In pages that moved to Vue (Inertia): list, detail and delete. The rest of Gas In (create, edit, photos,
- * approvals) and the mobile API still use GasInDataController.
+ * Gas In pages that moved to Vue (Inertia): list, detail, create, edit and delete. Saving,
+ * photos, approvals and the mobile API still use GasInDataController.
  */
 class GasInController extends InputModuleController
 {
@@ -18,6 +18,11 @@ class GasInController extends InputModuleController
     public function show(Request $request, GasInData $gasIn): InertiaResponse
     {
         return $this->showRecord($request, $gasIn);
+    }
+
+    public function edit(GasInData $gasIn): InertiaResponse
+    {
+        return $this->editRecord($gasIn);
     }
 
     public function destroy(GasInData $gasIn): RedirectResponse

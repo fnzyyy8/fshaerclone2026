@@ -114,27 +114,6 @@ class SkDataController extends Controller
         return view('sk.index', compact('sk', 'stats'));
     }
 
-    public function create()
-    {
-        $photoDefs = $this->buildPhotoDefs('SK');
-
-        return view('sk.create', compact('photoDefs'));
-    }
-
-    public function edit(SkData $sk)
-    {
-        $sk->load(['calonPelanggan', 'photoApprovals', 'files']);
-        $photoDefs = $this->buildPhotoDefs('SK');
-        $isometricDrawing = IsometricDrawing::where('reff_id_pelanggan', $sk->reff_id_pelanggan)
-            ->where('module_name', 'sk')
-            ->first();
-        $sigService = app(BaSignatureService::class);
-        $isoEditLock = $sigService->getEditLockStatus($sk->reff_id_pelanggan, [BaSignature::ISO_SK]);
-        $materialEditLock = $sigService->getEditLockStatus($sk->reff_id_pelanggan, [BaSignature::ISO_SK, BaSignature::BA_SK]);
-
-        return view('sk.edit', compact('sk', 'photoDefs', 'isometricDrawing', 'isoEditLock', 'materialEditLock'));
-    }
-
     public function show(Request $r, SkData $sk)
     {
         $sk->load(['calonPelanggan', 'photoApprovals.tracerUser', 'photoApprovals.cgpUser', 'files', 'tracerApprovedBy', 'cgpApprovedBy']);
@@ -620,37 +599,6 @@ class SkDataController extends Controller
                 'message' => 'Gagal generate Berita Acara: '.$e->getMessage(),
             ], 500);
         }
-    }
-
-    private function buildPhotoDefs(string $module): array
-    {
-        $cfgAll = config('aergas_photos') ?: [];
-        $moduleKey = strtoupper((string) $module);
-        $cfgSlots = (array) (
-            data_get($cfgAll, "modules.$moduleKey.slots")
-            ?? data_get($cfgAll, 'modules.'.strtolower($module).'.slots', [])
-        );
-
-        $defs = [];
-        foreach ($cfgSlots as $key => $rule) {
-            $accept = $rule['accept'] ?? ['image/*'];
-            if (is_string($accept)) {
-                $accept = [$accept];
-            }
-
-            $checks = collect($rule['checks'] ?? [])
-                ->map(fn ($c) => $c['label'] ?? $c['id'] ?? '')
-                ->filter()->values()->all();
-
-            $defs[] = [
-                'field' => $key,
-                'label' => $rule['label'] ?? $key,
-                'accept' => $accept,
-                'required_objects' => $checks,
-            ];
-        }
-
-        return $defs;
     }
 
     private function recalcSkStatus(SkData $sk): void
