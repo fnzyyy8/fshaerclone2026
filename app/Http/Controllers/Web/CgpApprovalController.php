@@ -212,8 +212,12 @@ class CgpApprovalController extends Controller implements HasMiddleware
                 'user_id' => Auth::id(),
             ]);
 
-            // Check if photo is ready for CGP (status tracer_approved or cgp_pending)
-            if (! in_array($photoApproval->photo_status, ['tracer_approved', 'cgp_pending'])) {
+            // Check if photo is ready for CGP. SK / SR / Gas In: only cgp_pending (PhotoApprovalService
+            // checks again); jalur photos may still be tracer_approved.
+            $ready = in_array($photoApproval->module_name, ['jalur_lowering', 'jalur_joint'], true)
+                ? ['tracer_approved', 'cgp_pending']
+                : ['cgp_pending'];
+            if (! in_array($photoApproval->photo_status, $ready, true)) {
                 Log::warning('CGP Approval Failed - Wrong Status', [
                     'photo_id' => $photoApproval->id,
                     'expected_status' => 'tracer_approved or cgp_pending',
@@ -432,9 +436,8 @@ class CgpApprovalController extends Controller implements HasMiddleware
                 throw new Exception('Data module tidak ditemukan');
             }
 
-            // No longer check tracer_approved_at at module level
-            // CGP can approve individual photos that are ready (tracer_approved or cgp_pending)
-            // even if not all required photos have been uploaded/approved yet
+            // The CGP approves only cgp_pending photos: promoted once the tracer approved every
+            // required photo (PhotoApprovalService::approveModuleByCgp).
 
             $result = $this->photoApprovalService->approveModuleByCgp(
                 $moduleData,

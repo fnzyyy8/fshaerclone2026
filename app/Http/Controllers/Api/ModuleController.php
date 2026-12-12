@@ -7,6 +7,7 @@ use App\Models\GasInData;
 use App\Models\SkData;
 use App\Models\SrData;
 use App\Services\FileUploadService;
+use App\Services\PhotoApprovalService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -233,6 +234,37 @@ class ModuleController extends Controller
         }
 
         return response()->json(['success' => true, 'message' => 'Foto dihapus.']);
+    }
+
+    /**
+     * POST /{sk|sr|gas-in}/{id}/submit: sends the record's draft photos for review once every
+     * required photo is uploaded (app edit pages; a new record sends its photos for review directly).
+     */
+    public function submit(Request $request, PhotoApprovalService $photos): JsonResponse
+    {
+        $module = $this->moduleFromRoute($request);
+        [$modelClass] = $this->resolve($module);
+        $id = (int) collect($request->route()->parameters())->first();
+
+        $record = $modelClass::find($id);
+        abort_unless($record, 404, 'Data tidak ditemukan.');
+
+        if ($reason = $record->editBlockReason(forPhotos: true)) {
+            return response()->json(['success' => false, 'message' => $reason], 422);
+        }
+
+        try {
+            $sent = $photos->submitDrafts($record, (int) $request->user()->id);
+        } catch (\Exception $e) {
+            return response()->json(['success' => false, 'message' => $e->getMessage()], 422);
+        }
+
+        return response()->json([
+            'success' => true,
+            'sent' => $sent,
+            'module_status' => $record->refresh()->module_status,
+            'message' => $sent > 0 ? 'Foto draft dikirim untuk review.' : 'Tidak ada foto draft.',
+        ]);
     }
 
     private function dateField(string $module): string

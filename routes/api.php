@@ -156,6 +156,9 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
                         ->whereNumber($param)->where('slot', '[A-Za-z0-9_]+')->name('photos.delete');
                     Route::post("/{{$param}}/photos/draft", [$controller, 'uploadDraft'])
                         ->whereNumber($param)->name('photos.draft');
+                    // Send the draft photos for review once every required photo is there (app edit pages).
+                    Route::post("/{{$param}}/submit", [ModuleController::class, 'submit'])
+                        ->whereNumber($param)->name('submit');
                     Route::get("/{{$param}}/ready-status", [$controller, 'readyStatus'])
                         ->whereNumber($param)->name('ready-status');
                     Route::get("/{{$param}}/rejection-details", [$controller, 'getRejectionDetails'])

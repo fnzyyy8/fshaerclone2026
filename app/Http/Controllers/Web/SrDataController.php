@@ -4,11 +4,9 @@ namespace App\Http\Controllers\Web;
 
 use App\Helpers\ReffIdHelper;
 use App\Http\Controllers\Controller;
-use App\Models\BaSignature;
 use App\Models\CalonPelanggan;
 use App\Models\IsometricDrawing;
 use App\Models\SrData;
-use App\Services\BaSignatureService;
 use App\Services\ModuleRecordService;
 use App\Services\PhotoApprovalService;
 use Illuminate\Http\Request;
@@ -147,7 +145,7 @@ class SrDataController extends Controller
                 Rule::exists('calon_pelanggan', 'reff_id_pelanggan'),
                 Rule::unique('sr_data', 'reff_id_pelanggan')->whereNull('deleted_at'),
             ],
-            'tanggal_pemasangan' => ['required', 'date'],
+            'tanggal_pemasangan' => ['required', 'date', 'before_or_equal:'.SrData::latestWorkDate()],
             'notes' => ['nullable', 'string'],
         ], $materialRules), [
             'reff_id_pelanggan.unique' => 'SR untuk reff_id ini sudah ada. Tidak boleh membuat SR duplikat.',
@@ -183,28 +181,15 @@ class SrDataController extends Controller
 
     public function update(Request $r, SrData $sr)
     {
-        if (! $sr->canEdit()) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Tidak diizinkan untuk mengedit data ini. Status: '.($sr->module_status ?? $sr->status),
-            ], 422);
-        }
-
-        $sigLock = app(BaSignatureService::class)->getEditLockStatus(
-            $sr->reff_id_pelanggan,
-            [BaSignature::ISO_SR, BaSignature::BA_SR, BaSignature::BA_MGRT]
-        );
-        if ($sigLock['locked']) {
-            return response()->json([
-                'success' => false,
-                'message' => $sigLock['message'],
-            ], 422);
+        // Status and signed BA (BaseModuleModel::editBlockReason).
+        if ($reason = $sr->editBlockReason()) {
+            return response()->json(['success' => false, 'message' => $reason], 422);
         }
 
         $materialRules = $sr->getMaterialValidationRules();
 
         $v = Validator::make($r->all(), array_merge([
-            'tanggal_pemasangan' => ['required', 'date'],
+            'tanggal_pemasangan' => ['required', 'date', 'before_or_equal:'.SrData::latestWorkDate()],
             'notes' => ['nullable', 'string'],
             'created_by' => ['nullable', 'integer', 'exists:users,id'],
         ], $materialRules));
@@ -281,6 +266,10 @@ class SrDataController extends Controller
 
     public function uploadDraft(Request $r, SrData $sr)
     {
+        if ($reason = $sr->editBlockReason(forPhotos: true)) {
+            return response()->json(['success' => false, 'message' => $reason], 422);
+        }
+
         $v = Validator::make($r->all(), [
             'file' => ['required', 'file', 'mimes:jpg,jpeg,png,webp,pdf', 'max:35840'],
             'slot_type' => ['required', 'string', 'max:100'],
@@ -323,6 +312,10 @@ class SrDataController extends Controller
 
     public function uploadAndValidate(Request $r, SrData $sr)
     {
+        if ($reason = $sr->editBlockReason(forPhotos: true)) {
+            return response()->json(['success' => false, 'message' => $reason], 422);
+        }
+
         $v = Validator::make($r->all(), [
             'file' => ['required', 'file', 'mimes:jpg,jpeg,png,webp,pdf', 'max:35840'],
             'slot_type' => ['required', 'string', 'max:100'],
@@ -348,6 +341,10 @@ class SrDataController extends Controller
             uploadedBy: Auth::id(),
             targetFileName: $targetName,
         );
+
+        if (! ($res['success'] ?? false)) {
+            return response()->json(['success' => false, 'message' => $res['message'] ?? 'Upload gagal'], 422);
+        }
 
         $this->recalcSrStatus($sr);
 

@@ -188,7 +188,8 @@ final class InputModuleRegistry
             'fields' => ['notes'],
             'isometric' => false,
             'iso_lock' => [],
-            'material_lock' => [],
+            // No materials: a signed BA Gas In locks the record and its photos.
+            'material_lock' => [BaSignature::BA_GAS_IN],
         ],
     ];
 

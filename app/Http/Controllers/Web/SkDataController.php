@@ -4,11 +4,9 @@ namespace App\Http\Controllers\Web;
 
 use App\Helpers\ReffIdHelper;
 use App\Http\Controllers\Controller;
-use App\Models\BaSignature;
 use App\Models\CalonPelanggan;
 use App\Models\IsometricDrawing;
 use App\Models\SkData;
-use App\Services\BaSignatureService;
 use App\Services\BeritaAcaraService;
 use App\Services\ModuleRecordService;
 use App\Services\PhotoApprovalService;
@@ -161,7 +159,7 @@ class SkDataController extends Controller
                 Rule::exists('calon_pelanggan', 'reff_id_pelanggan'),
                 Rule::unique('sk_data', 'reff_id_pelanggan')->whereNull('deleted_at'),
             ],
-            'tanggal_instalasi' => ['required', 'date'],
+            'tanggal_instalasi' => ['required', 'date', 'before_or_equal:'.SkData::latestWorkDate()],
             'notes' => ['nullable', 'string'],
         ], $materialRules), [
             'reff_id_pelanggan.unique' => 'SK untuk reff_id ini sudah ada. Tidak boleh membuat SK duplikat.',
@@ -197,28 +195,15 @@ class SkDataController extends Controller
 
     public function update(Request $r, SkData $sk)
     {
-        if (! $sk->canEdit()) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Tidak diizinkan untuk mengedit data ini. Status: '.($sk->module_status ?? $sk->status),
-            ], 422);
-        }
-
-        $sigLock = app(BaSignatureService::class)->getEditLockStatus(
-            $sk->reff_id_pelanggan,
-            [BaSignature::ISO_SK, BaSignature::BA_SK]
-        );
-        if ($sigLock['locked']) {
-            return response()->json([
-                'success' => false,
-                'message' => $sigLock['message'],
-            ], 422);
+        // Status and signed BA (BaseModuleModel::editBlockReason).
+        if ($reason = $sk->editBlockReason()) {
+            return response()->json(['success' => false, 'message' => $reason], 422);
         }
 
         $materialRules = $sk->getMaterialValidationRules();
 
         $v = Validator::make($r->all(), array_merge([
-            'tanggal_instalasi' => ['required', 'date'],
+            'tanggal_instalasi' => ['required', 'date', 'before_or_equal:'.SkData::latestWorkDate()],
             'notes' => ['nullable', 'string'],
             'created_by' => ['nullable', 'integer', 'exists:users,id'],
         ], $materialRules));
@@ -295,6 +280,10 @@ class SkDataController extends Controller
 
     public function uploadAndValidate(Request $r, SkData $sk)
     {
+        if ($reason = $sk->editBlockReason(forPhotos: true)) {
+            return response()->json(['success' => false, 'message' => $reason], 422);
+        }
+
         $v = Validator::make($r->all(), [
             'file' => ['required', 'file', 'mimes:jpg,jpeg,png,webp,pdf', 'max:35840'],
             'slot_type' => ['required', 'string', 'max:100'],
@@ -328,6 +317,10 @@ class SkDataController extends Controller
             meta: $meta // TAMBAH parameter meta
         );
 
+        if (! ($res['success'] ?? false)) {
+            return response()->json(['success' => false, 'message' => $res['message'] ?? 'Upload gagal'], 422);
+        }
+
         $this->recalcSkStatus($sk);
 
         return response()->json([
@@ -340,6 +333,10 @@ class SkDataController extends Controller
 
     public function uploadDraft(Request $r, SkData $sk)
     {
+        if ($reason = $sk->editBlockReason(forPhotos: true)) {
+            return response()->json(['success' => false, 'message' => $reason], 422);
+        }
+
         // Log request data untuk debugging
         Log::info('SkData uploadDraft attempt', [
             'sk_id' => $sk->id,

@@ -16,6 +16,7 @@ use App\Models\SrData;
 use App\Services\BaSignatureService;
 use App\Services\BeritaAcaraService;
 use App\Services\ComprehensiveExportService;
+use App\Services\ModuleRecordService;
 use App\Services\NotificationService;
 use App\Services\PdfTemplateService;
 use App\Services\ReportService;
@@ -1128,6 +1129,9 @@ class CalonPelangganController extends Controller
             $customer = CalonPelanggan::findOrFail($reffId);
             $customerName = $customer->nama_pelanggan;
             $customerReffId = $customer->reff_id_pelanggan;
+            // Photo folders of every module, deleted from the disk once the rows are gone.
+            $records = app(ModuleRecordService::class);
+            $photoFolders = $records->photoFolders($customer->photoApprovals()->pluck('storage_path'));
 
             DB::transaction(function () use ($customer, $customerReffId) {
                 app(BaSignatureService::class)->deleteAllForCustomer($customerReffId);
@@ -1137,6 +1141,8 @@ class CalonPelangganController extends Controller
                 GasInData::withTrashed()->where('reff_id_pelanggan', $customerReffId)->forceDelete();
                 $customer->delete();
             });
+
+            $records->deleteFolders($photoFolders);
 
             Log::info('Calon pelanggan deleted', [
                 'reff_id_pelanggan' => $customerReffId,

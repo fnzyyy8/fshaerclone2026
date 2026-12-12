@@ -170,7 +170,25 @@ class FileUploadService
      * Hapus semua file untuk kombinasi (reff, module, field).
      * Menghapus file lokal dan record-nya.
      */
-    public function deleteExistingPhoto(string $reffId, string $module, string $photoField): void
+    /**
+     * Ids of the files stored for a photo slot, taken before a new upload so only these are
+     * deleted once the new file is safely stored (see deleteExistingPhoto's $onlyIds).
+     *
+     * @return list<int>
+     */
+    public function existingPhotoIds(string $reffId, string $module, string $photoField): array
+    {
+        return FileStorage::query()
+            ->where('reff_id_pelanggan', $reffId)
+            ->where('module_name', strtolower($module))
+            ->where('photo_field_name', $photoField)
+            ->pluck('id')
+            ->map(fn ($id) => (int) $id)
+            ->all();
+    }
+
+    /** @param  list<int>|null  $onlyIds  only these files of the slot (null = every file of the slot) */
+    public function deleteExistingPhoto(string $reffId, string $module, string $photoField, ?array $onlyIds = null): void
     {
         try {
             $moduleLower = strtolower($module);
@@ -179,6 +197,7 @@ class FileUploadService
                 ->where('reff_id_pelanggan', $reffId)
                 ->where('module_name', $moduleLower)
                 ->where('photo_field_name', $photoField)
+                ->when($onlyIds !== null, fn ($q) => $q->whereIn('id', $onlyIds))
                 ->get();
 
             foreach ($records as $rec) {
