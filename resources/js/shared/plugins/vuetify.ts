@@ -1,6 +1,7 @@
 import 'vuetify/styles/core';
 import { createVuetify } from 'vuetify';
 import { aliases, mdi } from 'vuetify/iconsets/mdi-svg';
+import { en, id } from 'vuetify/locale';
 
 // Vuetify for the Inertia (Vue) pages, registered in inertia.ts.
 // Only `vuetify/styles/core` is loaded: Tailwind supplies the utility and colour
@@ -19,6 +20,13 @@ export const vuetify = createVuetify({
         VSelect: field,
         VAutocomplete: field,
         VFileInput: field,
+    },
+    // Texts stay English by default; the Indonesian messages are there for
+    // <v-locale-provider locale="id"> (DatePickerField: month and day names in Indonesian).
+    locale: {
+        locale: 'en',
+        fallback: 'en',
+        messages: { en, id },
     },
     icons: {
         defaultSet: 'mdi',
