@@ -21,6 +21,7 @@ const form = useForm({
     expires_at: '',
     audience: 'all',
     recipients: [] as number[],
+    send_push: false,
 });
 
 const imagePreview = ref<string | null>(null);
@@ -53,6 +54,12 @@ function submit(): void {
 const modes = [
     { value: 'once', title: 'Sekali per akun', text: 'Tampil satu kali; setelah ditutup tidak muncul lagi. Dihapus otomatis setelah semua penerima melihatnya.' },
     { value: 'every_login', title: 'Setiap login', text: 'Tampil lagi setiap kali pengguna login, sampai masa tampil habis.' },
+];
+
+// Push notification to the JARS mobile app, or only the popup when the app or web is opened.
+const notifyOptions = [
+    { value: false, title: 'Cukup tampil saat dibuka', text: 'Popup muncul saat pengguna membuka web atau aplikasi JARS. Tidak ada notifikasi di HP.' },
+    { value: true, title: 'Kirim juga notifikasi ke HP', text: 'Pengguna aplikasi JARS langsung mendapat notifikasi di HP, walaupun aplikasinya tertutup.' },
 ];
 </script>
 
@@ -115,6 +122,17 @@ const modes = [
                     <v-radio v-for="mode in modes" :key="mode.value" :value="mode.value" class="mb-2 items-start">
                         <template #label>
                             <span class="text-sm text-gray-700"><span class="font-medium">{{ mode.title }}</span><br /><span class="text-gray-500">{{ mode.text }}</span></span>
+                        </template>
+                    </v-radio>
+                </v-radio-group>
+            </div>
+
+            <div>
+                <div class="mb-1 text-sm font-medium text-gray-700">Pemberitahuan</div>
+                <v-radio-group v-model="form.send_push" color="primary" density="compact" hide-details>
+                    <v-radio v-for="option in notifyOptions" :key="String(option.value)" :value="option.value" class="mb-2 items-start">
+                        <template #label>
+                            <span class="text-sm text-gray-700"><span class="font-medium">{{ option.title }}</span><br /><span class="text-gray-500">{{ option.text }}</span></span>
                         </template>
                     </v-radio>
                 </v-radio-group>
