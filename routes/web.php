@@ -381,7 +381,7 @@ Route::middleware(['auth', 'user.active'])->group(function () {
         ->middleware('role:sk,tracer,admin,super_admin')
         ->group(function () {
             Route::get('/', [SkController::class, 'index'])->name('index');
-            Route::get('/create', [SkDataController::class, 'create'])
+            Route::get('/create', [SkController::class, 'create'])
                 ->middleware('customer.validated:sk')
                 ->name('create');
             Route::post('/', [SkDataController::class, 'store'])
@@ -390,7 +390,7 @@ Route::middleware(['auth', 'user.active'])->group(function () {
             Route::get('/{sk}', [SkController::class, 'show'])
                 ->whereNumber('sk')
                 ->name('show');
-            Route::get('/{sk}/edit', [SkDataController::class, 'edit'])
+            Route::get('/{sk}/edit', [SkController::class, 'edit'])
                 ->whereNumber('sk')
                 ->name('edit');
             Route::put('/{sk}', [SkDataController::class, 'update'])
@@ -460,7 +460,7 @@ Route::middleware(['auth', 'user.active'])->group(function () {
         ->middleware('role:sr,tracer,admin,super_admin')
         ->group(function () {
             Route::get('/', [SrController::class, 'index'])->name('index');
-            Route::get('/create', [SrDataController::class, 'create'])
+            Route::get('/create', [SrController::class, 'create'])
                 ->middleware('customer.validated:sr')
                 ->name('create');
             Route::post('/', [SrDataController::class, 'store'])
@@ -469,7 +469,7 @@ Route::middleware(['auth', 'user.active'])->group(function () {
             Route::get('/{sr}', [SrController::class, 'show'])
                 ->whereNumber('sr')
                 ->name('show');
-            Route::get('/{sr}/edit', [SrDataController::class, 'edit'])
+            Route::get('/{sr}/edit', [SrController::class, 'edit'])
                 ->whereNumber('sr')
                 ->name('edit');
             Route::put('/{sr}', [SrDataController::class, 'update'])
@@ -529,7 +529,7 @@ Route::middleware(['auth', 'user.active'])->group(function () {
         ->middleware('role:gas_in,tracer,admin,super_admin')
         ->group(function () {
             Route::get('/', [GasInController::class, 'index'])->name('index');
-            Route::get('/create', [GasInDataController::class, 'create'])
+            Route::get('/create', [GasInController::class, 'create'])
                 ->middleware('customer.validated:gas_in')
                 ->name('create');
             Route::post('/', [GasInDataController::class, 'store'])
@@ -538,7 +538,7 @@ Route::middleware(['auth', 'user.active'])->group(function () {
             Route::get('/{gasIn}', [GasInController::class, 'show'])
                 ->whereNumber('gasIn')
                 ->name('show');
-            Route::get('/{gasIn}/edit', [GasInDataController::class, 'edit'])
+            Route::get('/{gasIn}/edit', [GasInController::class, 'edit'])
                 ->whereNumber('gasIn')
                 ->name('edit');
             Route::put('/{gasIn}', [GasInDataController::class, 'update'])

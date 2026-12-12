@@ -44,9 +44,10 @@ class IsometricSymbolsTest extends TestCase
     public function test_editor_palette_fields_have_symbols_and_the_editor_loads_the_library(): void
     {
         $fields = $this->symbolFields();
-        $editor = file_get_contents(resource_path('views/components/isometric-editor.blade.php'));
+        $component = file_get_contents(resource_path('js/domains/modules/components/IsometricEditor.vue'));
+        $editor = file_get_contents(resource_path('js/domains/modules/composables/useIsometricEditor.ts'));
 
-        $this->assertStringContainsString("asset('js/isometric-symbols.js')", $editor);
+        $this->assertStringContainsString("'/js/isometric-symbols.js'", $component);
 
         preg_match_all("/\{ field: '(qty_[a-z0-9_]+)', btn:/", $editor, $m);
         $this->assertNotEmpty($m[1]);

@@ -8,8 +8,8 @@ use Illuminate\Http\Request;
 use Inertia\Response as InertiaResponse;
 
 /**
- * SR pages that moved to Vue (Inertia): list, detail and delete. The rest of SR (create, edit, photos,
- * approvals) and the mobile API still use SrDataController.
+ * SR pages that moved to Vue (Inertia): list, detail, create, edit and delete. Saving,
+ * photos, approvals and the mobile API still use SrDataController.
  */
 class SrController extends InputModuleController
 {
@@ -18,6 +18,11 @@ class SrController extends InputModuleController
     public function show(Request $request, SrData $sr): InertiaResponse
     {
         return $this->showRecord($request, $sr);
+    }
+
+    public function edit(SrData $sr): InertiaResponse
+    {
+        return $this->editRecord($sr);
     }
 
     public function destroy(SrData $sr): RedirectResponse

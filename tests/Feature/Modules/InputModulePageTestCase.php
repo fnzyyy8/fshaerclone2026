@@ -15,8 +15,9 @@ use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
 /**
- * The list page of an input module as a Vue page (Web\InputModuleController) and
- * deleting its records, run once per module by the child classes.
+ * The list, detail, create and edit pages of an input module as Vue pages
+ * (Web\InputModuleController) and deleting its records, run once per module by the
+ * child classes.
  */
 abstract class InputModulePageTestCase extends TestCase
 {
@@ -235,5 +236,50 @@ abstract class InputModulePageTestCase extends TestCase
         $other = $this->record('940061', $this->otherProject);
 
         $this->visit($this->account($this->fieldRole()), "/{$other->id}")->assertNotFound();
+    }
+
+    public function test_the_create_page_shows_the_form_of_the_module(): void
+    {
+        $form = InputModuleRegistry::form($this->module());
+        $slotCount = count((array) config('aergas_photos.modules.'.InputModuleRegistry::get($this->module())['photo_key'].'.slots'));
+
+        $this->visit($this->account('admin'), '/create?reff_id=940071')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('modules/RecordCreate', false)
+                ->where('module.key', $this->module())
+                ->where('module.date_field', $this->dateColumn())
+                ->where('module.index_url', route("{$this->slug()}.index"))
+                ->where('module.store_url', route("{$this->slug()}.store"))
+                ->where('reff_id', '940071')
+                ->has('materials', count($form['materials']))
+                ->has('photo_slots', $slotCount)
+                ->where('photo_slots.0.field', $this->slots()[0])
+                ->where('isometric', $form['isometric'] ? fn ($iso) => $iso['drawing'] === null && $iso['locked'] === false : null));
+    }
+
+    public function test_the_edit_page_shows_the_record_and_its_photos(): void
+    {
+        $record = $this->record('940081', $this->ownProject);
+        $slot = $this->slots()[0];
+        $this->photo('940081', $slot, "x/940081/{$slot}_20261201_101010.jpg");
+        $form = InputModuleRegistry::form($this->module());
+
+        $this->visit($this->account($this->fieldRole()), "/{$record->id}/edit")
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('modules/RecordEdit', false)
+                ->where('module.key', $this->module())
+                ->where('record.id', $record->id)
+                ->where('record.reff_id_pelanggan', '940081')
+                ->where('record.status', 'draft')
+                ->where('record.date', '2026-12-01')
+                ->has('record.values', count($form['materials']) + count($form['fields']))
+                ->where('photo_slots.0.field', $slot)
+                ->where('photo_slots.0.photo.photo_url', "https://example.test/940081/{$slot}.jpg")
+                ->where('photo_slots.1.photo', null)
+                ->where('material_lock.locked', false)
+                ->where('isometric', $form['isometric'] ? fn ($iso) => $iso['locked'] === false : null)
+                ->has('users'));
     }
 }

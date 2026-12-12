@@ -100,27 +100,6 @@ class SrDataController extends Controller
         return view('sr.index', compact('sr', 'stats'));
     }
 
-    public function create()
-    {
-        $photoDefs = $this->buildPhotoDefs('SR');
-
-        return view('sr.create', compact('photoDefs'));
-    }
-
-    public function edit(SrData $sr)
-    {
-        $sr->load(['calonPelanggan', 'photoApprovals', 'files']);
-        $photoDefs = $this->buildPhotoDefs('SR');
-        $isometricDrawing = IsometricDrawing::where('reff_id_pelanggan', $sr->reff_id_pelanggan)
-            ->where('module_name', 'sr')
-            ->first();
-        $sigService = app(BaSignatureService::class);
-        $isoEditLock = $sigService->getEditLockStatus($sr->reff_id_pelanggan, [BaSignature::ISO_SR]);
-        $materialEditLock = $sigService->getEditLockStatus($sr->reff_id_pelanggan, [BaSignature::ISO_SR, BaSignature::BA_SR, BaSignature::BA_MGRT]);
-
-        return view('sr.edit', compact('sr', 'photoDefs', 'isometricDrawing', 'isoEditLock', 'materialEditLock'));
-    }
-
     public function show(Request $r, SrData $sr)
     {
         $sr->load(['calonPelanggan', 'photoApprovals.tracerUser', 'photoApprovals.cgpUser', 'files', 'tracerApprovedBy', 'cgpApprovedBy']);
@@ -511,37 +490,6 @@ class SrDataController extends Controller
         $this->audit('update', $sr, $old, $sr->toArray());
 
         return response()->json(['success' => true, 'data' => $sr]);
-    }
-
-    private function buildPhotoDefs(string $module): array
-    {
-        $cfgAll = config('aergas_photos') ?: [];
-        $moduleKey = strtoupper((string) $module);
-        $cfgSlots = (array) (
-            data_get($cfgAll, "modules.$moduleKey.slots")
-            ?? data_get($cfgAll, 'modules.'.strtolower($module).'.slots', [])
-        );
-
-        $defs = [];
-        foreach ($cfgSlots as $key => $rule) {
-            $accept = $rule['accept'] ?? ['image/*'];
-            if (is_string($accept)) {
-                $accept = [$accept];
-            }
-
-            $checks = collect($rule['checks'] ?? [])
-                ->map(fn ($c) => $c['label'] ?? $c['id'] ?? '')
-                ->filter()->values()->all();
-
-            $defs[] = [
-                'field' => $key,
-                'label' => $rule['label'] ?? $key,
-                'accept' => $accept,
-                'required_objects' => $checks,
-            ];
-        }
-
-        return $defs;
     }
 
     private function recalcSrStatus(SrData $sr): void
