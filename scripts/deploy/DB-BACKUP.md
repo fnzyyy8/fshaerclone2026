@@ -64,6 +64,21 @@ need the old one.
 
    Read the log with `journalctl -t aergas-backup`.
 
+## The jargas database (dashboard-jargas)
+
+The same script backs up `jargas_database` (app.jargas-pgas.my.id). It reads
+the database settings from the jargas `.env` and the Telegram settings from the
+aergas `.env`, so the copy goes to the same monitoring chat and not to the
+jargas business chat (`TELEGRAM_CHAT_ID` in the jargas `.env`). It uses the same
+passphrase. Cron entry, 15 minutes after the aergas backup:
+
+```cron
+45 2 * * * ENV_FILE=/var/www/dashboard-jargas/.env TELEGRAM_ENV_FILE=/var/www/aergas/.env BACKUP_DIR=/var/www/aergas/backups/jargas-daily LABEL=JARGAS /bin/bash /var/www/aergas/scripts/deploy/db-backup.sh 2>&1 | /usr/bin/logger -t jargas-backup
+```
+
+Backups go to `backups/jargas-daily/`. Read the log with
+`journalctl -t jargas-backup`. Restore as below, into `jargas_database`.
+
 ## Restore
 
 From a local backup:

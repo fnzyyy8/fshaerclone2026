@@ -154,6 +154,25 @@ run
 check "missing DB settings: exit 1, alert" '[ "$(rc)" -eq 1 ] && grep -q "DB_DATABASE/DB_USERNAME" "$SENT"'
 echo 'DB_DATABASE=aergas_prod' >> "$ENV_FILE"
 
+# --- another app's database, Telegram from the aergas .env ---------------
+# The other .env has its own (business) Telegram chat: it must not be used.
+cat > "$WORK/jargas.env" <<'EOF'
+DB_DATABASE=jargas_database
+DB_USERNAME=jargas
+DB_PASSWORD=j4rgas
+TELEGRAM_BOT_TOKEN="999:other-bot"
+TELEGRAM_CHAT_ID=777
+EOF
+reset
+run ENV_FILE="$WORK/jargas.env" TELEGRAM_ENV_FILE="$WORK/.env" LABEL=JARGAS
+check "other app: dumps its own database" '[ "$(rc)" -eq 0 ] && grep -q "jargas_database pwd=j4rgas" "$CALLS"'
+check "other app: copy goes to the monitoring chat" 'grep -q "bot123:s3cret-token/sendDocument" "$SENT" && grep -qx "chat_id=555" "$SENT" && ! grep -q "other-bot" "$SENT"'
+check "other app: caption names the app and database" 'grep -q "JARGAS backup" "$SENT" && grep -q "^jargas_database," "$SENT"'
+
+reset
+run ENV_FILE="$WORK/jargas.env" TELEGRAM_ENV_FILE="$WORK/.env" LABEL=JARGAS FAKE_DUMP_FAIL=1
+check "other app: alert names the app" '[ "$(rc)" -eq 1 ] && grep -q "JARGAS backup database gagal" "$SENT"'
+
 # --- --init-key ----------------------------------------------------------
 reset
 rm -rf "$WORK/key"
