@@ -29,4 +29,8 @@ RUN chmod +x /usr/local/bin/jars-entrypoint
 EXPOSE 8000
 
 ENTRYPOINT ["jars-entrypoint"]
-CMD ["php", "artisan", "serve", "--host=0.0.0.0", "--port=8000"]
+# --no-reload keeps the container's environment (DB_HOST=jars-db from
+# docker-compose.yml). Without it, artisan serve drops most environment
+# variables and re-reads .env, whose DB_HOST=127.0.0.1 is unreachable from
+# inside the container, so every page that touches the database fails.
+CMD ["php", "artisan", "serve", "--host=0.0.0.0", "--port=8000", "--no-reload"]
