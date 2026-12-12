@@ -16,6 +16,7 @@ use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
+use Sentry\Laravel\Integration;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 
 // Set PHP execution time limits
@@ -49,6 +50,9 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
+        // Report unhandled exceptions to Sentry. Does nothing while SENTRY_LARAVEL_DSN is empty.
+        Integration::handles($exceptions);
+
         // JSON clients: the mobile API (/api/*) and fetch/axios calls from Vue that are not Inertia visits.
         // Returning null leaves the exception to Laravel (error page, redirect, Inertia form errors).
         $wantsJson = fn (Request $request): bool => $request->is('api/*')
