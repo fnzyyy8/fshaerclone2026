@@ -251,7 +251,7 @@ class SidebarNavigation
         // }
 
         if ($this->any(['admin', 'super_admin'])) {
-            $items[] = $this->link('Notifications', 'bell', 'notifications.index', $this->is('notifications.*'));
+            // $items[] = $this->link('Notifications', 'bell', 'notifications.index', $this->is('notifications.*')); // Disembunyikan dari sidebar
             $items[] = $this->group('Reports', 'chart-bar', [
                 $this->link('Laporan Dashboard', 'tachometer-alt', 'reports.dashboard', $this->is('reports.dashboard')),
                 $this->link('Laporan Komprehensif', 'file-alt', 'reports.comprehensive', $this->is('reports.comprehensive')),
@@ -280,7 +280,8 @@ class SidebarNavigation
                 $this->link('Update Data Pelanggan', 'file-import', 'customers.import-bulk-data.form', $this->is('customers.import-bulk-data.*')),
                 $this->link('Koordinat Calon Pelanggan', 'map-marker-alt', 'imports.coordinates.form', $this->is('imports.coordinates.*')),
             ]),
-            ['type' => 'link', 'label' => 'Audit Logs', 'icon' => 'history', 'href' => null, 'active' => false, 'disabled' => true, 'badge' => 'Soon'],
+            // Disembunyikan dari sidebar:
+            // ['type' => 'link', 'label' => 'Audit Logs', 'icon' => 'history', 'href' => null, 'active' => false, 'disabled' => true, 'badge' => 'Soon'],
         ];
     }
 

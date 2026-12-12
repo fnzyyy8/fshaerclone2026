@@ -197,8 +197,6 @@ class AuthController extends Controller
                     'is_active' => (bool) $user->is_active,
                     'roles' => $user->getAllActiveRoles(),
                     'last_login' => $user->last_login?->format('M d, Y - H:i'),
-                    'last_login_human' => $user->last_login?->diffForHumans(),
-                    'member_since' => $user->created_at->format('M d, Y'),
                     'signature' => [
                         'has_signature' => $user->hasSignature(),
                         'image_url' => $user->getSignatureImageUrl(),

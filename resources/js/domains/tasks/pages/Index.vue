@@ -52,7 +52,7 @@ const tabItems = computed<SegmentedTab<(typeof tabs)[number]['key']>[]>(() =>
 <template>
     <Head title="Tugas Anda - Tanda Tangan Dokumen" />
 
-    <div class="mx-auto max-w-6xl space-y-6">
+    <div class="space-y-6">
         <v-card variant="flat" rounded="xl" border class="flex! flex-col gap-4 p-5! sm:p-6! lg:flex-row lg:items-center lg:justify-between shadow-xs">
             <div class="flex items-start gap-3.5">
                 <div class="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-linear-to-br from-aergas-navy to-aergas-orange text-white shadow-xs">
