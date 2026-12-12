@@ -38,9 +38,6 @@ use App\Http\Controllers\Web\TracerApprovalController;
 use App\Http\Controllers\Web\TracerJalurApprovalController;
 use App\Http\Controllers\Web\UserSignatureController;
 use App\Http\Controllers\Web\UserTaskController;
-use App\Models\User;
-use Illuminate\Http\JsonResponse;
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Route;
@@ -178,49 +175,6 @@ Route::middleware(['auth', 'user.active'])->group(function () {
     });
 
     // Report Dashboard Routes
-    Route::get('/reports/test', function () {
-        // Auto login test user for testing
-        $testUser = User::where('email', 'test@test.com')->first();
-        if (! $testUser) {
-            return response()->json(['error' => 'Test user not found'], 404);
-        }
-
-        Auth::login($testUser);
-
-        // Test the actual controller method to catch errors
-        try {
-            $controller = new ReportDashboardController;
-            $request = new Request(['ajax' => true]);
-            $response = $controller->index($request);
-
-            $data = null;
-            if ($response instanceof JsonResponse) {
-                $responseData = $response->getData(true);
-                $data = $responseData['data'] ?? null;
-            }
-
-            return response()->json([
-                'test' => 'Reports controller working',
-                'user' => Auth::user()?->name,
-                'response_type' => get_class($response),
-                'has_data' => $response instanceof JsonResponse,
-                'evidence_counts' => [
-                    'sk' => $data['module_stats']['sk']['evidence_uploaded']['total'] ?? 'not found',
-                    'sr' => $data['module_stats']['sr']['evidence_uploaded']['total'] ?? 'not found',
-                    'gas_in' => $data['module_stats']['gas_in']['evidence_uploaded']['total'] ?? 'not found',
-                ],
-            ]);
-        } catch (Exception $e) {
-            return response()->json([
-                'test' => 'Reports controller ERROR',
-                'error' => $e->getMessage(),
-                'line' => $e->getLine(),
-                'file' => basename($e->getFile()),
-                'trace' => $e->getTraceAsString(),
-            ], 500);
-        }
-    });
-
     Route::middleware('role:admin,super_admin')->group(function () {
         Route::get('/reports', [ReportDashboardController::class, 'index'])->name('reports.dashboard');
     });
