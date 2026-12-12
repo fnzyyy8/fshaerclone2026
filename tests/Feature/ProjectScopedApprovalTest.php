@@ -108,9 +108,10 @@ class ProjectScopedApprovalTest extends TestCase
     public function test_tracer_lists_only_customers_of_own_project(): void
     {
         $reffs = collect($this->actingAs($this->account('tracer'))
-            ->getJson(route('approvals.tracer.customers', ['ajax' => 1]))
+            ->withSession(['signature_setup_skipped' => true])
+            ->get(route('approvals.tracer.customers'))
             ->assertOk()
-            ->json('data.data'))->pluck('reff_id_pelanggan');
+            ->viewData('page')['props']['customers']['data'])->pluck('reff_id_pelanggan');
 
         $this->assertContains(self::OWN, $reffs);
         $this->assertNotContains(self::OTHER, $reffs);
@@ -197,9 +198,10 @@ class ProjectScopedApprovalTest extends TestCase
         $this->moveOwnAndOtherPhotosTo('cgp_pending');
 
         $reffs = collect($this->actingAs($this->account('cgp'))
-            ->getJson(route('approvals.cgp.customers', ['ajax' => 1]))
+            ->withSession(['signature_setup_skipped' => true])
+            ->get(route('approvals.cgp.customers'))
             ->assertOk()
-            ->json('data.data'))->pluck('reff_id_pelanggan');
+            ->viewData('page')['props']['customers']['data'])->pluck('reff_id_pelanggan');
 
         $this->assertContains(self::OWN, $reffs);
         $this->assertNotContains(self::OTHER, $reffs);
@@ -293,9 +295,10 @@ class ProjectScopedApprovalTest extends TestCase
         $tracer->assignRole('tracer');
 
         $reffs = collect($this->actingAs($tracer)
-            ->getJson(route('approvals.tracer.customers', ['ajax' => 1]))
+            ->withSession(['signature_setup_skipped' => true])
+            ->get(route('approvals.tracer.customers'))
             ->assertOk()
-            ->json('data.data'))->pluck('reff_id_pelanggan');
+            ->viewData('page')['props']['customers']['data'])->pluck('reff_id_pelanggan');
 
         $this->assertEmpty($reffs);
     }

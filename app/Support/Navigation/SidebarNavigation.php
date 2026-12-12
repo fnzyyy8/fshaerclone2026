@@ -30,6 +30,8 @@ class SidebarNavigation
         'admin.broadcasts.index',
         'admin.settings',
         'admin.users',
+        'approvals.cgp.customers',
+        'approvals.tracer.customers',
         'auth.me',
         'customers.import-bulk-data.form',
         'customers.index',
