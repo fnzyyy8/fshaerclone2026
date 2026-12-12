@@ -6,6 +6,7 @@ import ProjectRegionRowFields from '@/domains/projects/components/ProjectRegionR
 import ProjectSpkRowFields from '@/domains/projects/components/ProjectSpkRowFields.vue';
 import { useProjectForm } from '@/domains/projects/composables/useProjectForm';
 import type { LocationHierarchy, ProjectFormData, ProjectRegion, ProjectSpkRow } from '@/domains/projects/types/project';
+import DatePickerField from '@/shared/components/form/DatePickerField.vue';
 import FormErrorSummary from '@/shared/components/form/FormErrorSummary.vue';
 import PageHeader from '@/shared/components/ui/PageHeader.vue';
 import SectionCard from '@/shared/components/ui/SectionCard.vue';
@@ -64,8 +65,14 @@ const { form, addSpk, removeSpk, addRegion, duplicateRegion, removeRegion, submi
                         persistent-hint
                         :error-messages="form.errors.area"
                     />
-                    <v-text-field v-model="form.tanggal_mulai" label="Tanggal Mulai" type="date" :error-messages="form.errors.tanggal_mulai" />
-                    <v-text-field v-model="form.tanggal_selesai" label="Tanggal Selesai" type="date" :error-messages="form.errors.tanggal_selesai" />
+                    <DatePickerField v-model="form.tanggal_mulai" label="Tanggal Mulai" clearable :error-messages="form.errors.tanggal_mulai" />
+                    <DatePickerField
+                        v-model="form.tanggal_selesai"
+                        label="Tanggal Selesai"
+                        clearable
+                        :min="form.tanggal_mulai || undefined"
+                        :error-messages="form.errors.tanggal_selesai"
+                    />
                     <div class="flex flex-wrap items-center gap-6 md:col-span-2">
                         <v-checkbox v-model="form.is_active" label="Proyek Aktif" color="primary" density="compact" hide-details />
                         <v-checkbox v-model="form.has_padukuhan_detail" label="Terdapat detail Padukuhan / Desa" color="primary" density="compact" hide-details />

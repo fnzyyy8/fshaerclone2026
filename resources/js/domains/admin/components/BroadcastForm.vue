@@ -4,6 +4,7 @@ import { useForm } from '@inertiajs/vue3';
 import { computed, onBeforeUnmount, ref } from 'vue';
 import RecipientPicker from '@/domains/admin/components/RecipientPicker.vue';
 import type { BroadcastPreviewItem, BroadcastUserOption } from '@/domains/admin/types/broadcast';
+import DatePickerField from '@/shared/components/form/DatePickerField.vue';
 import FormErrorSummary from '@/shared/components/form/FormErrorSummary.vue';
 import type { FilterOption } from '@/shared/components/ui/FilterSelect.vue';
 
@@ -149,10 +150,10 @@ const notifyOptions = [
                     persistent-hint
                     :error-messages="form.errors.duration"
                 />
-                <v-text-field
+                <DatePickerField
                     v-if="form.duration === 'custom'"
                     v-model="form.expires_at"
-                    type="datetime-local"
+                    with-time
                     label="Berakhir pada (WIB)"
                     :error-messages="form.errors.expires_at"
                 />
