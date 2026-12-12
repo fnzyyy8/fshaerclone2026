@@ -20,7 +20,7 @@ const spk = defineModel<ProjectSpkRow>({ required: true });
             <v-btn variant="tonal" color="error" size="small" :prepend-icon="mdiDelete" :disabled="!removable" @click="$emit('remove')">Hapus</v-btn>
         </div>
 
-        <div class="grid grid-cols-1 gap-3 md:grid-cols-2">
+        <div class="grid grid-cols-1 items-start gap-3 md:grid-cols-2">
             <v-text-field
                 v-model="spk.judul_spk"
                 label="Judul / Tahap SPK"
@@ -35,11 +35,12 @@ const spk = defineModel<ProjectSpkRow>({ required: true });
             />
             <v-text-field
                 v-model="spk.keterangan"
+                class="md:col-span-2"
                 label="Keterangan Amandemen / Catatan"
                 placeholder="Contoh: Perpanjangan waktu / penambahan volume"
                 :error-messages="errors[`spks.${index}.keterangan`]"
             />
-            <div>
+            <div class="md:col-span-2">
                 <PhotoUploadField
                     v-model="spk.file"
                     label="Upload File SPK (PDF / JPG / PNG)"

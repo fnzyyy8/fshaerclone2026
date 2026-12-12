@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Project\StoreProjectRequest;
 use App\Http\Requests\Project\UpdateProjectRequest;
 use App\Http\Resources\Project\ProjectIndexResource;
+use App\Jobs\MeasureProjectStorage;
 use App\Models\LocationOption;
 use App\Models\Project;
 use App\Models\ProjectSpk;
@@ -28,6 +29,8 @@ class ProjectController extends Controller
             'search' => (string) $request->input('search', ''),
             'status' => (string) $request->input('status', ''),
             'per_page' => (string) $request->input('per_page', ''),
+            'sort_by' => (string) $request->input('sort_by', ''),
+            'sort_direction' => (string) $request->input('sort_direction', ''),
         ];
 
         // 5 rows by default, like every list table; at most 50.
@@ -116,6 +119,16 @@ class ProjectController extends Controller
         return redirect()
             ->route('projects.index')
             ->with('success', "Proyek \"{$project->nama_proyek}\" berhasil diperbarui.");
+    }
+
+    /** "Hitung ulang" on the Projects page: re-measure every project's storage in the queue. */
+    public function refreshStorage(): RedirectResponse
+    {
+        MeasureProjectStorage::dispatch();
+
+        return redirect()
+            ->route('projects.index')
+            ->with('success', 'Penghitungan memori dimulai. Muat ulang halaman ini dalam beberapa menit.');
     }
 
     public function destroy(Project $project): RedirectResponse

@@ -12,7 +12,9 @@ defineProps<{
 </script>
 
 <template>
-    <v-list-group :value="item.label">
+    <!-- Vuetify indents children by the icon column (40 px) + 16 px: too far for a narrow
+         sidebar with truncated labels. Keep a small step only. -->
+    <v-list-group :value="item.label" style="--v-list-group-prepend: 12px; --v-list-indent: 0px">
         <template #activator="{ props: activator }">
             <v-list-item v-bind="activator" :active="item.active" color="secondary" base-color="neutral" rounded="lg">
                 <template #prepend>

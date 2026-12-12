@@ -46,6 +46,9 @@ Schedule::call(function () {
 // Delete finished broadcasts (expired or seen by everyone) and their image files
 Schedule::command('broadcasts:prune')->hourly()->withoutOverlapping();
 
+// Storage used by each project (Memori column of the Projects page)
+Schedule::command('projects:measure-storage')->daily()->at('01:30')->withoutOverlapping();
+
 /*
 | Monitoring (spatie/laravel-health + spatie/laravel-schedule-monitor).
 | The two health tasks run every minute and are not tracked by the schedule
