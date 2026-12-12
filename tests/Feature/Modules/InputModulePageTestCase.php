@@ -6,6 +6,7 @@ use App\Models\CalonPelanggan;
 use App\Models\PhotoApproval;
 use App\Models\Project;
 use App\Models\User;
+use App\Support\Modules\InputModuleRegistry;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -200,5 +201,39 @@ abstract class InputModulePageTestCase extends TestCase
             ->assertOk()
             ->assertJsonPath('success', true)
             ->assertJsonPath('folders_deleted', 0);
+    }
+
+    public function test_the_detail_page_shows_the_record(): void
+    {
+        $record = $this->record('940051', $this->ownProject);
+        $slot = $this->slots()[0];
+        $this->photo('940051', $slot, "x/940051/{$slot}_20261201_101010.jpg");
+        PhotoApproval::query()->where('reff_id_pelanggan', '940051')->update(['tracer_rejected_at' => now(), 'tracer_notes' => 'Buram']);
+        $slotCount = count((array) config('aergas_photos.modules.'.InputModuleRegistry::get($this->module())['photo_key'].'.slots'));
+
+        $this->visit($this->account('admin'), "/{$record->id}")
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('modules/RecordShow', false)
+                ->where('module.key', $this->module())
+                ->where('record.reff_id_pelanggan', '940051')
+                ->where('record.customer.nama_pelanggan', 'Pelanggan 940051')
+                ->where('record.info.date', '01 Desember 2026')
+                ->where('record.urls.index', route("{$this->slug()}.index"))
+                ->where('record.urls.edit', route("{$this->slug()}.edit", $record->id))
+                ->where('record.workflow.visible', true)
+                ->has('record.photos', $slotCount)
+                ->where('record.photos.0.field', $slot)
+                ->where('record.photos.0.rejection.by', 'tracer')
+                ->where('record.photos.0.rejection.notes', 'Buram')
+                ->where('record.progress.tracer_rejected_count', 1)
+                ->where('record.timeline.0.type', 'tracer_rejected'));
+    }
+
+    public function test_the_detail_page_of_another_project_is_not_found(): void
+    {
+        $other = $this->record('940061', $this->otherProject);
+
+        $this->visit($this->account($this->fieldRole()), "/{$other->id}")->assertNotFound();
     }
 }

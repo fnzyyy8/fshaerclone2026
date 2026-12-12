@@ -36,13 +36,16 @@ class SidebarNavigation
         'customers.import-bulk-data.form',
         'customers.index',
         'gas-in.index',
+        'gas-in.show',
         'imports.calon-pelanggan.form',
         'imports.coordinates.form',
         'module.selector',
         'notifications.index',
         'projects.index',
         'sk.index',
+        'sk.show',
         'sr.index',
+        'sr.show',
         'tasks.index',
     ];
 
