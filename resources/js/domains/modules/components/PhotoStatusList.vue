@@ -3,13 +3,13 @@ import { mdiAlert, mdiCheckCircle, mdiCloseCircle } from '@mdi/js';
 import type { PhotoSlotStatus, PhotoStatus } from '@/domains/modules/types/record';
 
 // Required photos of a record with their state, e.g. in the "Status Foto" column:
-// one tonal Vuetify chip per photo slot.
+// one tonal Vuetify chip per photo slot. A missing photo shows only the red icon.
 
 defineProps<{ photos: PhotoStatus[] }>();
 
 const look: Record<PhotoSlotStatus, { icon: string; text: string; color: string }> = {
     uploaded: { icon: mdiCheckCircle, text: 'Ada', color: '#16a34a' },
-    missing: { icon: mdiCloseCircle, text: 'Kosong', color: '#dc2626' },
+    missing: { icon: mdiCloseCircle, text: '', color: '#dc2626' },
     corrupted: { icon: mdiAlert, text: 'Rusak', color: '#ca8a04' },
 };
 </script>
@@ -28,7 +28,7 @@ const look: Record<PhotoSlotStatus, { icon: string; text: string; color: string 
             class="justify-start!"
         >
             <span class="min-w-0 flex-1 truncate font-medium">{{ photo.label }}</span>
-            <span class="ml-2 shrink-0 opacity-80">{{ look[photo.status].text }}</span>
+            <span v-if="look[photo.status].text" class="ml-2 shrink-0 opacity-80">{{ look[photo.status].text }}</span>
         </v-chip>
     </div>
 </template>

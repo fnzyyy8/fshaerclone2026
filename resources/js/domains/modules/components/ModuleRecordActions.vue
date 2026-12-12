@@ -1,37 +1,42 @@
 <script setup lang="ts">
-import { mdiDeleteOutline, mdiEyeOutline, mdiPencilOutline } from '@mdi/js';
+import { mdiDelete, mdiDotsVertical, mdiEye, mdiPencil } from '@mdi/js';
 import type { ModuleRecord } from '@/domains/modules/types/record';
 
-// Detail / Edit / Hapus buttons of a module row. Detail and Edit are still Blade pages,
-// so they are plain links (full page load). Edit and Hapus only show when allowed.
+// "⋮" menu of a module row (SK / SR / Gas In), same look as CustomerRowMenu: Vuetify
+// VMenu rendered in <body>, so the table does not clip it. Detail and Edit are still
+// Blade pages (plain links); Edit and Hapus only show when allowed.
 
 defineProps<{ record: ModuleRecord }>();
 
-defineEmits<{ delete: [] }>();
+const emit = defineEmits<{ delete: [] }>();
 </script>
 
 <template>
-    <div class="flex items-center justify-end gap-1">
-        <v-btn :href="record.show_url" :icon="mdiEyeOutline" variant="text" size="small" color="neutral" title="Detail" aria-label="Detail" />
-        <v-btn
-            v-if="record.edit_url"
-            :href="record.edit_url"
-            :icon="mdiPencilOutline"
-            variant="text"
-            size="small"
-            color="primary"
-            title="Edit"
-            aria-label="Edit"
-        />
-        <v-btn
-            v-if="record.delete_url"
-            :icon="mdiDeleteOutline"
-            variant="text"
-            size="small"
-            color="error"
-            title="Hapus"
-            aria-label="Hapus"
-            @click="$emit('delete')"
-        />
-    </div>
+    <v-menu location="bottom end" scroll-strategy="close">
+        <template #activator="{ props: activator }">
+            <v-btn
+                v-bind="activator"
+                :icon="mdiDotsVertical"
+                variant="text"
+                size="small"
+                density="comfortable"
+                aria-label="Menu Aksi"
+                class="text-gray-500"
+            />
+        </template>
+
+        <!-- Each item sets one base-color, so its icon and text share it. -->
+        <v-list density="compact" min-width="160" class="row-menu">
+            <v-list-item :href="record.show_url" title="Detail" :prepend-icon="mdiEye" base-color="neutral" />
+            <v-list-item v-if="record.edit_url" :href="record.edit_url" title="Edit" :prepend-icon="mdiPencil" base-color="warning" />
+            <v-list-item v-if="record.delete_url" title="Hapus" :prepend-icon="mdiDelete" base-color="error" @click="emit('delete')" />
+        </v-list>
+    </v-menu>
 </template>
+
+<style scoped>
+/* Vuetify dims list icons (medium emphasis); keep them as strong as the text. */
+.row-menu :deep(.v-list-item__prepend > .v-icon) {
+    opacity: 1;
+}
+</style>
