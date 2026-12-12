@@ -1,5 +1,7 @@
-// Input module list (SK now; SR / Gas In later): props of modules/RecordIndex.vue,
-// sent by Web/SkController with ModuleRecordResource rows.
+// Input modules (SK, SR, Gas In): props of modules/RecordIndex.vue (ModuleRecordResource
+// rows) and modules/RecordShow.vue (ModuleDetailService).
+
+import type { BaSignatureStatusMap } from '@/shared/types/ba-signature';
 
 export type PhotoSlotStatus = 'missing' | 'uploaded' | 'corrupted';
 
@@ -51,4 +53,88 @@ export interface ModuleRecordFilters {
     tanggal_dari: string | null;
     tanggal_sampai: string | null;
     per_page: string;
+}
+
+// ---- Detail page (modules/RecordShow.vue, sent by ModuleDetailService) ----
+
+export interface ModuleRejection {
+    by: 'tracer' | 'cgp';
+    at: string;
+    user: string | null;
+    notes: string | null;
+}
+
+export interface ModulePhotoSlot {
+    field: string;
+    label: string;
+    required: boolean;
+    uploaded_at: string | null;
+    url: string | null;
+    status: string | null;
+    rejection: ModuleRejection | null;
+}
+
+export interface ModuleTimelineEvent {
+    type: 'tracer_approved' | 'cgp_approved' | 'tracer_rejected' | 'cgp_rejected';
+    title: string;
+    at: string;
+    by: string | null;
+    notes: string | null;
+    /** Photo slot of a rejection. */
+    photo: string | null;
+}
+
+export interface ModuleCustomer {
+    nama_pelanggan: string;
+    no_telepon: string | null;
+    email: string | null;
+    alamat: string | null;
+    kelurahan: string | null;
+    padukuhan: string | null;
+    tanggal_registrasi: string | null;
+    status: string | null;
+    progress_status: string | null;
+    url: string;
+}
+
+export type WorkflowActionKey = 'approve_tracer' | 'reject_tracer' | 'approve_cgp' | 'reject_cgp' | 'schedule' | 'complete';
+
+export interface ModuleDocument {
+    label: string;
+    ba_type: string;
+    ba_label: string;
+    url: string;
+}
+
+export interface ModuleRecordDetail {
+    id: number;
+    reff_id_pelanggan: string;
+    module_status: string;
+    status: string;
+    info: {
+        subtitle: string;
+        created_by: string | null;
+        created_by_role: string | null;
+        date_label: string;
+        date: string | null;
+        date_ago: string | null;
+        created_at: string | null;
+        created_ago: string | null;
+        extra: { label: string; value: string | number }[];
+    };
+    progress: {
+        tracer_approved_at: string | null;
+        cgp_approved_at: string | null;
+        tracer_rejected_count: number;
+        cgp_rejected_count: number;
+    };
+    timeline: ModuleTimelineEvent[];
+    customer: ModuleCustomer | null;
+    /** null for Gas In, which has no materials. */
+    materials: { items: { label: string; value: number; unit: string }[]; pipe_total: number | null } | null;
+    photos: ModulePhotoSlot[];
+    signature: { title: string; statuses: BaSignatureStatusMap };
+    documents: ModuleDocument[];
+    workflow: { visible: boolean; actions: { key: WorkflowActionKey; url: string }[] };
+    urls: { index: string; edit: string | null };
 }

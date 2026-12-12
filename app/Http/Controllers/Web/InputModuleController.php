@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Web;
 
 use App\Http\Resources\Module\ModuleRecordResource;
+use App\Services\ModuleDetailService;
 use App\Services\ModuleRecordService;
 use App\Support\Modules\InputModuleRegistry;
 use Illuminate\Database\Eloquent\Model;
@@ -11,15 +12,19 @@ use Illuminate\Http\Request;
 use Inertia\Response as InertiaResponse;
 
 /**
- * List page (modules/RecordIndex.vue) and delete of an input module (SK, SR, ...).
- * A child sets MODULE (a key of InputModuleRegistry) and adds destroy() with its own
- * route-model binding, calling deleteRecord().
+ * List page (modules/RecordIndex.vue), detail page (modules/RecordShow.vue) and delete
+ * of an input module (SK, SR, Gas In). A child sets MODULE (a key of
+ * InputModuleRegistry) and adds show() / destroy() with its own route-model binding,
+ * calling showRecord() / deleteRecord().
  */
 abstract class InputModuleController extends WebController
 {
     protected const MODULE = '';
 
-    public function __construct(protected readonly ModuleRecordService $records) {}
+    public function __construct(
+        protected readonly ModuleRecordService $records,
+        protected readonly ModuleDetailService $details,
+    ) {}
 
     public function index(Request $request): InertiaResponse
     {
@@ -47,6 +52,17 @@ abstract class InputModuleController extends WebController
                 ->map(fn (string $label, string $value) => ['value' => $value, 'label' => $label])
                 ->values(),
             'filters' => [...$filters, 'per_page' => $filters['per_page'] === 15 ? '' : (string) $filters['per_page']],
+        ]);
+    }
+
+    protected function showRecord(Request $request, Model $record): InertiaResponse
+    {
+        return $this->render('modules/RecordShow', [
+            'module' => [
+                'key' => static::MODULE,
+                'label' => InputModuleRegistry::detail(static::MODULE)['label'],
+            ],
+            'record' => $this->details->build(static::MODULE, $record, $request->user()),
         ]);
     }
 
