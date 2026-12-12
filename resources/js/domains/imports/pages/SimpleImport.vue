@@ -3,6 +3,7 @@ import { mdiDownload, mdiUpload } from '@mdi/js';
 import { Head, setLayoutProps, useForm } from '@inertiajs/vue3';
 import ImportSummaryCards from '@/domains/imports/components/ImportSummaryCards.vue';
 import type { SummaryItem } from '@/domains/imports/types/import';
+import PhotoUploadField from '@/shared/components/photo/PhotoUploadField.vue';
 import PageHeader from '@/shared/components/ui/PageHeader.vue';
 
 // /imports/calon-pelanggan and /imports/coordinates — were
@@ -46,14 +47,13 @@ function submit(): void {
 
         <v-card variant="flat" rounded="xl" border class="shadow-xs">
             <form class="space-y-4 p-6" @submit.prevent="submit">
-            <v-file-input
-                :model-value="form.file"
+            <PhotoUploadField
+                v-model="form.file"
                 label="File (.xlsx/.csv) *"
-                accept=".xlsx,.xls,.csv"
-                prepend-icon=""
-                prepend-inner-icon="$file"
+                field="import_file"
+                :accept="['.xlsx', '.xls', '.csv']"
+                compact
                 :error-messages="form.errors.file"
-                @update:model-value="(file) => (form.file = (Array.isArray(file) ? file[0] : file) ?? null)"
             />
             <v-select v-model="form.mode" :items="modes" item-title="label" item-value="value" label="Mode" :error-messages="form.errors.mode" />
             <v-checkbox v-model="form.save_report" label="Simpan report JSON" color="primary" density="compact" hide-details />

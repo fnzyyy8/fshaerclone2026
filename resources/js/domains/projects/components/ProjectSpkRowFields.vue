@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { mdiDelete } from '@mdi/js';
 import type { ProjectSpkRow } from '@/domains/projects/types/project';
+import PhotoUploadField from '@/shared/components/photo/PhotoUploadField.vue';
 
 // One SPK / amendment block of the project form.
 
@@ -8,10 +9,6 @@ defineProps<{ index: number; removable: boolean; errors: Record<string, string |
 defineEmits<{ remove: [] }>();
 
 const spk = defineModel<ProjectSpkRow>({ required: true });
-
-function pickFile(file: File | File[] | null): void {
-    spk.value.file = (Array.isArray(file) ? file[0] : file) ?? null;
-}
 </script>
 
 <template>
@@ -43,14 +40,15 @@ function pickFile(file: File | File[] | null): void {
                 :error-messages="errors[`spks.${index}.keterangan`]"
             />
             <div>
-                <v-file-input
-                    :model-value="spk.file"
+                <PhotoUploadField
+                    v-model="spk.file"
                     label="Upload File SPK (PDF / JPG / PNG)"
-                    accept=".pdf,.jpg,.jpeg,.png"
-                    prepend-icon=""
-                    prepend-inner-icon="$file"
+                    :field="`spk_${index}`"
+                    :accept="['application/pdf', 'image/jpeg', 'image/png']"
+                    :max-size-mb="10"
+                    hint="Maksimal 10 MB"
+                    compact
                     :error-messages="errors[`spks.${index}.file`]"
-                    @update:model-value="pickFile"
                 />
                 <div v-if="spk.has_file && spk.preview_url" class="mt-1.5 flex items-center justify-between gap-2 rounded-lg border border-gray-200 bg-white px-2.5 py-1 text-xs">
                     <v-btn :href="spk.preview_url" target="_blank" rel="noopener" variant="text" size="small" color="primary" class="min-w-0 px-1!">
