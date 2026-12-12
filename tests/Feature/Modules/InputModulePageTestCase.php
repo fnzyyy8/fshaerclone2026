@@ -1,0 +1,204 @@
+<?php
+
+namespace Tests\Feature\Modules;
+
+use App\Models\CalonPelanggan;
+use App\Models\PhotoApproval;
+use App\Models\Project;
+use App\Models\User;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+use Inertia\Testing\AssertableInertia as Assert;
+use Tests\TestCase;
+
+/**
+ * The list page of an input module as a Vue page (Web\InputModuleController) and
+ * deleting its records, run once per module by the child classes.
+ */
+abstract class InputModulePageTestCase extends TestCase
+{
+    use RefreshDatabase;
+
+    /** URL segment and route prefix, e.g. "sk", "gas-in". */
+    abstract protected function slug(): string;
+
+    /** Key of InputModuleRegistry, e.g. "sk", "gas_in". */
+    abstract protected function module(): string;
+
+    /** @return class-string<Model> */
+    abstract protected function model(): string;
+
+    abstract protected function dateColumn(): string;
+
+    /** photo_approvals.module_name, also the field role. */
+    abstract protected function photoModule(): string;
+
+    /** @return list<string> required photo slots, in order */
+    abstract protected function slots(): array;
+
+    protected function fieldRole(): string
+    {
+        return $this->photoModule();
+    }
+
+    protected function table(): string
+    {
+        return new ($this->model())()->getTable();
+    }
+
+    private Project $ownProject;
+
+    private Project $otherProject;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->ownProject = Project::create(['nama_proyek' => 'Proyek Sendiri', 'kode_proyek' => 'OWN-001']);
+        $this->otherProject = Project::create(['nama_proyek' => 'Proyek Lain', 'kode_proyek' => 'OTH-001']);
+    }
+
+    private function record(string $reff, Project $project, string $moduleStatus = 'draft', string $date = '2026-12-01'): Model
+    {
+        CalonPelanggan::create([
+            'project_id' => $project->id,
+            'reff_id_pelanggan' => $reff,
+            'nama_pelanggan' => "Pelanggan {$reff}",
+            'alamat' => 'Jl. Uji No. 1',
+            'no_telepon' => '081200000000',
+            'kelurahan' => 'Uji',
+            'kecamatan' => 'Uji',
+            'status' => 'lanjut',
+            'progress_status' => $this->photoModule(),
+            'tanggal_registrasi' => now(),
+        ]);
+
+        $record = ($this->model())::create(['reff_id_pelanggan' => $reff, $this->dateColumn() => $date, 'status' => 'draft']);
+        // Set directly: the model may derive module_status itself when saving.
+        DB::table($this->table())->where('id', $record->id)->update(['module_status' => $moduleStatus]);
+
+        return $record->refresh();
+    }
+
+    private function photo(string $reff, string $slot, ?string $storagePath): void
+    {
+        PhotoApproval::create([
+            'reff_id_pelanggan' => $reff,
+            'module_name' => $this->photoModule(),
+            'photo_field_name' => $slot,
+            'photo_url' => "https://example.test/{$reff}/{$slot}.jpg",
+            'storage_path' => $storagePath,
+            'photo_status' => 'tracer_pending',
+            'uploaded_at' => now(),
+        ]);
+    }
+
+    private function account(string $role): User
+    {
+        $user = User::factory()->create(['username' => "user_{$role}", 'is_active' => true]);
+        $user->assignRole($role);
+        $user->projects()->attach($this->ownProject->id);
+
+        return $user;
+    }
+
+    private function visit(User $user, string $query = '')
+    {
+        return $this->actingAs($user)->withSession(['signature_setup_skipped' => true])->get("/{$this->slug()}{$query}");
+    }
+
+    public function test_the_list_shows_only_records_of_the_users_projects_with_photo_states(): void
+    {
+        [$first, , $third] = $this->slots();
+        $own = $this->record('940001', $this->ownProject);
+        $this->record('940002', $this->otherProject);
+        $this->photo('940001', $first, "x/940001/{$first}_20261201_101010.jpg");
+        $this->photo('940001', $third, 'x/940001');
+
+        $this->visit($this->account($this->fieldRole()))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('modules/RecordIndex', false)
+                ->where('module.key', $this->module())
+                ->where('stats.total', 1)
+                ->where('stats.draft', 1)
+                ->has('records.data', 1)
+                ->where('records.data.0.reff_id_pelanggan', '940001')
+                ->where('records.data.0.customer_name', 'Pelanggan 940001')
+                ->where('records.data.0.date', '01/12/2026')
+                ->where('records.data.0.show_url', route("{$this->slug()}.show", $own->id))
+                ->where('records.data.0.edit_url', route("{$this->slug()}.edit", $own->id))
+                // Field accounts may not delete.
+                ->where('records.data.0.delete_url', null)
+                ->has('records.data.0.photo_statuses', count($this->slots()))
+                ->where('records.data.0.photo_statuses.0.status', 'uploaded')
+                ->where('records.data.0.photo_statuses.1.status', 'missing')
+                ->where('records.data.0.photo_statuses.2.status', 'corrupted'));
+    }
+
+    public function test_filters_narrow_the_list_and_bad_values_are_ignored(): void
+    {
+        $this->record('940011', $this->ownProject, 'draft', '2026-12-01');
+        $this->record('940012', $this->ownProject, 'completed', '2026-12-10');
+        $admin = $this->account('admin');
+
+        $this->visit($admin, '?module_status=completed')
+            ->assertInertia(fn (Assert $page) => $page->has('records.data', 1)->where('records.data.0.reff_id_pelanggan', '940012'));
+
+        $this->visit($admin, '?search=Pelanggan%20940011')
+            ->assertInertia(fn (Assert $page) => $page->has('records.data', 1)->where('records.data.0.reff_id_pelanggan', '940011'));
+
+        $this->visit($admin, '?tanggal_dari=2026-12-05&tanggal_sampai=2026-12-31')
+            ->assertInertia(fn (Assert $page) => $page->has('records.data', 1)->where('records.data.0.reff_id_pelanggan', '940012'));
+
+        $this->visit($admin, '?module_status=bogus&per_page=7&tanggal_dari=kemarin')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->has('records.data', 2)
+                ->where('records.per_page', 15)
+                ->where('filters.module_status', '')
+                ->where('filters.tanggal_dari', ''));
+    }
+
+    public function test_an_admin_deletes_a_record_and_its_photo_folder(): void
+    {
+        Storage::fake('public');
+        $slot = $this->slots()[0];
+        Storage::disk('public')->put("x/940021/{$slot}_20261201_101010.jpg", 'x');
+        $sk = $this->record('940021', $this->ownProject);
+        $this->photo('940021', $slot, "x/940021/{$slot}_20261201_101010.jpg");
+        $admin = $this->account('admin');
+
+        $this->visit($admin)->assertInertia(fn (Assert $page) => $page->where('records.data.0.delete_url', route("{$this->slug()}.destroy", $sk->id)));
+
+        $this->actingAs($admin)->from("/{$this->slug()}?page=1")->delete(route("{$this->slug()}.destroy", $sk->id))
+            ->assertRedirect("/{$this->slug()}?page=1")
+            ->assertSessionHas('success');
+
+        $this->assertDatabaseMissing($this->table(), ['id' => $sk->id, 'deleted_at' => null]);
+        Storage::disk('public')->assertMissing('x/940021');
+    }
+
+    public function test_a_field_account_cannot_delete(): void
+    {
+        $sk = $this->record('940031', $this->ownProject);
+
+        // The role middleware sends a web request to the user's home page instead of a 403.
+        $this->actingAs($this->account($this->fieldRole()))->delete(route("{$this->slug()}.destroy", $sk->id))->assertRedirect()->assertSessionHas('warning');
+
+        $this->assertDatabaseHas($this->table(), ['id' => $sk->id, 'deleted_at' => null]);
+    }
+
+    public function test_the_api_still_deletes_with_a_json_reply(): void
+    {
+        Storage::fake('public');
+        $sk = $this->record('940041', $this->ownProject);
+
+        $this->actingAs($this->account('admin'))->deleteJson("/api/v1/{$this->slug()}/{$sk->id}")
+            ->assertOk()
+            ->assertJsonPath('success', true)
+            ->assertJsonPath('folders_deleted', 0);
+    }
+}
