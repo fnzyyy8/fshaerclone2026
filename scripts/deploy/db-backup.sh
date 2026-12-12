@@ -15,6 +15,8 @@
 #
 # Settings (environment, all optional):
 #   ENV_FILE          .env with DB and Telegram settings  (<repo root>/.env)
+#   TELEGRAM_ENV_FILE .env with the Telegram settings      ($ENV_FILE)
+#   LABEL             app name in Telegram messages      (AERGAS)
 #   BACKUP_DIR        where daily backups are kept       (<repo root>/backups/daily)
 #   KEEP              how many daily backups to keep     (14)
 #   PASSPHRASE_FILE   gpg passphrase for the off-VPS copy ($HOME/.config/aergas-backup/passphrase)
@@ -29,6 +31,10 @@ umask 077
 
 SCRIPT_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 ENV_FILE="${ENV_FILE:-$SCRIPT_DIR/../../.env}"
+# Another app's database can be backed up with its own ENV_FILE while the
+# alerts and copies still go to the monitoring chat set in this .env.
+TELEGRAM_ENV_FILE="${TELEGRAM_ENV_FILE:-$ENV_FILE}"
+LABEL="${LABEL:-AERGAS}"
 BACKUP_DIR="${BACKUP_DIR:-$SCRIPT_DIR/../../backups/daily}"
 KEEP="${KEEP:-14}"
 PASSPHRASE_FILE="${PASSPHRASE_FILE:-$HOME/.config/aergas-backup/passphrase}"
@@ -38,10 +44,11 @@ TELEGRAM_API="${TELEGRAM_API:-https://api.telegram.org}"
 
 log() { echo "[$(date '+%Y-%m-%d %H:%M:%S')] $*"; }
 
-# Read KEY from .env without sourcing it (values may contain shell characters).
+# Read KEY from a .env (default $ENV_FILE) without sourcing it (values may
+# contain shell characters).
 env_value() {
     local line
-    line=$(grep -E "^$1=" "$ENV_FILE" 2>/dev/null | tail -n 1 || true)
+    line=$(grep -E "^$1=" "${2:-$ENV_FILE}" 2>/dev/null | tail -n 1 || true)
     line=${line#*=}
     line=${line%$'\r'}
     line=${line#\"}; line=${line%\"}
@@ -49,9 +56,9 @@ env_value() {
     printf '%s' "$line"
 }
 
-TOKEN=$(env_value MONITORING_TELEGRAM_BOT_TOKEN)
-[ -n "$TOKEN" ] || TOKEN=$(env_value TELEGRAM_BOT_TOKEN)
-CHAT_ID=$(env_value MONITORING_TELEGRAM_CHAT_ID)
+TOKEN=$(env_value MONITORING_TELEGRAM_BOT_TOKEN "$TELEGRAM_ENV_FILE")
+[ -n "$TOKEN" ] || TOKEN=$(env_value TELEGRAM_BOT_TOKEN "$TELEGRAM_ENV_FILE")
+CHAT_ID=$(env_value MONITORING_TELEGRAM_CHAT_ID "$TELEGRAM_ENV_FILE")
 
 # POST to the Bot API. The URL holds the token: it goes through a curl config
 # on stdin so it never shows up in `ps` or in this script's output.
@@ -59,7 +66,7 @@ telegram() {
     local method=$1 status
     shift
     if [ -z "$TOKEN" ] || [ -z "$CHAT_ID" ]; then
-        log "Telegram not configured in $ENV_FILE"
+        log "Telegram not configured in $TELEGRAM_ENV_FILE"
         return 1
     fi
     status=$(printf 'url = "%s/bot%s/%s"\n' "$TELEGRAM_API" "$TOKEN" "$method" \
@@ -73,7 +80,7 @@ telegram() {
 alert() {
     log "FAILED: $1"
     telegram sendMessage --data-urlencode "chat_id=$CHAT_ID" \
-        --data-urlencode "text=🚨 AERGAS backup database gagal ($(hostname)): $1" || true
+        --data-urlencode "text=🚨 $LABEL backup database gagal ($(hostname)): $1" || true
     exit 1
 }
 
@@ -141,7 +148,7 @@ if [ "$enc_size" -gt "$MAX_UPLOAD_BYTES" ]; then
 fi
 
 sha=$(sha256sum "$file" | cut -d' ' -f1)
-caption="💾 AERGAS backup $(TZ=Asia/Jakarta date '+%d %b %Y %H:%M WIB')
+caption="💾 $LABEL backup $(TZ=Asia/Jakarta date '+%d %b %Y %H:%M WIB')
 $db, $size bytes (gzip), terenkripsi gpg AES256
 sha256 (sebelum enkripsi): ${sha:0:16}…"
 
