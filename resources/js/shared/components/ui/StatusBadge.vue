@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { computed } from 'vue';
-import { statusStyle } from '@/shared/utils/status';
+import { statusColor, statusStyle } from '@/shared/utils/status';
 
-// Coloured status pill, e.g. <StatusBadge :status="row.module_status" />.
+// Coloured status chip (Vuetify VChip, tonal), e.g. <StatusBadge :status="row.module_status" />.
 // Labels and colours come from utils/status.ts.
 
 const props = withDefaults(
@@ -16,13 +16,11 @@ const props = withDefaults(
 );
 
 const style = computed(() => statusStyle(props.status));
+const color = computed(() => statusColor(props.status));
 </script>
 
 <template>
-    <span
-        class="inline-flex items-center rounded-full font-semibold whitespace-nowrap"
-        :class="[style.badgeClass, size === 'sm' ? 'px-2 py-1 text-xs' : 'px-3 py-1.5 text-sm']"
-    >
+    <v-chip :color="color" variant="tonal" :size="size === 'sm' ? 'small' : 'default'" label class="font-semibold whitespace-nowrap">
         {{ label ?? style.label }}
-    </span>
+    </v-chip>
 </template>

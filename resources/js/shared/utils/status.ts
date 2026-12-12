@@ -7,6 +7,24 @@ export interface StatusStyle {
     badgeClass: string;
 }
 
+/** Tailwind 600 shades as hex, for Vuetify `color` props (tonal chips tint from it). */
+const HEX: Record<string, string> = {
+    gray: '#4b5563',
+    blue: '#2563eb',
+    yellow: '#ca8a04',
+    amber: '#d97706',
+    green: '#16a34a',
+    red: '#dc2626',
+    purple: '#9333ea',
+    orange: '#ea580c',
+};
+
+/** Vuetify colour of a status, taken from its badge colour (bg-blue-100 → blue). */
+export function statusColor(status: string | null | undefined): string {
+    const name = /bg-(\w+)-\d+/.exec(statusStyle(status).badgeClass)?.[1] ?? 'gray';
+    return HEX[name] ?? HEX.gray;
+}
+
 const NEUTRAL = 'bg-gray-100 text-gray-700';
 
 const STATUSES: Record<string, StatusStyle> = {
