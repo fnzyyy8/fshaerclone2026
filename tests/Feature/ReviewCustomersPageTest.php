@@ -142,12 +142,14 @@ class ReviewCustomersPageTest extends TestCase
             ->assertInertia(fn (Assert $page) => $page->has('customers.data', 2)->where('filters.status', 'sk_ready'));
     }
 
-    public function test_the_photo_review_pages_still_open(): void
+    public function test_the_review_links_open_the_photo_review_page(): void
     {
         $this->customerWithSk('950031', 'tracer_approved');
 
-        $this->visit($this->account('tracer'), route('approvals.tracer.photos', '950031'))->assertOk();
-        $this->visit($this->account('cgp'), route('approvals.cgp.customer-photos', '950031'))->assertOk();
+        $this->visit($this->account('tracer'), route('approvals.tracer.photos', '950031'))
+            ->assertInertia(fn (Assert $page) => $page->component('approvals/PhotoReview', false));
+        $this->visit($this->account('cgp'), route('approvals.cgp.customer-photos', '950031'))
+            ->assertInertia(fn (Assert $page) => $page->component('approvals/PhotoReview', false));
     }
 
     public function test_an_admin_cannot_open_the_cgp_list(): void
