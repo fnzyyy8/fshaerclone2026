@@ -249,8 +249,9 @@ class ModuleDetailService
         return ['by' => $by, 'at' => $at->format('d/m/Y H:i'), 'user' => $user?->name, 'notes' => $notes];
     }
 
+    /** "01 Desember 2026": Indonesian month names whatever the app locale is. */
     private function day(?CarbonInterface $date): ?string
     {
-        return $date?->translatedFormat('d F Y');
+        return $date?->copy()->locale('id')->translatedFormat('d F Y');
     }
 }
