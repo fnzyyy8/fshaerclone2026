@@ -60,7 +60,8 @@ class CgpApprovalController extends Controller implements HasMiddleware
                     'title' => 'CGP Approval Dashboard',
                     'subtitle' => 'Final approval untuk foto dari SK, SR, Gas In, dan Jalur yang sudah di-review Tracer',
                     'customers_url' => route('approvals.cgp.customers'),
-                    'jalur_url' => route('approvals.cgp.jalur-photos'),
+                    // JALUR DINONAKTIFKAN: route('approvals.cgp.jalur-photos')
+                    'jalur_url' => null,
                 ],
                 'stats' => [
                     ['label' => 'Total Pending', 'value' => $stats['total_pending'], 'color' => 'orange'],

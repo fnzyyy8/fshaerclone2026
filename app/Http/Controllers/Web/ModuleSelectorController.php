@@ -22,7 +22,8 @@ class ModuleSelectorController extends Controller
         }
 
         $modules = $this->buildAccessibleModules($user);
-        $jalurExtras = $user->hasRole('jalur') ? $this->buildJalurExtraLinks() : [];
+        // JALUR DINONAKTIFKAN: $user->hasRole('jalur') ? $this->buildJalurExtraLinks() : []
+        $jalurExtras = [];
 
         return Inertia::render('modules/Selector', [
             'userName' => $user->full_name ?: $user->name,
@@ -44,8 +45,9 @@ class ModuleSelectorController extends Controller
             'sk' => ['sk.create', 'sk.index'],
             'sr' => ['sr.create', 'sr.index'],
             'gas_in' => ['gas-in.create', 'gas-in.index'],
-            'jalur_lowering' => ['jalur.lowering.create', 'jalur.lowering.index'],
-            'jalur_joint' => ['jalur.joint.create', 'jalur.joint.index'],
+            // JALUR DINONAKTIFKAN
+            // 'jalur_lowering' => ['jalur.lowering.create', 'jalur.lowering.index'],
+            // 'jalur_joint' => ['jalur.joint.create', 'jalur.joint.index'],
         ];
 
         return array_map(function (array $module) use ($routes) {

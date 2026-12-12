@@ -11,7 +11,7 @@ import StatCard from '@/shared/components/ui/StatCard.vue';
 // list, and the latest approved photos.
 
 const props = defineProps<{
-    review: { reviewer: 'tracer' | 'cgp'; title: string; subtitle: string; customers_url: string; jalur_url: string };
+    review: { reviewer: 'tracer' | 'cgp'; title: string; subtitle: string; customers_url: string; jalur_url: string | null };
     stats: { label: string; value: number; color: 'blue' | 'orange' | 'green' | 'purple' | 'red' | 'gray' }[];
     shortcuts: { module: 'sk' | 'sr' | 'gas_in'; title: string; hint: string; url: string }[];
     activities: { id: number; title: string; subtitle: string; approved_ago: string | null }[];
@@ -33,7 +33,7 @@ const moduleLook = {
         <PageHeader :title="review.title" :subtitle="review.subtitle">
             <template #actions>
                 <v-btn color="primary" variant="flat" :prepend-icon="mdiAccountMultipleOutline" @click="router.visit(review.customers_url)">Lihat Semua Pelanggan</v-btn>
-                <v-btn color="purple" variant="tonal" :prepend-icon="mdiPipe" :href="review.jalur_url">Review Foto Jalur</v-btn>
+                <v-btn v-if="review.jalur_url" color="purple" variant="tonal" :prepend-icon="mdiPipe" :href="review.jalur_url">Review Foto Jalur</v-btn>
             </template>
         </PageHeader>
 

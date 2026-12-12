@@ -52,24 +52,25 @@ class InputModules
             'icon' => 'gas-pump',
             'mobile' => true,
         ],
-        [
-            'key' => 'jalur_lowering',
-            'role' => 'jalur',
-            'title' => 'Jalur - Lowering',
-            'action' => 'Buat Data Lowering',
-            'description' => 'Input laporan penggelaran dan lowering pipa baru.',
-            'icon' => 'arrow-down',
-            'mobile' => false,
-        ],
-        [
-            'key' => 'jalur_joint',
-            'role' => 'jalur',
-            'title' => 'Jalur - Joint',
-            'action' => 'Buat Data Joint',
-            'description' => 'Input laporan sambungan dan fitting pipa baru.',
-            'icon' => 'link',
-            'mobile' => false,
-        ],
+        // JALUR DINONAKTIFKAN: modul Jalur disembunyikan sementara.
+        // [
+        //     'key' => 'jalur_lowering',
+        //     'role' => 'jalur',
+        //     'title' => 'Jalur - Lowering',
+        //     'action' => 'Buat Data Lowering',
+        //     'description' => 'Input laporan penggelaran dan lowering pipa baru.',
+        //     'icon' => 'arrow-down',
+        //     'mobile' => false,
+        // ],
+        // [
+        //     'key' => 'jalur_joint',
+        //     'role' => 'jalur',
+        //     'title' => 'Jalur - Joint',
+        //     'action' => 'Buat Data Joint',
+        //     'description' => 'Input laporan sambungan dan fitting pipa baru.',
+        //     'icon' => 'link',
+        //     'mobile' => false,
+        // ],
     ];
 
     /**

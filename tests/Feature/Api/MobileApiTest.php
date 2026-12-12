@@ -117,16 +117,14 @@ class MobileApiTest extends TestCase
 
         $res = $this->withToken($this->tokenFor($user))->getJson('/api/v1/auth/me')->assertOk();
 
-        $this->assertSame(
-            ['sk', 'jalur_lowering', 'jalur_joint'],
-            collect($res->json('data.modules'))->pluck('key')->all()
-        );
-        $this->assertSame([true, false, false], collect($res->json('data.modules'))->pluck('mobile')->all());
+        // JALUR DINONAKTIFKAN: jalur_lowering dan jalur_joint tidak ikut selama modul Jalur dimatikan.
+        $this->assertSame(['sk'], collect($res->json('data.modules'))->pluck('key')->all());
+        $this->assertSame([true], collect($res->json('data.modules'))->pluck('mobile')->all());
 
         // Web selector shows the same cards
         $this->actingAs($user)->withSession(['signature_setup_skipped' => true])->get('/pilih-modul')
             ->assertSee('SK (Sambungan Kompor)')
-            ->assertSee('Jalur - Joint')
+            ->assertDontSee('Jalur - Joint') // JALUR DINONAKTIFKAN
             ->assertDontSee('Buat Form Gas In');
     }
 

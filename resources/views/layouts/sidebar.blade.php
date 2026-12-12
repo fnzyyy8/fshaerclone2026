@@ -94,6 +94,7 @@
                                 <i class="fas fa-tachometer-alt w-5 mr-3 text-sm"></i>
                                 Dashboard Utama
                             </a>
+                            {{-- JALUR DINONAKTIFKAN: menu Jalur disembunyikan sementara (route-nya dikomentari di routes/web.php).
                             @if(auth()->user()->hasAnyRole(['admin', 'super_admin', 'jalur']))
                                 <a href="{{ route('jalur.dashboard') }}"
                                     class="flex items-center px-3 py-2 text-sm rounded-lg transition-all duration-200 {{ request()->routeIs('jalur.dashboard') ? 'text-aergas-orange bg-aergas-orange/10' : 'text-gray-600 hover:text-gray-900 hover:bg-gray-50' }}">
@@ -101,6 +102,7 @@
                                     Dashboard Jalur
                                 </a>
                             @endif
+                            --}}
                         </div>
                     </div>
                 @endif
@@ -188,6 +190,7 @@
                     </a>
                 @endif
 
+                {{-- JALUR DINONAKTIFKAN: menu Jalur disembunyikan sementara (route-nya dikomentari di routes/web.php).
                 @if(auth()->user()->hasAnyRole(['admin', 'super_admin']))
                     <!-- Jalur Management with Submenu -->
                     @php
@@ -317,6 +320,7 @@
                         @endif
                     </a>
                 @endif
+                --}}
 
                 @if(auth()->user()->hasAnyRole(['admin', 'cgp', 'tracer', 'super_admin']))
                     <!-- Divider -->
@@ -377,7 +381,7 @@
                                 $pendingTracerJalur = \App\Models\PhotoApproval::whereIn('photo_status', ['tracer_pending', 'draft'])
                                     ->whereIn('module_name', ['jalur_lowering', 'jalur_joint'])
                                     ->count();
-                                $pendingTracerTotal = $pendingTracerCust + $pendingTracerJalur;
+                                $pendingTracerTotal = $pendingTracerCust; // JALUR DINONAKTIFKAN: + $pendingTracerJalur
                             @endphp
                             @if($pendingTracerTotal > 0)
                                 <span
@@ -406,6 +410,7 @@
                                         class="bg-blue-500 text-white text-xs px-2 py-1 rounded-full ml-auto">{{ $pendingTracerCust }}</span>
                                 @endif
                             </a>
+                            {{-- JALUR DINONAKTIFKAN: menu Jalur disembunyikan sementara (route-nya dikomentari di routes/web.php).
                             <a href="{{ route('approvals.tracer.jalur.clusters') }}"
                                 class="flex items-center px-3 py-2 text-sm rounded-lg transition-all duration-200 {{ request()->routeIs('approvals.tracer.jalur.*') ? 'text-aergas-orange bg-aergas-orange/10' : 'text-gray-600 hover:text-gray-900 hover:bg-gray-50' }}">
                                 <i class="fas fa-road w-5 mr-3 text-sm"></i>
@@ -415,6 +420,7 @@
                                         class="bg-blue-500 text-white text-xs px-2 py-1 rounded-full ml-auto">{{ $pendingTracerJalur }}</span>
                                 @endif
                             </a>
+                            --}}
                         </div>
                     </div>
                 @endif
@@ -435,7 +441,7 @@
                                 $pendingCgpJalur = \App\Models\PhotoApproval::whereIn('photo_status', ['cgp_pending', 'tracer_approved'])
                                     ->whereIn('module_name', ['jalur_lowering', 'jalur_joint'])
                                     ->count();
-                                $pendingCgpTotal = $pendingCgpCust + $pendingCgpJalur;
+                                $pendingCgpTotal = $pendingCgpCust; // JALUR DINONAKTIFKAN: + $pendingCgpJalur
                             @endphp
                             @if($pendingCgpTotal > 0)
                                 <span
@@ -464,6 +470,7 @@
                                         class="bg-green-500 text-white text-xs px-2 py-1 rounded-full ml-auto">{{ $pendingCgpCust }}</span>
                                 @endif
                             </a>
+                            {{-- JALUR DINONAKTIFKAN: menu Jalur disembunyikan sementara (route-nya dikomentari di routes/web.php).
                             <a href="{{ route('approvals.cgp.jalur.clusters') }}"
                                 class="flex items-center px-3 py-2 text-sm rounded-lg transition-all duration-200 {{ request()->routeIs('approvals.cgp.jalur.*') ? 'text-aergas-orange bg-aergas-orange/10' : 'text-gray-600 hover:text-gray-900 hover:bg-gray-50' }}">
                                 <i class="fas fa-road w-5 mr-3 text-sm"></i>
@@ -473,11 +480,13 @@
                                         class="bg-green-500 text-white text-xs px-2 py-1 rounded-full ml-auto">{{ $pendingCgpJalur }}</span>
                                 @endif
                             </a>
+                            --}}
                         </div>
                     </div>
                 @endif
 
                 {{-- CGP Review Jalur Only: For JALUR role --}}
+                {{-- JALUR DINONAKTIFKAN: menu Jalur disembunyikan sementara (route-nya dikomentari di routes/web.php).
                 @if(auth()->user()->hasAnyRole(['jalur']) && !auth()->user()->hasAnyRole(['cgp', 'super_admin']))
                     <!-- Divider -->
                     <div class="border-t border-gray-200 my-4"></div>
@@ -500,6 +509,7 @@
                         @endif
                     </a>
                 @endif
+                --}}
 
                 @if(auth()->user()->hasAnyRole(['admin', 'super_admin']))
                     <!-- Notifications -->
@@ -538,11 +548,13 @@
                                 <i class="fas fa-file-alt w-5 mr-3 text-sm"></i>
                                 Laporan Komprehensif
                             </a>
+                            {{-- JALUR DINONAKTIFKAN: menu Jalur disembunyikan sementara (route-nya dikomentari di routes/web.php).
                             <a href="{{ route('jalur.reports') }}"
                                 class="flex items-center px-3 py-2 text-sm rounded-lg transition-all duration-200 {{ request()->routeIs('jalur.reports*') ? 'text-aergas-orange bg-aergas-orange/10' : 'text-gray-600 hover:text-gray-900 hover:bg-gray-50' }}">
                                 <i class="fas fa-road w-5 mr-3 text-sm"></i>
                                 Laporan Jalur
                             </a>
+                            --}}
                             <a href="{{ route('pilot-comparison.index') }}"
                                 class="flex items-center px-3 py-2 text-sm rounded-lg transition-all duration-200 {{ request()->routeIs('pilot-comparison.*') ? 'text-aergas-orange bg-aergas-orange/10' : 'text-gray-600 hover:text-gray-900 hover:bg-gray-50' }}">
                                 <i class="fas fa-balance-scale w-5 mr-3 text-sm"></i>

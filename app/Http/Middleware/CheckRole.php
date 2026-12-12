@@ -144,7 +144,7 @@ class CheckRole
             'sk' => '/sk',
             'sr' => '/sr',
             'gas_in' => '/gas-in',
-            'jalur' => '/jalur',
+            // 'jalur' => '/jalur', // JALUR DINONAKTIFKAN: akun jalur ke /dashboard
             'customer_inputer' => '/customers',
             default => '/dashboard', // admin, tracer, super_admin
         };
