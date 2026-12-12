@@ -17,7 +17,7 @@ Status: ✅ selesai · 🚧 sedang dikerjakan · ⬜ belum
 | 4 | customers | ✅ | `domains/customers` (Index, Show, Form untuk tambah + edit). Kartu & modal tanda tangan BA jadi komponen bersama `shared/components/ba-signature` |
 | 5 | sk, sr, gas-in | 🚧 | `domains/modules`: daftar, detail, buat, dan edit (RecordIndex/Show/Create/Edit) untuk ketiga modul. Editor isometrik pindah ke `IsometricEditor.vue` + `useIsometricEditor`. Sisa: Blade `index`/`show` lama dan `ba-signature-card`/`ba-signature-modal` belum dihapus |
 | 6 | dashboard (+ maps-view), hse, reports, pilot-comparison | ⬜ | |
-| 7 | approvals (tracer, cgp) | ⬜ | |
+| 7 | approvals (tracer, cgp) | 🚧 | `domains/approvals`: dashboard (`ReviewDashboard`), daftar pelanggan (`ReviewCustomers`), dan review foto SK/SR/Gas In + BA (`PhotoReview`, props dari `Review/PhotoReviewPageService`) untuk tracer & CGP. Sisa: halaman `jalur-photos` dan `jalur/*` |
 | 8 | jalur (+ jalur-maps-view) | ⬜ | `isometric-editor` sudah pindah ke Vue di grup 5 |
 | 9 | auth (login, guest layout) | ⬜ | Terakhir: halaman tanpa `AppLayout` |
 | — | Pembersihan | ⬜ | Hapus layout Blade, komponen Blade yang tak terpakai, Alpine.js, dan `info/phpinfo.blade.php` |

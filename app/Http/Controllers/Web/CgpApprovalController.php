@@ -15,7 +15,7 @@ use App\Services\BaReviewService;
 use App\Services\FolderOrganizationService;
 use App\Services\NotificationService;
 use App\Services\PhotoApprovalService;
-use App\Services\Review\CgpCustomerReviewService;
+use App\Services\Review\PhotoReviewPageService;
 use Exception;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
@@ -23,6 +23,7 @@ use Illuminate\Routing\Controllers\Middleware;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Inertia\Inertia;
 
 class CgpApprovalController extends Controller implements HasMiddleware
 {
@@ -30,7 +31,7 @@ class CgpApprovalController extends Controller implements HasMiddleware
         private PhotoApprovalService $photoApprovalService,
         private NotificationService $notificationService,
         private FolderOrganizationService $folderOrganizationService,
-        private CgpCustomerReviewService $reviewStatus,
+        private PhotoReviewPageService $reviewPage,
     ) {}
 
     public static function middleware(): array
@@ -46,15 +47,35 @@ class CgpApprovalController extends Controller implements HasMiddleware
     }
 
     /**
-     * Dashboard CGP - Overview semua pending CGP approvals
+     * Dashboard CGP - Overview semua pending CGP approvals (Vue page approvals/ReviewDashboard)
      */
     public function index()
     {
         try {
             $stats = $this->getCgpStats();
-            $recentActivities = $this->getRecentActivities();
 
-            return view('approvals.cgp.index', compact('stats', 'recentActivities'));
+            return Inertia::render('approvals/ReviewDashboard', [
+                'review' => [
+                    'reviewer' => 'cgp',
+                    'title' => 'CGP Approval Dashboard',
+                    'subtitle' => 'Final approval untuk foto dari SK, SR, Gas In, dan Jalur yang sudah di-review Tracer',
+                    'customers_url' => route('approvals.cgp.customers'),
+                    'jalur_url' => route('approvals.cgp.jalur-photos'),
+                ],
+                'stats' => [
+                    ['label' => 'Total Pending', 'value' => $stats['total_pending'], 'color' => 'orange'],
+                    ['label' => 'SK Ready', 'value' => $stats['sk_ready'], 'color' => 'orange'],
+                    ['label' => 'SR Ready', 'value' => $stats['sr_ready'], 'color' => 'blue'],
+                    ['label' => 'Gas In Ready', 'value' => $stats['gas_in_ready'], 'color' => 'green'],
+                    ['label' => 'Approved Today', 'value' => $stats['today_approved'], 'color' => 'green'],
+                ],
+                'shortcuts' => [
+                    ['module' => 'sk', 'title' => 'Review SK Ready', 'hint' => "{$stats['sk_ready']} items ready for CGP", 'url' => route('approvals.cgp.customers', ['status' => 'sk_ready'])],
+                    ['module' => 'sr', 'title' => 'Review SR Ready', 'hint' => "{$stats['sr_ready']} items ready for CGP", 'url' => route('approvals.cgp.customers', ['status' => 'sr_ready'])],
+                    ['module' => 'gas_in', 'title' => 'Review Gas In Ready', 'hint' => "{$stats['gas_in_ready']} items ready for CGP", 'url' => route('approvals.cgp.customers', ['status' => 'gas_in_ready'])],
+                ],
+                'activities' => $this->reviewPage->activities($this->getRecentActivities(), 'cgp'),
+            ]);
 
         } catch (Exception $e) {
             Log::error('CGP dashboard error: '.$e->getMessage());
@@ -64,63 +85,16 @@ class CgpApprovalController extends Controller implements HasMiddleware
     }
 
     /**
-     * Detail photos per reff_id untuk CGP review
+     * Detail photos per reff_id untuk CGP review (Vue page approvals/PhotoReview)
      */
     public function customerPhotos(string $reffId)
     {
         try {
-            $customer = CalonPelanggan::with(['skData', 'srData', 'gasInData'])
+            $customer = CalonPelanggan::with(['skData.createdBy', 'srData.createdBy', 'gasInData.createdBy'])
                 ->where('reff_id_pelanggan', $reffId)
                 ->firstOrFail();
 
-            // Get photos yang sudah di-approve tracer + generated BA reviews
-            $photos = $this->getPhotosForCgp($customer);
-            $cgpStatus = $this->reviewStatus->cgpStatus($customer);
-            $baReviews = app(BaReviewService::class)->getReviewsByModuleForCustomer($customer);
-
-            // Debug logging untuk troubleshooting
-            Log::info('CGP Customer Photos Debug', [
-                'reff_id' => $reffId,
-                'cgp_status' => $cgpStatus,
-                'photo_counts' => [
-                    'sk' => count($photos['sk'] ?? []),
-                    'sr' => count($photos['sr'] ?? []),
-                    'gas_in' => count($photos['gas_in'] ?? []),
-                ],
-                'all_photo_approvals' => PhotoApproval::where('reff_id_pelanggan', $reffId)
-                    ->select('id', 'module_name', 'photo_field_name', 'photo_status', 'tracer_approved_at', 'cgp_approved_at', 'cgp_rejected_at')
-                    ->get()
-                    ->toArray(),
-            ]);
-
-            // Get completion status for each module
-            $completionStatus = [];
-
-            if ($customer->skData) {
-                $completionStatus['sk'] = [
-                    'completion_summary' => $customer->skData->getCompletionSummary(),
-                    'slot_status' => $customer->skData->getSlotCompletionStatus(),
-                    'missing_required' => $customer->skData->getMissingRequiredSlots(),
-                ];
-            }
-
-            if ($customer->srData) {
-                $completionStatus['sr'] = [
-                    'completion_summary' => $customer->srData->getCompletionSummary(),
-                    'slot_status' => $customer->srData->getSlotCompletionStatus(),
-                    'missing_required' => $customer->srData->getMissingRequiredSlots(),
-                ];
-            }
-
-            if ($customer->gasInData) {
-                $completionStatus['gas_in'] = [
-                    'completion_summary' => $customer->gasInData->getCompletionSummary(),
-                    'slot_status' => $customer->gasInData->getSlotCompletionStatus(),
-                    'missing_required' => $customer->gasInData->getMissingRequiredSlots(),
-                ];
-            }
-
-            return view('approvals.cgp.photos', compact('customer', 'photos', 'cgpStatus', 'completionStatus', 'baReviews'));
+            return Inertia::render('approvals/PhotoReview', $this->reviewPage->cgp($customer));
 
         } catch (Exception $e) {
             Log::error('Customer photos error: '.$e->getMessage());
@@ -575,87 +549,6 @@ class CgpApprovalController extends Controller implements HasMiddleware
             ->orderBy('cgp_approved_at', 'desc')
             ->limit(10)
             ->get();
-    }
-
-    private function getPhotoLabel($fieldName, $module): string
-    {
-        $module = strtoupper($module);
-        $config = config("aergas_photos.modules.{$module}.slots.{$fieldName}");
-
-        return $config['label'] ?? ucwords(str_replace('_', ' ', $fieldName));
-    }
-
-    private function getPhotosForCgp($customer): array
-    {
-        $photos = [
-            'sk' => [],
-            'sr' => [],
-            'gas_in' => [],
-        ];
-
-        // For each module, get slot completion status which includes ALL slots (uploaded + not uploaded)
-        foreach (['sk', 'sr', 'gas_in'] as $module) {
-            $moduleData = $this->getModuleData($customer->reff_id_pelanggan, $module);
-
-            // Skip if module data doesn't exist
-            if (! $moduleData) {
-                continue;
-            }
-
-            // Get ALL slots from config (both required and optional)
-            $slotCompletion = $moduleData->getSlotCompletionStatus();
-
-            // Get uploaded photos that are ready for CGP review
-            // Only include: tracer_approved, cgp_pending, cgp_approved, cgp_rejected
-            // Group by photo_field_name and get the LATEST record (highest ID) for each
-            $uploadedPhotos = PhotoApproval::where('module_name', $module)
-                ->where('reff_id_pelanggan', $customer->reff_id_pelanggan)
-                ->whereIn('photo_status', ['tracer_approved', 'cgp_pending', 'cgp_approved', 'cgp_rejected'])
-                ->with(['tracerUser', 'cgpUser'])
-                ->get()
-                ->groupBy('photo_field_name')
-                ->map(function ($photos) {
-                    // Get the latest photo (highest id) for each field
-                    return $photos->sortByDesc('id')->first();
-                });
-
-            // Build array with ALL slots (uploaded + placeholders for not ready)
-            $allPhotos = [];
-            foreach ($slotCompletion as $slotKey => $slotInfo) {
-                if (isset($uploadedPhotos[$slotKey])) {
-                    // Photo ready for CGP - use actual PhotoApproval model
-                    $allPhotos[] = $uploadedPhotos[$slotKey];
-                } else {
-                    // Photo not ready for CGP (draft/tracer_pending/not uploaded)
-                    // Create placeholder object
-                    $placeholder = (object) [
-                        'id' => null,
-                        'photo_field_name' => $slotKey,
-                        'photo_url' => null,
-                        'photo_status' => 'missing',
-                        'uploaded_at' => null,
-                        'tracer_approved_at' => null,
-                        'tracer_rejected_at' => null,
-                        'cgp_approved_at' => null,
-                        'cgp_rejected_at' => null,
-                        'tracer_notes' => null,
-                        'cgp_notes' => null,
-                        'tracerUser' => null,
-                        'cgpUser' => null,
-                        'is_placeholder' => true,
-                        'slot_label' => $slotInfo['label'],
-                        'is_required' => $slotInfo['required'],
-                    ];
-
-                    // Show placeholder for ALL photos (required and optional)
-                    $allPhotos[] = $placeholder;
-                }
-            }
-
-            $photos[$module] = $allPhotos;
-        }
-
-        return $photos;
     }
 
     private function getModuleData(string $reffId, string $module)

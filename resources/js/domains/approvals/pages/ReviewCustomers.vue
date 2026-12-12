@@ -14,7 +14,7 @@ import type { Paginator } from '@/shared/types/pagination';
 
 // Customer list of the tracer review (/approvals/tracer/customers, was
 // approvals/tracer/customers.blade.php) and of the CGP review (/approvals/cgp/customers).
-// The photo review page of a customer is still Blade, so "Review" is a plain link.
+// "Review" opens approvals/PhotoReview.
 
 const props = defineProps<{
     review: ReviewInfo;

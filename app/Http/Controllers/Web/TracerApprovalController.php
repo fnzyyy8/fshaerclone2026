@@ -14,6 +14,7 @@ use App\Models\SrData;
 use App\Services\BaReviewService;
 use App\Services\NotificationService;
 use App\Services\PhotoApprovalService;
+use App\Services\Review\PhotoReviewPageService;
 use App\Services\Review\TracerCustomerReviewService;
 use Exception;
 use Illuminate\Http\Request;
@@ -22,6 +23,7 @@ use Illuminate\Routing\Controllers\Middleware;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Inertia\Inertia;
 
 class TracerApprovalController extends Controller implements HasMiddleware
 {
@@ -29,6 +31,7 @@ class TracerApprovalController extends Controller implements HasMiddleware
         private PhotoApprovalService $photoApprovalService,
         private NotificationService $notificationService,
         private TracerCustomerReviewService $reviewStatus,
+        private PhotoReviewPageService $reviewPage,
     ) {}
 
     public static function middleware(): array
@@ -40,15 +43,35 @@ class TracerApprovalController extends Controller implements HasMiddleware
     }
 
     /**
-     * Dashboard Tracer - Overview semua pending approvals
+     * Dashboard Tracer - Overview semua pending approvals (Vue page approvals/ReviewDashboard)
      */
     public function index()
     {
         try {
             $stats = $this->getTracerStats();
-            $recentActivities = $this->getRecentActivities();
 
-            return view('approvals.tracer.index', compact('stats', 'recentActivities'));
+            return Inertia::render('approvals/ReviewDashboard', [
+                'review' => [
+                    'reviewer' => 'tracer',
+                    'title' => 'Tracer Approval Dashboard',
+                    'subtitle' => 'Review dan approve foto dari SK, SR, Gas In, dan Jalur',
+                    'customers_url' => route('approvals.tracer.customers'),
+                    'jalur_url' => route('approvals.tracer.jalur-photos'),
+                ],
+                'stats' => [
+                    ['label' => 'Total Pending', 'value' => $stats['total_pending'], 'color' => 'red'],
+                    ['label' => 'SK Pending', 'value' => $stats['sk_pending'], 'color' => 'orange'],
+                    ['label' => 'SR Pending', 'value' => $stats['sr_pending'], 'color' => 'blue'],
+                    ['label' => 'Gas In Pending', 'value' => $stats['gas_in_pending'], 'color' => 'green'],
+                    ['label' => 'Approved Today', 'value' => $stats['today_approved'], 'color' => 'green'],
+                ],
+                'shortcuts' => [
+                    ['module' => 'sk', 'title' => 'Review SK Pending', 'hint' => "{$stats['sk_pending']} items menunggu", 'url' => route('approvals.tracer.customers', ['status' => 'sk_pending'])],
+                    ['module' => 'sr', 'title' => 'Review SR Pending', 'hint' => "{$stats['sr_pending']} items menunggu", 'url' => route('approvals.tracer.customers', ['status' => 'sr_pending'])],
+                    ['module' => 'gas_in', 'title' => 'Review Gas In Pending', 'hint' => "{$stats['gas_in_pending']} items menunggu", 'url' => route('approvals.tracer.customers', ['status' => 'gas_in_pending'])],
+                ],
+                'activities' => $this->reviewPage->activities($this->getRecentActivities(), 'tracer'),
+            ]);
 
         } catch (Exception $e) {
             Log::error('Tracer dashboard error: '.$e->getMessage());
@@ -58,21 +81,16 @@ class TracerApprovalController extends Controller implements HasMiddleware
     }
 
     /**
-     * Detail photos per reff_id untuk review
+     * Detail photos per reff_id untuk review (Vue page approvals/PhotoReview)
      */
     public function customerPhotos(string $reffId)
     {
         try {
-            $customer = CalonPelanggan::with(['skData', 'srData', 'gasInData'])
+            $customer = CalonPelanggan::with(['skData.createdBy', 'srData.createdBy', 'gasInData.createdBy'])
                 ->where('reff_id_pelanggan', $reffId)
                 ->firstOrFail();
 
-            // Get photos dengan sequential logic + generated BA reviews
-            $photos = $this->getPhotosForTracer($customer);
-            $sequential = $this->reviewStatus->sequentialStatus($customer);
-            $baReviews = app(BaReviewService::class)->getReviewsByModuleForCustomer($customer);
-
-            return view('approvals.tracer.photos', compact('customer', 'photos', 'sequential', 'baReviews'));
+            return Inertia::render('approvals/PhotoReview', $this->reviewPage->tracer($customer, Auth::user()));
 
         } catch (Exception $e) {
             Log::error('Customer photos error: '.$e->getMessage());
@@ -444,79 +462,6 @@ class TracerApprovalController extends Controller implements HasMiddleware
             ->orderBy('tracer_approved_at', 'desc')
             ->limit(10)
             ->get();
-    }
-
-    private function getPhotosForTracer($customer): array
-    {
-        $photos = [
-            'sk' => [],
-            'sr' => [],
-            'gas_in' => [],
-        ];
-
-        $sequential = $this->reviewStatus->sequentialStatus($customer);
-
-        // For each module, get slot completion status which includes ALL slots (uploaded + not uploaded)
-        foreach (['sk', 'sr', 'gas_in'] as $module) {
-            $moduleData = $this->getModuleData($customer->reff_id_pelanggan, $module);
-
-            if ($moduleData) {
-                // Get ALL slots from config (both required and uploaded)
-                $slotCompletion = $moduleData->getSlotCompletionStatus();
-
-                // Get uploaded photos
-                $uploadedPhotos = PhotoApproval::where('module_name', $module)
-                    ->where('reff_id_pelanggan', $customer->reff_id_pelanggan)
-                    ->with(['tracerUser', 'cgpUser'])
-                    ->get()
-                    ->keyBy('photo_field_name');
-
-                // Build array with ALL slots (uploaded + placeholders for unuploaded required)
-                $allPhotos = [];
-                foreach ($slotCompletion as $slotKey => $slotInfo) {
-                    if (isset($uploadedPhotos[$slotKey])) {
-                        // Photo exists - use actual PhotoApproval model
-                        $allPhotos[] = $uploadedPhotos[$slotKey];
-                    } else {
-                        // Photo not uploaded - create placeholder object
-                        $placeholder = (object) [
-                            'id' => null,
-                            'photo_field_name' => $slotKey,
-                            'photo_url' => null,
-                            'photo_status' => 'missing',
-                            'uploaded_at' => null,
-                            'tracer_approved_at' => null,
-                            'tracer_rejected_at' => null,
-                            'cgp_approved_at' => null,
-                            'cgp_rejected_at' => null,
-                            'tracer_notes' => null,
-                            'cgp_notes' => null,
-                            'tracerUser' => null,
-                            'cgpUser' => null,
-                            'is_placeholder' => true,
-                            'slot_label' => $slotInfo['label'],
-                            'is_required' => $slotInfo['required'],
-                        ];
-
-                        // Only show placeholder for required photos
-                        if ($slotInfo['required']) {
-                            $allPhotos[] = $placeholder;
-                        }
-                    }
-                }
-
-                $photos[$module] = $allPhotos;
-            } else {
-                // No module data - just get uploaded photos
-                $photos[$module] = PhotoApproval::where('module_name', $module)
-                    ->where('reff_id_pelanggan', $customer->reff_id_pelanggan)
-                    ->with(['tracerUser', 'cgpUser'])
-                    ->orderBy('photo_field_name')
-                    ->get();
-            }
-        }
-
-        return $photos;
     }
 
     private function canApproveModule(string $reffId, string $module): bool

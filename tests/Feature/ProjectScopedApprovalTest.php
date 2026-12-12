@@ -8,6 +8,7 @@ use App\Models\Project;
 use App\Models\SkData;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
 /**
@@ -124,7 +125,8 @@ class ProjectScopedApprovalTest extends TestCase
         $this->actingAs($tracer)
             ->get(route('approvals.tracer.photos', self::OWN))
             ->assertOk()
-            ->assertSee(self::OWN);
+            ->assertInertia(fn (Assert $page) => $page->component('approvals/PhotoReview', false)
+                ->where('customer.reff_id_pelanggan', self::OWN));
 
         $this->actingAs($tracer)
             ->get(route('approvals.tracer.photos', self::OTHER))
@@ -215,7 +217,8 @@ class ProjectScopedApprovalTest extends TestCase
         $this->actingAs($cgp)
             ->get(route('approvals.cgp.customer-photos', self::OWN))
             ->assertOk()
-            ->assertSee(self::OWN);
+            ->assertInertia(fn (Assert $page) => $page->component('approvals/PhotoReview', false)
+                ->where('customer.reff_id_pelanggan', self::OWN));
 
         $this->actingAs($cgp)
             ->get(route('approvals.cgp.customer-photos', self::OTHER))
