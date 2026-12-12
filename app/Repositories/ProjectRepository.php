@@ -3,6 +3,7 @@
 namespace App\Repositories;
 
 use App\Models\Project;
+use App\Models\ProjectStorageUsage;
 use App\Models\User;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
@@ -20,11 +21,36 @@ class ProjectRepository extends BaseRepository
     public function paginateForAdmin(array $filters, int $perPage = 5): LengthAwarePaginator
     {
         $query = $this->query()
-            ->with(['regions', 'spks'])
-            ->withCount(['customers', 'users', 'jalurClusters', 'hseDailyReports'])
-            ->orderByDesc('created_at');
+            ->select('projects.*')
+            ->addSelect(['storage_total_bytes' => ProjectStorageUsage::query()
+                ->select('total_bytes')
+                ->whereColumn('project_id', 'projects.id')])
+            ->with(['spks', 'storageUsage'])
+            ->withCount(['customers', 'users', 'jalurClusters', 'hseDailyReports']);
+
+        $this->applySort($query, $filters);
 
         return $this->applyFilters($query, $filters)->paginate($perPage)->withQueryString();
+    }
+
+    /** sort_by: nama_proyek | customers_count | storage (bytes used); newest first by default. */
+    private function applySort(Builder $query, array $filters): void
+    {
+        $column = match ($filters['sort_by'] ?? '') {
+            'nama_proyek' => 'nama_proyek',
+            'customers_count' => 'customers_count',
+            'storage' => 'storage_total_bytes',
+            default => null,
+        };
+
+        if ($column === null) {
+            $query->orderByDesc('created_at');
+
+            return;
+        }
+
+        $query->orderBy($column, strtolower($filters['sort_direction'] ?? '') === 'asc' ? 'asc' : 'desc')
+            ->orderByDesc('created_at');
     }
 
     /** @return Collection<int, Project> projects the user may work in (all of them for a super admin), by name */

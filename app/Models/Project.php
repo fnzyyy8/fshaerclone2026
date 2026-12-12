@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Project extends Model
@@ -83,6 +84,12 @@ class Project extends Model
     public function hseDailyReports(): HasMany
     {
         return $this->hasMany(HseDailyReport::class, 'project_id');
+    }
+
+    /** Storage measured by projects:measure-storage (null until the first run). */
+    public function storageUsage(): HasOne
+    {
+        return $this->hasOne(ProjectStorageUsage::class, 'project_id');
     }
 
     public function createdBy(): BelongsTo

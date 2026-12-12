@@ -41,20 +41,29 @@ const { form, addSpk, removeSpk, addRegion, duplicateRegion, removeRegion, submi
         <FormErrorSummary :errors="form.errors" />
 
         <form class="space-y-6" @submit.prevent="submit">
-            <SectionCard title="Informasi Proyek & SPK" icon="briefcase">
-                <div class="grid grid-cols-1 gap-x-5 gap-y-6 md:grid-cols-2">
+            <SectionCard title="Informasi Proyek" icon="briefcase">
+                <div class="grid grid-cols-1 gap-x-5 gap-y-5 md:grid-cols-2">
                     <v-text-field
                         v-model="form.nama_proyek"
                         label="Nama Proyek *"
                         placeholder="Contoh: Jargas Jabebog / Jargas Surabaya Barat"
                         :error-messages="form.errors.nama_proyek"
                     />
+                    <!-- Only the typed code is uppercase, not the label. -->
                     <v-text-field
                         v-model="form.kode_proyek"
                         label="Kode Unik Proyek *"
-                        placeholder="Contoh: PRJ-JBB-2026 / SBY-BRT-01"
-                        class="font-mono uppercase"
+                        placeholder="Contoh: PRJ-JBB-2026"
+                        class="[&_input]:font-mono [&_input]:uppercase"
                         :error-messages="form.errors.kode_proyek"
+                    />
+                    <DatePickerField v-model="form.tanggal_mulai" label="Tanggal Mulai" clearable :error-messages="form.errors.tanggal_mulai" />
+                    <DatePickerField
+                        v-model="form.tanggal_selesai"
+                        label="Tanggal Selesai"
+                        clearable
+                        :min="form.tanggal_mulai || undefined"
+                        :error-messages="form.errors.tanggal_selesai"
                     />
                     <v-text-field
                         v-model="form.area"
@@ -65,15 +74,7 @@ const { form, addSpk, removeSpk, addRegion, duplicateRegion, removeRegion, submi
                         persistent-hint
                         :error-messages="form.errors.area"
                     />
-                    <DatePickerField v-model="form.tanggal_mulai" label="Tanggal Mulai" clearable :error-messages="form.errors.tanggal_mulai" />
-                    <DatePickerField
-                        v-model="form.tanggal_selesai"
-                        label="Tanggal Selesai"
-                        clearable
-                        :min="form.tanggal_mulai || undefined"
-                        :error-messages="form.errors.tanggal_selesai"
-                    />
-                    <div class="flex flex-wrap items-center gap-6 md:col-span-2">
+                    <div class="flex flex-wrap items-start gap-x-6 gap-y-1">
                         <v-checkbox v-model="form.is_active" label="Proyek Aktif" color="primary" density="compact" hide-details />
                         <v-checkbox v-model="form.has_padukuhan_detail" label="Terdapat detail Padukuhan / Desa" color="primary" density="compact" hide-details />
                     </div>

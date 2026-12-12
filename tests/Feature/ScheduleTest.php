@@ -13,6 +13,7 @@ class ScheduleTest extends TestCase
         'cleanup-audit-logs' => '0 3 * * *',
         'cleanup-notifications' => '30 3 * * *',
         'broadcasts:prune' => '0 * * * *',
+        'projects:measure-storage' => '30 1 * * *',
         // Monitoring (spatie/laravel-health, spatie/laravel-schedule-monitor)
         'health:check' => '* * * * *',
         'health:schedule-check-heartbeat' => '* * * * *',

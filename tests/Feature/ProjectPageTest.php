@@ -52,7 +52,9 @@ class ProjectPageTest extends TestCase
                 ->component('projects/Index', false)
                 ->has('projects.data', 1)
                 ->where('projects.data.0.kode_proyek', 'UJI-01')
-                ->where('projects.data.0.region_summary.kelurahan', ['Caturtunggal'])
+                // Region search still works; the table no longer lists the regions.
+                ->where('projects.data.0.customers_count', 0)
+                ->where('projects.data.0.storage', null)
                 ->has('projects.data.0.spks', 2)
                 ->where('filters.status', 'active')
             );

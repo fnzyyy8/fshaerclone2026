@@ -1,11 +1,10 @@
 <script setup lang="ts">
-import { mdiPlus } from '@mdi/js';
+import { mdiFileDocumentOutline, mdiPlus, mdiRefresh } from '@mdi/js';
 import { Head, router, setLayoutProps } from '@inertiajs/vue3';
-import ProjectRegionSummary from '@/domains/projects/components/ProjectRegionSummary.vue';
 import ProjectRowMenu from '@/domains/projects/components/ProjectRowMenu.vue';
-import ProjectSpkSummary from '@/domains/projects/components/ProjectSpkSummary.vue';
+import ProjectStorageCell from '@/domains/projects/components/ProjectStorageCell.vue';
 import type { ProjectFilters, ProjectListItem } from '@/domains/projects/types/project';
-import DataTable, { type DataTableColumn } from '@/shared/components/ui/DataTable.vue';
+import DataTable, { type DataTableColumn, type DataTableSort } from '@/shared/components/ui/DataTable.vue';
 import FilterBar from '@/shared/components/ui/FilterBar.vue';
 import FilterSelect from '@/shared/components/ui/FilterSelect.vue';
 import PageHeader from '@/shared/components/ui/PageHeader.vue';
@@ -19,7 +18,11 @@ const props = defineProps<{ projects: Paginator<ProjectListItem>; filters: Proje
 
 setLayoutProps({ title: 'Manajemen Proyek' });
 
-const { filters, goToPage } = useListFilters<ProjectFilters>('/projects', { search: '', status: '', per_page: '' }, props.filters);
+const { filters, goToPage } = useListFilters<ProjectFilters>(
+    '/projects',
+    { search: '', status: '', per_page: '', sort_by: '', sort_direction: '' },
+    props.filters,
+);
 const { confirm } = useConfirm();
 
 const statusOptions = [
@@ -27,16 +30,28 @@ const statusOptions = [
     { value: 'inactive', label: 'Nonaktif' },
 ];
 
-// Headers left-aligned like the customers list (Aksi on the right); rows are
-// multi-line, so only the cells align to the top.
 const columns: DataTableColumn[] = [
-    { key: 'proyek', label: 'Proyek', cellClass: 'align-top' },
-    { key: 'spk', label: 'SPK & Periode', cellClass: 'align-top' },
-    { key: 'wilayah', label: 'Cakupan Wilayah', cellClass: 'align-top' },
-    { key: 'data', label: 'Data', cellClass: 'align-top' },
-    { key: 'status', label: 'Status', cellClass: 'align-top' },
-    { key: 'aksi', label: 'Aksi', class: 'text-right whitespace-nowrap', cellClass: 'align-top' },
+    { key: 'proyek', label: 'Proyek', sortKey: 'nama_proyek' },
+    { key: 'spk', label: 'SPK' },
+    { key: 'pelanggan', label: 'Pelanggan', class: 'whitespace-nowrap', sortKey: 'customers_count' },
+    { key: 'status', label: 'Status' },
+    { key: 'memori', label: 'Memori', class: 'whitespace-nowrap', sortKey: 'storage' },
+    { key: 'aksi', label: 'Aksi', class: 'text-right whitespace-nowrap' },
 ];
+
+function applySort(sort: DataTableSort): void {
+    filters.sort_by = sort.by;
+    filters.sort_direction = sort.direction;
+}
+
+/** Latest SPK number (used on the BA documents); the old single field before SPK rows existed. */
+function spkNumber(project: ProjectListItem): string {
+    return [...project.spks].reverse().find((spk) => spk.nomor_spk)?.nomor_spk ?? project.nomor_spk ?? '-';
+}
+
+function refreshStorage(): void {
+    router.post('/projects/storage/refresh', {}, { preserveScroll: true });
+}
 
 async function destroy(project: ProjectListItem): Promise<void> {
     const ok = await confirm({
@@ -53,8 +68,17 @@ async function destroy(project: ProjectListItem): Promise<void> {
     <Head title="Manajemen Proyek" />
 
     <div class="space-y-6">
-        <PageHeader title="Manajemen Proyek" subtitle="Kelola daftar proyek, SPK, periode pelaksanaan, dan cakupan wilayah.">
+        <PageHeader title="Manajemen Proyek" subtitle="Kelola daftar proyek, SPK, periode pelaksanaan, cakupan wilayah, dan pemakaian memori.">
             <template #actions>
+                <v-btn
+                    variant="tonal"
+                    color="neutral"
+                    :prepend-icon="mdiRefresh"
+                    title="Hitung ulang memori semua proyek (otomatis setiap malam pukul 01:30)"
+                    @click="refreshStorage"
+                >
+                    Hitung Ulang Memori
+                </v-btn>
                 <v-btn color="primary" variant="flat" :prepend-icon="mdiPlus" @click="router.visit('/projects/create')">Tambah Proyek</v-btn>
             </template>
         </PageHeader>
@@ -66,37 +90,50 @@ async function destroy(project: ProjectListItem): Promise<void> {
         <DataTable
             :columns="columns"
             :paginator="projects"
+            :sort="{ by: filters.sort_by, direction: filters.sort_direction }"
             :per-page-options="[5, 15, 25, 50]"
-            @per-page="(n) => (filters.per_page = n === 5 ? '' : String(n))"
             row-key="id"
-            @page="goToPage"
             empty-title="Belum ada data proyek"
             empty-description='Klik "Tambah Proyek" untuk membuat proyek baru.'
+            @page="goToPage"
+            @sort="applySort"
+            @per-page="(n) => (filters.per_page = n === 5 ? '' : String(n))"
         >
             <template #cell-proyek="{ row }">
                 <div class="font-semibold text-gray-900">{{ row.nama_proyek }}</div>
-                <div class="mt-0.5 inline-flex items-center rounded-sm bg-aergas-light-blue px-2 py-0.5 font-mono text-xs font-medium text-aergas-navy">
-                    {{ row.kode_proyek }}
+                <div class="mt-0.5 text-xs text-gray-500">
+                    <span class="font-mono font-medium text-aergas-navy">{{ row.kode_proyek }}</span>
+                    <span v-if="row.area"> - {{ row.area }}</span>
                 </div>
-                <div class="mt-1 text-xs text-gray-500">Area: {{ row.area || '-' }}</div>
             </template>
-            <template #cell-spk="{ row }"><ProjectSpkSummary :project="row" /></template>
-            <template #cell-wilayah="{ row }"><ProjectRegionSummary :project="row" /></template>
-            <template #cell-data="{ row }">
-                <div class="space-y-0.5 text-xs text-gray-600">
-                    <div><span class="font-semibold text-gray-900">{{ row.users_count }}</span> Akun</div>
-                    <div><span class="font-semibold text-gray-900">{{ row.customers_count }}</span> Pelanggan</div>
-                    <div><span class="font-semibold text-gray-900">{{ row.jalur_clusters_count }}</span> Cluster</div>
-                </div>
+            <template #cell-spk="{ row }">
+                <div class="text-sm text-gray-800">{{ spkNumber(row) }}</div>
+                <v-btn
+                    v-if="row.first_spk_url"
+                    :href="row.first_spk_url"
+                    target="_blank"
+                    rel="noopener"
+                    :icon="mdiFileDocumentOutline"
+                    variant="text"
+                    size="x-small"
+                    color="primary"
+                    class="-ml-1.5"
+                    title="Buka SPK pertama"
+                    aria-label="Buka SPK pertama"
+                />
+            </template>
+            <template #cell-pelanggan="{ row }">
+                <span class="font-semibold text-gray-900">{{ row.customers_count.toLocaleString('id-ID') }}</span>
             </template>
             <template #cell-status="{ row }">
                 <span
                     class="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium"
                     :class="row.is_active ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-600'"
                 >
-                    {{ row.is_active ? 'Aktif' : 'Nonaktif' }}
+                    {{ row.is_active ? 'Aktif' : 'Tidak Aktif' }}
                 </span>
             </template>
+            <template #cell-memori="{ row }"><ProjectStorageCell :storage="row.storage" /></template>
             <template #cell-aksi="{ row }">
                 <ProjectRowMenu :project="row" @delete="destroy(row)" />
             </template>
