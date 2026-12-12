@@ -55,6 +55,7 @@ class BroadcastPushTest extends TestCase
             'display_mode' => Broadcast::MODE_ONCE,
             'audience' => Broadcast::AUDIENCE_ALL,
             'duration' => '1d',
+            'send_push' => true,
         ], $data), null, $this->superAdmin);
     }
 
@@ -73,6 +74,17 @@ class BroadcastPushTest extends TestCase
         $broadcast = $this->createBroadcast();
 
         Queue::assertPushed(SendBroadcastPush::class, fn (SendBroadcastPush $job) => $job->broadcastId === $broadcast->id);
+    }
+
+    public function test_a_broadcast_without_the_push_option_only_shows_as_a_popup(): void
+    {
+        Queue::fake();
+
+        $this->createBroadcast(['send_push' => false]);
+        $this->createBroadcast(['send_push' => null]);
+
+        Queue::assertNotPushed(SendBroadcastPush::class);
+        $this->assertSame(2, Broadcast::count());
     }
 
     public function test_push_goes_to_every_active_user_for_an_all_audience_broadcast(): void

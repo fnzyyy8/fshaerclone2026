@@ -2,12 +2,14 @@
 
 namespace Tests\Feature;
 
+use App\Jobs\SendBroadcastPush;
 use App\Models\Broadcast;
 use App\Models\BroadcastView;
 use App\Models\User;
 use App\Services\BroadcastService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
@@ -137,6 +139,27 @@ class BroadcastTest extends TestCase
         $this->assertSame(Broadcast::MODE_EVERY_LOGIN, $broadcast->display_mode);
         $this->assertEqualsWithDelta(now()->addDays(3)->getTimestamp(), $broadcast->expires_at->getTimestamp(), 5);
         $this->assertSame($this->superAdmin->id, $broadcast->created_by);
+    }
+
+    public function test_push_notification_is_sent_only_when_the_super_admin_asks_for_it(): void
+    {
+        Queue::fake();
+        $fields = [
+            'message' => 'Apel pagi jam 7',
+            'display_mode' => Broadcast::MODE_ONCE,
+            'duration' => '1d',
+            'audience' => Broadcast::AUDIENCE_ALL,
+        ];
+
+        // Multipart form data sends booleans as "1" / "0".
+        $this->actingAs($this->superAdmin)
+            ->post(route('admin.broadcasts.store'), [...$fields, 'send_push' => '0'])
+            ->assertSessionHasNoErrors();
+        Queue::assertNotPushed(SendBroadcastPush::class);
+
+        $this->post(route('admin.broadcasts.store'), [...$fields, 'send_push' => '1'])
+            ->assertSessionHasNoErrors();
+        Queue::assertPushed(SendBroadcastPush::class, 1);
     }
 
     public function test_super_admin_creates_image_only_broadcast_for_selected_accounts(): void

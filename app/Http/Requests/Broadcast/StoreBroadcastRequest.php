@@ -22,6 +22,8 @@ class StoreBroadcastRequest extends BaseFormRequest
             'audience' => ['required', Rule::in([Broadcast::AUDIENCE_ALL, Broadcast::AUDIENCE_SELECTED])],
             'recipients' => ['nullable', 'required_if:audience,selected', 'array', 'min:1'],
             'recipients.*' => ['integer', Rule::exists('users', 'id')->where('is_active', true)],
+            // Also send a push notification to the recipients' phones (otherwise popup only).
+            'send_push' => ['nullable', 'boolean'],
         ];
     }
 

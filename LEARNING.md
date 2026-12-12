@@ -94,10 +94,7 @@ Gotenberg: container `aergas-prod-gotenberg` (tanpa port publik, `mem_limit 768m
    komponen global `resources/js/shared/`, lalu dasar Vue + TS (props, `ref`, event, `v-if`/`v-for`).
 4. **Pemahaman dasar yang belum dicentang:** backend (alur request, Eloquent, Form Request, session vs Sanctum,
    API `/api/v1`, coba API manual) dan mobile (Expo Router, `src/lib/api.ts`, `src/lib/offline-queue.ts`).
-5. **Keamanan VPS (dikerjakan pengguna):** cek SSH (`PasswordAuthentication`, login root, fail2ban), HTTPS/HSTS di
-   nginx host, `APP_DEBUG=false` di `.env` produksi. Persempit `trustProxies(at: '*')` di `bootstrap/app.php` atau
-   kosongkan `X-Forwarded-Prefix` di nginx. Perbarui kalimat "the VPS has no firewall" di
-   `scripts/deploy/mysql-docker-proxy/README.md` (ufw sudah aktif).
+5. **Keamanan VPS:** selesai 2026-12-12 (detail di catatan lokal `LEARNING.local.md`).
 
 ## Kesepakatan cara belajar
 
@@ -107,7 +104,8 @@ Gotenberg: container `aergas-prod-gotenberg` (tanpa port publik, `mem_limit 768m
 - **Sarankan CLI generator** dulu (`php artisan make:...` di laptop), baru isi kodenya.
 - **Laptop vs Docker:** `make:*` dan Pint di laptop. Test, `migrate`, `tinker`, `route:list` (butuh DB `jars-db`)
   tetap di container. **Semua test di laptop** (disepakati 2026-12-12): `php artisan test --filter=...`.
-  `.env` laptop: `DB_HOST=127.0.0.1`, `DB_PORT=3307` (container tetap `jars-db:3306` dari env compose).
+  Test membaca `.env.testing` (`127.0.0.1:3308`). `.env` tetap `jars-db:3306`: `artisan serve` di container membuang env
+  compose (`ServeCommand::$passthroughVariables`) lalu membaca `.env`.
   PHP laptop 8.5, container/produksi 8.4.
 - **Posisi kode di file yang sudah ada:** satu blok kode berisi `// ---- kode sebelum` (1–3 baris asli),
   `// ---- ketik di sini` / `// ---- ganti dengan` (kode baru), `// ---- kode sesudahnya` (1–3 baris asli).
@@ -153,7 +151,7 @@ Bantuan: tambahkan `--help`. Dokumentasi: https://laravel.com/docs/13.x/artisan
 ## Catatan teknis yang masih berlaku
 
 **Backend aergas**
-- Test dan artisan di laptop: `php artisan ...`. `.env` laptop menunjuk `127.0.0.1:3307`; host `jars-db` hanya dikenal di dalam Docker.
+- Test di laptop: `php artisan test ...` (pakai `.env.testing`, `127.0.0.1:3308`). `.env` tetap `jars-db:3306` untuk container.
 - Pint selalu dengan nama file atau `--dirty`; tanpa argumen merapikan seluruh proyek.
 - Pola lapisan baru: Repository → Service → Controller + Form Request + Resource + `ApiResponse`
   (rencana: [BACKEND_MIGRATION.md](BACKEND_MIGRATION.md)).
@@ -214,6 +212,26 @@ Bantuan: tambahkan `--help`. Dokumentasi: https://laravel.com/docs/13.x/artisan
 - **Percepat test DB:** `php artisan schema:dump` meringkas 118 migration jadi satu SQL (belum ada `database/schema/`).
   Catatan: memuat dump butuh program `mysql` (CLI) di mesin yang menjalankan test; di laptop belum terpasang.
 - Bug lama: `HseDailyReportController` memanggil `route('hse.index')` yang tidak ada.
+- **VPS dan monitoring (2026-12-12):** kerapian Docker, audit keamanan P1–P3, dan backup database jargas selesai
+  (PR #46, #47; konfigurasi server dicatat di catatan lokal `LEARNING.local.md`, tidak di-commit). Cache aset
+  `/build/assets/` (aergas #50, jargas #7). Error monitoring Sentry untuk aergas, jargas, jars-mobile (aergas #48,
+  jargas #5, mobile #18/#19/#21); uptime lewat UptimeRobot.
+- **Satu login untuk aergas + dashboard-jargas (SSO)** (ditanya 2026-12-12). Keduanya Laravel 13, di VPS yang sama:
+  `aer.jargas-pgas.my.id` (aergas) dan `app.jargas-pgas.my.id` (jargas-app = repo dashboard-jargas), tabel user
+  masing-masing. Usulan: satu aplikasi jadi pusat login (Laravel Passport, OAuth2), aplikasi lain jadi client
+  (Laravel Socialite, driver custom). Akun dicocokkan lewat email; role tetap di masing-masing aplikasi. Alternatif
+  ringan tapi rapuh: cookie session bersama (`SESSION_DOMAIN=.jargas-pgas.my.id`, APP_KEY + DB session + tabel user
+  sama). Alternatif berat: Keycloak/Authentik di Docker. Sebelum mulai: putuskan aplikasi pusat dan sumber data user.
+  **Keputusan pengguna (2026-12-12): pusat login = aplikasi baru sendiri.** Usulan: repo Laravel 13 baru + Passport
+  di `auth.jargas-pgas.my.id`, DB sendiri, deploy pola sama (Docker + GHCR + nginx). Isi: tabel user induk, login,
+  kelola user, daftar client. aergas/jargas: Socialite, cocokkan lewat kolom `sso_id` (awal: email), role tetap lokal.
+  Urutan: buat app → gabung user kedua app (per email) → sambungkan jargas → aergas → login lama dimatikan terakhir.
+  Mobile (Sanctum ke aergas) perlu OAuth + PKCE (`expo-auth-session`) atau tetap login lewat aergas; putuskan nanti.
+  Varian lebih kecil (ditanya 2026-12-12): SSO **hanya untuk super_admin**; user lain tetap login lokal. Kedua app
+  sudah punya role `super_admin` (aergas: tabel `user_roles`; jargas: kolom `users.role` enum, `app/Models/Auth/User.php`).
+  Callback SSO di tiap app: cari user lokal per email, tolak bila tidak aktif atau bukan `super_admin`.
+  **Dipilih (2026-12-12): aplikasi auth SSO khusus super_admin**, folder `Fullstack Project/jargas-auth`
+  (starter kit Vue + Fortify, lalu Passport). Progres: langkah 1 (`laravel new`) diberikan.
 - **Test lambat (~60 dtk, hampir semuanya 118 migration).** Diatasi di `chore/faster-local-mysql`: MySQL dev tanpa
   flush paksa (85 → 59 dtk), test pindah ke `jars-db-test` (data di RAM, port 3308) lewat `.env.testing`. Laravel
   membaca `.env.testing` sebagai **pengganti** `.env` saat `APP_ENV=testing`; kalau `.env` dapat key baru, salin juga.

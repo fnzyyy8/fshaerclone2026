@@ -35,7 +35,7 @@ class BroadcastService extends BaseService
     }
 
     /**
-     * @param  array{title?: ?string, message?: ?string, display_mode: string, audience: string, duration: string, expires_at?: ?string, recipients?: array<int>}  $data
+     * @param  array{title?: ?string, message?: ?string, display_mode: string, audience: string, duration: string, expires_at?: ?string, recipients?: array<int>, send_push?: ?bool}  $data
      */
     public function create(array $data, ?UploadedFile $image, User $creator): Broadcast
     {
@@ -67,8 +67,11 @@ class BroadcastService extends BaseService
             throw $e;
         }
 
-        // Phones of the addressed users get a push notification (queued, sent by the queue worker).
-        SendBroadcastPush::dispatch($broadcast->id);
+        // Only when the super admin asked for it: phones of the addressed users get a push
+        // notification (queued, sent by the queue worker). Otherwise the popup shows on next open.
+        if (! empty($data['send_push'])) {
+            SendBroadcastPush::dispatch($broadcast->id);
+        }
 
         return $broadcast;
     }
