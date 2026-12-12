@@ -34,6 +34,7 @@ use App\Http\Controllers\Web\ProjectController;
 use App\Http\Controllers\Web\ReportDashboardController;
 use App\Http\Controllers\Web\SkController;
 use App\Http\Controllers\Web\SkDataController;
+use App\Http\Controllers\Web\SrController;
 use App\Http\Controllers\Web\SrDataController;
 use App\Http\Controllers\Web\TracerApprovalController;
 use App\Http\Controllers\Web\TracerJalurApprovalController;
@@ -455,7 +456,7 @@ Route::middleware(['auth', 'user.active'])->group(function () {
         ->name('sr.')
         ->middleware('role:sr,tracer,admin,super_admin')
         ->group(function () {
-            Route::get('/', [SrDataController::class, 'index'])->name('index');
+            Route::get('/', [SrController::class, 'index'])->name('index');
             Route::get('/create', [SrDataController::class, 'create'])
                 ->middleware('customer.validated:sr')
                 ->name('create');
@@ -472,7 +473,7 @@ Route::middleware(['auth', 'user.active'])->group(function () {
                 ->whereNumber('sr')
                 ->name('update');
             // Admin and super admin only (same as the API), like deleting a customer.
-            Route::delete('/{sr}', [SrDataController::class, 'destroy'])
+            Route::delete('/{sr}', [SrController::class, 'destroy'])
                 ->whereNumber('sr')
                 ->middleware('role:admin,super_admin')
                 ->name('destroy');

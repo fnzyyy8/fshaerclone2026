@@ -39,6 +39,7 @@ class SidebarNavigation
         'notifications.index',
         'projects.index',
         'sk.index',
+        'sr.index',
         'tasks.index',
     ];
 

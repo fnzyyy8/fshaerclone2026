@@ -1,22 +1,52 @@
 <?php
 
-namespace Tests\Feature;
+namespace Tests\Feature\Modules;
 
 use App\Models\CalonPelanggan;
 use App\Models\PhotoApproval;
 use App\Models\Project;
-use App\Models\SkData;
 use App\Models\User;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
-/** /sk as a Vue page (Web\SkController) and deleting SK records from it. */
-class SkIndexPageTest extends TestCase
+/**
+ * The list page of an input module as a Vue page (Web\InputModuleController) and
+ * deleting its records, run once per module by the child classes.
+ */
+abstract class InputModulePageTestCase extends TestCase
 {
     use RefreshDatabase;
+
+    /** URL segment and route prefix, e.g. "sk", "gas-in". */
+    abstract protected function slug(): string;
+
+    /** Key of InputModuleRegistry, e.g. "sk", "gas_in". */
+    abstract protected function module(): string;
+
+    /** @return class-string<Model> */
+    abstract protected function model(): string;
+
+    abstract protected function dateColumn(): string;
+
+    /** photo_approvals.module_name, also the field role. */
+    abstract protected function photoModule(): string;
+
+    /** @return list<string> required photo slots, in order */
+    abstract protected function slots(): array;
+
+    protected function fieldRole(): string
+    {
+        return $this->photoModule();
+    }
+
+    protected function table(): string
+    {
+        return new ($this->model())()->getTable();
+    }
 
     private Project $ownProject;
 
@@ -30,7 +60,7 @@ class SkIndexPageTest extends TestCase
         $this->otherProject = Project::create(['nama_proyek' => 'Proyek Lain', 'kode_proyek' => 'OTH-001']);
     }
 
-    private function sk(string $reff, Project $project, string $moduleStatus = 'draft', string $date = '2026-12-01'): SkData
+    private function record(string $reff, Project $project, string $moduleStatus = 'draft', string $date = '2026-12-01'): Model
     {
         CalonPelanggan::create([
             'project_id' => $project->id,
@@ -41,22 +71,22 @@ class SkIndexPageTest extends TestCase
             'kelurahan' => 'Uji',
             'kecamatan' => 'Uji',
             'status' => 'lanjut',
-            'progress_status' => 'sk',
+            'progress_status' => $this->photoModule(),
             'tanggal_registrasi' => now(),
         ]);
 
-        $sk = SkData::create(['reff_id_pelanggan' => $reff, 'tanggal_instalasi' => $date, 'status' => SkData::STATUS_DRAFT]);
+        $record = ($this->model())::create(['reff_id_pelanggan' => $reff, $this->dateColumn() => $date, 'status' => 'draft']);
         // Set directly: the model may derive module_status itself when saving.
-        DB::table('sk_data')->where('id', $sk->id)->update(['module_status' => $moduleStatus]);
+        DB::table($this->table())->where('id', $record->id)->update(['module_status' => $moduleStatus]);
 
-        return $sk->refresh();
+        return $record->refresh();
     }
 
     private function photo(string $reff, string $slot, ?string $storagePath): void
     {
         PhotoApproval::create([
             'reff_id_pelanggan' => $reff,
-            'module_name' => 'sk',
+            'module_name' => $this->photoModule(),
             'photo_field_name' => $slot,
             'photo_url' => "https://example.test/{$reff}/{$slot}.jpg",
             'storage_path' => $storagePath,
@@ -74,55 +104,56 @@ class SkIndexPageTest extends TestCase
         return $user;
     }
 
-    private function visit(User $user, string $url = '/sk')
+    private function visit(User $user, string $query = '')
     {
-        return $this->actingAs($user)->withSession(['signature_setup_skipped' => true])->get($url);
+        return $this->actingAs($user)->withSession(['signature_setup_skipped' => true])->get("/{$this->slug()}{$query}");
     }
 
     public function test_the_list_shows_only_records_of_the_users_projects_with_photo_states(): void
     {
-        $own = $this->sk('940001', $this->ownProject);
-        $this->sk('940002', $this->otherProject);
-        $this->photo('940001', 'pneumatic_start', 'sk/940001/pneumatic_start_20261201_101010.jpg');
-        $this->photo('940001', 'valve', 'sk/940001');
+        [$first, , $third] = $this->slots();
+        $own = $this->record('940001', $this->ownProject);
+        $this->record('940002', $this->otherProject);
+        $this->photo('940001', $first, "x/940001/{$first}_20261201_101010.jpg");
+        $this->photo('940001', $third, 'x/940001');
 
-        $this->visit($this->account('sk'))
+        $this->visit($this->account($this->fieldRole()))
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
                 ->component('modules/RecordIndex', false)
-                ->where('module.key', 'sk')
+                ->where('module.key', $this->module())
                 ->where('stats.total', 1)
                 ->where('stats.draft', 1)
                 ->has('records.data', 1)
                 ->where('records.data.0.reff_id_pelanggan', '940001')
                 ->where('records.data.0.customer_name', 'Pelanggan 940001')
                 ->where('records.data.0.date', '01/12/2026')
-                ->where('records.data.0.show_url', route('sk.show', $own->id))
-                ->where('records.data.0.edit_url', route('sk.edit', $own->id))
+                ->where('records.data.0.show_url', route("{$this->slug()}.show", $own->id))
+                ->where('records.data.0.edit_url', route("{$this->slug()}.edit", $own->id))
                 // Field accounts may not delete.
                 ->where('records.data.0.delete_url', null)
+                ->has('records.data.0.photo_statuses', count($this->slots()))
                 ->where('records.data.0.photo_statuses.0.status', 'uploaded')
                 ->where('records.data.0.photo_statuses.1.status', 'missing')
-                ->where('records.data.0.photo_statuses.2.status', 'corrupted')
-                ->where('records.data.0.photo_statuses.3.status', 'missing'));
+                ->where('records.data.0.photo_statuses.2.status', 'corrupted'));
     }
 
     public function test_filters_narrow_the_list_and_bad_values_are_ignored(): void
     {
-        $this->sk('940011', $this->ownProject, 'draft', '2026-12-01');
-        $this->sk('940012', $this->ownProject, 'completed', '2026-12-10');
+        $this->record('940011', $this->ownProject, 'draft', '2026-12-01');
+        $this->record('940012', $this->ownProject, 'completed', '2026-12-10');
         $admin = $this->account('admin');
 
-        $this->visit($admin, '/sk?module_status=completed')
+        $this->visit($admin, '?module_status=completed')
             ->assertInertia(fn (Assert $page) => $page->has('records.data', 1)->where('records.data.0.reff_id_pelanggan', '940012'));
 
-        $this->visit($admin, '/sk?search=Pelanggan%20940011')
+        $this->visit($admin, '?search=Pelanggan%20940011')
             ->assertInertia(fn (Assert $page) => $page->has('records.data', 1)->where('records.data.0.reff_id_pelanggan', '940011'));
 
-        $this->visit($admin, '/sk?tanggal_dari=2026-12-05&tanggal_sampai=2026-12-31')
+        $this->visit($admin, '?tanggal_dari=2026-12-05&tanggal_sampai=2026-12-31')
             ->assertInertia(fn (Assert $page) => $page->has('records.data', 1)->where('records.data.0.reff_id_pelanggan', '940012'));
 
-        $this->visit($admin, '/sk?module_status=bogus&per_page=7&tanggal_dari=kemarin')
+        $this->visit($admin, '?module_status=bogus&per_page=7&tanggal_dari=kemarin')
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
                 ->has('records.data', 2)
@@ -134,37 +165,38 @@ class SkIndexPageTest extends TestCase
     public function test_an_admin_deletes_a_record_and_its_photo_folder(): void
     {
         Storage::fake('public');
-        Storage::disk('public')->put('sk/940021/valve_20261201_101010.jpg', 'x');
-        $sk = $this->sk('940021', $this->ownProject);
-        $this->photo('940021', 'valve', 'sk/940021/valve_20261201_101010.jpg');
+        $slot = $this->slots()[0];
+        Storage::disk('public')->put("x/940021/{$slot}_20261201_101010.jpg", 'x');
+        $sk = $this->record('940021', $this->ownProject);
+        $this->photo('940021', $slot, "x/940021/{$slot}_20261201_101010.jpg");
         $admin = $this->account('admin');
 
-        $this->visit($admin)->assertInertia(fn (Assert $page) => $page->where('records.data.0.delete_url', route('sk.destroy', $sk->id)));
+        $this->visit($admin)->assertInertia(fn (Assert $page) => $page->where('records.data.0.delete_url', route("{$this->slug()}.destroy", $sk->id)));
 
-        $this->actingAs($admin)->from('/sk?page=1')->delete(route('sk.destroy', $sk->id))
-            ->assertRedirect('/sk?page=1')
+        $this->actingAs($admin)->from("/{$this->slug()}?page=1")->delete(route("{$this->slug()}.destroy", $sk->id))
+            ->assertRedirect("/{$this->slug()}?page=1")
             ->assertSessionHas('success');
 
-        $this->assertDatabaseMissing('sk_data', ['id' => $sk->id, 'deleted_at' => null]);
-        Storage::disk('public')->assertMissing('sk/940021');
+        $this->assertDatabaseMissing($this->table(), ['id' => $sk->id, 'deleted_at' => null]);
+        Storage::disk('public')->assertMissing('x/940021');
     }
 
     public function test_a_field_account_cannot_delete(): void
     {
-        $sk = $this->sk('940031', $this->ownProject);
+        $sk = $this->record('940031', $this->ownProject);
 
         // The role middleware sends a web request to the user's home page instead of a 403.
-        $this->actingAs($this->account('sk'))->delete(route('sk.destroy', $sk->id))->assertRedirect()->assertSessionHas('warning');
+        $this->actingAs($this->account($this->fieldRole()))->delete(route("{$this->slug()}.destroy", $sk->id))->assertRedirect()->assertSessionHas('warning');
 
-        $this->assertDatabaseHas('sk_data', ['id' => $sk->id, 'deleted_at' => null]);
+        $this->assertDatabaseHas($this->table(), ['id' => $sk->id, 'deleted_at' => null]);
     }
 
     public function test_the_api_still_deletes_with_a_json_reply(): void
     {
         Storage::fake('public');
-        $sk = $this->sk('940041', $this->ownProject);
+        $sk = $this->record('940041', $this->ownProject);
 
-        $this->actingAs($this->account('admin'))->deleteJson("/api/v1/sk/{$sk->id}")
+        $this->actingAs($this->account('admin'))->deleteJson("/api/v1/{$this->slug()}/{$sk->id}")
             ->assertOk()
             ->assertJsonPath('success', true)
             ->assertJsonPath('folders_deleted', 0);
