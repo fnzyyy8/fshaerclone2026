@@ -175,6 +175,7 @@
                     </a>
                 @endif
 
+                {{-- HSE DINONAKTIFKAN: menu HSE disembunyikan sementara (route-nya dikomentari di routes/web.php).
                 @if(auth()->user()->hasAnyRole(['hse', 'admin', 'super_admin']))
                     <!-- HSE Daily Reports -->
                     <a href="{{ route('hse.daily-reports.index') }}"
@@ -189,6 +190,7 @@
                         @endif
                     </a>
                 @endif
+                --}}
 
                 {{-- JALUR DINONAKTIFKAN: menu Jalur disembunyikan sementara (route-nya dikomentari di routes/web.php).
                 @if(auth()->user()->hasAnyRole(['admin', 'super_admin']))

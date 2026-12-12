@@ -192,7 +192,7 @@ class SidebarNavigation
             $this->any(['sk', 'admin', 'super_admin']) ? $this->link('SK Form', 'fire', 'sk.index', $this->is('sk.*')) : null,
             $this->any(['sr', 'admin', 'super_admin']) ? $this->link('SR Form', 'house-user', 'sr.index', $this->is('sr.*')) : null,
             $this->any(['gas_in', 'admin', 'super_admin']) ? $this->link('Gas In Form', 'gas-pump', 'gas-in.index', $this->is('gas-in.*')) : null,
-            $this->any(['hse', 'admin', 'super_admin']) ? $this->link('HSE Daily Reports', 'hard-hat', 'hse.daily-reports.index', $this->is('hse.*')) : null,
+            // $this->any(['hse', 'admin', 'super_admin']) ? $this->link('HSE Daily Reports', 'hard-hat', 'hse.daily-reports.index', $this->is('hse.*')) : null, // HSE DINONAKTIFKAN
         ];
 
         // if ($this->any(['admin', 'super_admin'])) {

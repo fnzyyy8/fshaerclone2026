@@ -29,7 +29,7 @@ class PasswordConfirmationTest extends TestCase
             '/gas-in',
             // '/jalur', // JALUR DINONAKTIFKAN
             // '/jalur/dashboard',
-            '/hse/daily-reports',
+            // '/hse/daily-reports', // HSE DINONAKTIFKAN
             '/reports',
             '/admin/users',
             '/notifications',

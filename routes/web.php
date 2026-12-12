@@ -13,7 +13,7 @@ use App\Http\Controllers\Web\ComprehensiveReportController;
 use App\Http\Controllers\Web\DashboardController;
 use App\Http\Controllers\Web\GasInController;
 use App\Http\Controllers\Web\GasInDataController;
-use App\Http\Controllers\Web\HseDailyReportController;
+// use App\Http\Controllers\Web\HseDailyReportController;
 use App\Http\Controllers\Web\ImportController;
 use App\Http\Controllers\Web\IsometricDrawingController;
 // use App\Http\Controllers\Web\JalurClusterController;
@@ -616,57 +616,58 @@ Route::middleware(['auth', 'user.active'])->group(function () {
                 ->name('by-reff');
         });
 
-    // HSE Module Routes
-    Route::prefix('hse')
-        ->name('hse.')
-        ->middleware('role:admin,super_admin,hse')
-        ->group(function () {
-            // Daily Report CRUD
-            Route::get('/daily-reports', [HseDailyReportController::class, 'index'])->name('daily-reports.index');
-            Route::get('/daily-reports/create', [HseDailyReportController::class, 'create'])->name('daily-reports.create');
-            Route::post('/daily-reports', [HseDailyReportController::class, 'store'])->name('daily-reports.store');
-            Route::get('/daily-reports/{id}', [HseDailyReportController::class, 'show'])
-                ->whereNumber('id')
-                ->name('daily-reports.show');
-            Route::get('/daily-reports/{id}/edit', [HseDailyReportController::class, 'edit'])
-                ->whereNumber('id')
-                ->name('daily-reports.edit');
-            Route::put('/daily-reports/{id}', [HseDailyReportController::class, 'update'])
-                ->whereNumber('id')
-                ->name('daily-reports.update');
-            Route::delete('/daily-reports/{id}', [HseDailyReportController::class, 'destroy'])
-                ->whereNumber('id')
-                ->name('daily-reports.destroy');
+    // HSE DINONAKTIFKAN: route modul HSE dikomentari sementara. Hapus "// " untuk mengaktifkan lagi.
+    // // HSE Module Routes
+    // Route::prefix('hse')
+    //     ->name('hse.')
+    //     ->middleware('role:admin,super_admin,hse')
+    //     ->group(function () {
+    //         // Daily Report CRUD
+    //         Route::get('/daily-reports', [HseDailyReportController::class, 'index'])->name('daily-reports.index');
+    //         Route::get('/daily-reports/create', [HseDailyReportController::class, 'create'])->name('daily-reports.create');
+    //         Route::post('/daily-reports', [HseDailyReportController::class, 'store'])->name('daily-reports.store');
+    //         Route::get('/daily-reports/{id}', [HseDailyReportController::class, 'show'])
+    //             ->whereNumber('id')
+    //             ->name('daily-reports.show');
+    //         Route::get('/daily-reports/{id}/edit', [HseDailyReportController::class, 'edit'])
+    //             ->whereNumber('id')
+    //             ->name('daily-reports.edit');
+    //         Route::put('/daily-reports/{id}', [HseDailyReportController::class, 'update'])
+    //             ->whereNumber('id')
+    //             ->name('daily-reports.update');
+    //         Route::delete('/daily-reports/{id}', [HseDailyReportController::class, 'destroy'])
+    //             ->whereNumber('id')
+    //             ->name('daily-reports.destroy');
 
-            // Workflow Actions
-            Route::post('/daily-reports/{id}/submit', [HseDailyReportController::class, 'submit'])
-                ->whereNumber('id')
-                ->name('daily-reports.submit');
-            Route::post('/daily-reports/{id}/approve', [HseDailyReportController::class, 'approve'])
-                ->whereNumber('id')
-                ->name('daily-reports.approve');
-            Route::post('/daily-reports/{id}/reject', [HseDailyReportController::class, 'reject'])
-                ->whereNumber('id')
-                ->name('daily-reports.reject');
+    //         // Workflow Actions
+    //         Route::post('/daily-reports/{id}/submit', [HseDailyReportController::class, 'submit'])
+    //             ->whereNumber('id')
+    //             ->name('daily-reports.submit');
+    //         Route::post('/daily-reports/{id}/approve', [HseDailyReportController::class, 'approve'])
+    //             ->whereNumber('id')
+    //             ->name('daily-reports.approve');
+    //         Route::post('/daily-reports/{id}/reject', [HseDailyReportController::class, 'reject'])
+    //             ->whereNumber('id')
+    //             ->name('daily-reports.reject');
 
-            // Photo Management
-            Route::post('/daily-reports/{id}/photos', [HseDailyReportController::class, 'uploadPhoto'])
-                ->whereNumber('id')
-                ->name('daily-reports.photos.upload');
-            Route::delete('/daily-reports/{id}/photos/{photoId}', [HseDailyReportController::class, 'deletePhoto'])
-                ->whereNumber('id')
-                ->whereNumber('photoId')
-                ->name('daily-reports.photos.delete');
+    //         // Photo Management
+    //         Route::post('/daily-reports/{id}/photos', [HseDailyReportController::class, 'uploadPhoto'])
+    //             ->whereNumber('id')
+    //             ->name('daily-reports.photos.upload');
+    //         Route::delete('/daily-reports/{id}/photos/{photoId}', [HseDailyReportController::class, 'deletePhoto'])
+    //             ->whereNumber('id')
+    //             ->whereNumber('photoId')
+    //             ->name('daily-reports.photos.delete');
 
-            // PDF Export
-            Route::get('/daily-reports/{id}/pdf', [HseDailyReportController::class, 'exportDailyPdf'])
-                ->whereNumber('id')
-                ->name('daily-reports.pdf');
-            Route::get('/reports/weekly-pdf', [HseDailyReportController::class, 'exportWeeklyPdf'])
-                ->name('reports.weekly-pdf');
-            Route::get('/reports/monthly-pdf', [HseDailyReportController::class, 'exportMonthlyPdf'])
-                ->name('reports.monthly-pdf');
-        });
+    //         // PDF Export
+    //         Route::get('/daily-reports/{id}/pdf', [HseDailyReportController::class, 'exportDailyPdf'])
+    //             ->whereNumber('id')
+    //             ->name('daily-reports.pdf');
+    //         Route::get('/reports/weekly-pdf', [HseDailyReportController::class, 'exportWeeklyPdf'])
+    //             ->name('reports.weekly-pdf');
+    //         Route::get('/reports/monthly-pdf', [HseDailyReportController::class, 'exportMonthlyPdf'])
+    //             ->name('reports.monthly-pdf');
+    //     });
 
     // JALUR DINONAKTIFKAN: route modul Jalur dikomentari sementara. Hapus "// " untuk mengaktifkan lagi.
     // // Jalur Module Routes
