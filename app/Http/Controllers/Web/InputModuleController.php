@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Web;
 
 use App\Http\Resources\Module\ModuleRecordResource;
 use App\Services\ModuleDetailService;
+use App\Services\ModuleFormService;
 use App\Services\ModuleRecordService;
 use App\Support\Modules\InputModuleRegistry;
 use Illuminate\Database\Eloquent\Model;
@@ -12,10 +13,12 @@ use Illuminate\Http\Request;
 use Inertia\Response as InertiaResponse;
 
 /**
- * List page (modules/RecordIndex.vue), detail page (modules/RecordShow.vue) and delete
- * of an input module (SK, SR, Gas In). A child sets MODULE (a key of
- * InputModuleRegistry) and adds show() / destroy() with its own route-model binding,
- * calling showRecord() / deleteRecord().
+ * List page (modules/RecordIndex.vue), detail page (modules/RecordShow.vue), create and
+ * edit pages (modules/RecordCreate.vue, modules/RecordEdit.vue) and delete of an input
+ * module (SK, SR, Gas In). A child sets MODULE (a key of InputModuleRegistry) and adds
+ * show() / edit() / destroy() with its own route-model binding, calling showRecord() /
+ * editRecord() / deleteRecord(). Saving still goes through the *DataController JSON
+ * endpoints (store, update, photos/draft).
  */
 abstract class InputModuleController extends WebController
 {
@@ -24,6 +27,7 @@ abstract class InputModuleController extends WebController
     public function __construct(
         protected readonly ModuleRecordService $records,
         protected readonly ModuleDetailService $details,
+        protected readonly ModuleFormService $forms,
     ) {}
 
     public function index(Request $request): InertiaResponse
@@ -64,6 +68,16 @@ abstract class InputModuleController extends WebController
             ],
             'record' => $this->details->build(static::MODULE, $record, $request->user()),
         ]);
+    }
+
+    public function create(Request $request): InertiaResponse
+    {
+        return $this->render('modules/RecordCreate', $this->forms->create(static::MODULE, (string) $request->query('reff_id', '')));
+    }
+
+    protected function editRecord(Model $record): InertiaResponse
+    {
+        return $this->render('modules/RecordEdit', $this->forms->edit(static::MODULE, $record));
     }
 
     protected function deleteRecord(Model $record): RedirectResponse

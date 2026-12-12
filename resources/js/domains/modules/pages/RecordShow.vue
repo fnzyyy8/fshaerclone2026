@@ -9,6 +9,7 @@ import ModuleInfoCard from '@/domains/modules/components/ModuleInfoCard.vue';
 import PhotoSlotCard from '@/domains/modules/components/PhotoSlotCard.vue';
 import WorkflowActions from '@/domains/modules/components/WorkflowActions.vue';
 import type { ModuleRecordDetail } from '@/domains/modules/types/record';
+import { listBackUrl } from '@/domains/modules/utils/module-form';
 import BaSignatureCard from '@/shared/components/ba-signature/BaSignatureCard.vue';
 import PageHeader from '@/shared/components/ui/PageHeader.vue';
 import SectionCard from '@/shared/components/ui/SectionCard.vue';
@@ -24,15 +25,8 @@ const props = defineProps<{
 
 setLayoutProps({ title: `Detail ${props.module.label}` });
 
-/** The list page with the page and filters the user came from (saved by RecordIndex). */
 function backUrl(): string {
-    try {
-        const saved = JSON.parse(localStorage.getItem(`${props.module.key}_pagination_state`) ?? 'null') as { search?: string; timestamp?: number } | null;
-        if (saved?.search && saved.timestamp && Date.now() - saved.timestamp < 600_000) return props.record.urls.index + saved.search;
-    } catch {
-        // Ignore a broken saved state.
-    }
-    return props.record.urls.index;
+    return listBackUrl(props.module.key, props.record.urls.index);
 }
 </script>
 

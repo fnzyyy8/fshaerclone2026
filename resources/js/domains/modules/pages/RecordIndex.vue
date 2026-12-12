@@ -45,8 +45,8 @@ const columns: DataTableColumn[] = [
     { key: 'aksi', label: 'Aksi', class: 'text-right whitespace-nowrap' },
 ];
 
-// The Blade detail/create/edit pages still read this key for their "Kembali" button,
-// to return to the same page and filters.
+// The detail, create and edit pages read this key for their "Kembali" button
+// (utils/module-form.ts listBackUrl), to return to the same page and filters.
 watch(
     () => props.records.current_page,
     (page) => {

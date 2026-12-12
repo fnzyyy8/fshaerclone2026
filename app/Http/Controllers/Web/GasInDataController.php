@@ -103,21 +103,6 @@ class GasInDataController extends Controller
         return view('gas-in.index', compact('gasIn', 'stats'));
     }
 
-    public function create()
-    {
-        $photoDefs = $this->buildPhotoDefs('GAS_IN');
-
-        return view('gas-in.create', compact('photoDefs'));
-    }
-
-    public function edit(GasInData $gasIn)
-    {
-        $gasIn->load(['calonPelanggan', 'photoApprovals', 'files']);
-        $photoDefs = $this->buildPhotoDefs('GAS_IN');
-
-        return view('gas-in.edit', compact('gasIn', 'photoDefs'));
-    }
-
     public function show(Request $r, GasInData $gasIn)
     {
         $gasIn->load(['calonPelanggan', 'photoApprovals.tracerUser', 'photoApprovals.cgpUser', 'files', 'tracerApprovedBy', 'cgpApprovedBy']);
@@ -751,37 +736,6 @@ class GasInDataController extends Controller
 
         // Return ZIP file sebagai download
         return response()->download($zipPath, $zipFileName)->deleteFileAfterSend(true);
-    }
-
-    private function buildPhotoDefs(string $module): array
-    {
-        $cfgAll = config('aergas_photos') ?: [];
-        $moduleKey = strtoupper((string) $module);
-        $cfgSlots = (array) (
-            data_get($cfgAll, "modules.$moduleKey.slots")
-            ?? data_get($cfgAll, 'modules.'.strtolower($module).'.slots', [])
-        );
-
-        $defs = [];
-        foreach ($cfgSlots as $key => $rule) {
-            $accept = $rule['accept'] ?? ['image/*'];
-            if (is_string($accept)) {
-                $accept = [$accept];
-            }
-
-            $checks = collect($rule['checks'] ?? [])
-                ->map(fn ($c) => $c['label'] ?? $c['id'] ?? '')
-                ->filter()->values()->all();
-
-            $defs[] = [
-                'field' => $key,
-                'label' => $rule['label'] ?? $key,
-                'accept' => $accept,
-                'required_objects' => $checks,
-            ];
-        }
-
-        return $defs;
     }
 
     private function recalcGasInStatus(GasInData $gasIn): void
