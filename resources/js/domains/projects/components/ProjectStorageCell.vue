@@ -18,7 +18,7 @@ const parts = computed(() =>
 
 <template>
     <div v-if="storage" class="whitespace-nowrap">
-        <v-tooltip location="left" max-width="280">
+        <v-tooltip location="right" max-width="280">
             <template #activator="{ props: tooltip }">
                 <span v-bind="tooltip" class="inline-flex cursor-help items-center gap-1 font-semibold text-gray-900">
                     {{ formatFileSize(storage.total_bytes) }}
