@@ -10,6 +10,7 @@ use App\Http\Controllers\Web\CgpApprovalController;
 use App\Http\Controllers\Web\CgpJalurApprovalController;
 use App\Http\Controllers\Web\ComprehensiveReportController;
 use App\Http\Controllers\Web\DashboardController;
+use App\Http\Controllers\Web\GasInController;
 use App\Http\Controllers\Web\GasInDataController;
 use App\Http\Controllers\Web\HseDailyReportController;
 use App\Http\Controllers\Web\ImportController;
@@ -525,7 +526,7 @@ Route::middleware(['auth', 'user.active'])->group(function () {
         ->name('gas-in.')
         ->middleware('role:gas_in,tracer,admin,super_admin')
         ->group(function () {
-            Route::get('/', [GasInDataController::class, 'index'])->name('index');
+            Route::get('/', [GasInController::class, 'index'])->name('index');
             Route::get('/create', [GasInDataController::class, 'create'])
                 ->middleware('customer.validated:gas_in')
                 ->name('create');
@@ -542,7 +543,7 @@ Route::middleware(['auth', 'user.active'])->group(function () {
                 ->whereNumber('gasIn')
                 ->name('update');
             // Admin and super admin only (same as the API), like deleting a customer.
-            Route::delete('/{gasIn}', [GasInDataController::class, 'destroy'])
+            Route::delete('/{gasIn}', [GasInController::class, 'destroy'])
                 ->whereNumber('gasIn')
                 ->middleware('role:admin,super_admin')
                 ->name('destroy');

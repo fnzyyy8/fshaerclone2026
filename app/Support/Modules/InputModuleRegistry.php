@@ -2,16 +2,15 @@
 
 namespace App\Support\Modules;
 
+use App\Models\GasInData;
 use App\Models\SkData;
 use App\Models\SrData;
 use Illuminate\Database\Eloquent\Model;
 use InvalidArgumentException;
 
 /**
- * The customer input modules (SK and SR; Gas In later) as data, so their list pages share
+ * The customer input modules (SK, SR and Gas In) as data, so their list pages share
  * one repository, service, resource and Vue page (modules/RecordIndex.vue).
- *
- * Add Gas In here when their pages move to Vue.
  */
 final class InputModuleRegistry
 {
@@ -47,6 +46,16 @@ final class InputModuleRegistry
             'subtitle' => 'Daftar Service Request',
             'date_label' => 'Tanggal Pemasangan',
             'create_label' => 'Buat SR',
+        ],
+        'gas_in' => [
+            'model' => GasInData::class,
+            'photo_key' => 'GAS_IN',
+            'date_column' => 'tanggal_gas_in',
+            'route' => 'gas-in',
+            'title' => 'Data Gas In',
+            'subtitle' => 'Daftar Gas Installation',
+            'date_label' => 'Tanggal Gas In',
+            'create_label' => 'Buat Gas In',
         ],
     ];
 

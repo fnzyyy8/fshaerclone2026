@@ -9,6 +9,7 @@ use App\Models\CalonPelanggan;
 use App\Models\GasInData;
 use App\Models\PhotoApproval;
 use App\Services\BeritaAcaraService;
+use App\Services\ModuleRecordService;
 use App\Services\PhotoApprovalService;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
@@ -222,41 +223,10 @@ class GasInDataController extends Controller
         return response()->json(['success' => true, 'data' => $gasIn]);
     }
 
-    public function destroy(GasInData $gasIn)
+    public function destroy(GasInData $gasIn, ModuleRecordService $records)
     {
-        $old = $gasIn->toArray();
-
         try {
-            // Get all related photos/files
-            $photoApprovals = $gasIn->photoApprovals;
-
-            // Track folder paths for deletion
-            $folderPathsToDelete = [];
-
-            foreach ($photoApprovals as $photo) {
-                // Collect folder paths (extract folder path from storage_path)
-                if ($photo->storage_path) {
-                    // Extract folder path (everything before the filename)
-                    $folderPath = dirname($photo->storage_path);
-                    if ($folderPath && $folderPath !== '.' && ! in_array($folderPath, $folderPathsToDelete)) {
-                        $folderPathsToDelete[] = $folderPath;
-                    }
-                }
-            }
-
-            // Delete the database record first
-            $gasIn->delete();
-
-            // Delete photo folders (this will delete all files in the folders)
-            $deletedFolders = 0;
-            if (! empty($folderPathsToDelete)) {
-                $deletedFolders = $this->deleteLocalFolders($folderPathsToDelete);
-            }
-
-            $this->audit('delete', $gasIn, $old, [
-                'deleted_folders' => $deletedFolders,
-                'attempted_folders' => count($folderPathsToDelete),
-            ]);
+            $deletedFolders = $records->delete($gasIn);
 
             return response()->json([
                 'success' => true,
@@ -264,7 +234,6 @@ class GasInDataController extends Controller
                 'files_deleted' => $deletedFolders > 0 ? 'All files in folders' : 0,
                 'folders_deleted' => $deletedFolders,
             ]);
-
         } catch (\Exception $e) {
             Log::error('Gas In delete error', [
                 'gas_in_id' => $gasIn->id,
@@ -1043,31 +1012,6 @@ class GasInDataController extends Controller
         }
 
         return rmdir($dir);
-    }
-
-    /**
-     * Delete photo folders from local storage (public disk)
-     */
-    private function deleteLocalFolders(array $folderPaths): int
-    {
-        $deletedCount = 0;
-        $disk = Storage::disk('public');
-
-        foreach ($folderPaths as $folderPath) {
-            try {
-                if ($disk->directoryExists($folderPath) && $disk->deleteDirectory($folderPath)) {
-                    $deletedCount++;
-                    Log::info('Deleted photo folder', ['folder_path' => $folderPath]);
-                }
-            } catch (\Exception $e) {
-                Log::warning('Failed to delete photo folder', [
-                    'folder_path' => $folderPath,
-                    'error' => $e->getMessage(),
-                ]);
-            }
-        }
-
-        return $deletedCount;
     }
 
     public function getRejectionDetails(GasInData $gasIn)

@@ -60,7 +60,8 @@ abstract class InputModuleController extends WebController
             return $this->failure('Terjadi kesalahan saat menghapus data dan file terkait.');
         }
 
-        $title = strtoupper(static::MODULE);
+        // "Data SK" -> "SK"
+        $title = str(InputModuleRegistry::get(static::MODULE)['title'])->after('Data ');
 
         return $this->success("{$title} {$record->reff_id_pelanggan} berhasil dihapus.");
     }
