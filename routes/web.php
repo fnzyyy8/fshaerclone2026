@@ -293,8 +293,9 @@ Route::middleware(['auth', 'user.active'])->group(function () {
                         ->name('location-options.destroy');
                 });
 
-            // Broadcasting (Super Admin only)
-            Route::middleware('role:super_admin')
+            // Broadcasting: super admin to anyone, admin only to their own projects
+            // (StoreBroadcastRequest, Broadcast::scopeManageableBy)
+            Route::middleware('role:admin,super_admin')
                 ->prefix('broadcasts')
                 ->name('broadcasts.')
                 ->group(function () {

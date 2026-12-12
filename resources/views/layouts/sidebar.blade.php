@@ -658,7 +658,7 @@
                         User Management
                     </a>
 
-                    @if(auth()->user()->isSuperAdmin())
+                    @if(auth()->user()->isAdminLike())
                         <!-- Broadcasting -->
                         <a href="{{ route('admin.broadcasts.index') }}"
                             class="flex items-center px-3 py-2.5 text-sm font-medium rounded-lg transition-all duration-200 group {{ request()->routeIs('admin.broadcasts*') ? 'bg-aergas-orange text-white' : 'text-gray-600 hover:text-gray-900 hover:bg-gray-50' }}">

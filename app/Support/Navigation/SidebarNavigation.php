@@ -284,7 +284,7 @@ class SidebarNavigation
             $this->heading('SYSTEM'),
             $this->link('System Settings', 'cogs', 'admin.settings', $this->is('admin.settings')),
             $this->link('User Management', 'users-cog', 'admin.users', $this->is('admin.users*')),
-            $this->isSuperAdmin ? $this->link('Broadcasting', 'bullhorn', 'admin.broadcasts.index', $this->is('admin.broadcasts*')) : null,
+            $this->link('Broadcasting', 'bullhorn', 'admin.broadcasts.index', $this->is('admin.broadcasts*')),
         ];
     }
 

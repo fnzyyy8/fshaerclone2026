@@ -4,6 +4,7 @@ namespace Tests\Feature\Api;
 
 use App\Jobs\SendBroadcastPush;
 use App\Models\Broadcast;
+use App\Models\Project;
 use App\Models\PushToken;
 use App\Models\User;
 use App\Repositories\BroadcastRepository;
@@ -115,6 +116,19 @@ class BroadcastPushTest extends TestCase
         $this->userWithToken('sr', 'sr_user', 'ExponentPushToken[sr]');
 
         $this->createBroadcast(['audience' => Broadcast::AUDIENCE_SELECTED, 'recipients' => [$picked->id]]);
+
+        $this->assertSame(['ExponentPushToken[sk]'], $this->sentTokens());
+    }
+
+    public function test_push_goes_only_to_project_members_for_a_project_broadcast(): void
+    {
+        Http::fake([self::EXPO_URL => Http::response(['data' => [['status' => 'ok', 'id' => 'a']]])]);
+        $project = Project::create(['nama_proyek' => 'Proyek A', 'kode_proyek' => 'A']);
+        $member = $this->userWithToken('sk', 'sk_user', 'ExponentPushToken[sk]');
+        $member->projects()->attach($project->id);
+        $this->userWithToken('sr', 'sr_user', 'ExponentPushToken[sr]');
+
+        $this->createBroadcast(['audience' => Broadcast::AUDIENCE_PROJECTS, 'project_ids' => [$project->id]]);
 
         $this->assertSame(['ExponentPushToken[sk]'], $this->sentTokens());
     }

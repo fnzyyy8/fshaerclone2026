@@ -4,12 +4,14 @@ namespace App\Services;
 
 use App\Jobs\SendBroadcastPush;
 use App\Models\Broadcast;
+use App\Models\Project;
 use App\Models\User;
 use App\Repositories\BroadcastRepository;
 use App\Repositories\UserRepository;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection as SupportCollection;
 use Illuminate\Support\Facades\Storage;
 
 class BroadcastService extends BaseService
@@ -22,20 +24,32 @@ class BroadcastService extends BaseService
         private readonly UserRepository $users,
     ) {}
 
-    /** @return Collection<int, Broadcast> every broadcast for the admin page, newest first */
-    public function adminList(): Collection
+    /** @return Collection<int, Broadcast> broadcasts the viewer may see on the Broadcasting page, newest first */
+    public function adminList(User $viewer): Collection
     {
-        return $this->broadcasts->adminList();
+        return $this->broadcasts->adminList($viewer);
     }
 
-    /** @return Collection<int, User> active accounts the super admin can address a broadcast to */
-    public function recipientOptions(): Collection
+    /** @return Collection<int, User> active accounts the sender can address: everyone for a super admin, members of their projects for an admin */
+    public function recipientOptions(User $sender): Collection
     {
-        return $this->users->activeForPicker();
+        return $this->users->activeForBroadcastPicker($sender->isSuperAdmin() ? null : $sender->getProjectIds());
+    }
+
+    /** @return SupportCollection<int, Project> active projects the sender can address */
+    public function projectOptions(User $sender): SupportCollection
+    {
+        return $sender->accessibleProjects()->where('is_active', true)->values();
+    }
+
+    /** The viewer may see and delete it: super admin always, admin per Broadcast::scopeManageableBy(). */
+    public function canManage(Broadcast $broadcast, User $viewer): bool
+    {
+        return $this->broadcasts->isManageableBy($broadcast, $viewer);
     }
 
     /**
-     * @param  array{title?: ?string, message?: ?string, display_mode: string, audience: string, duration: string, expires_at?: ?string, recipients?: array<int>, send_push?: ?bool}  $data
+     * @param  array{title?: ?string, message?: ?string, display_mode: string, audience: string, duration: string, expires_at?: ?string, recipients?: array<int>, project_ids?: array<int>, send_push?: ?bool}  $data
      */
     public function create(array $data, ?UploadedFile $image, User $creator): Broadcast
     {
@@ -58,6 +72,10 @@ class BroadcastService extends BaseService
                     $this->broadcasts->syncRecipients($broadcast, $data['recipients'] ?? []);
                 }
 
+                if ($broadcast->audience !== Broadcast::AUDIENCE_ALL) {
+                    $this->broadcasts->syncProjects($broadcast, $data['project_ids'] ?? []);
+                }
+
                 return $broadcast;
             });
         } catch (\Throwable $e) {
@@ -67,7 +85,7 @@ class BroadcastService extends BaseService
             throw $e;
         }
 
-        // Only when the super admin asked for it: phones of the addressed users get a push
+        // Only when the sender asked for it: phones of the addressed users get a push
         // notification (queued, sent by the queue worker). Otherwise the popup shows on next open.
         if (! empty($data['send_push'])) {
             SendBroadcastPush::dispatch($broadcast->id);
@@ -110,12 +128,13 @@ class BroadcastService extends BaseService
     }
 
     /**
-     * Absolute path of the image file, when this user may load it: super admins always,
-     * others only while the broadcast is active and addressed to them. Null otherwise.
+     * Absolute path of the image file, when this user may load it: whoever can manage the
+     * broadcast (Broadcasting page), others only while it is active and addressed to them.
+     * Null otherwise.
      */
     public function imagePathFor(Broadcast $broadcast, User $user): ?string
     {
-        $allowed = $user->isSuperAdmin() || $this->broadcasts->isActiveFor($broadcast, $user);
+        $allowed = $this->canManage($broadcast, $user) || $this->broadcasts->isActiveFor($broadcast, $user);
         $disk = Storage::disk(Broadcast::IMAGE_DISK);
 
         if (! $allowed || ! $broadcast->image_path || ! $disk->exists($broadcast->image_path)) {
