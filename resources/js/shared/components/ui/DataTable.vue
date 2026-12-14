@@ -1,4 +1,4 @@
-<script setup lang="ts" generic="T extends Record<string, unknown>">
+<script setup lang="ts" generic="T extends object">
 import { computed } from 'vue';
 import EmptyState from '@/shared/components/ui/EmptyState.vue';
 import type { Paginator } from '@/shared/types/pagination';
@@ -87,6 +87,11 @@ const itemsPerPageOptions = computed(() =>
     (props.perPageOptions ?? [props.paginator.per_page]).map((n) => ({ value: n, title: String(n) })),
 );
 
+// Row types are plain interfaces (no index signature), so read a column by name here.
+function cellValue(row: T, key: string): unknown {
+    return (row as Record<string, unknown>)[key] ?? '-';
+}
+
 // One user action can change several options at once (a new sort also resets the
 // page), so emit only the one that matters, in this order: sort, per page, page.
 function onOptions(options: TableOptions): void {
@@ -128,7 +133,7 @@ function onOptions(options: TableOptions): void {
         >
             <template v-for="slot in slots" :key="slot.field" #[`item.${slot.field}`]="{ item, index }">
                 <slot :name="`cell-${slot.name}`" :row="item" :index="index">
-                    {{ item[slot.name] ?? '-' }}
+                    {{ cellValue(item, slot.name) }}
                 </slot>
             </template>
             <template

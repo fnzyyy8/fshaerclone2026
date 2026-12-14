@@ -19,6 +19,8 @@ use Illuminate\Routing\Controllers\Middleware;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Inertia\Inertia;
+use Inertia\Response;
 
 class DashboardController extends Controller implements HasMiddleware
 {
@@ -35,16 +37,30 @@ class DashboardController extends Controller implements HasMiddleware
         ];
     }
 
-    public function index(Request $request)
+    /**
+     * Vue page (resources/js/domains/dashboard/pages/Index.vue). The numbers, charts and
+     * map points are loaded by the page from the JSON endpoints below (getData, ...).
+     */
+    public function index(Request $request): Response
     {
         $user = $request->user();
-        $accessibleProjects = $user ? $user->accessibleProjects() : collect();
-        $showProjectFilter = $user && ($user->isSuperAdmin() || $accessibleProjects->count() > 1);
+        $accessibleProjects = $user->accessibleProjects();
+        $isSuperAdmin = $user->isSuperAdmin();
 
-        return view('dashboard', [
-            'dashboardProjects' => $accessibleProjects,
-            'showProjectFilter' => $showProjectFilter,
-            'isSuperAdmin' => $user?->isSuperAdmin() ?? false,
+        $projects = $accessibleProjects
+            ->map(fn ($project) => [
+                'value' => (string) $project->id,
+                'label' => "{$project->nama_proyek} ({$project->kode_proyek})",
+            ])
+            ->values();
+
+        if ($isSuperAdmin) {
+            $projects->push(['value' => 'unassigned', 'label' => 'Belum Ada Proyek']);
+        }
+
+        return Inertia::render('dashboard/Index', [
+            'projects' => $projects,
+            'showProjectFilter' => $isSuperAdmin || $accessibleProjects->count() > 1,
         ]);
     }
 

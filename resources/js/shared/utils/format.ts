@@ -45,3 +45,8 @@ export function formatFileSize(bytes: number | null | undefined): string {
     const i = Math.min(Math.floor(Math.log(bytes) / Math.log(k)), sizes.length - 1);
     return `${parseFloat((bytes / k ** i).toFixed(2))} ${sizes[i]}`;
 }
+
+/** -7.801234, 110.364567 → "-7.801234, 110.364567" (6 decimals ≈ 10 cm). */
+export function formatCoordinate(lat: number, lng: number): string {
+    return `${lat.toFixed(6)}, ${lng.toFixed(6)}`;
+}
