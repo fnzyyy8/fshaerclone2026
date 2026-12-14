@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { mdiDelete, mdiDotsVertical, mdiPencil } from '@mdi/js';
+import { mdiDelete, mdiDotsVertical, mdiEye, mdiPencil } from '@mdi/js';
 import { router } from '@inertiajs/vue3';
 import type { ProjectListItem } from '@/domains/projects/types/project';
 
@@ -25,6 +25,7 @@ const emit = defineEmits<{ delete: [] }>();
 
         <!-- Each item sets one base-color, so its icon and text share it. -->
         <v-list density="compact" min-width="192" class="row-menu">
+            <v-list-item title="Detail" :prepend-icon="mdiEye" base-color="info" @click="router.visit(`/projects/${props.project.id}`)" />
             <v-list-item title="Edit" :prepend-icon="mdiPencil" base-color="warning" @click="router.visit(`/projects/${props.project.id}/edit`)" />
             <v-list-item title="Hapus" :prepend-icon="mdiDelete" base-color="error" @click="emit('delete')" />
         </v-list>

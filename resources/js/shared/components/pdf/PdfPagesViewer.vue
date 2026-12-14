@@ -1,10 +1,15 @@
 <script setup lang="ts">
+import { mdiAlertOutline, mdiInformationOutline } from '@mdi/js';
 import { onBeforeUnmount, ref, watch } from 'vue';
 import { loadPdfjs } from '@/shared/utils/pdfjs-loader';
 
 // Shows every page of the PDF at `src` as canvases fitted to the width of the
 // box (sharp on mobile, unlike an <iframe>). Falls back to an <iframe> when
-// pdf.js cannot render it. A new `src` (or `reloadKey`) renders again.
+// pdf.js cannot render it. When the server refuses with a JSON message (e.g. the BA
+// template is not uploaded yet) that message is shown as a warning instead. Placeholders
+// the server could not fill (X-Document-Empty-Fields, e.g. a Berita Acara) are listed
+// above the pages as a reminder.
+// A new `src` (or `reloadKey`) renders again.
 
 const props = withDefaults(defineProps<{ src: string | null; reloadKey?: number }>(), { reloadKey: 0 });
 
@@ -12,11 +17,15 @@ const container = ref<HTMLDivElement | null>(null);
 const pages = ref<HTMLDivElement | null>(null);
 const loading = ref(false);
 const fallbackUrl = ref<string | null>(null);
+const warning = ref<string | null>(null);
+const emptyFields = ref<string[]>([]);
 
 let token = 0;
 
 function clear(): void {
     fallbackUrl.value = null;
+    warning.value = null;
+    emptyFields.value = [];
     pages.value?.replaceChildren();
 }
 
@@ -27,8 +36,20 @@ async function render(src: string): Promise<void> {
     loading.value = true;
 
     try {
-        const [pdfjs, response] = await Promise.all([loadPdfjs(), fetch(url, { credentials: 'same-origin' })]);
+        const [pdfjs, response] = await Promise.all([
+            loadPdfjs(),
+            // JSON first so a refusal comes back as { message } instead of a redirect.
+            fetch(url, { credentials: 'same-origin', headers: { Accept: 'application/json, application/pdf' } }),
+        ]);
+        if (!response.ok && response.headers.get('content-type')?.includes('json')) {
+            const body = (await response.json().catch(() => ({}))) as { message?: string };
+            if (mine !== token) return;
+            warning.value = body.message || 'Dokumen belum bisa ditampilkan.';
+            loading.value = false;
+            return;
+        }
         if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        emptyFields.value = parseEmptyFields(response.headers.get('X-Document-Empty-Fields'));
         const data = new Uint8Array(await response.arrayBuffer());
         if (mine !== token) return;
 
@@ -59,6 +80,20 @@ async function render(src: string): Promise<void> {
     }
 }
 
+/** e.g. calon_pelanggan.email -> {{calon_pelanggan.email}} */
+function placeholder(field: string): string {
+    return `{{${field}}}`;
+}
+
+function parseEmptyFields(header: string | null): string[] {
+    try {
+        const list: unknown = header ? JSON.parse(decodeURIComponent(header)) : [];
+        return Array.isArray(list) ? list.map(String) : [];
+    } catch {
+        return [];
+    }
+}
+
 watch(
     () => [props.src, props.reloadKey] as const,
     ([src]) => (src ? render(src) : (token++, clear())),
@@ -67,16 +102,34 @@ watch(
 
 onBeforeUnmount(() => token++);
 
-defineExpose({ url: fallbackUrl });
+defineExpose({ url: fallbackUrl, warning });
 </script>
 
 <template>
-    <div ref="container" class="relative min-h-0 flex-1 overflow-x-hidden overflow-y-auto bg-slate-200/80">
+    <div ref="container" class="relative min-h-48 flex-1 overflow-x-hidden overflow-y-auto bg-slate-200/80">
         <div v-if="loading" class="absolute inset-0 z-10 flex flex-col items-center justify-center gap-2 bg-slate-100/95 p-4 text-center text-slate-600">
             <div class="h-8 w-8 animate-spin rounded-full border-4 border-gray-200 border-t-aergas-navy"></div>
             <span class="text-xs font-medium sm:text-sm">Memuat preview dokumen...</span>
         </div>
-        <div v-show="!fallbackUrl" ref="pages" class="flex w-full flex-col items-center gap-3 p-2 sm:p-4"></div>
+        <div v-if="warning" class="flex h-full min-h-48 items-center justify-center p-4 sm:p-8">
+            <v-alert type="warning" variant="tonal" :icon="mdiAlertOutline" title="Dokumen belum bisa dibuka" class="max-w-xl bg-white" role="alert">
+                {{ warning }}
+            </v-alert>
+        </div>
+        <v-alert
+            v-if="emptyFields.length && !loading && !warning"
+            type="info"
+            variant="tonal"
+            density="compact"
+            :icon="mdiInformationOutline"
+            class="sticky top-0 z-[5] m-2 bg-white text-xs sm:m-4 sm:text-sm"
+        >
+            Data berikut masih kosong, jadi di dokumen tertulis &ldquo;-&rdquo;:
+            <span v-for="(field, index) in emptyFields" :key="field"
+                ><code class="rounded bg-white/70 px-1" v-text="placeholder(field)"></code>{{ index < emptyFields.length - 1 ? ', ' : '' }}</span
+            >. Lengkapi datanya agar ikut tercetak.
+        </v-alert>
+        <div v-show="!fallbackUrl && !warning" ref="pages" class="flex w-full flex-col items-center gap-3 p-2 sm:p-4"></div>
         <iframe v-if="fallbackUrl" :src="fallbackUrl" title="Preview Dokumen" class="h-full min-h-[420px] w-full bg-white" @load="loading = false"></iframe>
     </div>
 </template>

@@ -4,6 +4,7 @@ use App\Http\Controllers\PilotComparisonController;
 use App\Http\Controllers\Web\AdminController;
 use App\Http\Controllers\Web\AuthController;
 use App\Http\Controllers\Web\BaSignatureController;
+use App\Http\Controllers\Web\BaTemplateController;
 use App\Http\Controllers\Web\BroadcastController;
 use App\Http\Controllers\Web\CalonPelangganController;
 use App\Http\Controllers\Web\CgpApprovalController;
@@ -13,6 +14,7 @@ use App\Http\Controllers\Web\ComprehensiveReportController;
 use App\Http\Controllers\Web\DashboardController;
 use App\Http\Controllers\Web\GasInController;
 use App\Http\Controllers\Web\GasInDataController;
+use App\Http\Controllers\Web\GoogleMapTilesController;
 // use App\Http\Controllers\Web\HseDailyReportController;
 use App\Http\Controllers\Web\ImportController;
 use App\Http\Controllers\Web\IsometricDrawingController;
@@ -123,7 +125,14 @@ Route::middleware(['auth', 'user.active'])->group(function () {
             Route::get('/create', [ProjectController::class, 'create'])->name('create');
             Route::post('/', [ProjectController::class, 'store'])->name('store');
             Route::post('/storage/refresh', [ProjectController::class, 'refreshStorage'])->name('storage.refresh');
+            Route::get('/{project}', [ProjectController::class, 'show'])->whereNumber('project')->name('show');
             Route::get('/{project}/edit', [ProjectController::class, 'edit'])->name('edit');
+
+            // BA templates (Word) per SPK, on the project detail page.
+            Route::post('/{project}/spks/{spk}/ba-templates', [BaTemplateController::class, 'store'])->name('ba-templates.store');
+            Route::get('/{project}/ba-templates/{template}/download', [BaTemplateController::class, 'download'])->name('ba-templates.download');
+            Route::get('/{project}/ba-templates/{template}/preview', [BaTemplateController::class, 'preview'])->name('ba-templates.preview');
+            Route::delete('/{project}/ba-templates/{template}', [BaTemplateController::class, 'destroy'])->name('ba-templates.destroy');
             Route::put('/{project}', [ProjectController::class, 'update'])->name('update');
             Route::delete('/{project}', [ProjectController::class, 'destroy'])->name('destroy');
         });
@@ -167,6 +176,12 @@ Route::middleware(['auth', 'user.active'])->group(function () {
         Route::get('/dashboard/activity-metrics', [DashboardController::class, 'getActivityMetrics'])->name('dashboard.activity-metrics');
         Route::get('/dashboard/marker/{customerId}', [DashboardController::class, 'getMarkerDetail'])->name('dashboard.marker-detail');
         Route::get('/dashboard/pipe-exceed-detail', [DashboardController::class, 'getPipeExceedDetail'])->name('dashboard.pipe-exceed-detail');
+    });
+
+    // Google map tiles for the shared StreetMap (off unless GOOGLE_MAPS_API_KEY is set).
+    Route::prefix('maps/google')->name('maps.google.')->middleware('throttle:60,1')->group(function () {
+        Route::get('/session', [GoogleMapTilesController::class, 'session'])->name('session');
+        Route::get('/viewport', [GoogleMapTilesController::class, 'viewport'])->name('viewport');
     });
 
     // Map Features Routes

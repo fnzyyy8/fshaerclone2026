@@ -8,6 +8,7 @@ use App\Models\CalonPelanggan;
 use App\Models\GasInData;
 use App\Models\SrData;
 use App\Services\BaSignatureService;
+use App\Services\BaTemplateService;
 use App\Services\BeritaAcaraService;
 use App\Services\PdfTemplateService;
 use Illuminate\Http\JsonResponse;
@@ -234,7 +235,8 @@ class BaSignatureController extends Controller
         CalonPelanggan $customer,
         string $baType,
         BeritaAcaraService $beritaAcaraService,
-        PdfTemplateService $pdfTemplateService
+        PdfTemplateService $pdfTemplateService,
+        BaTemplateService $baTemplates,
     ) {
         $this->authorizeBaType($request, $baType);
 
@@ -251,6 +253,40 @@ class BaSignatureController extends Controller
             return redirect()
                 ->route('customers.show', $customer->reff_id_pelanggan)
                 ->with('error', $reason);
+        }
+
+        // Berita Acara come from the Word template uploaded on the project page; isometric
+        // drawings are still generated below. ?download=1 sends the PDF as a file.
+        if (! in_array($baType, [BaSignature::ISO_SK, BaSignature::ISO_SR], true)) {
+            $template = $baTemplates->templateFor($customer, $baType);
+            if (! $template) {
+                $message = $baTemplates->missingMessage($customer, $baType);
+
+                return $request->expectsJson()
+                    ? response()->json(['success' => false, 'missing_template' => true, 'message' => $message], 409)
+                    : back()->with('error', $message);
+            }
+
+            try {
+                $pdf = $baTemplates->render($template, $customer, $empty);
+            } catch (\Throwable $e) {
+                report($e);
+                $message = 'Berita Acara gagal dibuat dari template. Coba lagi beberapa saat.';
+
+                return $request->expectsJson()
+                    ? response()->json(['success' => false, 'message' => $message], 503)
+                    : back()->with('error', $message);
+            }
+
+            $filename = sprintf('%s_%s.pdf', BaSignature::shortLabelFor($baType), $customer->reff_id_pelanggan);
+
+            return response($pdf, 200, [
+                'Content-Type' => 'application/pdf',
+                'Content-Disposition' => ($request->boolean('download') ? 'attachment' : 'inline').'; filename="'.str_replace(' ', '_', $filename).'"',
+                'Cache-Control' => 'no-store, no-cache, must-revalidate, max-age=0',
+                // Placeholders without data, shown as a reminder by PdfPagesViewer.
+                'X-Document-Empty-Fields' => rawurlencode(json_encode($empty)),
+            ]);
         }
 
         if ($baType === BaSignature::BA_SK) {

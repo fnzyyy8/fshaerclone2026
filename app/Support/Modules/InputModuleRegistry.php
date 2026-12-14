@@ -67,7 +67,8 @@ final class InputModuleRegistry
      * - field_role: the field account that inputs this module (may edit drafts).
      * - extra_fields: module columns shown under the module info, column => label.
      * - signature_types / signature_title: BA signature card (BaSignature types).
-     * - documents: PDF buttons. Each needs the customer's signature first (ba_type);
+     * - documents: PDF buttons. Each needs the customer's signature first (ba_type); a
+     *   Berita Acara is the project's Word template filled in (signatures.preview);
      *   doc_type limits it to accounts with that document type (null = everyone);
      *   route_key "id" passes the record id, "reff" the customer reff id.
      *
@@ -91,19 +92,19 @@ final class InputModuleRegistry
             'signature_title' => 'Tanda Tangan Pelanggan — Berita Acara & Isometrik SK',
             'documents' => [
                 ['label' => 'PDF Isometrik', 'ba_type' => 'iso_sk', 'ba_label' => 'Isometrik SK (Sambungan Kompor)', 'route' => 'isometrics.pdf', 'route_key' => 'reff', 'params' => ['module' => 'sk'], 'doc_type' => null],
-                ['label' => 'Berita Acara', 'ba_type' => 'ba_sk', 'ba_label' => 'Berita Acara SK (Sambungan Kompor)', 'route' => 'sk.berita-acara', 'route_key' => 'id', 'doc_type' => 'ba_sk'],
+                ['label' => 'Berita Acara', 'ba_type' => 'ba_sk', 'ba_label' => 'Berita Acara SK (Sambungan Kompor)', 'route' => 'signatures.preview', 'route_key' => 'reff', 'params' => ['baType' => 'ba_sk'], 'doc_type' => 'ba_sk'],
             ],
         ],
         'sr' => [
             'label' => 'SR',
             'field_role' => 'sr',
             'info_subtitle' => 'Sambungan rumah',
-            'extra_fields' => ['jenis_tapping' => 'Jenis Tapping', 'no_seri_mgrt' => 'No. Seri MGRT', 'merk_brand_mgrt' => 'Merk/Brand MGRT'],
+            'extra_fields' => ['jenis_tapping' => 'Jenis Tapping', 'no_seri_mgrt' => 'No. Seri MGRT', 'merk_brand_mgrt' => 'Merk/Brand MGRT', 'nama_operator' => 'Nama Operator'],
             'signature_types' => ['ba_mgrt', 'ba_sr', 'iso_sr'],
             'signature_title' => 'Tanda Tangan Pelanggan — Berita Acara MGRT, SR & Isometrik SR',
             'documents' => [
                 ['label' => 'PDF Isometrik', 'ba_type' => 'iso_sr', 'ba_label' => 'Isometrik SR (Sambungan Rumah)', 'route' => 'isometrics.pdf', 'route_key' => 'reff', 'params' => ['module' => 'sr'], 'doc_type' => null],
-                ['label' => 'Berita Acara MGRT', 'ba_type' => 'ba_mgrt', 'ba_label' => 'Berita Acara MGRT (Meter Gas Rumah Tangga)', 'route' => 'customers.ba-mgrt.preview', 'route_key' => 'reff', 'doc_type' => 'mgrt'],
+                ['label' => 'Berita Acara MGRT', 'ba_type' => 'ba_mgrt', 'ba_label' => 'Berita Acara MGRT (Meter Gas Rumah Tangga)', 'route' => 'signatures.preview', 'route_key' => 'reff', 'params' => ['baType' => 'ba_mgrt'], 'doc_type' => 'mgrt'],
             ],
         ],
         'gas_in' => [
@@ -114,7 +115,7 @@ final class InputModuleRegistry
             'signature_types' => ['ba_gas_in'],
             'signature_title' => 'Tanda Tangan Pelanggan — Berita Acara Gas In',
             'documents' => [
-                ['label' => 'Berita Acara', 'ba_type' => 'ba_gas_in', 'ba_label' => 'Berita Acara Gas In', 'route' => 'gas-in.berita-acara', 'route_key' => 'id', 'doc_type' => 'gas_in'],
+                ['label' => 'Berita Acara', 'ba_type' => 'ba_gas_in', 'ba_label' => 'Berita Acara Gas In', 'route' => 'signatures.preview', 'route_key' => 'reff', 'params' => ['baType' => 'ba_gas_in'], 'doc_type' => 'gas_in'],
             ],
         ],
     ];
@@ -178,7 +179,7 @@ final class InputModuleRegistry
                 ['field' => 'panjang_casing_1_inch_m', 'label' => 'Casing 1" (meter)', 'unit' => 'meter', 'required' => true, 'max' => 100],
                 ['field' => 'qty_sealtape', 'label' => 'Sealtape (Pcs)', 'unit' => 'pcs', 'required' => true, 'max' => 100],
             ],
-            'fields' => ['jenis_tapping', 'no_seri_mgrt', 'merk_brand_mgrt'],
+            'fields' => ['jenis_tapping', 'no_seri_mgrt', 'merk_brand_mgrt', 'nama_operator'],
             'isometric' => true,
             'iso_lock' => [BaSignature::ISO_SR],
             'material_lock' => [BaSignature::ISO_SR, BaSignature::BA_SR, BaSignature::BA_MGRT],

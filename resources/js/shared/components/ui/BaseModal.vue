@@ -13,7 +13,10 @@ const props = withDefaults(
         size?: 'sm' | 'md' | 'lg' | 'xl';
         /** Set false for dialogs that must be answered with a button. */
         dismissible?: boolean;
-        /** Tall document viewer: full screen on mobile, 90% height on desktop, body without padding. */
+        /**
+         * Tall document viewer: full screen on mobile, 90% height on desktop (set on the dialog,
+         * so it holds while the content is still loading), body without padding.
+         */
         fullHeight?: boolean;
     }>(),
     { title: '', size: 'md', dismissible: true, fullHeight: false },
@@ -40,6 +43,7 @@ function focusFirst(): void {
         :max-width="maxWidth[size]"
         :persistent="!dismissible"
         :fullscreen="fullHeight && $vuetify.display.xs"
+        :height="fullHeight && !$vuetify.display.xs ? '90dvh' : undefined"
         scrollable
         @update:model-value="(value) => !value && close()"
         @after-enter="focusFirst"
@@ -48,7 +52,7 @@ function focusFirst(): void {
             ref="card"
             :aria-label="title || undefined"
             :rounded="fullHeight && $vuetify.display.xs ? 0 : 'xl'"
-            :class="fullHeight ? 'flex h-dvh flex-col sm:h-[90dvh]' : undefined"
+            :class="fullHeight ? 'flex h-full flex-col' : undefined"
         >
             <slot name="header">
                 <template v-if="title">

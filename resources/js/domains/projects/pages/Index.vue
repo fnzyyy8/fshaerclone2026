@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { mdiFileDocumentOutline, mdiPlus, mdiRefresh } from '@mdi/js';
-import { Head, router, setLayoutProps } from '@inertiajs/vue3';
+import { Head, Link, router, setLayoutProps } from '@inertiajs/vue3';
 import ProjectRowMenu from '@/domains/projects/components/ProjectRowMenu.vue';
 import ProjectStorageCell from '@/domains/projects/components/ProjectStorageCell.vue';
 import type { ProjectFilters, ProjectListItem } from '@/domains/projects/types/project';
@@ -100,7 +100,7 @@ async function destroy(project: ProjectListItem): Promise<void> {
             @per-page="(n) => (filters.per_page = n === 5 ? '' : String(n))"
         >
             <template #cell-proyek="{ row }">
-                <div class="font-semibold text-gray-900">{{ row.nama_proyek }}</div>
+                <Link :href="`/projects/${row.id}`" class="font-semibold text-gray-900 hover:text-aergas-navy hover:underline">{{ row.nama_proyek }}</Link>
                 <div class="mt-0.5 text-xs text-gray-500">
                     <span class="font-mono font-medium text-aergas-navy">{{ row.kode_proyek }}</span>
                     <span v-if="row.area"> - {{ row.area }}</span>

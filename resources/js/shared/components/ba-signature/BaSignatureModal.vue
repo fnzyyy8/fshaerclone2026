@@ -19,6 +19,9 @@ const signerName = ref('');
 const error = ref('');
 const saving = ref(false);
 const pad = ref<InstanceType<typeof SignaturePad> | null>(null);
+const viewer = ref<InstanceType<typeof PdfPagesViewer> | null>(null);
+// No BA to sign while the document cannot be shown (e.g. template not uploaded).
+const blocked = computed(() => !!viewer.value?.warning);
 
 const isOpen = computed({
     get: () => current.value !== null,
@@ -39,7 +42,7 @@ watch(current, (request) => {
 });
 
 function goToSign(): void {
-    if (!confirmed.value) return;
+    if (!confirmed.value || blocked.value) return;
     step.value = 2;
 }
 
@@ -101,9 +104,9 @@ const pillColor = (active: boolean, done: boolean) => (active ? 'primary' : done
             <p class="shrink-0 px-4 pt-3 text-xs text-gray-600 sm:px-5 sm:text-sm">
                 Pastikan pelanggan memeriksa isi <strong>{{ label }}</strong> di bawah ini sebelum menandatangani.
             </p>
-            <PdfPagesViewer :src="previewUrl" />
-            <label class="flex shrink-0 cursor-pointer items-start gap-2 border-t border-gray-200 px-4 py-3 text-xs text-gray-700 sm:px-5 sm:text-sm">
-                <v-checkbox-btn v-model="confirmed" color="primary" density="compact" class="flex-none" />
+            <PdfPagesViewer ref="viewer" :src="previewUrl" />
+            <label v-if="!blocked" class="flex shrink-0 cursor-pointer items-center gap-2 border-t border-gray-200 px-4 py-3 text-xs text-gray-700 sm:px-5 sm:text-sm">
+                <v-checkbox-btn v-model="confirmed" color="primary" density="compact" class="w-auto! flex-none! grow-0!" />
                 <span>Pelanggan telah membaca dan menyetujui isi <strong>{{ label }}</strong> untuk ditandatangani.</span>
             </label>
         </div>
@@ -132,7 +135,7 @@ const pillColor = (active: boolean, done: boolean) => (active ? 'primary' : done
                     <i class="fas fa-arrow-left mr-1"></i>Dokumen
                 </v-btn>
                 <v-btn @click="close" color="neutral" variant="outlined">Batal</v-btn>
-                <v-btn v-if="step === 1" :disabled="!confirmed" @click="goToSign" color="primary" variant="flat">
+                <v-btn v-if="step === 1" :disabled="!confirmed || blocked" @click="goToSign" color="primary" variant="flat">
                     Lanjut ke Tanda Tangan <i class="fas fa-arrow-right ml-1"></i>
                 </v-btn>
                 <v-btn v-else="" :disabled="saving" @click="save" color="primary" variant="flat">
