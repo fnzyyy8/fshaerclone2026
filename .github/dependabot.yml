@@ -51,6 +51,11 @@ updates:
       day: monday
       timezone: Asia/Jakarta
     open-pull-requests-limit: 5
+    ignore:
+      # vue-tsc 3.4 still loads typescript/lib/tsc, which TypeScript 7 no longer exports.
+      # Drop this once vue-tsc supports TypeScript 7.
+      - dependency-name: "typescript"
+        update-types: ["version-update:semver-major"]
     groups:
       npm-minor-patch:
         update-types: [minor, patch]
