@@ -43,7 +43,7 @@ const customer = ref<ReffCustomer | null>(null);
 const date = ref('');
 const notes = ref('');
 const values = reactive(materialValues(props.materials));
-const sr = reactive({ jenis_tapping: '', no_seri_mgrt: '', merk_brand_mgrt: '' });
+const sr = reactive({ jenis_tapping: '', no_seri_mgrt: '', merk_brand_mgrt: '', nama_operator: '' });
 const files = reactive<Record<string, File | null>>(Object.fromEntries(props.photo_slots.map((s) => [s.field, null])));
 const uploadStatus = reactive<Record<string, string>>({});
 const submitting = ref(false);
@@ -52,7 +52,7 @@ const hasCustomer = computed(() => !!customer.value && !!reff.value);
 const cancelled = computed(() => customer.value?.status === 'batal');
 const materialComplete = computed(() => isMaterialComplete(props.materials, values));
 const canSubmit = computed(
-    () => !submitting.value && hasCustomer.value && !!date.value && materialComplete.value && !cancelled.value && (!isSr || !!sr.no_seri_mgrt.trim()),
+    () => !submitting.value && hasCustomer.value && !!date.value && materialComplete.value && !cancelled.value && (!isSr || (!!sr.no_seri_mgrt.trim() && !!sr.nama_operator.trim())),
 );
 
 function onBom(totals: Record<string, number>): void {
@@ -136,6 +136,7 @@ async function submit(): Promise<void> {
                         </div>
                         <v-text-field v-model="sr.no_seri_mgrt" label="No Seri MGRT *" placeholder="Masukkan nomor seri MGRT" maxlength="50" />
                         <v-text-field v-model="sr.merk_brand_mgrt" label="Merk/Brand MGRT" placeholder="Masukkan merk/brand MGRT (opsional)" maxlength="50" />
+                        <v-text-field v-model="sr.nama_operator" label="Nama Operator *" placeholder="Nama operator yang memasang SR" maxlength="100" />
                     </template>
 
                     <v-textarea

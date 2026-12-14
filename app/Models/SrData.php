@@ -45,6 +45,7 @@ use Illuminate\Support\Facades\Schema;
  * @property float|null $panjang_casing_1_inch_m
  * @property int|null $qty_sealtape
  * @property string|null $no_seri_mgrt
+ * @property string|null $nama_operator
  * @property string|null $merk_brand_mgrt
  * @property float|null $panjang_pipa_pe
  * @property float|null $panjang_casing_crossing_sr
@@ -138,6 +139,7 @@ class SrData extends BaseModuleModel
         'qty_sealtape',
         'no_seri_mgrt',
         'merk_brand_mgrt',
+        'nama_operator',
         'panjang_pipa_pe',
         'panjang_casing_crossing_sr',
     ];
@@ -387,6 +389,8 @@ class SrData extends BaseModuleModel
             'jenis_tapping' => 'nullable|in:'.implode(',', self::JENIS_TAPPING_OPTIONS),
             'no_seri_mgrt' => 'nullable|string|max:50',
             'merk_brand_mgrt' => 'nullable|string|max:50',
+            // Required on the web form (SrDataController); optional for the mobile API.
+            'nama_operator' => 'nullable|string|max:100',
             'panjang_pipa_pe_m' => 'nullable|numeric|min:0|max:1000',
             'panjang_casing_crossing_m' => 'nullable|numeric|min:0|max:100',
         ];
@@ -414,6 +418,7 @@ class SrData extends BaseModuleModel
             'jenis_tapping' => 'Jenis Tapping',
             'no_seri_mgrt' => 'No Seri MGRT',
             'merk_brand_mgrt' => 'Merk/Brand MGRT',
+            'nama_operator' => 'Nama Operator',
         ];
     }
 

@@ -136,6 +136,10 @@ class SrDataController extends Controller
         }
 
         $materialRules = (new SrData)->getMaterialValidationRules();
+        // Required on the web form; the mobile app (api/*, same controller) has no field for it yet.
+        if (! $r->is('api/*')) {
+            $materialRules['nama_operator'] = ['required', 'string', 'max:100'];
+        }
 
         $v = Validator::make($r->all(), array_merge([
             'reff_id_pelanggan' => [
@@ -149,6 +153,7 @@ class SrDataController extends Controller
             'notes' => ['nullable', 'string'],
         ], $materialRules), [
             'reff_id_pelanggan.unique' => 'SR untuk reff_id ini sudah ada. Tidak boleh membuat SR duplikat.',
+            'nama_operator.required' => 'Nama operator wajib diisi.',
         ]);
 
         if ($v->fails()) {
@@ -187,12 +192,16 @@ class SrDataController extends Controller
         }
 
         $materialRules = $sr->getMaterialValidationRules();
+        // Required on the web form; the mobile app (api/*, same controller) has no field for it yet.
+        if (! $r->is('api/*')) {
+            $materialRules['nama_operator'] = ['required', 'string', 'max:100'];
+        }
 
         $v = Validator::make($r->all(), array_merge([
             'tanggal_pemasangan' => ['required', 'date', 'before_or_equal:'.SrData::latestWorkDate()],
             'notes' => ['nullable', 'string'],
             'created_by' => ['nullable', 'integer', 'exists:users,id'],
-        ], $materialRules));
+        ], $materialRules), ['nama_operator.required' => 'Nama operator wajib diisi.']);
 
         if ($v->fails()) {
             return response()->json(['success' => false, 'errors' => $v->errors()], 422);

@@ -46,13 +46,16 @@ const text = (field: string): string => String(initial[field] ?? '');
 const createdBy = ref<number | null>(props.record.created_by);
 const date = ref(props.record.date);
 const values = reactive(materialValues(props.materials, initial));
-const extra = reactive({ jenis_tapping: text('jenis_tapping'), no_seri_mgrt: text('no_seri_mgrt'), merk_brand_mgrt: text('merk_brand_mgrt'), notes: text('notes') });
+const extra = reactive({ jenis_tapping: text('jenis_tapping'), no_seri_mgrt: text('no_seri_mgrt'), merk_brand_mgrt: text('merk_brand_mgrt'), nama_operator: text('nama_operator'), notes: text('notes') });
 const updating = ref(false);
 
 const statusLabel = props.record.status.replace(/_/g, ' ').toUpperCase();
 const userOptions = computed(() => props.users.map((u) => ({ value: u.id, title: u.name })));
 const materialComplete = computed(() => isMaterialComplete(props.materials, values));
-const canUpdate = computed(() => !updating.value && !locked && !!date.value && materialComplete.value);
+// SR needs the operator's name (required on web).
+const canUpdate = computed(
+    () => !updating.value && !locked && !!date.value && materialComplete.value && (!isSr || !!extra.nama_operator.trim()),
+);
 
 function onBom(totals: Record<string, number>): void {
     if (!locked) applyBom(props.materials, values, totals);
@@ -62,7 +65,7 @@ function payload(): Record<string, unknown> {
     // Empty optional fields are sent as '' so a cleared value is saved as empty.
     const data: Record<string, unknown> = { [props.module.date_field]: date.value, ...values };
     if (isSr) {
-        Object.assign(data, { jenis_tapping: extra.jenis_tapping ?? '', no_seri_mgrt: extra.no_seri_mgrt, merk_brand_mgrt: extra.merk_brand_mgrt });
+        Object.assign(data, { jenis_tapping: extra.jenis_tapping ?? '', no_seri_mgrt: extra.no_seri_mgrt, merk_brand_mgrt: extra.merk_brand_mgrt, nama_operator: extra.nama_operator });
     }
     if (isGasIn) data.notes = extra.notes;
     if (createdBy.value) data.created_by = createdBy.value;
@@ -132,6 +135,7 @@ async function update(): Promise<void> {
                     <div class="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
                         <DatePickerField v-model="date" :label="`${module.date_label} *`" :disabled="locked" />
                         <v-select v-if="isSr" v-model="extra.jenis_tapping" :items="tapping_options" label="Jenis Tapping" placeholder="Pilih Jenis Tapping" clearable :disabled="locked" />
+                        <v-text-field v-if="isSr" v-model="extra.nama_operator" label="Nama Operator *" placeholder="Nama operator yang memasang SR" maxlength="100" :disabled="locked" />
                     </div>
 
                     <div v-if="isSr" class="rounded-lg border border-blue-200 bg-blue-50 p-4">
