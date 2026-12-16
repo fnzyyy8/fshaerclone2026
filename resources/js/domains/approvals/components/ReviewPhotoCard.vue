@@ -33,11 +33,16 @@ const failed = ref(false);
                 <span v-else class="text-xs text-gray-500">Missing from field submission</span>
             </div>
             <template v-else-if="photo.url && !failed">
+                <!-- A PDF cannot be shown in an <img>: its thumbnail when the server made one, else a PDF tile. -->
                 <template v-if="photo.is_pdf">
-                    <img :src="photo.url" :alt="photo.label" loading="lazy" class="h-full w-full cursor-zoom-in object-cover" @click="viewerOpen = true" @error="failed = true" />
+                    <img v-if="photo.thumb_url" :src="photo.thumb_url" :alt="photo.label" loading="lazy" class="h-full w-full cursor-zoom-in object-cover" @click="viewerOpen = true" @error="failed = true" />
+                    <a v-else :href="photo.url" target="_blank" rel="noopener" class="flex h-full flex-col items-center justify-center gap-2 text-sm text-gray-600 hover:bg-gray-200">
+                        <v-icon :icon="mdiFilePdfBox" color="error" size="48" />
+                        Buka PDF
+                    </a>
                     <span class="absolute top-2 left-2 rounded-sm bg-red-600 px-2 py-1 text-xs text-white shadow-sm"><i class="fas fa-file-pdf mr-1"></i>PDF</span>
                 </template>
-                <img v-else :src="photo.url" :alt="photo.label" loading="lazy" class="h-full w-full cursor-zoom-in object-cover" @click="viewerOpen = true" @error="failed = true" />
+                <img v-else :src="photo.thumb_url ?? photo.url" :alt="photo.label" loading="lazy" class="h-full w-full cursor-zoom-in object-cover" @click="viewerOpen = true" @error="failed = true" />
             </template>
             <div v-else-if="photo.url" class="flex h-full flex-col items-center justify-center gap-2 text-sm text-gray-500">
                 <v-icon :icon="photo.is_pdf ? mdiFilePdfBox : mdiCameraOff" :color="photo.is_pdf ? 'error' : undefined" size="32" />

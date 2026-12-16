@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Events\CustomersChanged;
 use App\Services\BaSignatureService;
+use App\Services\CustomerProgressService;
 use App\Support\ProjectScope;
 use App\Support\Realtime;
 use Carbon\Carbon;
@@ -75,9 +76,46 @@ class CalonPelanggan extends Model
 
         // Realtime: open customer lists reload (see App\Events\CustomersChanged).
         // `saved` also fires when save() changed nothing, so skip those.
-        static::created(fn (CalonPelanggan $customer) => Realtime::send(fn () => CustomersChanged::dispatch($customer->reff_id_pelanggan, 'created')));
-        static::updated(fn (CalonPelanggan $customer) => Realtime::send(fn () => CustomersChanged::dispatch($customer->reff_id_pelanggan, 'updated')));
-        static::deleted(fn (CalonPelanggan $customer) => Realtime::send(fn () => CustomersChanged::dispatch($customer->reff_id_pelanggan, 'deleted')));
+        static::created(fn (CalonPelanggan $customer) => static::broadcastChange($customer->reff_id_pelanggan, 'created'));
+        static::updated(fn (CalonPelanggan $customer) => static::broadcastChange($customer->reff_id_pelanggan, 'updated'));
+        static::deleted(fn (CalonPelanggan $customer) => static::broadcastChange($customer->reff_id_pelanggan, 'deleted'));
+    }
+
+    /** True while broadcastingOnce() runs: the per-row broadcasts are held back. */
+    private static bool $realtimeHeld = false;
+
+    private static function broadcastChange(string $reffId, string $action): void
+    {
+        if (! static::$realtimeHeld) {
+            Realtime::send(fn () => CustomersChanged::dispatch($reffId, $action));
+        }
+    }
+
+    /**
+     * Bulk saves (Excel imports): one CustomersChanged at the end instead of one per row.
+     * The queue sends events one by one, more than a second apart, so hundreds of them
+     * kept the open lists reloading for minutes.
+     *
+     * @template T
+     *
+     * @param  callable(): T  $save
+     * @return T
+     */
+    public static function broadcastingOnce(callable $save): mixed
+    {
+        if (static::$realtimeHeld) {
+            return $save();
+        }
+
+        static::$realtimeHeld = true;
+        try {
+            $result = $save();
+        } finally {
+            static::$realtimeHeld = false;
+        }
+        Realtime::send(fn () => CustomersChanged::dispatch('', 'bulk'));
+
+        return $result;
     }
 
     protected $table = 'calon_pelanggan';
@@ -197,7 +235,9 @@ class CalonPelanggan extends Model
      */
     public function scopeActive($query)
     {
-        return $query->where('status', '!=', 'batal');
+        return $query
+            ->where(fn ($q) => $q->whereNull('status')->orWhere('status', '!=', 'batal'))
+            ->where(fn ($q) => $q->whereNull('progress_status')->orWhere('progress_status', '!=', 'batal'));
     }
 
     /**
@@ -216,7 +256,7 @@ class CalonPelanggan extends Model
      */
     public function isCancelled(): bool
     {
-        return $this->status === 'batal';
+        return $this->status === 'batal' || $this->progress_status === 'batal';
     }
 
     /**
@@ -473,6 +513,9 @@ class CalonPelanggan extends Model
             'validation_notes' => $notes,
         ]);
 
+        // Validated: the next step is SK (progress_status validasi -> sk, its percentage).
+        app(CustomerProgressService::class)->recalc($this->reff_id_pelanggan);
+
         return true;
     }
 
@@ -483,6 +526,7 @@ class CalonPelanggan extends Model
     {
         $this->update([
             'status' => 'batal',
+            'progress_status' => 'batal',
             'validated_at' => now(),
             'validated_by' => $userId,
             'validation_notes' => $notes,

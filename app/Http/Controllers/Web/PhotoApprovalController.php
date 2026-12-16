@@ -652,18 +652,18 @@ class PhotoApprovalController extends Controller implements HasMiddleware
     private function getApprovalStats(User $user): array
     {
         $base = [
-            'pending_tracer' => PhotoApproval::where('photo_status', 'tracer_pending')->count(),
-            'pending_cgp' => PhotoApproval::where('photo_status', 'cgp_pending')->count(),
-            'completed_today' => PhotoApproval::where('photo_status', 'cgp_approved')
+            'pending_tracer' => PhotoApproval::forActiveCustomers()->where('photo_status', 'tracer_pending')->count(),
+            'pending_cgp' => PhotoApproval::forActiveCustomers()->where('photo_status', 'cgp_pending')->count(),
+            'completed_today' => PhotoApproval::forActiveCustomers()->where('photo_status', 'cgp_approved')
                 ->whereDate('cgp_approved_at', today())->count(),
         ];
 
         if ($user->isTracer()) {
-            $base['my_pending'] = PhotoApproval::where('photo_status', 'tracer_pending')->count();
+            $base['my_pending'] = PhotoApproval::forActiveCustomers()->where('photo_status', 'tracer_pending')->count();
             $base['my_reviewed_today'] = PhotoApproval::where('tracer_user_id', $user->id)
                 ->whereDate('tracer_approved_at', today())->count();
         } elseif ($user->isAdmin()) {
-            $base['cgp_pending'] = PhotoApproval::where('photo_status', 'cgp_pending')->count();
+            $base['cgp_pending'] = PhotoApproval::forActiveCustomers()->where('photo_status', 'cgp_pending')->count();
             $base['my_cgp_reviewed_today'] = PhotoApproval::where('cgp_user_id', $user->id)
                 ->whereDate('cgp_approved_at', today())->count();
         }

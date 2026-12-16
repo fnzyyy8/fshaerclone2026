@@ -1,13 +1,15 @@
 <script setup lang="ts">
 import { mdiContentSave } from '@mdi/js';
 import { Head, router, setLayoutProps, usePage } from '@inertiajs/vue3';
-import { computed, reactive, ref } from 'vue';
+import { computed, reactive, ref, watch } from 'vue';
 import CustomerLookup from '@/domains/modules/components/CustomerLookup.vue';
 import IsometricEditor from '@/domains/modules/components/IsometricEditor.vue';
+import IsometricSourcePicker from '@/domains/modules/components/IsometricSourcePicker.vue';
+import GasInMeterFields from '@/domains/modules/components/GasInMeterFields.vue';
 import MaterialFields from '@/domains/modules/components/MaterialFields.vue';
 import { storeRecord, uploadDraftPhoto } from '@/domains/modules/services/moduleFormApi';
-import type { FormModule, IsometricSettings, MaterialField, PhotoSlot, ReffCustomer } from '@/domains/modules/types/form';
-import { applyBom, errorLines, isMaterialComplete, listBackUrl, materialValues } from '@/domains/modules/utils/module-form';
+import type { FormModule, GasInMeterValues, IsometricSettings, IsometricSource, IsometricSourceOption, MaterialField, PhotoSlot, ReffCustomer } from '@/domains/modules/types/form';
+import { applyBom, canRemovePhotos, errorLines, isCameraOnlySlot, isMaterialComplete, ISOMETRIC_SLOT, listBackUrl, materialValues, slotForSource } from '@/domains/modules/utils/module-form';
 import DatePickerField from '@/shared/components/form/DatePickerField.vue';
 import PhotoUploadField from '@/shared/components/photo/PhotoUploadField.vue';
 import PageHeader from '@/shared/components/ui/PageHeader.vue';
@@ -24,10 +26,12 @@ const props = defineProps<{
     photo_slots: PhotoSlot[];
     reff_id: string;
     isometric: IsometricSettings | null;
+    isometric_sources: IsometricSourceOption[];
     tapping_options: string[];
 }>();
 
 const page = usePage();
+const canRemove = canRemovePhotos(page.props.auth.user?.roles);
 const toast = useToast();
 const label = props.module.label;
 const isSr = props.module.key === 'sr';
@@ -40,19 +44,34 @@ const officer = page.props.auth.user?.name ?? '-';
 
 const reff = ref(props.reff_id);
 const customer = ref<ReffCustomer | null>(null);
+// Super admin only (validate-reff sends the accounts of the customer's project): the officer
+// may be another account of that project. Empty = the super admin. Others are always the officer.
+const createdBy = ref<number | null>(null);
+const officerOptions = computed(() => (customer.value?.officers ?? []).map((u) => ({ value: u.id, title: u.name })));
 const date = ref('');
 const notes = ref('');
 const values = reactive(materialValues(props.materials));
-const sr = reactive({ jenis_tapping: '', no_seri_mgrt: '', merk_brand_mgrt: '' });
+const sr = reactive({ jenis_tapping: '', no_seri_mgrt: '', merk_brand_mgrt: '', nama_operator: '' });
+const meter = ref<GasInMeterValues>({ awal_kalibrasi: '', stand_meter_awal: '', tekanan: '', suhu: '' });
 const files = reactive<Record<string, File | null>>(Object.fromEntries(props.photo_slots.map((s) => [s.field, null])));
 const uploadStatus = reactive<Record<string, string>>({});
 const submitting = ref(false);
+const isoSource = ref<IsometricSource | null>(props.isometric_sources.length ? 'aplikasi' : null);
+const slots = computed(() => props.photo_slots.map((slot) => slotForSource(slot, isoSource.value)));
+// The isometric file is picked in the Sumber Isometrik card (gambar / scan only);
+// Upload Foto shows the documentation photos.
+const isoSlot = computed(() => (isoSource.value === 'gambar' || isoSource.value === 'scan' ? slots.value.find((s) => s.field === ISOMETRIC_SLOT) : undefined));
+const photoSlots = computed(() => slots.value.filter((s) => s.field !== ISOMETRIC_SLOT));
+// A file picked for another source must not be uploaded (the server checks it against the source).
+watch(isoSource, () => {
+    if (ISOMETRIC_SLOT in files) files[ISOMETRIC_SLOT] = null;
+});
 
 const hasCustomer = computed(() => !!customer.value && !!reff.value);
 const cancelled = computed(() => customer.value?.status === 'batal');
 const materialComplete = computed(() => isMaterialComplete(props.materials, values));
 const canSubmit = computed(
-    () => !submitting.value && hasCustomer.value && !!date.value && materialComplete.value && !cancelled.value && (!isSr || !!sr.no_seri_mgrt.trim()),
+    () => !submitting.value && hasCustomer.value && !!date.value && materialComplete.value && !cancelled.value && (!isSr || (!!sr.no_seri_mgrt.trim() && !!sr.nama_operator.trim())),
 );
 
 function onBom(totals: Record<string, number>): void {
@@ -62,6 +81,7 @@ function onBom(totals: Record<string, number>): void {
 function payload(): Record<string, unknown> {
     const data: Record<string, unknown> = { reff_id_pelanggan: reff.value, [props.module.date_field]: date.value };
     if (notes.value) data.notes = notes.value;
+    if (isoSource.value) data.isometric_source = isoSource.value;
     for (const [field, value] of Object.entries(values)) {
         if (value !== '' && value !== null) data[field] = value;
     }
@@ -70,6 +90,12 @@ function payload(): Record<string, unknown> {
             if (value) data[field] = value;
         }
     }
+    if (isGasIn) {
+        for (const [field, value] of Object.entries(meter.value)) {
+            if (value !== '' && value !== null) data[field] = value;
+        }
+    }
+    if (customer.value?.officers && createdBy.value) data.created_by = createdBy.value;
     return data;
 }
 
@@ -111,32 +137,45 @@ async function submit(): Promise<void> {
 
         <form class="space-y-6" @submit.prevent="submit">
             <SectionCard title="Informasi Customer" icon="user">
-                <CustomerLookup v-model:reff="reff" v-model:customer="customer" :url-template="module.validate_reff_url" :module-label="label" />
+                <CustomerLookup v-model:reff="reff" v-model:customer="customer" :url-template="module.validate_reff_url" :module-label="label" :module-key="module.key" />
             </SectionCard>
 
             <SectionCard :title="isGasIn ? 'Informasi Gas In' : `Informasi Instalasi ${label}`" :icon="isGasIn ? 'gas-pump' : 'wrench'">
-                <div class="grid grid-cols-1 gap-x-6 gap-y-5 md:grid-cols-2">
-                    <v-text-field :label="`Nama Petugas ${label}`" :model-value="officer" readonly />
-                    <DatePickerField v-model="date" :label="`${module.date_label} *`" />
+                <div class="grid grid-cols-1 items-start gap-x-6 gap-y-5 md:grid-cols-2">
+                    <v-autocomplete
+                        v-if="customer?.officers"
+                        v-model="createdBy"
+                        :items="officerOptions"
+                        :label="`Nama Petugas ${label}`"
+                        :placeholder="`${officer} (akun sendiri)`"
+                        persistent-placeholder
+                        clearable
+                        no-data-text="Belum ada akun yang terhubung ke proyek ini"
+                    />
+                    <v-text-field v-else :label="`Nama Petugas ${label}`" :model-value="officer" readonly />
+                    <DatePickerField v-model="date" :label="`${module.date_label} *`" :max="module.max_date" />
 
                     <template v-if="isSr">
-                        <div>
-                            <v-select
-                                v-model="sr.jenis_tapping"
-                                :items="tapping_options"
-                                label="Jenis Tapping"
-                                placeholder="Pilih Jenis Tapping"
-                                clearable
-                            />
-                            <div v-if="sr.jenis_tapping" class="mt-2 rounded-sm border bg-gray-50 p-2">
-                                <div class="mb-1 text-xs text-gray-500">Preview Jenis Tapping:</div>
-                                <div class="flex h-20 w-full items-center justify-center rounded-sm bg-gray-200 text-xs text-gray-600">Tapping {{ sr.jenis_tapping }}</div>
-                                <div class="mt-1 text-xs text-gray-500">Pastikan foto jenis tapping sesuai dengan pilihan ini</div>
-                            </div>
-                        </div>
+                        <v-select
+                            v-model="sr.jenis_tapping"
+                            :items="tapping_options"
+                            label="Jenis Tapping"
+                            placeholder="Pilih Jenis Tapping"
+                            clearable
+                        />
                         <v-text-field v-model="sr.no_seri_mgrt" label="No Seri MGRT *" placeholder="Masukkan nomor seri MGRT" maxlength="50" />
                         <v-text-field v-model="sr.merk_brand_mgrt" label="Merk/Brand MGRT" placeholder="Masukkan merk/brand MGRT (opsional)" maxlength="50" />
+                        <v-text-field v-model="sr.nama_operator" label="Nama Operator *" placeholder="Nama operator yang memasang SR" maxlength="100" />
+
+                        <!-- Preview of the chosen tapping on a row of its own, under the SR fields. -->
+                        <div v-if="sr.jenis_tapping" class="rounded-lg border border-gray-200 bg-gray-50 p-3 md:col-span-2">
+                            <div class="mb-2 text-xs font-medium text-gray-500">Preview Jenis Tapping</div>
+                            <div class="flex h-24 items-center justify-center rounded-md bg-gray-200 text-sm font-semibold text-gray-700">Tapping {{ sr.jenis_tapping }}</div>
+                            <div class="mt-2 text-xs text-gray-500">Pastikan foto jenis tapping sesuai dengan pilihan ini</div>
+                        </div>
                     </template>
+
+                    <GasInMeterFields v-if="isGasIn" v-model="meter" />
 
                     <v-textarea
                         v-model="notes"
@@ -149,45 +188,52 @@ async function submit(): Promise<void> {
                 </div>
             </SectionCard>
 
-            <IsometricEditor v-if="isometric && !isGasIn" :module="isSr ? 'sr' : 'sk'" :reff-id="customer ? reff : ''" :settings="isometric" @materials="onBom" />
+            <IsometricSourcePicker v-if="isometric_sources.length" v-model="isoSource" :options="isometric_sources">
+                <div v-if="isoSlot" class="mt-4 max-w-xl">
+                    <PhotoUploadField
+                        v-model="files[isoSlot.field]"
+                        :label="isoSlot.label"
+                        :field="isoSlot.field"
+                        :accept="isoSlot.accept"
+                        :camera-only="isCameraOnlySlot(isoSlot)"
+                        :stamp="!isoSlot.plainCamera"
+                        :disabled="!hasCustomer"
+                        :clearable="canRemove"
+                    />
+                    <div v-if="uploadStatus[isoSlot.field] || files[isoSlot.field]" class="mt-2 rounded-sm bg-blue-100 p-2 text-xs">
+                        {{ uploadStatus[isoSlot.field] || 'File siap untuk diupload' }}
+                    </div>
+                </div>
+            </IsometricSourcePicker>
+
+            <IsometricEditor v-if="isometric && !isGasIn && isoSource === 'aplikasi'" :module="isSr ? 'sr' : 'sk'" :reff-id="customer ? reff : ''" :settings="isometric" @materials="onBom" />
 
             <SectionCard v-if="materials.length" :title="`Daftar Material ${label}`" icon="clipboard-list">
-                <template #actions>
+                <template v-if="isoSource === 'aplikasi'" #actions>
                     <v-chip color="orange" variant="tonal" size="small">Otomatis dari Isometrik (Dapat Diedit)</v-chip>
                 </template>
                 <MaterialFields :materials="materials" :values="values" />
-                <v-alert type="warning" variant="tonal" density="compact" class="mt-4 text-sm" title="Catatan Material:">
-                    <ul class="space-y-1">
-                        <li>• Semua field bertanda (*) wajib diisi</li>
-                        <li v-if="!isSr">• Field Tee 1/2" bersifat opsional</li>
-                        <li>• Material harus sesuai dengan gambar isometrik {{ label }}</li>
-                        <li>• Pastikan quantity sudah benar sebelum submit</li>
-                    </ul>
-                </v-alert>
             </SectionCard>
 
             <SectionCard :title="isGasIn ? 'Upload Foto Gas In' : 'Upload Foto'" icon="camera">
                 <div class="grid grid-cols-1 gap-6 md:grid-cols-2">
-                    <div v-for="slot in photo_slots" :key="slot.field">
-                        <PhotoUploadField v-model="files[slot.field]" :label="slot.label" :field="slot.field" :accept="slot.accept" :disabled="!hasCustomer" />
+                    <div v-for="slot in photoSlots" :key="slot.field">
+                        <PhotoUploadField
+                            v-model="files[slot.field]"
+                            :label="slot.label"
+                            :field="slot.field"
+                            :accept="slot.accept"
+                            :disabled="!hasCustomer"
+                            :camera-only="isCameraOnlySlot(slot)"
+                            :clearable="canRemove"
+                        />
                         <div v-if="uploadStatus[slot.field] || files[slot.field]" class="mt-2 rounded-sm bg-blue-100 p-2 text-xs">
                             {{ uploadStatus[slot.field] || 'File siap untuk diupload' }}
                         </div>
                     </div>
                 </div>
-                <v-alert type="info" variant="tonal" density="compact" class="mt-4 text-sm" title="Catatan Upload:">
-                    <ul class="space-y-1">
-                        <li>• Format: JPG/PNG/WEBP untuk foto, PDF untuk {{ isGasIn ? 'Berita Acara' : 'dokumen Isometrik' }}</li>
-                        <li>• Maksimal 35 MB per file</li>
-                        <li>• Foto akan disimpan sebagai draft dan direview tracer saat proses approval</li>
-                        <li>• Pastikan foto sudah jelas dan sesuai dengan yang diminta</li>
-                    </ul>
-                </v-alert>
             </SectionCard>
 
-            <v-alert v-if="materials.length && !materialComplete" type="warning" variant="tonal" title="Perhatian!">
-                Data material belum lengkap. Pastikan semua field bertanda (*) sudah diisi.
-            </v-alert>
 
             <div class="flex justify-end gap-3">
                 <v-btn variant="tonal" :href="backUrl" @click.prevent="router.visit(backUrl)">Batal</v-btn>

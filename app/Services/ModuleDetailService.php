@@ -65,6 +65,9 @@ class ModuleDetailService
             ],
             'documents' => collect($detail['documents'])
                 ->filter(fn (array $doc) => $doc['doc_type'] === null || in_array($doc['doc_type'], $allowedDocs, true))
+                // An uploaded image / scan replaces the generated isometric PDF.
+                ->reject(fn (array $doc) => in_array($doc['ba_type'], [BaSignature::ISO_SK, BaSignature::ISO_SR], true)
+                    && method_exists($record, 'usesIsometricUpload') && $record->usesIsometricUpload())
                 ->map(fn (array $doc) => [
                     'label' => $doc['label'],
                     'ba_type' => $doc['ba_type'],
@@ -162,6 +165,7 @@ class ModuleDetailService
                 'required' => (bool) $slot['required'],
                 'uploaded_at' => $photo?->created_at?->format('d/m H:i'),
                 'url' => $url ?: null,
+                'thumb_url' => $url ? app(PhotoThumbnailService::class)->url($photo) : null,
                 'status' => $photo?->photo_status,
                 'rejection' => match (true) {
                     (bool) $photo?->tracer_rejected_at => $this->rejection('tracer', $photo->tracer_rejected_at, $photo->tracerUser, $photo->tracer_notes),
@@ -239,6 +243,8 @@ class ModuleDetailService
     {
         $registry = BaSignature::registry();
         $visible = array_values(array_filter($types, fn (string $type) => in_array($registry[$type]['doc_type'] ?? null, $allowedDocs, true)));
+
+        $visible = $this->signatures->withoutScannedIsometrics($reffId, $visible);
 
         return $visible === [] ? [] : $this->signatures->getStatusForCustomer($reffId, $visible);
     }

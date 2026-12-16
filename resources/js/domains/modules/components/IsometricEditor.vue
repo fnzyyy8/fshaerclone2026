@@ -3,6 +3,7 @@ import { onMounted, ref } from 'vue';
 import { DIAGONAL_DIRS, useIsometricEditor } from '@/domains/modules/composables/useIsometricEditor';
 import type { BomItem, IsometricSettings } from '@/domains/modules/types/form';
 import { useToast } from '@/shared/composables/useToast';
+import { pdfTabUrl } from '@/shared/utils/pdf-tab';
 
 // SK / SR isometric editor: draw the pipe route, place fittings, save the drawing
 // (/isometrics/{reff}/{module}) and fill the material form from its bill of materials.
@@ -76,7 +77,7 @@ function icon(field: string, size?: number): string {
 
 function previewPdf(): void {
     if (state.locked) {
-        window.open(editor.pdfUrl(), '_blank');
+        window.open(pdfTabUrl(editor.pdfUrl()), '_blank');
     } else {
         void editor.saveDrawing(true);
     }

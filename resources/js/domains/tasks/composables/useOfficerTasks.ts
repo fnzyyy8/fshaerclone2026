@@ -1,17 +1,37 @@
 import { router } from '@inertiajs/vue3';
-import { computed, ref } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { revokeTask, signTasks } from '@/domains/tasks/services/taskApi';
-import type { OfficerTask, TaskListResponse, TaskTab } from '@/domains/tasks/types/task';
+import type { OfficerOption, OfficerTask, TaskListResponse, TaskTab } from '@/domains/tasks/types/task';
 import { useConfirm } from '@/shared/composables/useConfirm';
 import { useToast } from '@/shared/composables/useToast';
 
 // State of the "Tugas Anda" page: tabs, filters, selection, sign and revoke.
+// A super admin may choose the officer who signs (options); null keeps each module's officer.
 
-export function useOfficerTasks(initial: OfficerTask[], options: { hasSignature: boolean; userName: string }) {
+export function useOfficerTasks(initial: OfficerTask[], options: OfficerOption[] = []) {
     const { confirm } = useConfirm();
     const toast = useToast();
 
-    const tasks = ref<OfficerTask[]>(initial);
+    const raw = ref<OfficerTask[]>(initial);
+    const officerId = ref<number | null>(null);
+    const chosen = computed(() => options.find((o) => o.id === officerId.value) ?? null);
+
+    // Pending documents show the chosen officer, who signs only the modules of their roles.
+    const tasks = computed<OfficerTask[]>(() => {
+        const officer = chosen.value;
+        if (!officer) return raw.value;
+        return raw.value.map((t) => {
+            if (t.officer_signed) return t;
+            const allowed = officer.is_self || (t.module !== null && officer.modules.includes(t.module));
+            return {
+                ...t,
+                officer_id: officer.id,
+                officer_name: officer.name,
+                officer_has_signature: allowed && officer.signature !== null,
+                officer_note: allowed ? undefined : 'bukan petugas modul ini',
+            };
+        });
+    });
     const tab = ref<TaskTab>('pending');
     const type = ref('');
     const search = ref('');
@@ -20,9 +40,16 @@ export function useOfficerTasks(initial: OfficerTask[], options: { hasSignature:
 
     const pending = computed(() => tasks.value.filter((t) => !t.officer_signed));
     const signed = computed(() => tasks.value.filter((t) => t.officer_signed));
+    // Pending documents whose officer has a profile signature: only those can be signed.
+    const signable = computed(() => pending.value.filter((t) => t.officer_has_signature));
+    /** Officers of pending documents who still have no signature (told to the super admin). */
+    const officersWithoutSignature = computed(() => [
+        ...new Set(pending.value.filter((t) => !t.officer_has_signature && !t.officer_note).map((t) => t.officer_name)),
+    ]);
 
-    // Every pending document starts selected, so one click signs them all.
-    const selected = ref<number[]>(pending.value.map((t) => t.id));
+    // Every signable document starts selected, so one click signs them all.
+    const selected = ref<number[]>(signable.value.map((t) => t.id));
+    watch(officerId, () => (selected.value = signable.value.map((t) => t.id)));
 
     const visible = computed(() => {
         const q = search.value.trim().toLowerCase();
@@ -33,7 +60,7 @@ export function useOfficerTasks(initial: OfficerTask[], options: { hasSignature:
         );
     });
 
-    const visiblePendingIds = computed(() => visible.value.filter((t) => !t.officer_signed).map((t) => t.id));
+    const visiblePendingIds = computed(() => visible.value.filter((t) => !t.officer_signed && t.officer_has_signature).map((t) => t.id));
 
     const allVisibleSelected = computed({
         get: () => visiblePendingIds.value.length > 0 && visiblePendingIds.value.every((id) => selected.value.includes(id)),
@@ -45,7 +72,7 @@ export function useOfficerTasks(initial: OfficerTask[], options: { hasSignature:
 
     const signLabel = computed(() => {
         const count = selected.value.length;
-        const total = pending.value.length;
+        const total = signable.value.length;
         if (signing.value) return 'Menandatangani...';
         if (count === 0) return 'Pilih Dokumen untuk Ditandatangani';
         return count === total ? `Tanda Tangani Semua (${count} Dokumen)` : `Tanda Tangani Terpilih (${count} dari ${total})`;
@@ -56,32 +83,30 @@ export function useOfficerTasks(initial: OfficerTask[], options: { hasSignature:
             toast.error(result.message ?? fallback);
             return false;
         }
-        tasks.value = result.tasks ?? [];
-        selected.value = pending.value.map((t) => t.id);
+        raw.value = result.tasks ?? [];
+        selected.value = signable.value.map((t) => t.id);
         // Refresh the sidebar "Tugas Anda" dot.
         router.reload({ only: ['layout'] });
         return true;
     }
 
     async function sign(ids: number[]): Promise<boolean> {
-        if (!options.hasSignature) {
-            toast.warning('Silakan atur tanda tangan Anda di My Profile terlebih dahulu.');
-            return false;
-        }
         if (ids.length === 0) {
             toast.warning('Pilih minimal satu dokumen untuk ditandatangani.');
             return false;
         }
         const ok = await confirm({
             title: 'Konfirmasi Tanda Tangan',
-            text: `Bubuhkan tanda tangan Anda (${options.userName}) pada ${ids.length} dokumen yang dipilih?`,
+            text: chosen.value
+                ? `Bubuhkan tanda tangan ${chosen.value.name} pada ${ids.length} dokumen yang dipilih?`
+                : `Bubuhkan tanda tangan petugas masing-masing dokumen pada ${ids.length} dokumen yang dipilih?`,
             confirmText: 'Ya, Tandatangani',
             cancelText: 'Batal',
         });
         if (!ok) return false;
 
         signing.value = true;
-        const result = await signTasks(ids);
+        const result = await signTasks(ids, officerId.value);
         signing.value = false;
         if (!apply(result, 'Gagal menandatangani dokumen.')) return false;
         toast.success(result.message ?? 'Dokumen berhasil ditandatangani.');
@@ -104,5 +129,5 @@ export function useOfficerTasks(initial: OfficerTask[], options: { hasSignature:
         if (apply(result, 'Gagal membatalkan tanda tangan.')) toast.success(result.message ?? 'Tanda tangan berhasil dibatalkan.');
     }
 
-    return { tasks, tab, type, search, signing, revokingId, pending, signed, selected, visible, allVisibleSelected, signLabel, sign, revoke };
+    return { tasks, officerId, tab, type, search, signing, revokingId, pending, signed, signable, officersWithoutSignature, selected, visible, allVisibleSelected, signLabel, sign, revoke };
 }

@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Services\PhotoThumbnailService;
 use App\Support\ProjectScope;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -61,6 +62,16 @@ class PhotoApproval extends Model
                         });
                 });
             });
+        });
+
+        // The thumbnail follows its photo: it goes with a deleted photo (a mass delete, such as
+        // cancelDocumentation, removes it itself) and moves with a replaced or moved one
+        // (FolderOrganizationService moves CGP-approved photos to aergas_approved/).
+        static::deleted(fn (self $photo) => app(PhotoThumbnailService::class)->delete($photo->storage_path, $photo->storage_disk ?: 'public'));
+        static::updated(function (self $photo) {
+            if ($photo->wasChanged('storage_path')) {
+                app(PhotoThumbnailService::class)->follow($photo, $photo->getOriginal('storage_path'), $photo->getOriginal('storage_disk') ?: 'public');
+            }
         });
     }
 
@@ -125,6 +136,15 @@ class PhotoApproval extends Model
     public function scopePendingCgp($q)
     {
         return $q->where('photo_status', 'cgp_pending');
+    }
+
+    /** Exclude photos belonging to cancelled customers while keeping jalur photos intact. */
+    public function scopeForActiveCustomers(Builder $q): Builder
+    {
+        return $q->where(function (Builder $inner) {
+            $inner->whereIn('module_name', ['jalur_lowering', 'jalur_joint'])
+                ->orWhereHas('pelanggan', fn (Builder $custQ) => $custQ->active());
+        });
     }
 
     // --------- Helpers ---------

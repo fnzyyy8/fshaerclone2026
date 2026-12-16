@@ -82,6 +82,19 @@ function onClear() {
     model.value = '';
 }
 
+// "Hari ini": shown only when today is selectable (inside min / max).
+const today = toYmd(new Date());
+const canPickToday = computed(() => (!props.min || today >= props.min.slice(0, 10)) && (!props.max || today <= props.max.slice(0, 10)));
+
+function onToday() {
+    onPickDate(toDate(today));
+}
+
+function onClearFromMenu() {
+    onClear();
+    menu.value = false;
+}
+
 const displayValue = computed(() => {
     const date = pickerDate.value;
     if (!date) return '';
@@ -91,7 +104,16 @@ const displayValue = computed(() => {
 </script>
 
 <template>
-    <v-menu v-model="menu" :close-on-content-click="false" :disabled="disabled" location="bottom start" min-width="auto">
+    <!-- width="auto": the menu is as wide as the calendar, not as the field (no empty white area). -->
+    <v-menu
+        v-model="menu"
+        :close-on-content-click="false"
+        :disabled="disabled"
+        location="bottom start"
+        offset="4"
+        width="auto"
+        min-width="0"
+    >
         <template #activator="{ props: activator }">
             <v-text-field
                 v-bind="activator"
@@ -109,13 +131,15 @@ const displayValue = computed(() => {
         </template>
 
         <v-locale-provider locale="id">
-            <v-card>
+            <v-card rounded="lg" elevation="8" class="date-picker-card">
                 <div class="flex flex-col sm:flex-row">
+                    <!-- No big blue header: the chosen day already shows in the field. -->
                     <v-date-picker
                         :model-value="pickerDate"
                         :min="minDate"
                         :max="maxDate"
                         color="primary"
+                        hide-header
                         show-adjacent-months
                         @update:model-value="onPickDate"
                     />
@@ -125,14 +149,26 @@ const displayValue = computed(() => {
                         :disabled="!datePart"
                         format="24hr"
                         color="primary"
+                        hide-header
                         @update:model-value="onPickTime"
                     />
                 </div>
-                <v-card-actions v-if="withTime">
+                <v-divider />
+                <v-card-actions class="px-3 py-2">
+                    <v-btn v-if="canPickToday" color="primary" variant="text" size="small" @click="onToday">Hari ini</v-btn>
+                    <v-btn v-if="clearable && datePart" color="neutral" variant="text" size="small" @click="onClearFromMenu">Hapus</v-btn>
                     <v-spacer />
-                    <v-btn color="primary" variant="text" @click="menu = false">Selesai</v-btn>
+                    <v-btn v-if="withTime" color="primary" variant="flat" size="small" @click="menu = false">Selesai</v-btn>
                 </v-card-actions>
             </v-card>
         </v-locale-provider>
     </v-menu>
 </template>
+
+<style scoped>
+/* The calendar sits on the card: no second background or shadow of its own. */
+.date-picker-card :deep(.v-picker) {
+    background: transparent;
+    box-shadow: none;
+}
+</style>

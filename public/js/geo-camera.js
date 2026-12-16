@@ -17,6 +17,7 @@
  *      (never for "Scan ..." slots).
  *
  * Standalone use:  const file = await GeoCamera.capture({ title, fileBase });
+ * Plain photo (no watermark, no GPS needed): GeoCamera.capture({ title, fileBase, stamp: false });
  */
 (function (global) {
   'use strict';
@@ -88,7 +89,7 @@
   // Canvas rendering
   // ---------------------------------------------------------------------------
 
-  /** Draws `source` (video or image) scaled into a canvas and burns in the watermark. */
+  /** Draws `source` (video or image) scaled into a canvas and burns in the watermark (none when meta is null). */
   function renderWatermarked(source, srcWidth, srcHeight, meta) {
     const scale = Math.min(1, MAX_DIMENSION / Math.max(srcWidth, srcHeight));
     const w = Math.round(srcWidth * scale);
@@ -99,6 +100,7 @@
     canvas.height = h;
     const ctx = canvas.getContext('2d');
     ctx.drawImage(source, 0, 0, w, h);
+    if (!meta) return canvas;
 
     const lines = watermarkLines(meta);
     const fontSize = Math.max(14, Math.round(Math.min(w, h) * 0.032));
@@ -199,7 +201,7 @@
    * or null when the user cancels.
    */
   function capture(options) {
-    const opts = Object.assign({ title: '', fileBase: 'foto' }, options || {});
+    const opts = Object.assign({ title: '', fileBase: 'foto', stamp: true }, options || {});
     const hasCamera = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia) && global.isSecureContext;
     return hasCamera ? captureWithStream(opts) : captureWithFileInput(opts);
   }
@@ -228,6 +230,11 @@
 
       const refreshOverlay = () => {
         if (capturedFile) return;
+        if (!opts.stamp) {
+          ui.overlay.classList.add('hidden');
+          ui.shutter.disabled = !stream;
+          return;
+        }
         ui.overlay.textContent = watermarkLines({
           workerName: state.workerName, position, date: new Date(), title: opts.title,
         }).join('\n');
@@ -295,11 +302,11 @@
       const onKey = (e) => { if (e.key === 'Escape') finish(null); };
 
       ui.shutter.addEventListener('click', async () => {
-        if (!stream || !position || !ui.video.videoWidth) return;
+        if (!stream || (opts.stamp && !position) || !ui.video.videoWidth) return;
         const date = new Date();
-        const canvas = renderWatermarked(ui.video, ui.video.videoWidth, ui.video.videoHeight, {
+        const canvas = renderWatermarked(ui.video, ui.video.videoWidth, ui.video.videoHeight, opts.stamp ? {
           workerName: state.workerName, position, date, title: opts.title,
-        });
+        } : null);
         try {
           capturedFile = await canvasToFile(canvas, opts.fileBase, date);
         } catch (err) {
@@ -322,7 +329,7 @@
         previewUrl = null;
         ui.preview.classList.add('hidden');
         ui.video.classList.remove('hidden');
-        ui.overlay.classList.remove('hidden');
+        if (opts.stamp) ui.overlay.classList.remove('hidden');
         ui.review.classList.add('hidden');
         ui.live.classList.remove('hidden');
         refreshOverlay();
@@ -339,7 +346,7 @@
 
       clockTimer = setInterval(refreshOverlay, 1000);
       refreshOverlay();
-      startGeo();
+      if (opts.stamp) startGeo();
       startStream();
     });
   }
@@ -358,7 +365,7 @@
       document.body.appendChild(input);
 
       const positionPromise = new Promise((res) => {
-        if (!('geolocation' in navigator)) return res(null);
+        if (!opts.stamp || !('geolocation' in navigator)) return res(null);
         navigator.geolocation.getCurrentPosition(res, () => res(null),
           { enableHighAccuracy: true, maximumAge: 10000, timeout: 30000 });
       });
@@ -368,7 +375,7 @@
         input.remove();
         if (!file) return resolve(null);
         const position = await positionPromise;
-        if (!position) {
+        if (opts.stamp && !position) {
           alert('Titik koordinat tidak didapat. Aktifkan GPS dan izinkan akses lokasi, lalu ambil foto lagi.');
           return resolve(null);
         }
@@ -376,9 +383,9 @@
         const img = new Image();
         img.onload = async () => {
           const date = new Date();
-          const canvas = renderWatermarked(img, img.naturalWidth, img.naturalHeight, {
+          const canvas = renderWatermarked(img, img.naturalWidth, img.naturalHeight, opts.stamp ? {
             workerName: state.workerName, position, date, title: opts.title,
-          });
+          } : null);
           URL.revokeObjectURL(url);
           try {
             resolve(await canvasToFile(canvas, opts.fileBase, date));

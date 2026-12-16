@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\User;
+use App\Support\Signature\SvgSignatureRasterizer;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
@@ -102,6 +103,17 @@ class UserSignatureService
 
     protected function decodeSignaturePng(string $base64Data): string
     {
+        // The mobile app sends its pad as SVG strokes; they become the same PNG as the web pad.
+        if (preg_match('/^data:image\/svg\+xml;base64,(.+)$/s', trim($base64Data), $svg)) {
+            $decoded = base64_decode($svg[1], true);
+            if ($decoded === false) {
+                throw ValidationException::withMessages([
+                    'signature' => ['Data tanda tangan kosong atau rusak. Silakan gambar ulang.'],
+                ]);
+            }
+            $base64Data = 'data:image/png;base64,'.base64_encode(SvgSignatureRasterizer::toPng($decoded));
+        }
+
         if (! preg_match('/^data:image\/png;base64,(.+)$/s', trim($base64Data), $matches)) {
             throw ValidationException::withMessages([
                 'signature' => ['Format tanda tangan harus berupa gambar PNG yang valid.'],

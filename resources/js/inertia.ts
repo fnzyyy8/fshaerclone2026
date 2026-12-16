@@ -2,6 +2,7 @@ import { createInertiaApp } from '@inertiajs/vue3';
 import { configureEcho } from '@laravel/echo-vue';
 import { createApp, h, type DefineComponent } from 'vue';
 import AppLayout from '@/shared/layouts/AppLayout.vue';
+import { interceptInternalLinks } from '@/shared/navigation/interceptLinks';
 import { vuetify } from '@/shared/plugins/vuetify';
 import './bootstrap';
 
@@ -28,6 +29,8 @@ if (import.meta.env.VITE_REVERB_APP_KEY) {
         broadcaster: 'reverb',
     });
 }
+
+interceptInternalLinks();
 
 createInertiaApp({
     title: (title) => (title ? `${title} | JARS` : 'JARS | Jargas'),

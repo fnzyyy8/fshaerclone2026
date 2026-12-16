@@ -19,6 +19,8 @@ use Illuminate\Routing\Controllers\Middleware;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Inertia\Inertia;
+use Inertia\Response;
 
 class DashboardController extends Controller implements HasMiddleware
 {
@@ -35,16 +37,30 @@ class DashboardController extends Controller implements HasMiddleware
         ];
     }
 
-    public function index(Request $request)
+    /**
+     * Vue page (resources/js/domains/dashboard/pages/Index.vue). The numbers, charts and
+     * map points are loaded by the page from the JSON endpoints below (getData, ...).
+     */
+    public function index(Request $request): Response
     {
         $user = $request->user();
-        $accessibleProjects = $user ? $user->accessibleProjects() : collect();
-        $showProjectFilter = $user && ($user->isSuperAdmin() || $accessibleProjects->count() > 1);
+        $accessibleProjects = $user->accessibleProjects();
+        $isSuperAdmin = $user->isSuperAdmin();
 
-        return view('dashboard', [
-            'dashboardProjects' => $accessibleProjects,
-            'showProjectFilter' => $showProjectFilter,
-            'isSuperAdmin' => $user?->isSuperAdmin() ?? false,
+        $projects = $accessibleProjects
+            ->map(fn ($project) => [
+                'value' => (string) $project->id,
+                'label' => "{$project->nama_proyek} ({$project->kode_proyek})",
+            ])
+            ->values();
+
+        if ($isSuperAdmin) {
+            $projects->push(['value' => 'unassigned', 'label' => 'Belum Ada Proyek']);
+        }
+
+        return Inertia::render('dashboard/Index', [
+            'projects' => $projects,
+            'showProjectFilter' => $isSuperAdmin || $accessibleProjects->count() > 1,
         ]);
     }
 
@@ -340,10 +356,10 @@ class DashboardController extends Controller implements HasMiddleware
 
     private function getPhotoStats(): array
     {
-        $total = PhotoApproval::count();
-        $pendingTracer = PhotoApproval::where('photo_status', 'tracer_pending')->count();
-        $pendingCgp = PhotoApproval::where('photo_status', 'cgp_pending')->count();
-        $approved = PhotoApproval::where('photo_status', 'cgp_approved')->count();
+        $total = PhotoApproval::forActiveCustomers()->count();
+        $pendingTracer = PhotoApproval::forActiveCustomers()->where('photo_status', 'tracer_pending')->count();
+        $pendingCgp = PhotoApproval::forActiveCustomers()->where('photo_status', 'cgp_pending')->count();
+        $approved = PhotoApproval::forActiveCustomers()->where('photo_status', 'cgp_approved')->count();
 
         return [
             'total_photos' => $total,
@@ -375,15 +391,17 @@ class DashboardController extends Controller implements HasMiddleware
 
     private function calculateSlaCompliance(): array
     {
-        $tracerViolations = PhotoApproval::where('photo_status', 'tracer_pending')
+        $tracerViolations = PhotoApproval::forActiveCustomers()
+            ->where('photo_status', 'tracer_pending')
             ->where('created_at', '<', now()->subHours(24))
             ->count();
 
-        $cgpViolations = PhotoApproval::where('photo_status', 'cgp_pending')
+        $cgpViolations = PhotoApproval::forActiveCustomers()
+            ->where('photo_status', 'cgp_pending')
             ->where('created_at', '<', now()->subHours(48))
             ->count();
 
-        $totalPending = PhotoApproval::whereIn('photo_status', ['tracer_pending', 'cgp_pending'])->count();
+        $totalPending = PhotoApproval::forActiveCustomers()->whereIn('photo_status', ['tracer_pending', 'cgp_pending'])->count();
         $violations = $tracerViolations + $cgpViolations;
         $compliance = $totalPending > 0 ? round((($totalPending - $violations) / $totalPending) * 100, 1) : 100;
 

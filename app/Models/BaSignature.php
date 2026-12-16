@@ -27,6 +27,9 @@ class BaSignature extends Model
 
     public const ROLE_INSTALATUR = 'instalatur';
 
+    /** The CGP reviewer: signs at the CGP approval of the BA, only when its template has {{ttd.cgp}}. */
+    public const ROLE_CGP = 'cgp';
+
     /**
      * Jenis BA / dokumen yang memerlukan tanda tangan petugas (fungsi "Dibuat oleh" & "Pelaksana Tugas").
      *
@@ -36,6 +39,7 @@ class BaSignature extends Model
         self::BA_SK => 'Pelaksana Tugas',
         self::BA_SR => 'Pelaksana Tugas',
         self::BA_MGRT => 'Dibuat oleh',
+        self::BA_GAS_IN => 'Pelaksana Tugas',
         self::ISO_SK => 'Dibuat (PGAS)',
         self::ISO_SR => 'Dibuat (PGAS)',
     ];
@@ -73,6 +77,7 @@ class BaSignature extends Model
         'signer_name',
         'signature_path',
         'signed_at',
+        'signed_on_preview',
         'signed_by_user_id',
         'ip_address',
         'user_agent',
@@ -80,6 +85,7 @@ class BaSignature extends Model
 
     protected $casts = [
         'signed_at' => 'datetime',
+        'signed_on_preview' => 'boolean',
     ];
 
     /**
@@ -101,7 +107,7 @@ class BaSignature extends Model
                 'label' => 'Berita Acara SR (Service Regulator)',
                 'short_label' => 'BA SR',
                 'module' => 'sr',
-                'doc_type' => 'mgrt',
+                'doc_type' => 'ba_sr',
             ],
             self::BA_MGRT => [
                 'label' => 'Berita Acara MGRT (Meter Gas Rumah Tangga)',

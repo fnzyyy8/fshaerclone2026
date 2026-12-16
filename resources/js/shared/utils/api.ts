@@ -11,7 +11,9 @@ export async function api<T = Record<string, unknown>>(config: AxiosRequestConfi
         const { data } = await window.axios.request<ApiResult<T>>(config);
         return data;
     } catch (error) {
-        const data = (error as { response?: { data?: Partial<ApiResult<T>> } }).response?.data;
-        return { ...(data ?? {}), success: false, message: data?.message ?? fallback } as ApiResult<T>;
+        const data = (error as { response?: { data?: Partial<ApiResult<T>> & { errors?: unknown } } }).response?.data;
+        // A validation answer (errors, no message) is not a network failure: say so, the callers list the errors.
+        const message = data?.message ?? (data?.errors ? 'Periksa kembali isian:' : fallback);
+        return { ...(data ?? {}), success: false, message } as ApiResult<T>;
     }
 }

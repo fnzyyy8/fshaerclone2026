@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\BaSignature;
 use App\Models\Project;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -95,6 +96,38 @@ class ProjectPageTest extends TestCase
             ->put("/projects/{$project->id}", $this->payload(['nama_proyek' => 'Diubah']))
             ->assertRedirect('/projects');
         $this->assertSame('Diubah', $project->fresh()->nama_proyek);
+    }
+
+    public function test_show_renders_the_detail_page_with_spks_and_ba_types(): void
+    {
+        $admin = $this->superAdmin();
+        $this->actingAs($admin)->post('/projects', $this->payload());
+        $project = Project::firstOrFail();
+
+        $this->actingAs($admin)
+            ->get("/projects/{$project->id}")
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('projects/Show', false)
+                ->where('project.kode_proyek', 'UJI-01')
+                ->where('project.customers_count', 0)
+                ->has('spks', 2)
+                ->where('spks.0.judul_spk', 'SPK Pertama')
+                ->has('regions', 1)
+                ->has('baTypes', count(BaSignature::registry()))
+                ->where('baTypes.0.key', 'ba_sk')
+            );
+    }
+
+    public function test_show_is_only_for_super_admin(): void
+    {
+        $this->actingAs($this->superAdmin())->post('/projects', $this->payload());
+        $project = Project::firstOrFail();
+        $admin = User::factory()->create();
+        $admin->assignRole('admin');
+
+        // The role middleware sends other roles away instead of showing the page.
+        $this->actingAs($admin)->get("/projects/{$project->id}")->assertRedirect();
     }
 
     public function test_validation_errors_come_back_to_the_form(): void

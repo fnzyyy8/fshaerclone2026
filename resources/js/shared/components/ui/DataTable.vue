@@ -1,4 +1,4 @@
-<script setup lang="ts" generic="T extends Record<string, unknown>">
+<script setup lang="ts" generic="T extends object">
 import { computed } from 'vue';
 import EmptyState from '@/shared/components/ui/EmptyState.vue';
 import type { Paginator } from '@/shared/types/pagination';
@@ -14,7 +14,8 @@ import type { Paginator } from '@/shared/types/pagination';
 //   </DataTable>
 // Each cell shows row[column.key] unless a `cell-<key>` slot is given; a `head-<key>`
 // slot replaces a column's header text.
-// Without `perPageOptions` the rows-per-page select is hidden.
+// Without `perPageOptions` the rows-per-page select is hidden; `hideFooter` hides the whole
+// footer, for a short list that is not paged (pass all rows as one page).
 
 export interface DataTableColumn {
     key: string;
@@ -49,8 +50,9 @@ const props = withDefaults(
         loading?: boolean;
         emptyTitle?: string;
         emptyDescription?: string;
+        hideFooter?: boolean;
     }>(),
-    { sort: undefined, perPageOptions: undefined, loading: false, emptyTitle: 'Belum ada data', emptyDescription: '' },
+    { sort: undefined, perPageOptions: undefined, loading: false, emptyTitle: 'Belum ada data', emptyDescription: '', hideFooter: false },
 );
 
 const emit = defineEmits<{
@@ -87,6 +89,11 @@ const itemsPerPageOptions = computed(() =>
     (props.perPageOptions ?? [props.paginator.per_page]).map((n) => ({ value: n, title: String(n) })),
 );
 
+// Row types are plain interfaces (no index signature), so read a column by name here.
+function cellValue(row: T, key: string): unknown {
+    return (row as Record<string, unknown>)[key] ?? '-';
+}
+
 // One user action can change several options at once (a new sort also resets the
 // page), so emit only the one that matters, in this order: sort, per page, page.
 function onOptions(options: TableOptions): void {
@@ -118,6 +125,7 @@ function onOptions(options: TableOptions): void {
             :sort-by="sortBy"
             :item-value="rowKey"
             :loading="loading"
+            :hide-default-footer="hideFooter"
             :class="{ 'hide-per-page': !perPageOptions }"
             loading-text="Memuat data..."
             items-per-page-text="Baris per halaman:"
@@ -128,7 +136,7 @@ function onOptions(options: TableOptions): void {
         >
             <template v-for="slot in slots" :key="slot.field" #[`item.${slot.field}`]="{ item, index }">
                 <slot :name="`cell-${slot.name}`" :row="item" :index="index">
-                    {{ item[slot.name] ?? '-' }}
+                    {{ cellValue(item, slot.name) }}
                 </slot>
             </template>
             <template

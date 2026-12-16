@@ -85,45 +85,35 @@ class AuthController extends Controller
                 ], 403);
             }
 
-            // Login user using Laravel Auth
-            $credentials = [
-                'username' => $request->username,
-                'password' => $request->password,
-            ];
-
+            // Login user using Laravel Auth. The password was checked above, so log the user in
+            // directly: Auth::attempt would run the (slow on purpose) bcrypt check a second time.
             $remember = $request->boolean('remember', false);
 
-            if (Auth::attempt($credentials, $remember)) {
-                $request->session()->regenerate();
+            Auth::login($user, $remember);
+            $request->session()->regenerate();
 
-                $isFirstLogin = $user->last_login === null;
+            $isFirstLogin = $user->last_login === null;
 
-                $user = Auth::user();
-                $user->forceFill(['last_login' => now()])->save();
+            $user = Auth::user();
+            $user->forceFill(['last_login' => now()])->save();
 
-                $redirectUrl = $this->computeRedirectUrlFor($user, $isFirstLogin);
-
-                return response()->json([
-                    'success' => true,
-                    'message' => 'Login berhasil',
-                    'user' => [
-                        'id' => $user->id,
-                        'name' => $user->name,
-                        'username' => $user->username,
-                        'email' => $user->email,
-                        'role' => $user->role,
-                        'full_name' => $user->full_name,
-                        'last_login' => $user->last_login,
-                        'active_roles' => $user->getAllActiveRoles(),
-                    ],
-                    'redirect' => $redirectUrl,
-                ]);
-            }
+            $redirectUrl = $this->computeRedirectUrlFor($user, $isFirstLogin);
 
             return response()->json([
-                'success' => false,
-                'message' => 'Gagal melakukan login. Silakan coba lagi.',
-            ], 401);
+                'success' => true,
+                'message' => 'Login berhasil',
+                'user' => [
+                    'id' => $user->id,
+                    'name' => $user->name,
+                    'username' => $user->username,
+                    'email' => $user->email,
+                    'role' => $user->role,
+                    'full_name' => $user->full_name,
+                    'last_login' => $user->last_login,
+                    'active_roles' => $user->getAllActiveRoles(),
+                ],
+                'redirect' => $redirectUrl,
+            ]);
 
         } catch (ValidationException $e) {
             return response()->json([

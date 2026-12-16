@@ -71,16 +71,11 @@ class PhotoApprovalService
             // modul lain bisa ditambah di sini
         }
 
-        // ---------- 3) (Opsional) hapus foto lama di slot yang sama ----------
+        // ---------- 3) (Opsional) foto lama di slot yang sama ----------
+        // Deleted only after the new file is stored: a failed upload keeps the old photo.
         $replaceSameSlot = (bool) ($cfg['modules'][$moduleKey]['replace_same_slot'] ?? true);
         $uploader = $this->uploader ?? app(FileUploadService::class);
-        if ($replaceSameSlot) {
-            try {
-                $uploader->deleteExistingPhoto($reffId, $moduleKey, $slotKey);
-            } catch (\Throwable $e) {
-                Log::info('deleteExistingPhoto non-fatal', ['err' => $e->getMessage()]);
-            }
-        }
+        $oldFileIds = $replaceSameSlot ? $uploader->existingPhotoIds($reffId, $moduleKey, $slotKey) : [];
 
         // ---------- 4) Upload (prioritas Drive; fallback lokal) ----------
         $customerName = $meta['customer_name'] ?? $this->getCustomerName($reffId);
@@ -95,6 +90,10 @@ class PhotoApprovalService
 
         if (! $up || empty($up['url'])) {
             return ['success' => false, 'message' => 'Upload gagal'];
+        }
+
+        if ($oldFileIds) {
+            $uploader->deleteExistingPhoto($reffId, $moduleKey, $slotKey, $oldFileIds);
         }
 
         // ---------- 5) Simpan/Update PhotoApproval utama ----------
@@ -345,11 +344,8 @@ class PhotoApprovalService
                 'notes' => $notes,
             ]);
 
-            // Skip notifications for jalur modules as they don't have customer association
-            if (! in_array($pa->module_name, ['jalur_lowering', 'jalur_joint'])) {
-                $this->notificationService->notifyAdminCgpReview($pa->reff_id_pelanggan, $pa->module_name);
-                // Telegram notification removed - only send on rejection
-            }
+            // The CGP is told once the whole module reaches CGP review (BaseModuleModel::notifyStatusChange),
+            // not once per photo.
 
             DB::commit();
             // Skip recalc for jalur modules as they don't have customer association
@@ -969,13 +965,8 @@ class PhotoApprovalService
                 return;
             }
 
-            $before = $mod->module_status;
-            if ($mod->syncModuleStatusFromPhotos() === 'completed' && $before !== 'completed') {
-                try {
-                    $this->notificationService->notifyModuleCompletion($reffId, $moduleSlug);
-                } catch (\Throwable) {
-                }
-            }
+            // The completion notice is sent by BaseModuleModel::notifyStatusChange on the change.
+            $mod->syncModuleStatusFromPhotos();
         } catch (Exception $e) {
             Log::error('checkModuleCompletion error', ['reff' => $reffId, 'module' => $moduleSlug, 'err' => $e->getMessage()]);
         }
@@ -1607,9 +1598,10 @@ class PhotoApprovalService
         $today = Carbon::today();
 
         if ($role === 'tracer') {
-            // 1. Photos Ready (Tracer Pending + Draft)
-            $photosReady = PhotoApproval::select('module_name', DB::raw('count(*) as total'))
-                ->whereIn('photo_status', ['tracer_pending', 'draft'])
+            // 1. Photos Ready: tracer_pending only (a draft is not submitted by the officer yet)
+            $photosReady = PhotoApproval::forActiveCustomers()
+                ->select('module_name', DB::raw('count(*) as total'))
+                ->whereIn('photo_status', ['tracer_pending'])
                 ->groupBy('module_name')
                 ->pluck('total', 'module_name')
                 ->toArray();
@@ -1621,9 +1613,10 @@ class PhotoApprovalService
 
             // 2. Customers Ready
             $customerModules = ['sk', 'sr', 'gas_in'];
-            $customersReady = PhotoApproval::select('module_name', DB::raw('count(distinct reff_id_pelanggan) as total'))
+            $customersReady = PhotoApproval::forActiveCustomers()
+                ->select('module_name', DB::raw('count(distinct reff_id_pelanggan) as total'))
                 ->whereIn('module_name', $customerModules)
-                ->whereIn('photo_status', ['tracer_pending', 'draft'])
+                ->whereIn('photo_status', ['tracer_pending'])
                 ->groupBy('module_name')
                 ->pluck('total', 'module_name')
                 ->toArray();
@@ -1633,30 +1626,36 @@ class PhotoApprovalService
             $stats['customers_ready']['gas_in'] = $customersReady['gas_in'] ?? 0;
 
             // Fix: Total should be distinct customers across ALL modules, not sum of per-module counts
-            $stats['customers_ready']['total'] = PhotoApproval::whereIn('module_name', $customerModules)
-                ->whereIn('photo_status', ['tracer_pending', 'draft'])
+            $stats['customers_ready']['total'] = PhotoApproval::forActiveCustomers()
+                ->whereIn('module_name', $customerModules)
+                ->whereIn('photo_status', ['tracer_pending'])
                 ->distinct('reff_id_pelanggan')
                 ->count('reff_id_pelanggan');
 
             // 3. Approved Stats (Tracer Approved)
-            $stats['approved']['total'] = PhotoApproval::whereIn('module_name', $customerModules)
+            $stats['approved']['total'] = PhotoApproval::forActiveCustomers()
+                ->whereIn('module_name', $customerModules)
                 ->whereNotNull('tracer_approved_at')
                 ->count();
-            $stats['approved']['today'] = PhotoApproval::whereIn('module_name', $customerModules)
+            $stats['approved']['today'] = PhotoApproval::forActiveCustomers()
+                ->whereIn('module_name', $customerModules)
                 ->whereDate('tracer_approved_at', $today)
                 ->count();
 
             // 4. Rejected Stats
-            $stats['rejected']['tracer_rejected'] = PhotoApproval::whereIn('module_name', $customerModules)
+            $stats['rejected']['tracer_rejected'] = PhotoApproval::forActiveCustomers()
+                ->whereIn('module_name', $customerModules)
                 ->where('photo_status', 'tracer_rejected')
                 ->count();
-            $stats['rejected']['cgp_rejected'] = PhotoApproval::whereIn('module_name', $customerModules)
+            $stats['rejected']['cgp_rejected'] = PhotoApproval::forActiveCustomers()
+                ->whereIn('module_name', $customerModules)
                 ->where('photo_status', 'cgp_rejected')
                 ->count();
             $stats['rejected']['total'] = $stats['rejected']['tracer_rejected'] + $stats['rejected']['cgp_rejected'];
 
             // Rejected Today (Approximation using updated_at/cgp_rejected_at)
-            $stats['rejected']['today'] = PhotoApproval::whereIn('module_name', $customerModules)
+            $stats['rejected']['today'] = PhotoApproval::forActiveCustomers()
+                ->whereIn('module_name', $customerModules)
                 ->where(function ($q) use ($today) {
                     $q->where(function ($sub) use ($today) {
                         $sub->where('photo_status', 'tracer_rejected')
@@ -1673,7 +1672,8 @@ class PhotoApprovalService
             $customerModules = ['sk', 'sr', 'gas_in'];
 
             // 1. Photos Ready
-            $photosReady = PhotoApproval::select('module_name', DB::raw('count(*) as total'))
+            $photosReady = PhotoApproval::forActiveCustomers()
+                ->select('module_name', DB::raw('count(*) as total'))
                 ->whereIn('module_name', $customerModules)
                 ->whereIn('photo_status', $cgpStatuses)
                 ->groupBy('module_name')
@@ -1686,7 +1686,8 @@ class PhotoApprovalService
             $stats['photos_ready']['total'] = array_sum($stats['photos_ready']);
 
             // 2. Customers Ready
-            $customersReady = PhotoApproval::select('module_name', DB::raw('count(distinct reff_id_pelanggan) as total'))
+            $customersReady = PhotoApproval::forActiveCustomers()
+                ->select('module_name', DB::raw('count(distinct reff_id_pelanggan) as total'))
                 ->whereIn('module_name', $customerModules)
                 ->whereIn('photo_status', $cgpStatuses)
                 ->groupBy('module_name')
@@ -1698,25 +1699,30 @@ class PhotoApprovalService
             $stats['customers_ready']['gas_in'] = $customersReady['gas_in'] ?? 0;
 
             // Fix: Total should be distinct customers across ALL modules
-            $stats['customers_ready']['total'] = PhotoApproval::whereIn('module_name', $customerModules)
+            $stats['customers_ready']['total'] = PhotoApproval::forActiveCustomers()
+                ->whereIn('module_name', $customerModules)
                 ->whereIn('photo_status', $cgpStatuses)
                 ->distinct('reff_id_pelanggan')
                 ->count('reff_id_pelanggan');
 
             // 3. Approved Stats (CGP Approved)
-            $stats['approved']['total'] = PhotoApproval::whereIn('module_name', $customerModules)
+            $stats['approved']['total'] = PhotoApproval::forActiveCustomers()
+                ->whereIn('module_name', $customerModules)
                 ->where('photo_status', 'cgp_approved')
                 ->count();
-            $stats['approved']['today'] = PhotoApproval::whereIn('module_name', $customerModules)
+            $stats['approved']['today'] = PhotoApproval::forActiveCustomers()
+                ->whereIn('module_name', $customerModules)
                 ->where('photo_status', 'cgp_approved')
                 ->whereDate('cgp_approved_at', $today)
                 ->count();
 
             // 4. Rejected Stats (CGP Rejected)
-            $stats['rejected']['total'] = PhotoApproval::whereIn('module_name', $customerModules)
+            $stats['rejected']['total'] = PhotoApproval::forActiveCustomers()
+                ->whereIn('module_name', $customerModules)
                 ->where('photo_status', 'cgp_rejected')
                 ->count();
-            $stats['rejected']['today'] = PhotoApproval::whereIn('module_name', $customerModules)
+            $stats['rejected']['today'] = PhotoApproval::forActiveCustomers()
+                ->whereIn('module_name', $customerModules)
                 ->where('photo_status', 'cgp_rejected')
                 ->whereDate('cgp_rejected_at', $today)
                 ->count();

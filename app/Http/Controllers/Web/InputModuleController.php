@@ -82,6 +82,10 @@ abstract class InputModuleController extends WebController
 
     protected function deleteRecord(Model $record): RedirectResponse
     {
+        if ($reason = $this->records->deleteBlockReason($record)) {
+            return $this->failure($reason);
+        }
+
         try {
             $this->records->delete($record);
         } catch (\Throwable $e) {

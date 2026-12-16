@@ -12,6 +12,9 @@ export function isPdfUrl(url: string): boolean {
     return (url.split('?')[0] ?? '').toLowerCase().endsWith('.pdf');
 }
 
-export function photoUrls(url: string): PhotoUrls {
-    return { thumb: url, full: url, isPdf: isPdfUrl(url) };
+/** thumbUrl: the server's small copy (thumb_url); the photo itself is used without one. */
+export function photoUrls(url: string, thumbUrl?: string | null): PhotoUrls {
+    const isPdf = isPdfUrl(url);
+
+    return { thumb: (!isPdf && thumbUrl) || url, full: url, isPdf };
 }

@@ -158,9 +158,35 @@ class User extends Authenticatable
     }
 
     // --------- Role helpers ---------
+
+    /**
+     * Roles of this account, read once per model instance: one page checks roles dozens of
+     * times (sidebar, policies, documents), each used to be its own query.
+     * assignRole / removeRole / syncRoles clear it; call forgetRoles() after changing user_roles directly.
+     *
+     * @var list<string>|null
+     */
+    protected ?array $cachedRoles = null;
+
+    /** @return list<string> */
+    private function roleList(): array
+    {
+        return $this->cachedRoles ??= $this->relationLoaded('userRoles')
+            ? $this->userRoles->pluck('role')->all()
+            : $this->userRoles()->pluck('role')->all();
+    }
+
+    public function forgetRoles(): static
+    {
+        $this->cachedRoles = null;
+        $this->unsetRelation('userRoles');
+
+        return $this;
+    }
+
     private function hasRoleInDatabase(string $role): bool
     {
-        return $this->userRoles()->where('role', $role)->exists();
+        return in_array($role, $this->roleList(), true);
     }
 
     public function isSuperAdmin(): bool
@@ -183,6 +209,12 @@ class User extends Authenticatable
     public function isCgp(): bool
     {
         return $this->hasRoleInDatabase('cgp');
+    }
+
+    /** Whether the account has "Tugas Anda" (officer BA signing): every account except a CGP reviewer. */
+    public function hasOfficerTasks(): bool
+    {
+        return $this->isSuperAdmin() || ! $this->isCgp();
     }
 
     public function isTracer(): bool
@@ -216,18 +248,19 @@ class User extends Authenticatable
             return true;
         }
 
-        // Langsung cek ke relasi, tidak ada fallback
-        return $this->userRoles()->whereIn('role', $roles)->exists();
+        return array_intersect($roles, $this->roleList()) !== [];
     }
 
     public function getAllActiveRoles(): array
     {
-        return $this->userRoles()->pluck('role')->toArray();
+        return $this->roleList();
     }
 
     // Metode ini sedikit disesuaikan
     public function assignRole(string $role, ?int $assignedBy = null): UserRole
     {
+        $this->forgetRoles();
+
         return $this->userRoles()->firstOrCreate(
             ['role' => $role],
             [
@@ -240,11 +273,14 @@ class User extends Authenticatable
 
     public function removeRole(string $role): bool
     {
+        $this->forgetRoles();
+
         return $this->userRoles()->where('role', $role)->delete() > 0;
     }
 
     public function syncRoles(array $roles, ?int $assignedBy = null): void
     {
+        $this->forgetRoles();
         $this->userRoles()->delete();
 
         foreach ($roles as $role) {
@@ -261,7 +297,7 @@ class User extends Authenticatable
      * Document types (BA / isometrik) this user may generate for calon pelanggan.
      * admin, tracer, super_admin: all types; module roles: only their own module's documents.
      *
-     * @return array<int, string> subset of gas_in, mgrt, ba_sk, isometrik_sk, isometrik_sr
+     * @return array<int, string> subset of gas_in, mgrt, ba_sr, ba_sk, isometrik_sk, isometrik_sr
      */
     public function allowedDocumentTypes(): array
     {
@@ -270,9 +306,27 @@ class User extends Authenticatable
         return array_keys(array_filter([
             'gas_in' => $all || $this->hasAnyRole(['gas_in']),
             'mgrt' => $all || $this->hasAnyRole(['sr']),
+            'ba_sr' => $all || $this->hasAnyRole(['sr']),
             'ba_sk' => $all || $this->hasAnyRole(['sk']),
             'isometrik_sk' => $all || $this->hasAnyRole(['sk']),
             'isometrik_sr' => $all || $this->hasAnyRole(['sr']),
+        ]));
+    }
+
+    /**
+     * Modules whose documentation photos (and isometric scans) this user may download from
+     * the customers list: the same split as allowedDocumentTypes.
+     *
+     * @return list<string> PhotoApproval module_name values
+     */
+    public function allowedPhotoModules(): array
+    {
+        $all = $this->hasAnyRole(['admin', 'tracer', 'cgp', 'super_admin']);
+
+        return array_keys(array_filter([
+            'sk' => $all || $this->hasAnyRole(['sk']),
+            'sr' => $all || $this->hasAnyRole(['sr']),
+            'gas_in' => $all || $this->hasAnyRole(['gas_in']),
         ]));
     }
 

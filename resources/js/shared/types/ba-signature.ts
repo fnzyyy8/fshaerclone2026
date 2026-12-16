@@ -21,6 +21,8 @@ export interface BaSignatureStatus {
     signer_name: string | null;
     signed_at: string | null;
     signed_at_formatted: string | null;
+    /** Signed on the phone while reading the offline preview, not the official BA. */
+    signed_on_preview?: boolean;
     signed_by: string | null;
     image_url: string | null;
     preview_url: string;

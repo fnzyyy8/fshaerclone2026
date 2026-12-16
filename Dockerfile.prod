@@ -76,6 +76,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     php8.4-xml \
     php8.4-curl \
     php8.4-bcmath \
+    php8.4-opcache \
     && apt-get clean && rm -rf /var/lib/apt/lists/*
 
 # Konfigurasi PHP-FPM Production
@@ -83,6 +84,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 # block every other user. A worker uses about 55-60 MB, so 12 fit in the RAM
 # the VPS shares with another app. Workers restart after 500 requests to keep
 # leaks in check.
+# OPcache keeps compiled PHP in memory. Timestamps stay checked (every 2 s, the default):
+# remote-deploy.sh rewrites bootstrap/cache with `artisan optimize` while FPM runs.
 RUN sed -i 's|^listen = .*|listen = 127.0.0.1:9000|g' /etc/php/8.4/fpm/pool.d/www.conf \
     && sed -i 's|^;clear_env = no|clear_env = no|g' /etc/php/8.4/fpm/pool.d/www.conf \
     && sed -i 's|^pm.max_children = .*|pm.max_children = 12|g' /etc/php/8.4/fpm/pool.d/www.conf \
@@ -96,6 +99,8 @@ RUN sed -i 's|^listen = .*|listen = 127.0.0.1:9000|g' /etc/php/8.4/fpm/pool.d/ww
     && sed -i 's|^post_max_size = .*|post_max_size = 50M|g' /etc/php/8.4/fpm/php.ini \
     && sed -i 's|^memory_limit = .*|memory_limit = 512M|g' /etc/php/8.4/fpm/php.ini \
     && sed -i 's|^max_execution_time = .*|max_execution_time = 300|g' /etc/php/8.4/fpm/php.ini \
+    && printf '%s\n' 'opcache.enable=1' 'opcache.memory_consumption=192' 'opcache.interned_strings_buffer=16' 'opcache.max_accelerated_files=20000' \
+        > /etc/php/8.4/fpm/conf.d/99-aergas-opcache.ini \
     && mkdir -p /run/php
 
 # Konfigurasi Nginx & Entrypoint

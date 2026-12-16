@@ -3,10 +3,11 @@
 namespace App\Services;
 
 use App\Models\AppSetting;
+use App\Models\BaseModuleModel;
 use App\Models\IsometricDrawing;
 use App\Models\PhotoApproval;
+use App\Models\SkData;
 use App\Models\SrData;
-use App\Models\User;
 use App\Support\Modules\InputModuleRegistry;
 use Illuminate\Database\Eloquent\Model;
 
@@ -18,7 +19,10 @@ use Illuminate\Database\Eloquent\Model;
  */
 class ModuleFormService
 {
-    public function __construct(private readonly BaSignatureService $signatures) {}
+    public function __construct(
+        private readonly BaSignatureService $signatures,
+        private readonly ModuleOfficerService $officers,
+    ) {}
 
     /** @return array<string, mixed> */
     public function create(string $module, string $reffId): array
@@ -31,6 +35,7 @@ class ModuleFormService
             'photo_slots' => $this->photoSlots($module),
             'reff_id' => mb_substr(trim($reffId), 0, 50),
             'isometric' => $form['isometric'] ? $this->isometric($module, null, ['locked' => false, 'message' => null]) : null,
+            'isometric_sources' => $form['isometric'] ? $this->isometricSources() : [],
             'tapping_options' => $module === 'sr' ? SrData::JENIS_TAPPING_OPTIONS : [],
         ];
     }
@@ -38,7 +43,7 @@ class ModuleFormService
     /** @return array<string, mixed> */
     public function edit(string $module, Model $record): array
     {
-        $record->loadMissing('photoApprovals');
+        $record->loadMissing(['photoApprovals', 'createdBy']);
 
         $list = InputModuleRegistry::get($module);
         $form = InputModuleRegistry::form($module);
@@ -65,13 +70,16 @@ class ModuleFormService
                 'status' => (string) ($record->module_status ?? $record->status ?? 'draft'),
                 'date' => $date?->format('Y-m-d') ?? '',
                 'created_by' => $record->created_by,
+                'created_by_name' => $this->officers->label($record->createdBy),
                 'values' => $values,
             ],
-            'users' => User::orderBy('name')->get(['id', 'name']),
+            // Accounts of the customer's project; null unless a super admin may change the officer.
+            'officers' => $this->officers->optionsFor(auth()->user(), $reffId),
             'material_lock' => $materialLock,
             'isometric' => $form['isometric']
                 ? $this->isometric($module, $this->drawing($reffId, $module), $this->lock($reffId, $form['iso_lock']))
                 : null,
+            'isometric_sources' => $form['isometric'] ? $this->isometricSources() : [],
             'tapping_options' => $module === 'sr' ? SrData::JENIS_TAPPING_OPTIONS : [],
         ];
     }
@@ -87,6 +95,8 @@ class ModuleFormService
             'label' => $detail['label'],
             'date_label' => $list['date_label'],
             'date_field' => $list['date_column'],
+            // Same bound as the before_or_equal rule, so a future date cannot be picked.
+            'max_date' => BaseModuleModel::latestWorkDate(),
             // Record URLs are index_url/{id}, index_url/{id}/photos/draft.
             'index_url' => route("{$list['route']}.index"),
             'store_url' => route("{$list['route']}.store"),
@@ -115,7 +125,7 @@ class ModuleFormService
         return $slots;
     }
 
-    /** @return array{photo_url: string, photo_status: ?string, created_at: ?string}|null */
+    /** @return array{photo_url: string, thumb_url: string, photo_status: ?string, created_at: ?string}|null */
     private function storedPhoto(?PhotoApproval $photo): ?array
     {
         if (! $photo?->photo_url) {
@@ -124,9 +134,24 @@ class ModuleFormService
 
         return [
             'photo_url' => $photo->photo_url,
+            'thumb_url' => (string) app(PhotoThumbnailService::class)->url($photo),
             'photo_status' => $photo->photo_status,
             'created_at' => $photo->created_at?->toIso8601String(),
         ];
+    }
+
+    /**
+     * Choices of where the SK / SR isometric comes from (HasIsometricSource).
+     *
+     * @return list<array{value: string, title: string}>
+     */
+    private function isometricSources(): array
+    {
+        return array_map(
+            fn (string $value, string $title) => ['value' => $value, 'title' => $title],
+            array_keys(SkData::ISO_SOURCES),
+            SkData::ISO_SOURCES,
+        );
     }
 
     private function drawing(string $reffId, string $module): ?IsometricDrawing

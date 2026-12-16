@@ -2,14 +2,12 @@
 
 namespace Tests\Feature;
 
-use App\Exports\CalonPelangganTemplateExport;
 use App\Exports\ComprehensiveReportExport;
 use App\Exports\GasInExport;
 use App\Exports\JalurJointTemplateExport;
 use App\Exports\JalurLoweringTemplateExport;
 use App\Exports\JalurMc0TemplateExport;
 use App\Exports\PilotComparisonExport;
-use App\Imports\CalonPelangganImport;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Maatwebsite\Excel\Excel as ExcelFormat;
 use Maatwebsite\Excel\Facades\Excel;
@@ -28,7 +26,6 @@ class ExcelExportSmokeTest extends TestCase
     public static function exports(): array
     {
         return [
-            'calon pelanggan template' => [fn () => new CalonPelangganTemplateExport],
             'jalur joint template' => [fn () => new JalurJointTemplateExport],
             'jalur lowering template' => [fn () => new JalurLoweringTemplateExport],
             'jalur mc0 template' => [fn () => new JalurMc0TemplateExport],
@@ -62,24 +59,6 @@ class ExcelExportSmokeTest extends TestCase
                     array_map('strval', array_slice($firstRow, 0, count($expected)))
                 );
             }
-        } finally {
-            @unlink($path);
-        }
-    }
-
-    public function test_customer_template_round_trips_through_the_import(): void
-    {
-        $path = tempnam(sys_get_temp_dir(), 'xlsx').'.xlsx';
-        file_put_contents($path, Excel::raw(new CalonPelangganTemplateExport, ExcelFormat::XLSX));
-
-        try {
-            $import = new CalonPelangganImport(dryRun: true);
-            Excel::import($import, $path);
-
-            $results = $import->getResults();
-            $this->assertIsArray($results);
-            $this->assertNotEmpty($results);
-            $this->assertDatabaseCount('calon_pelanggan', 0);
         } finally {
             @unlink($path);
         }

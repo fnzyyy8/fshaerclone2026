@@ -54,7 +54,7 @@ class TracerApprovalController extends Controller implements HasMiddleware
                 'review' => [
                     'reviewer' => 'tracer',
                     'title' => 'Tracer Approval Dashboard',
-                    'subtitle' => 'Review dan approve foto dari SK, SR, Gas In, dan Jalur',
+                    'subtitle' => 'Review dan approve foto dari SK, SR, dan Gas In',
                     'customers_url' => route('approvals.tracer.customers'),
                     // JALUR DINONAKTIFKAN: route('approvals.tracer.jalur-photos')
                     'jalur_url' => null,
@@ -373,7 +373,7 @@ class TracerApprovalController extends Controller implements HasMiddleware
 
             return response()->json([
                 'success' => true,
-                'message' => "Module {$module} berhasil di-approve",
+                'message' => 'Modul '.(['sk' => 'SK', 'sr' => 'SR', 'gas_in' => 'Gas In'][$module] ?? strtoupper($module)).' berhasil di-approve',
                 'data' => $result,
             ]);
 
@@ -422,7 +422,7 @@ class TracerApprovalController extends Controller implements HasMiddleware
 
             return response()->json([
                 'success' => true,
-                'message' => "Module {$module} telah di-reject. Petugas lapangan harus melengkapi foto yang kurang.",
+                'message' => 'Modul '.(['sk' => 'SK', 'sr' => 'SR', 'gas_in' => 'Gas In'][$module] ?? strtoupper($module)).' telah ditolak. Petugas lapangan harus melengkapi foto yang kurang.',
                 'data' => $result,
             ]);
 
@@ -448,10 +448,10 @@ class TracerApprovalController extends Controller implements HasMiddleware
         $baTodayApproved = BaReviewService::tableExists() ? BaReview::whereDate('tracer_approved_at', today())->count() : 0;
 
         return [
-            'total_pending' => PhotoApproval::whereNull('tracer_approved_at')->count() + $baPendingAll,
-            'sk_pending' => PhotoApproval::where('module_name', 'sk')->whereNull('tracer_approved_at')->count() + $baPendingSk,
-            'sr_pending' => PhotoApproval::where('module_name', 'sr')->whereNull('tracer_approved_at')->count() + $baPendingSr,
-            'gas_in_pending' => PhotoApproval::where('module_name', 'gas_in')->whereNull('tracer_approved_at')->count() + $baPendingGasIn,
+            'total_pending' => PhotoApproval::where('photo_status', 'tracer_pending')->count() + $baPendingAll,
+            'sk_pending' => PhotoApproval::where('module_name', 'sk')->where('photo_status', 'tracer_pending')->count() + $baPendingSk,
+            'sr_pending' => PhotoApproval::where('module_name', 'sr')->where('photo_status', 'tracer_pending')->count() + $baPendingSr,
+            'gas_in_pending' => PhotoApproval::where('module_name', 'gas_in')->where('photo_status', 'tracer_pending')->count() + $baPendingGasIn,
             'today_approved' => PhotoApproval::whereDate('tracer_approved_at', today())->count() + $baTodayApproved,
         ];
     }

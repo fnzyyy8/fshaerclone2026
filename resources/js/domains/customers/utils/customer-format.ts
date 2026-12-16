@@ -47,6 +47,7 @@ export function formatDateId(value: string | null | undefined): string {
 export const docTypeMeta: Record<DocType, { label: string; icon: string; previewPath: string }> = {
     gas_in: { label: 'BA Gas In', icon: 'fa-fire', previewPath: 'berita-acara' },
     mgrt: { label: 'BA MGRT', icon: 'fa-tachometer-alt', previewPath: 'ba-mgrt' },
+    ba_sr: { label: 'BA SR', icon: 'fa-file-signature', previewPath: 'ba-sr' },
     ba_sk: { label: 'BA SK', icon: 'fa-file-contract', previewPath: 'ba-sk' },
     isometrik_sk: { label: 'Isometrik SK', icon: 'fa-drafting-compass', previewPath: 'isometrik-sk' },
     isometrik_sr: { label: 'Isometrik SR', icon: 'fa-project-diagram', previewPath: 'isometrik-sr' },

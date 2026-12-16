@@ -5,6 +5,7 @@ use App\Http\Middleware\AergasRoleMiddleware;
 use App\Http\Middleware\CheckCustomerValidated;
 use App\Http\Middleware\CheckRole;
 use App\Http\Middleware\EnsureApiUserIsActive;
+use App\Http\Middleware\EnsureUserHasOfficerTasks;
 use App\Http\Middleware\EnsureUserIsActiveAndHasRole;
 use App\Http\Middleware\ForceJsonResponse;
 use App\Http\Middleware\HandleInertiaRequests;
@@ -47,6 +48,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'role' => CheckRole::class,
             'customer.validated' => CheckCustomerValidated::class,
             'user.active' => EnsureUserIsActiveAndHasRole::class,
+            'officer.tasks' => EnsureUserHasOfficerTasks::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

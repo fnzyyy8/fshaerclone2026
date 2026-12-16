@@ -88,3 +88,52 @@ export interface LocationOption {
 }
 
 export type LocationHierarchy = Record<Exclude<RegionLevel, 'padukuhan'>, LocationOption[]>;
+
+// Detail page (ProjectController::show).
+
+export interface ProjectDetail {
+    id: number;
+    nama_proyek: string;
+    kode_proyek: string;
+    area: string | null;
+    nomor_spk: string | null;
+    tanggal_mulai: string | null;
+    tanggal_selesai: string | null;
+    is_active: boolean;
+    customers_count: number;
+    users_count: number;
+}
+
+export interface ProjectDetailRegion {
+    provinsi: string | null;
+    kota_kabupaten: string | null;
+    kecamatan: string | null;
+    kelurahan: string | null;
+    padukuhan: string | null;
+}
+
+/** A BA type from BaSignature::registry(), e.g. ba_sk "BA SK". */
+export interface BaTypeOption {
+    key: string;
+    label: string;
+    short_label: string;
+    module: string;
+}
+
+/** The active BA template (Word) of one SPK and BA type. */
+export interface BaTemplateInfo {
+    id: number;
+    original_name: string;
+    size: number;
+    /** e.g. "calon_pelanggan.nama_pelanggan", "sk_data.tanggal_instalasi|hari" */
+    placeholders: string[];
+    uploaded_at: string | null;
+    uploaded_by: string | null;
+    preview_url: string;
+    download_url: string;
+}
+
+export interface ProjectDetailSpk extends ProjectListSpk {
+    /** Keyed by BA type, e.g. ba_sk. */
+    ba_templates: Record<string, BaTemplateInfo>;
+}

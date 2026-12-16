@@ -9,7 +9,6 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Schema;
 
 /**
  * Class GasInData
@@ -84,6 +83,10 @@ class GasInData extends BaseModuleModel
         'module_status',
         'overall_photo_status',
         'tanggal_gas_in',
+        'awal_kalibrasi',
+        'stand_meter_awal',
+        'tekanan',
+        'suhu',
         'notes',
         'tracer_approved_at',
         'tracer_approved_by',
@@ -96,6 +99,44 @@ class GasInData extends BaseModuleModel
     ];
 
     protected $appends = ['status_badge'];
+
+    /** Gas meter readings of the form (all optional), column => label. */
+    public const METER_FIELDS = [
+        'awal_kalibrasi' => 'Awal Kalibrasi',
+        'stand_meter_awal' => 'Stand Meter Awal (m³)',
+        'tekanan' => 'Tekanan (mbar)',
+        'suhu' => 'Suhu (°C)',
+    ];
+
+    /**
+     * Validation of the meter readings, shared by the web and API store / update.
+     * awal_kalibrasi is a month and year: "YYYY-MM".
+     *
+     * @return array<string, list<string>>
+     */
+    public static function meterRules(): array
+    {
+        return [
+            'awal_kalibrasi' => ['nullable', 'date_format:Y-m'],
+            'stand_meter_awal' => ['nullable', 'numeric', 'min:0', 'max:999999999'],
+            'tekanan' => ['nullable', 'numeric', 'min:0', 'max:999999'],
+            'suhu' => ['nullable', 'numeric', 'min:-50', 'max:150'],
+        ];
+    }
+
+    /** @return array<string, string> */
+    public static function meterMessages(): array
+    {
+        return ['awal_kalibrasi.date_format' => 'Awal kalibrasi harus berupa bulan dan tahun (YYYY-MM).'];
+    }
+
+    /** "Desember 2026" for the detail page; null when empty. */
+    public function getAwalKalibrasiLabelAttribute(): ?string
+    {
+        return $this->awal_kalibrasi
+            ? Carbon::createFromFormat('!Y-m', $this->awal_kalibrasi)->locale('id')->translatedFormat('F Y')
+            : null;
+    }
 
     public function getModuleName(): string
     {
@@ -154,19 +195,11 @@ class GasInData extends BaseModuleModel
 
     public function files(): HasMany
     {
-        if (Schema::hasColumn('file_storages', 'gas_in_data_id')) {
-            return $this->hasMany(FileStorage::class, 'gas_in_data_id');
-        }
-
         return $this->hasMany(FileStorage::class, 'reff_id_pelanggan', 'reff_id_pelanggan');
     }
 
     public function photoApprovals(): HasMany
     {
-        if (Schema::hasColumn('photo_approvals', 'gas_in_data_id')) {
-            return $this->hasMany(PhotoApproval::class, 'gas_in_data_id');
-        }
-
         return $this->hasMany(PhotoApproval::class, 'reff_id_pelanggan', 'reff_id_pelanggan')
             ->where('module_name', 'gas_in');
     }

@@ -6,9 +6,12 @@ use App\Models\Notification;
 use App\Services\BaSignatureService;
 use App\Services\BroadcastService;
 use App\Support\Navigation\SidebarNavigation;
+use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
+use Inertia\Inertia;
 use Inertia\Middleware;
+use Symfony\Component\HttpFoundation\Response;
 
 class HandleInertiaRequests extends Middleware
 {
@@ -20,6 +23,23 @@ class HandleInertiaRequests extends Middleware
      * @var string
      */
     protected $rootView = 'app';
+
+    /**
+     * Vue pages follow every internal link with an Inertia visit (resources/js/inertia.ts).
+     * A link that lands on a Blade page, a file or a PDF gets no Inertia response, so the
+     * browser is told to load that URL as a normal page instead of showing it in a modal.
+     */
+    public function handle(Request $request, Closure $next): Response
+    {
+        $response = parent::handle($request, $next);
+
+        if ($request->inertia() && $request->isMethod('GET') && $response->isSuccessful()
+            && ! $response->headers->has('X-Inertia')) {
+            return Inertia::location($request->fullUrl());
+        }
+
+        return $response;
+    }
 
     /**
      * Determines the current asset version.
@@ -49,6 +69,10 @@ class HandleInertiaRequests extends Middleware
                     ? [
                         ...$request->user()->only(['id', 'name', 'full_name', 'role']),
                         'roles' => $request->user()->getAllActiveRoles(),
+                        // Officers (SK / SR / Gas In) and CGP sign BA with the signature of My Profile:
+                        // told from the first page, not when a document or approval is blocked.
+                        'needs_signature' => $request->user()->hasAnyRole(['sk', 'sr', 'gas_in', 'cgp'])
+                            && ! $request->user()->hasSignature(),
                     ]
                     : null,
             ],
@@ -81,7 +105,9 @@ class HandleInertiaRequests extends Middleware
     {
         $userId = $request->user()->id;
         $navigation = new SidebarNavigation($request->user(), $request);
-        $pendingOfficerTasks = app(BaSignatureService::class)->countPendingOfficerTasks($userId);
+        $pendingOfficerTasks = $request->user()->hasOfficerTasks()
+            ? app(BaSignatureService::class)->countPendingOfficerTasks($userId)
+            : 0;
 
         return [
             'navigation' => $navigation->items(),

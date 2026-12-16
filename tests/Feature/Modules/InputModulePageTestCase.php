@@ -166,23 +166,42 @@ abstract class InputModulePageTestCase extends TestCase
                 ->where('filters.tanggal_dari', ''));
     }
 
-    public function test_an_admin_deletes_a_record_and_its_photo_folder(): void
+    public function test_a_super_admin_deletes_a_record_once_its_documentation_is_cancelled(): void
     {
         Storage::fake('public');
         $slot = $this->slots()[0];
         Storage::disk('public')->put("x/940021/{$slot}_20261201_101010.jpg", 'x');
         $sk = $this->record('940021', $this->ownProject);
         $this->photo('940021', $slot, "x/940021/{$slot}_20261201_101010.jpg");
-        $admin = $this->account('admin');
+        $superAdmin = $this->account('super_admin');
 
-        $this->visit($admin)->assertInertia(fn (Assert $page) => $page->where('records.data.0.delete_url', route("{$this->slug()}.destroy", $sk->id)));
+        // Admins no longer delete: no button, and the role middleware turns them away.
+        $this->visit($this->account('admin'))->assertInertia(fn (Assert $page) => $page->where('records.data.0.delete_url', null));
+        $this->visit($superAdmin)->assertInertia(fn (Assert $page) => $page->where('records.data.0.delete_url', route("{$this->slug()}.destroy", $sk->id)));
 
-        $this->actingAs($admin)->from("/{$this->slug()}?page=1")->delete(route("{$this->slug()}.destroy", $sk->id))
+        // Photos left: refused until the documentation is cancelled.
+        $this->actingAs($superAdmin)->from("/{$this->slug()}?page=1")->delete(route("{$this->slug()}.destroy", $sk->id))
+            ->assertRedirect("/{$this->slug()}?page=1")
+            ->assertSessionHas('error');
+        $this->assertDatabaseHas($this->table(), ['id' => $sk->id]);
+
+        $this->actingAs($superAdmin)->postJson("/customers/940021/documentation/{$this->module()}/cancel", ['reason' => 'Salah input'])->assertOk();
+
+        $this->actingAs($superAdmin)->from("/{$this->slug()}?page=1")->delete(route("{$this->slug()}.destroy", $sk->id))
             ->assertRedirect("/{$this->slug()}?page=1")
             ->assertSessionHas('success');
 
         $this->assertDatabaseMissing($this->table(), ['id' => $sk->id, 'deleted_at' => null]);
         Storage::disk('public')->assertMissing('x/940021');
+    }
+
+    public function test_an_admin_cannot_delete(): void
+    {
+        $sk = $this->record('940025', $this->ownProject);
+
+        $this->actingAs($this->account('admin'))->deleteJson("/api/v1/{$this->slug()}/{$sk->id}")->assertForbidden();
+
+        $this->assertDatabaseHas($this->table(), ['id' => $sk->id, 'deleted_at' => null]);
     }
 
     public function test_a_field_account_cannot_delete(): void
@@ -200,7 +219,7 @@ abstract class InputModulePageTestCase extends TestCase
         Storage::fake('public');
         $sk = $this->record('940041', $this->ownProject);
 
-        $this->actingAs($this->account('admin'))->deleteJson("/api/v1/{$this->slug()}/{$sk->id}")
+        $this->actingAs($this->account('super_admin'))->deleteJson("/api/v1/{$this->slug()}/{$sk->id}")
             ->assertOk()
             ->assertJsonPath('success', true)
             ->assertJsonPath('folders_deleted', 0);
@@ -221,7 +240,17 @@ abstract class InputModulePageTestCase extends TestCase
         PhotoApproval::create(['reff_id_pelanggan' => $reff, 'module_name' => $otherModule, 'photo_field_name' => 'pneumatic_start', 'photo_url' => 'https://example.test/x.jpg', 'photo_status' => 'cgp_approved', 'uploaded_at' => now()]);
         BaSignature::create(['reff_id_pelanggan' => $reff, 'ba_type' => $otherBa, 'signature_path' => "signatures/{$reff}/{$otherBa}.png", 'signed_at' => now()]);
 
-        $this->actingAs($this->account('admin'))->deleteJson("/api/v1/{$this->slug()}/{$record->id}")->assertOk();
+        $superAdmin = $this->account('super_admin');
+        $this->actingAs($superAdmin)->deleteJson("/api/v1/{$this->slug()}/{$record->id}")
+            ->assertStatus(422)
+            ->assertJsonPath('success', false);
+
+        $this->actingAs($superAdmin)->postJson("/customers/{$reff}/documentation/{$this->module()}/cancel", ['reason' => 'Salah input'])->assertOk();
+        // The cancel cleared this module's documentation only.
+        $this->assertDatabaseMissing('photo_approvals', ['reff_id_pelanggan' => $reff, 'module_name' => $this->photoModule()]);
+        $this->assertDatabaseMissing('ba_reviews', ['reff_id_pelanggan' => $reff, 'ba_type' => $baType]);
+
+        $this->actingAs($superAdmin)->deleteJson("/api/v1/{$this->slug()}/{$record->id}")->assertOk();
 
         // Gone for good, not only soft deleted: a new record for this customer starts clean.
         $this->assertDatabaseMissing($this->table(), ['id' => $record->id]);
@@ -308,6 +337,7 @@ abstract class InputModulePageTestCase extends TestCase
                 ->where('photo_slots.1.photo', null)
                 ->where('material_lock.locked', false)
                 ->where('isometric', $form['isometric'] ? fn ($iso) => $iso['locked'] === false : null)
-                ->has('users'));
+                ->where('officers', null)
+                ->has('record.created_by_name'));
     }
 }

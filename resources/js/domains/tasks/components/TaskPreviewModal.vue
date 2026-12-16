@@ -4,10 +4,11 @@ import { computed } from 'vue';
 import type { OfficerTask } from '@/domains/tasks/types/task';
 import PdfPagesViewer from '@/shared/components/pdf/PdfPagesViewer.vue';
 import BaseModal from '@/shared/components/ui/BaseModal.vue';
+import { pdfTabUrl } from '@/shared/utils/pdf-tab';
 
 // PDF preview of one task, with "include in signing" and "sign this one".
 
-const props = defineProps<{ task: OfficerTask | null; hasSignature: boolean; signing: boolean }>();
+const props = defineProps<{ task: OfficerTask | null; signing: boolean }>();
 const emit = defineEmits<{ close: []; sign: [id: number] }>();
 
 const selected = defineModel<number[]>('selected', { required: true });
@@ -31,7 +32,7 @@ const reloadKey = computed(() => (props.task?.officer_signed ? 1 : 0));
                     </h3>
                     <p v-if="task" class="mt-0.5 truncate text-xs text-white/90">Reff ID: {{ task.reff_id_pelanggan }} • Fungsi: {{ task.function_label }}</p>
                 </div>
-                <v-btn v-if="task" :href="task.preview_url" target="_blank" rel="noopener" color="white" variant="tonal" size="small">
+                <v-btn v-if="task" :href="pdfTabUrl(task.preview_url)" target="_blank" rel="noopener" color="white" variant="tonal" size="small">
                     <i class="fas fa-external-link-alt"></i><span class="ml-1.5 hidden sm:inline">Tab Baru</span>
                 </v-btn>
                 <v-btn :icon="mdiClose" color="white" variant="text" size="small" aria-label="Tutup" @click="emit('close')" />
@@ -58,7 +59,7 @@ const reloadKey = computed(() => (props.task?.officer_signed ? 1 : 0));
 
                 <div class="flex items-center justify-end gap-2">
                     <v-btn @click="emit('close')" size="small" color="neutral" variant="outlined">Tutup</v-btn>
-                    <v-btn v-if="!task.officer_signed" :disabled="!hasSignature || signing" @click="emit('sign', task.id)" size="small" color="primary" variant="flat">
+                    <v-btn v-if="!task.officer_signed" :disabled="!task.officer_has_signature || signing" @click="emit('sign', task.id)" size="small" color="primary" variant="flat">
                         <i class="fas" :class="signing ? 'fa-spinner fa-spin' : 'fa-signature'"></i><span>Tandatangani Dokumen Ini</span>
                     </v-btn>
                 </div>

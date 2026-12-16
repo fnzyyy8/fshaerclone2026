@@ -2,13 +2,13 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\HasIsometricSource;
 use App\Services\BaSignatureService;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
-use Illuminate\Support\Facades\Schema;
 
 /**
  * Class SrData
@@ -45,6 +45,7 @@ use Illuminate\Support\Facades\Schema;
  * @property float|null $panjang_casing_1_inch_m
  * @property int|null $qty_sealtape
  * @property string|null $no_seri_mgrt
+ * @property string|null $nama_operator
  * @property string|null $merk_brand_mgrt
  * @property float|null $panjang_pipa_pe
  * @property float|null $panjang_casing_crossing_sr
@@ -64,6 +65,7 @@ use Illuminate\Support\Facades\Schema;
  */
 class SrData extends BaseModuleModel
 {
+    use HasIsometricSource;
     use SoftDeletes;
 
     protected static function booted(): void
@@ -119,6 +121,7 @@ class SrData extends BaseModuleModel
         'cgp_notes',
         'created_by',
         'updated_by',
+        'isometric_source',
         'jenis_tapping',
         'qty_tapping_saddle',
         'qty_coupler_20mm',
@@ -138,6 +141,7 @@ class SrData extends BaseModuleModel
         'qty_sealtape',
         'no_seri_mgrt',
         'merk_brand_mgrt',
+        'nama_operator',
         'panjang_pipa_pe',
         'panjang_casing_crossing_sr',
     ];
@@ -151,7 +155,7 @@ class SrData extends BaseModuleModel
 
     public function getRequiredPhotos(): array
     {
-        return ['pneumatic_start', 'pneumatic_finish', 'jenis_tapping', 'mgrt', 'pondasi', 'isometrik_scan'];
+        return $this->withoutOptionalSlots(['pneumatic_start', 'pneumatic_finish', 'jenis_tapping', 'mgrt', 'pondasi', 'isometrik_scan']);
     }
 
     public function getCasts(): array
@@ -213,19 +217,11 @@ class SrData extends BaseModuleModel
 
     public function files(): HasMany
     {
-        if (Schema::hasColumn('file_storages', 'sr_data_id')) {
-            return $this->hasMany(FileStorage::class, 'sr_data_id');
-        }
-
         return $this->hasMany(FileStorage::class, 'reff_id_pelanggan', 'reff_id_pelanggan');
     }
 
     public function photoApprovals(): HasMany
     {
-        if (Schema::hasColumn('photo_approvals', 'sr_data_id')) {
-            return $this->hasMany(PhotoApproval::class, 'sr_data_id');
-        }
-
         return $this->hasMany(PhotoApproval::class, 'reff_id_pelanggan', 'reff_id_pelanggan')
             ->where('module_name', 'sr');
     }
@@ -387,6 +383,8 @@ class SrData extends BaseModuleModel
             'jenis_tapping' => 'nullable|in:'.implode(',', self::JENIS_TAPPING_OPTIONS),
             'no_seri_mgrt' => 'nullable|string|max:50',
             'merk_brand_mgrt' => 'nullable|string|max:50',
+            // Required on the web form (SrDataController); optional for the mobile API.
+            'nama_operator' => 'nullable|string|max:100',
             'panjang_pipa_pe_m' => 'nullable|numeric|min:0|max:1000',
             'panjang_casing_crossing_m' => 'nullable|numeric|min:0|max:100',
         ];
@@ -414,6 +412,7 @@ class SrData extends BaseModuleModel
             'jenis_tapping' => 'Jenis Tapping',
             'no_seri_mgrt' => 'No Seri MGRT',
             'merk_brand_mgrt' => 'Merk/Brand MGRT',
+            'nama_operator' => 'Nama Operator',
         ];
     }
 

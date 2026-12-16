@@ -23,42 +23,21 @@ class CgpCustomerReviewService
     public function paginate(array $filters, int $perPage = 15): LengthAwarePaginatorContract
     {
         // CGP hanya review yang sudah di-approve tracer
-        $query = CalonPelanggan::with(['skData', 'srData', 'gasInData']);
+        $query = CalonPelanggan::with(['skData', 'srData', 'gasInData'])->active();
 
         // Filter berdasarkan status
         $status = $filters['status'];
 
-        if ($status === 'sk_ready') {
-            // SK photos or generated BAs that need CGP attention
-            $query->where(function ($outer) {
-                $outer->whereHas('photoApprovals', function ($q) {
-                    $q->where('module_name', 'sk')
-                        ->whereIn('photo_status', ['cgp_pending', 'cgp_approved', 'cgp_rejected', 'tracer_pending', 'tracer_approved']);
-                })->orWhereHas('baReviews', function ($q) {
-                    $q->where('module_name', 'sk')
-                        ->whereIn('review_status', [BaReview::STATUS_CGP_PENDING, BaReview::STATUS_CGP_APPROVED, BaReview::STATUS_CGP_REJECTED, BaReview::STATUS_TRACER_PENDING]);
-                });
-            });
-        } elseif ($status === 'sr_ready') {
-            // SR photos or generated BAs that need CGP attention
-            $query->where(function ($outer) {
-                $outer->whereHas('photoApprovals', function ($q) {
-                    $q->where('module_name', 'sr')
-                        ->whereIn('photo_status', ['cgp_pending', 'cgp_approved', 'cgp_rejected', 'tracer_pending', 'tracer_approved']);
-                })->orWhereHas('baReviews', function ($q) {
-                    $q->where('module_name', 'sr')
-                        ->whereIn('review_status', [BaReview::STATUS_CGP_PENDING, BaReview::STATUS_CGP_APPROVED, BaReview::STATUS_CGP_REJECTED, BaReview::STATUS_TRACER_PENDING]);
-                });
-            });
-        } elseif ($status === 'gas_in_ready') {
-            // Gas In photos or generated BAs that need CGP attention
-            $query->where(function ($outer) {
-                $outer->whereHas('photoApprovals', function ($q) {
-                    $q->where('module_name', 'gas_in')
-                        ->whereIn('photo_status', ['cgp_pending', 'cgp_approved', 'cgp_rejected', 'tracer_pending', 'tracer_approved']);
-                })->orWhereHas('baReviews', function ($q) {
-                    $q->where('module_name', 'gas_in')
-                        ->whereIn('review_status', [BaReview::STATUS_CGP_PENDING, BaReview::STATUS_CGP_APPROVED, BaReview::STATUS_CGP_REJECTED, BaReview::STATUS_TRACER_PENDING]);
+        if (in_array($status, ['sk_ready', 'sr_ready', 'gas_in_ready'], true)) {
+            // Only customers with something of that module waiting for the CGP (a photo or a BA
+            // the tracer approved), not those already approved or still with the tracer.
+            // Same photo statuses as the module's "ready" state below (tracer_approved or cgp_pending).
+            $module = substr($status, 0, -strlen('_ready'));
+            $query->where(function ($outer) use ($module) {
+                $outer->whereHas('photoApprovals', function ($q) use ($module) {
+                    $q->where('module_name', $module)->whereIn('photo_status', ['tracer_approved', 'cgp_pending']);
+                })->orWhereHas('baReviews', function ($q) use ($module) {
+                    $q->where('module_name', $module)->where('review_status', BaReview::STATUS_CGP_PENDING);
                 });
             });
         } else {

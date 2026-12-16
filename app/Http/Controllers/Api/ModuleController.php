@@ -3,11 +3,15 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\BaseModuleModel;
 use App\Models\GasInData;
 use App\Models\SkData;
 use App\Models\SrData;
+use App\Services\BaSignatureService;
 use App\Services\FileUploadService;
 use App\Services\PhotoApprovalService;
+use App\Support\Modules\InputModuleRegistry;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -153,7 +157,7 @@ class ModuleController extends Controller
     {
         $module = $this->moduleFromRoute($request);
         [$modelClass, $configKey] = $this->resolve($module);
-        $id = (int) collect($request->route()->parameters())->first();
+        $id = $this->recordId($request);
 
         $record = $modelClass::with(['calonPelanggan:reff_id_pelanggan,nama_pelanggan', 'photoApprovals'])->find($id);
         abort_unless($record, 404, 'Data tidak ditemukan.');
@@ -162,6 +166,13 @@ class ModuleController extends Controller
         $materials = [];
         if (method_exists($record, 'getMaterialValidationRules')) {
             foreach (array_keys($record->getMaterialValidationRules()) as $field) {
+                $materials[$field] = $record->{$field};
+            }
+        }
+
+        // Text fields of the form too (SR operator, Gas In meter readings), under their column names.
+        foreach (InputModuleRegistry::form($record->getModuleName())['fields'] as $field) {
+            if (! in_array($field, ['notes', 'isometric_source'], true)) {
                 $materials[$field] = $record->{$field};
             }
         }
@@ -189,8 +200,13 @@ class ModuleController extends Controller
                 'notes' => $record->notes,
                 'status' => $record->status,
                 'module_status' => $record->module_status,
-                // Material counts and SR text fields (jenis_tapping, no_seri_mgrt, merk_brand_mgrt).
+                // Material counts and text fields (SR jenis_tapping ... nama_operator, Gas In meter readings).
                 'materials' => (object) $materials,
+                // SK / SR: aplikasi | gambar | scan (HasIsometricSource); null when none was chosen.
+                'isometric_source' => $record->isometric_source ?? null,
+                // A signed BA locks the header and materials (PUT answers 422); photos and Kirim Data
+                // stay open. The message, or null when nothing is locked.
+                'data_lock' => $this->dataLock($record),
                 'photos' => (object) $photos,
             ],
         ]);
@@ -205,8 +221,7 @@ class ModuleController extends Controller
     {
         $module = $this->moduleFromRoute($request);
         [$modelClass, $configKey] = $this->resolve($module);
-        $params = $request->route()->parameters();
-        $id = (int) collect($params)->except('slot')->first();
+        $id = $this->recordId($request);
         $slot = (string) $request->route('slot');
 
         $record = $modelClass::find($id);
@@ -236,21 +251,36 @@ class ModuleController extends Controller
         return response()->json(['success' => true, 'message' => 'Foto dihapus.']);
     }
 
+    /** The signed-BA lock of the record's header and materials (BaseModuleModel::editBlockReason). */
+    private function dataLock(BaseModuleModel $record): ?string
+    {
+        $lock = app(BaSignatureService::class)->getEditLockStatus(
+            (string) $record->reff_id_pelanggan,
+            InputModuleRegistry::form($record->getModuleName())['material_lock'],
+        );
+
+        return $lock['locked'] ? $lock['message'] : null;
+    }
+
     /**
      * POST /{sk|sr|gas-in}/{id}/submit: sends the record's draft photos for review once every
-     * required photo is uploaded (app edit pages; a new record sends its photos for review directly).
+     * required photo is uploaded. The app signs the BA (customer, then officer) before it sends,
+     * so a signed BA does not block this: only a status that forbids editing does.
      */
     public function submit(Request $request, PhotoApprovalService $photos): JsonResponse
     {
         $module = $this->moduleFromRoute($request);
         [$modelClass] = $this->resolve($module);
-        $id = (int) collect($request->route()->parameters())->first();
+        $id = $this->recordId($request);
 
         $record = $modelClass::find($id);
         abort_unless($record, 404, 'Data tidak ditemukan.');
 
-        if ($reason = $record->editBlockReason(forPhotos: true)) {
-            return response()->json(['success' => false, 'message' => $reason], 422);
+        if (method_exists($record, 'canEdit') && ! $record->canEdit()) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Tidak diizinkan untuk mengubah data ini. Status: '.($record->module_status ?? $record->status),
+            ], 422);
         }
 
         try {
@@ -305,6 +335,17 @@ class ModuleController extends Controller
                 'status' => $record->status,
             ],
         ]);
+    }
+
+    /**
+     * Record id of the route ({sk}, {sr} or {gasIn}). {gasIn} is bound to GasInData by
+     * Route::model (AppServiceProvider), so it can arrive as the model instead of the id.
+     */
+    private function recordId(Request $request): int
+    {
+        $value = collect($request->route()->parameters())->except('slot')->first();
+
+        return (int) ($value instanceof Model ? $value->getKey() : $value);
     }
 
     private function moduleFromRoute(Request $request): string

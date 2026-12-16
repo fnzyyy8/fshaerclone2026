@@ -36,19 +36,10 @@ class ImportPageTest extends TestCase
         $this->actingAs($this->admin())
             ->get('/imports/calon-pelanggan')
             ->assertOk()
-            ->assertInertia(fn (Assert $page) => $page->component('imports/SimpleImport', false)->where('results', null));
-    }
-
-    public function test_customer_bulk_page_renders_columns_and_preview(): void
-    {
-        $this->actingAs($this->admin())
-            ->withSession(['import_preview' => ['message' => 'Preview: 1 data', 'temp_file' => 'temp-imports/x.xlsx', 'force_update' => false]])
-            ->get(route('customers.import-bulk-data.form'))
-            ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
-                ->component('imports/CustomerBulk', false)
-                ->has('allowedColumns')
-                ->where('preview.temp_file', 'temp-imports/x.xlsx')
+                ->component('imports/CustomerImport', false)
+                ->has('projects')
+                ->has('columns')
                 ->where('results', null)
             );
     }

@@ -7,9 +7,12 @@ use App\Http\Requests\Project\StoreProjectRequest;
 use App\Http\Requests\Project\UpdateProjectRequest;
 use App\Http\Resources\Project\ProjectIndexResource;
 use App\Jobs\MeasureProjectStorage;
+use App\Models\BaSignature;
+use App\Models\BaTemplate;
 use App\Models\LocationOption;
 use App\Models\Project;
 use App\Models\ProjectSpk;
+use App\Services\BaTemplateService;
 use App\Services\ProjectService;
 use App\Support\Http\ApiResponse;
 use Illuminate\Http\JsonResponse;
@@ -63,6 +66,67 @@ class ProjectController extends Controller
         return redirect()
             ->route('projects.index')
             ->with('success', "Proyek \"{$project->nama_proyek}\" ({$project->kode_proyek}) berhasil ditambahkan.");
+    }
+
+    /**
+     * Project detail: info, regions and SPKs, with the BA templates per SPK.
+     */
+    public function show(Project $project, BaTemplateService $baTemplates): Response
+    {
+        $project->load([
+            'regions',
+            'spks.baTemplates.uploader:id,full_name,name',
+        ])->loadCount(['customers', 'users']);
+
+        return Inertia::render('projects/Show', [
+            'project' => [
+                'id' => $project->id,
+                'nama_proyek' => $project->nama_proyek,
+                'kode_proyek' => $project->kode_proyek,
+                'area' => $project->area,
+                'nomor_spk' => $project->nomor_spk,
+                'tanggal_mulai' => $project->tanggal_mulai?->format('Y-m-d'),
+                'tanggal_selesai' => $project->tanggal_selesai?->format('Y-m-d'),
+                'is_active' => (bool) $project->is_active,
+                'customers_count' => $project->customers_count,
+                'users_count' => $project->users_count,
+            ],
+            'regions' => $project->regions->map(fn ($r) => [
+                'provinsi' => $r->provinsi,
+                'kota_kabupaten' => $r->kota_kabupaten,
+                'kecamatan' => $r->kecamatan,
+                'kelurahan' => $r->kelurahan,
+                'padukuhan' => $r->padukuhan,
+            ])->values()->all(),
+            'spks' => $project->spks->map(fn (ProjectSpk $spk) => [
+                'id' => $spk->id,
+                'judul_spk' => $spk->judul_spk,
+                'nomor_spk' => $spk->nomor_spk,
+                'keterangan' => $spk->keterangan,
+                'file_url' => $spk->hasFile() ? route('projects.spk.item', [$project, $spk]) : null,
+                // Template per BA type, e.g. ['ba_sk' => [...]].
+                'ba_templates' => $spk->baTemplates->mapWithKeys(fn (BaTemplate $t) => [$t->ba_type => [
+                    'id' => $t->id,
+                    'original_name' => $t->original_name,
+                    'size' => $t->size,
+                    'placeholders' => $t->placeholders,
+                    'uploaded_at' => $t->created_at?->toIso8601String(),
+                    'uploaded_by' => $t->uploader?->full_name ?: $t->uploader?->name,
+                    'preview_url' => route('projects.ba-templates.preview', [$project, $t]),
+                    'download_url' => route('projects.ba-templates.download', [$project, $t]),
+                ]])->all(),
+            ])->values()->all(),
+            // Per BA type: false once work of its module has started in the project.
+            'baTemplateDeletable' => collect(BaSignature::allTypes())
+                ->mapWithKeys(fn (string $type) => [$type => $baTemplates->canDelete($project, $type)])->all(),
+            'baTypes' => collect(BaSignature::registry())
+                ->map(fn (array $type, string $key) => [
+                    'key' => $key,
+                    'label' => $type['label'],
+                    'short_label' => $type['short_label'],
+                    'module' => $type['module'],
+                ])->values()->all(),
+        ]);
     }
 
     public function edit(Project $project): Response

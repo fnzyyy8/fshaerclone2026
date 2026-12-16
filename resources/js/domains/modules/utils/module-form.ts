@@ -1,4 +1,4 @@
-import type { MaterialField, MaterialValues } from '@/domains/modules/types/form';
+import type { IsometricSource, MaterialField, MaterialValues, PhotoSlot } from '@/domains/modules/types/form';
 
 // Helpers shared by the create and edit pages of an input module (SK, SR, Gas In).
 
@@ -42,4 +42,28 @@ export function applyBom(fields: MaterialField[], values: MaterialValues, totals
 export function errorLines(errors: unknown): string[] {
     if (!errors || typeof errors !== 'object') return [];
     return Object.values(errors as Record<string, string[] | string>).flat();
+}
+
+/** The photo slot that holds an uploaded isometric (image or scan). */
+export const ISOMETRIC_SLOT = 'isometrik_scan';
+
+/**
+ * Documentation photos offer both: the camera (watermarked) or an uploaded image. Only the
+ * isometric "gambar" source is camera only (plain photo); its "scan" source takes a PDF.
+ */
+export const isCameraOnlySlot = (slot: { field: string; plainCamera?: boolean }): boolean => !!slot.plainCamera;
+
+/** Only a super admin may remove a photo, picked or saved (same as the API). */
+export const canRemovePhotos = (roles: string[] | undefined): boolean => !!roles?.includes('super_admin');
+
+/**
+ * A photo slot as the chosen isometric source wants it: "gambar" takes a plain camera photo,
+ * "scan" a PDF document only,
+ * "aplikasi" makes the isometric slot optional (the drawing is made in the editor).
+ */
+export function slotForSource<T extends PhotoSlot>(slot: T, source: IsometricSource | null): T {
+    if (slot.field !== ISOMETRIC_SLOT || !source) return slot;
+    if (source === 'gambar') return { ...slot, label: 'Ambil Gambar Isometrik', accept: ['image/*'], plainCamera: true };
+    if (source === 'scan') return { ...slot, label: 'Upload PDF Isometrik', accept: ['application/pdf'] };
+    return { ...slot, label: `${slot.label} (opsional)` };
 }

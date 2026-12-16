@@ -105,6 +105,21 @@ class PhotoReviewPageTest extends TestCase
             );
     }
 
+    public function test_draft_photos_of_a_module_not_submitted_cannot_be_reviewed(): void
+    {
+        $this->photo('pneumatic_start', 'draft');
+        $this->photo('valve', 'draft');
+
+        $this->visit($this->account('tracer'), route('approvals.tracer.photos', self::REFF))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('modules.0.badge.text', '📝 Draft - belum disubmit petugas')
+                ->where('modules.0.can_approve_all', false)
+                ->has('modules.0.photos', 0)
+                ->where('modules.0.empty_text', 'Petugas belum submit modul ini; foto muncul setelah disubmit.')
+            );
+    }
+
     public function test_an_admin_tracer_can_replace_photos(): void
     {
         $this->photo('pneumatic_start', 'tracer_pending');

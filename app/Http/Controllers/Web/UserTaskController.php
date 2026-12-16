@@ -5,10 +5,8 @@ namespace App\Http\Controllers\Web;
 use App\Http\Controllers\Controller;
 use App\Models\BaSignature;
 use App\Models\CalonPelanggan;
-use App\Models\SrData;
 use App\Services\BaSignatureService;
-use App\Services\BeritaAcaraService;
-use App\Services\PdfTemplateService;
+use App\Services\CustomerDocumentService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
@@ -43,9 +41,10 @@ class UserTaskController extends Controller
 
         return Inertia::render('tasks/Index', [
             'tasks' => $tasks,
-            'hasSignature' => $user->hasSignature(),
+            'officerSignatures' => $this->signatureService->officerSignatures($tasks),
+            // Super admin only: the officers they may sign with, themselves first.
+            'officerOptions' => $this->signatureService->officerOptions($user),
             'canCancelSignature' => $user->isAdminLike(),
-            'signatureUrl' => $user->getSignatureImageUrl(),
             'userName' => $user->full_name ?: $user->name,
         ]);
     }
@@ -62,6 +61,7 @@ class UserTaskController extends Controller
         $validated = $request->validate([
             'items' => ['required', 'array', 'min:1'],
             'items.*' => ['integer'],
+            'officer_id' => ['nullable', 'integer'],
         ], [
             'items.required' => 'Pilih minimal satu dokumen untuk ditandatangani.',
             'items.min' => 'Pilih minimal satu dokumen untuk ditandatangani.',
@@ -72,7 +72,8 @@ class UserTaskController extends Controller
                 user: $user,
                 customerSignatureIds: $validated['items'],
                 ipAddress: $request->ip(),
-                userAgent: $request->userAgent()
+                userAgent: $request->userAgent(),
+                officerId: isset($validated['officer_id']) ? (int) $validated['officer_id'] : null,
             );
 
             $tasks = $this->signatureService->getOfficerTasksForUser($user);
@@ -90,6 +91,12 @@ class UserTaskController extends Controller
             $message = $result['signed_count'] === 1
                 ? '1 dokumen berhasil ditandatangani.'
                 : $result['signed_count'].' dokumen berhasil ditandatangani secara otomatis.';
+            if ($result['missing_signatures'] !== []) {
+                $message .= ' '.BaSignatureService::missingSignatureMessage($result['missing_signatures'], $request->user());
+            }
+            if ($result['wrong_module'] !== []) {
+                $message .= ' Dilewati karena petugas pilihan bukan petugas modulnya: '.implode(', ', $result['wrong_module']).'.';
+            }
 
             return response()->json([
                 'success' => true,
@@ -121,8 +128,7 @@ class UserTaskController extends Controller
         Request $request,
         CalonPelanggan $customer,
         string $baType,
-        BeritaAcaraService $beritaAcaraService,
-        PdfTemplateService $pdfTemplateService
+        CustomerDocumentService $documents,
     ) {
         if (! BaSignature::isOfficerSignable($baType)) {
             abort(404, 'Jenis dokumen ini tidak termasuk tugas penandatanganan petugas.');
@@ -135,65 +141,12 @@ class UserTaskController extends Controller
             BaSignature::ROLE_PELANGGAN
         );
 
-        if (! $customerSig || (int) $customerSig->signed_by_user_id !== (int) $request->user()->id) {
+        if (! $customerSig || ! $this->signatureService->isOfficerTaskOf($request->user(), $customer->reff_id_pelanggan, $baType)) {
             abort(403, 'Anda hanya dapat melihat dan menandatangani dokumen yang tanda tangan pelanggannya Anda ajukan sendiri.');
         }
 
-        if ($baType === BaSignature::BA_SK) {
-            $sk = $customer->skData;
-            if ($sk) {
-                $result = $beritaAcaraService->generateSkBeritaAcara($sk, false);
-                if ($result['success']) {
-                    return $result['pdf']->stream($result['filename']);
-                }
-            }
-
-            $result = $pdfTemplateService->generateBaSk($customer, false);
-            if (! $result['success']) {
-                abort(422, $result['message'] ?? 'Gagal memuat preview BA SK.');
-            }
-
-            return response()->file($result['path'], [
-                'Content-Type' => 'application/pdf',
-                'Content-Disposition' => 'inline; filename="'.$result['filename'].'"',
-                'Cache-Control' => 'no-store, no-cache, must-revalidate, max-age=0',
-            ])->deleteFileAfterSend(true);
-        }
-
-        if ($baType === BaSignature::BA_MGRT) {
-            $result = $pdfTemplateService->generateBaMgrt($customer, false);
-            if (! $result['success']) {
-                abort(422, $result['message'] ?? 'Gagal memuat preview BA MGRT.');
-            }
-
-            return response()->file($result['path'], [
-                'Content-Type' => 'application/pdf',
-                'Content-Disposition' => 'inline; filename="'.$result['filename'].'"',
-                'Cache-Control' => 'no-store, no-cache, must-revalidate, max-age=0',
-            ])->deleteFileAfterSend(true);
-        }
-
-        if ($baType === BaSignature::BA_SR) {
-            $sr = $customer->srData ?? tap(new SrData([
-                'reff_id_pelanggan' => $customer->reff_id_pelanggan,
-                'tanggal_pemasangan' => now(),
-            ]), fn (SrData $m) => $m->setRelation('calonPelanggan', $customer));
-
-            $result = $beritaAcaraService->generateSrBeritaAcara($sr, false);
-            if (! $result['success']) {
-                abort(422, $result['message'] ?? 'Gagal memuat preview BA SR.');
-            }
-
-            return $result['pdf']->stream($result['filename']);
-        }
-
-        if (in_array($baType, [BaSignature::ISO_SK, BaSignature::ISO_SR], true)) {
-            $isoModule = $baType === BaSignature::ISO_SK ? 'sk' : 'sr';
-
-            return app(IsometricDrawingController::class)->pdf($request, $customer->reff_id_pelanggan, $isoModule);
-        }
-
-        abort(404, 'Preview dokumen tidak tersedia.');
+        // Same document as the BA signature preview: the project's Word template.
+        return $documents->response($request, $customer, $baType);
     }
 
     /**

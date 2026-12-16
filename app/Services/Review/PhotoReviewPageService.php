@@ -7,6 +7,7 @@ use App\Models\CalonPelanggan;
 use App\Models\PhotoApproval;
 use App\Models\User;
 use App\Services\BaReviewService;
+use App\Services\PhotoThumbnailService;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
@@ -46,7 +47,9 @@ class PhotoReviewPageService
             $photos = $this->tracerPhotos($customer, $key, $available, $canReplace);
             $hasPendingBa = collect($moduleBa)->contains(fn (array $ba) => ! empty($ba['is_generated'])
                 && in_array($ba['review_status'] ?? '', ['tracer_pending', 'tracer_rejected', 'cgp_rejected'], true));
-            $hasPhotosToApprove = collect($photos)->contains(fn (array $photo) => ! $photo['placeholder'] && $photo['tracer']['approved_at'] === null);
+            $hasPhotosToApprove = collect($photos)->contains(fn (array $photo) => $photo['can_review']);
+            // Only draft photos: the officer has not submitted the module yet.
+            $draft = $this->onlyDrafts($customer, $key);
 
             $modules[] = [
                 'key' => $key,
@@ -58,6 +61,8 @@ class PhotoReviewPageService
                 'badge' => match (true) {
                     $completed => ['text' => '✅ Tracer Approved', 'color' => 'success'],
                     ! $available => ['text' => '🔒 Locked - Complete previous steps first', 'color' => 'neutral'],
+                    $draft => ['text' => '📝 Draft - belum disubmit petugas', 'color' => 'neutral'],
+                    $this->record($customer, $key) === null => ['text' => 'Belum ada data', 'color' => 'neutral'],
                     default => ['text' => '⏳ Pending Review', 'color' => 'warning'],
                 },
                 'can_approve_all' => $available && ! $completed && ($hasPhotosToApprove || $hasPendingBa),
@@ -65,7 +70,7 @@ class PhotoReviewPageService
                 'info' => null,
                 'materials' => null,
                 'photos' => $photos,
-                'empty_text' => 'Foto akan muncul setelah petugas mengupload',
+                'empty_text' => $draft ? 'Petugas belum submit modul ini; foto muncul setelah disubmit.' : 'Foto akan muncul setelah petugas mengupload',
             ];
         }
 
@@ -264,8 +269,14 @@ class PhotoReviewPageService
      */
     private function tracerPhotos(CalonPelanggan $customer, string $module, bool $available, bool $canReplace): array
     {
+        // Draft photos are not submitted yet (the officer has not sent the module): not shown,
+        // and a module with only drafts shows no slots at all (nothing to review or reject).
+        if ($this->onlyDrafts($customer, $module)) {
+            return [];
+        }
         $uploaded = PhotoApproval::where('module_name', $module)
             ->where('reff_id_pelanggan', $customer->reff_id_pelanggan)
+            ->where('photo_status', '!=', 'draft')
             ->with(['tracerUser', 'cgpUser'])
             ->orderBy('photo_field_name')
             ->get();
@@ -287,6 +298,7 @@ class PhotoReviewPageService
         return array_map(function (array $row) use ($available, $canReplace) {
             $approved = $row['tracer']['approved_at'] !== null;
             $rejectedNotUpdated = $row['tracer']['rejected_at'] !== null && ! $row['updated_after_rejection'];
+            // A draft photo is not submitted yet (the officer has not sent the module): not reviewable.
 
             return [
                 ...$row,
@@ -342,6 +354,8 @@ class PhotoReviewPageService
         $label = $slot['label'] ?? config('aergas_photos.modules.'.strtoupper($module).".slots.{$field}.label") ?? Str::headline($field);
         $url = $photo ? (trim((string) $photo->photo_url) ?: null) : null;
         $mime = strtolower((string) $photo?->getAttribute('mime_type'));
+        $isPdf = $url !== null && (str_contains($mime, 'pdf') || str_contains(strtolower($url), '.pdf'));
+        $thumb = $url !== null ? app(PhotoThumbnailService::class)->url($photo) : null;
 
         return [
             'id' => $photo?->id,
@@ -351,7 +365,9 @@ class PhotoReviewPageService
             'required' => (bool) ($slot['required'] ?? false),
             'placeholder' => $photo === null,
             'url' => $url,
-            'is_pdf' => $url !== null && (str_contains($mime, 'pdf') || str_contains(strtolower($url), '.pdf')),
+            // A PDF has an image thumbnail only when one was made; the PDF itself is no thumbnail.
+            'thumb_url' => $isPdf && $thumb === $url ? null : $thumb,
+            'is_pdf' => $isPdf,
             'status' => $photo?->photo_status,
             'tracer' => $this->decision($photo?->tracer_approved_at, $photo?->tracer_rejected_at, $photo?->tracerUser, $photo?->tracer_notes),
             'cgp' => $this->decision($photo?->cgp_approved_at, $photo?->cgp_rejected_at, $photo?->cgpUser, $photo?->cgp_notes),
@@ -368,6 +384,16 @@ class PhotoReviewPageService
             'user' => $user?->name,
             'notes' => $notes ?: null,
         ];
+    }
+
+    /** The module has uploaded photos, all still drafts: the officer has not submitted it. */
+    private function onlyDrafts(CalonPelanggan $customer, string $module): bool
+    {
+        $statuses = PhotoApproval::where('module_name', $module)
+            ->where('reff_id_pelanggan', $customer->reff_id_pelanggan)
+            ->distinct()->pluck('photo_status');
+
+        return $statuses->isNotEmpty() && $statuses->every(fn ($status) => $status === 'draft');
     }
 
     private function record(CalonPelanggan $customer, string $module): ?BaseModuleModel
@@ -427,7 +453,8 @@ class PhotoReviewPageService
             'date_label' => $dateField[1],
             'date' => $date?->translatedFormat('d F Y'),
             'date_relative' => $date?->diffForHumans(),
-            'status' => $record->status,
+            // module_status: the legacy status column stays draft through the review.
+            'status' => $record->module_status,
             'created_at' => $record->created_at?->format('d/m/Y H:i'),
             'created_at_relative' => $record->created_at?->diffForHumans(),
         ];

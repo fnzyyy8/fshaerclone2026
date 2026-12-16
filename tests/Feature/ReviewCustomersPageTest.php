@@ -138,8 +138,13 @@ class ReviewCustomersPageTest extends TestCase
                 ->where('customers.data.1.modules.0.rejections.0.notes', 'Buram')
                 ->where('customers.data.1.modules.0.rejections.0.user_name', 'User cgp'));
 
+        // Only the customer waiting for the CGP: 950021 is approved apart from a photo the CGP
+        // rejected, which goes back to the officer.
         $this->visit($cgp, '/approvals/cgp/customers?status=sk_ready')
-            ->assertInertia(fn (Assert $page) => $page->has('customers.data', 2)->where('filters.status', 'sk_ready'));
+            ->assertInertia(fn (Assert $page) => $page
+                ->has('customers.data', 1)
+                ->where('customers.data.0.reff_id_pelanggan', '950022')
+                ->where('filters.status', 'sk_ready'));
     }
 
     public function test_the_review_links_open_the_photo_review_page(): void
