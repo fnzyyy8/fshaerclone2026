@@ -8,7 +8,7 @@ import { useToast } from '@/shared/composables/useToast';
 // pick document types, preview them one by one, then download.
 
 /** Posts a hidden form so the browser downloads the server's file response. */
-function postDownload(url: string, fields: Record<string, string[]>): void {
+export function postDownload(url: string, fields: Record<string, string[]>): void {
     const form = document.createElement('form');
     form.method = 'POST';
     form.action = url;

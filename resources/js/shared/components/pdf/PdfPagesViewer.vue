@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { mdiAlertOutline, mdiInformationOutline } from '@mdi/js';
+import { mdiAlertOutline, mdiInformationOutline, mdiLockOutline } from '@mdi/js';
 import { onBeforeUnmount, ref, watch } from 'vue';
 import { loadPdfjs } from '@/shared/utils/pdfjs-loader';
 
@@ -19,6 +19,8 @@ const loading = ref(false);
 const fallbackUrl = ref<string | null>(null);
 const warning = ref<string | null>(null);
 const emptyFields = ref<string[]>([]);
+/** When the document was frozen after all signatures (X-Document-Frozen-At). */
+const frozenAt = ref<string | null>(null);
 
 let token = 0;
 
@@ -26,6 +28,7 @@ function clear(): void {
     fallbackUrl.value = null;
     warning.value = null;
     emptyFields.value = [];
+    frozenAt.value = null;
     pages.value?.replaceChildren();
 }
 
@@ -50,6 +53,7 @@ async function render(src: string): Promise<void> {
         }
         if (!response.ok) throw new Error(`HTTP ${response.status}`);
         emptyFields.value = parseEmptyFields(response.headers.get('X-Document-Empty-Fields'));
+        frozenAt.value = response.headers.get('X-Document-Frozen-At');
         const data = new Uint8Array(await response.arrayBuffer());
         if (mine !== token) return;
 
@@ -85,6 +89,10 @@ function placeholder(field: string): string {
     return `{{${field}}}`;
 }
 
+function formatFrozenAt(iso: string): string {
+    return new Date(iso).toLocaleString('id-ID', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+}
+
 function parseEmptyFields(header: string | null): string[] {
     try {
         const list: unknown = header ? JSON.parse(decodeURIComponent(header)) : [];
@@ -117,7 +125,18 @@ defineExpose({ url: fallbackUrl, warning });
             </v-alert>
         </div>
         <v-alert
-            v-if="emptyFields.length && !loading && !warning"
+            v-if="frozenAt && !loading && !warning"
+            type="success"
+            variant="tonal"
+            density="compact"
+            :icon="mdiLockOutline"
+            class="sticky top-0 z-[5] m-2 bg-white text-xs sm:m-4 sm:text-sm"
+        >
+            Dokumen final, dikunci {{ formatFrozenAt(frozenAt) }} saat tanda tangan lengkap. Template atau data yang berubah tidak
+            mengubahnya; batalkan tanda tangan untuk membuat ulang.
+        </v-alert>
+        <v-alert
+            v-else-if="emptyFields.length && !loading && !warning"
             type="info"
             variant="tonal"
             density="compact"

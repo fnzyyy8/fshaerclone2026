@@ -4,22 +4,24 @@ import type { CustomerPermissions } from '@/domains/customers/types/customer';
 
 // "Aksi" menu and "Tambah Calon Pelanggan" button of the customers list header.
 
-const props = defineProps<{ can: CustomerPermissions; selecting: boolean }>();
+// disabled: the list is loading (usePageLoading).
+const props = defineProps<{ can: CustomerPermissions; selecting: boolean; disabled?: boolean }>();
 const emit = defineEmits<{ documents: []; export: [] }>();
 
-const hasMenu = props.can.docTypes.length > 0 || props.can.export || props.can.import;
+const canDownload = props.can.download && props.can.docTypes.length > 0;
+const hasMenu = canDownload || props.can.export || props.can.import;
 </script>
 
 <template>
     <div class="flex flex-wrap items-center gap-2">
         <v-btn v-if="selecting" variant="tonal" color="neutral" :prepend-icon="mdiClose" @click="emit('documents')">Batal</v-btn>
 
-        <v-menu v-if="hasMenu" location="bottom end" offset="8">
+        <v-menu v-if="hasMenu" location="bottom end" offset="8" :disabled="disabled">
             <template #activator="{ props: activator }">
-                <v-btn v-bind="activator" variant="outlined" color="neutral" :prepend-icon="mdiDotsVertical" :append-icon="mdiChevronDown">Aksi</v-btn>
+                <v-btn v-bind="activator" variant="outlined" color="neutral" :prepend-icon="mdiDotsVertical" :append-icon="mdiChevronDown" :disabled="disabled">Aksi</v-btn>
             </template>
             <v-list density="compact" min-width="224" class="action-menu">
-                <v-list-item v-if="can.docTypes.length && !selecting" title="Download Dokumen" :prepend-icon="mdiFileDownload" base-color="primary" @click="emit('documents')" />
+                <v-list-item v-if="canDownload && !selecting" title="Download Dokumen" :prepend-icon="mdiFileDownload" base-color="primary" @click="emit('documents')" />
                 <v-list-item v-if="can.export" title="Export" :prepend-icon="mdiFileExcel" base-color="success" @click="emit('export')" />
                 <v-list-item v-if="can.import" href="/imports/calon-pelanggan" title="Import Excel" :prepend-icon="mdiFileImport" base-color="#9333ea" />
             </v-list>

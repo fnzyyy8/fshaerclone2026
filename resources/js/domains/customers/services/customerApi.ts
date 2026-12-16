@@ -19,10 +19,26 @@ export function fetchAllCustomerIds(filters: Partial<CustomerFilters>) {
     );
 }
 
+/** Download Advance: per document / photo key, how many of the chosen customers have it. */
+export function fetchDownloadAvailability(ids: string[]) {
+    return api<{ docs?: Record<string, number>; photos?: Record<string, number> }>(
+        { method: 'post', url: '/customers/documents/availability', data: { ids } },
+        'Gagal memeriksa ketersediaan dokumen',
+    );
+}
+
 export function validateCustomerWithNotes(reffId: string, notes: string) {
     return api({ method: 'post', url: `/customers/${encodeURIComponent(reffId)}/validate`, data: { notes } }, 'Gagal memvalidasi calon pelanggan');
 }
 
 export function rejectCustomer(reffId: string, notes: string) {
     return api({ method: 'post', url: `/customers/${encodeURIComponent(reffId)}/reject`, data: { notes } }, 'Gagal menolak calon pelanggan');
+}
+
+/** Super admin: deletes every documentation photo of the customer's SK / SR / Gas In. */
+export function cancelDocumentation(reffId: string, module: 'sk' | 'sr' | 'gas_in', reason: string) {
+    return api(
+        { method: 'post', url: `/customers/${encodeURIComponent(reffId)}/documentation/${module}/cancel`, data: { reason } },
+        'Gagal membatalkan dokumentasi',
+    );
 }

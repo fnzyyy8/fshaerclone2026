@@ -34,6 +34,8 @@ export type CustomerListItem = {
     sk_data: ModuleSummary | null;
     sr_data: ModuleSummary | null;
     gas_in_data: ModuleSummary | null;
+    /** Has a module approved by Tracer then CGP: selectable in Download Dokumen. */
+    downloadable: boolean;
 };
 
 export interface CustomerStats {
@@ -56,10 +58,20 @@ export interface CustomerFilters extends Record<string, string> {
     per_page: string;
 }
 
-export type DocType = 'gas_in' | 'mgrt' | 'ba_sk' | 'isometrik_sk' | 'isometrik_sr';
+export type DocType = 'gas_in' | 'mgrt' | 'ba_sr' | 'ba_sk' | 'isometrik_sk' | 'isometrik_sr';
+
+/** CustomerDownloadService::photoOptions(): photo slots per module the user may download. */
+export interface PhotoDownloadOption {
+    module: string;
+    label: string;
+    slots: { key: string; label: string; isometric: boolean }[];
+}
 
 export interface CustomerPermissions {
     docTypes: DocType[];
+    /** Bulk / advanced document download (admin, CGP, super admin). */
+    download: boolean;
+    photoOptions: PhotoDownloadOption[];
     import: boolean;
     export: boolean;
     create: boolean;
@@ -88,6 +100,10 @@ export type CustomerDetail = Omit<CustomerListItem, 'validated_by_name'> & {
 export interface ModuleLink {
     id: number;
     status: string;
+    /** Photo approvals of the record (documentation photos). */
+    photos: number;
+    /** Still has photos, BA signatures or an isometric drawing (cancel before deleting). */
+    documented: boolean;
 }
 
 export type CustomerModules = Record<'sk' | 'sr' | 'gas_in', ModuleLink | null>;
@@ -114,6 +130,8 @@ export interface CustomerDetailPermissions {
     delete: boolean;
     copyWhatsapp: boolean;
     cancelSignature: boolean;
+    /** Super admin: delete every documentation photo of SK / SR / Gas In. */
+    cancelDocumentation: boolean;
     createSk: boolean;
     createSr: boolean;
     createGasIn: boolean;

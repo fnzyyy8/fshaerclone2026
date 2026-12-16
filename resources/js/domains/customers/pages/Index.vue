@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import { mdiAccountCheck, mdiAccountClock, mdiAccountGroup, mdiCheckCircle, mdiCloseCircle, mdiFormatListChecks } from '@mdi/js';
 import {Head, router, setLayoutProps} from '@inertiajs/vue3';
-import {computed} from 'vue';
+import {computed, ref} from 'vue';
 import CustomerListActions from '@/domains/customers/components/CustomerListActions.vue';
 import CustomerRowMenu from '@/domains/customers/components/CustomerRowMenu.vue';
+import AdvancedDownloadDialog from '@/domains/customers/components/AdvancedDownloadDialog.vue';
 import DocumentPreviewModal from '@/domains/customers/components/DocumentPreviewModal.vue';
 import DocumentSelectionBar from '@/domains/customers/components/DocumentSelectionBar.vue';
 import {useDocumentSelection} from '@/domains/customers/composables/useDocumentSelection';
@@ -29,6 +30,7 @@ import PageHeader from '@/shared/components/ui/PageHeader.vue';
 import StatCard from '@/shared/components/ui/StatCard.vue';
 import {useConfirm} from '@/shared/composables/useConfirm';
 import {useListFilters} from '@/shared/composables/useListFilters';
+import {usePageLoading} from '@/shared/composables/usePageLoading';
 import {useToast} from '@/shared/composables/useToast';
 import type {Paginator} from '@/shared/types/pagination';
 import {useRealtimeRefresh} from "@/shared/composables/useRealtimeRefresh.ts";
@@ -57,10 +59,15 @@ const defaults: CustomerFilters = {
     per_page: ''
 };
 const {filters, goToPage, reset} = useListFilters<CustomerFilters>('/customers', defaults, props.filters, 500);
+// Menus wait while the list loads or an action runs (usePageLoading).
+const {loading, track} = usePageLoading();
 const {confirm} = useConfirm();
 const toast = useToast();
 
 const selection = useDocumentSelection(props.can.docTypes, () => filters);
+const advancedOpen = ref(false);
+// Only customers with a module approved by Tracer then CGP have documents to download.
+const downloadableRows = computed(() => props.customers.data.filter((c) => c.downloadable));
 
 const statusOptions = [
     {value: 'pending', label: 'Pending'},
@@ -101,7 +108,7 @@ const columns = computed<DataTableColumn[]>(() => [
 ]);
 
 const pageSelected = computed(
-    () => props.customers.data.length > 0 && props.customers.data.every((c) => selection.isSelected(c.reff_id_pelanggan)),
+    () => downloadableRows.value.length > 0 && downloadableRows.value.every((c) => selection.isSelected(c.reff_id_pelanggan)),
 );
 
 function reloadList(): void {
@@ -112,7 +119,7 @@ useRealtimeRefresh('customers', '.customers.changed', reloadList)
 
 async function validate(customer: CustomerListItem): Promise<void> {
     if (!(await confirm({text: `Validasi pelanggan ${customer.nama_pelanggan}?`}))) return;
-    const result = await validateCustomer(customer.reff_id_pelanggan);
+    const result = await track(() => validateCustomer(customer.reff_id_pelanggan));
     if (result.success) {
         toast.success('Pelanggan berhasil divalidasi');
         reloadList();
@@ -130,7 +137,7 @@ async function destroy(customer: CustomerListItem): Promise<void> {
         variant: 'danger',
     });
     if (!ok) return;
-    const result = await deleteCustomer(customer.reff_id_pelanggan);
+    const result = await track(() => deleteCustomer(customer.reff_id_pelanggan));
     if (result.success) {
         toast.success(result.message ?? 'Calon pelanggan berhasil dihapus.');
         reloadList();
@@ -163,6 +170,7 @@ function exportData(): void {
                 <CustomerListActions
                     :can="can"
                     :selecting="selection.active.value"
+                    :disabled="loading"
                     @documents="selection.toggleMode"
                     @export="exportData"
                 />
@@ -184,13 +192,15 @@ function exportData(): void {
                           aria-label="Progress"/>
         </FilterBar>
 
-        <DataTable :columns="columns" :paginator="customers" row-key="reff_id_pelanggan"
+        <DataTable :columns="columns" :paginator="customers" row-key="reff_id_pelanggan" :loading="loading"
                    :sort="{by: filters.sort_by, direction: filters.sort_direction}"
                    :per-page-options="[5, 15, 25, 50]"
                    @page="goToPage" @sort="applySort" @per-page="applyPerPage"
                    empty-title="Belum ada calon pelanggan" empty-description="Coba ubah kata kunci atau filter.">
             <template #cell-select="{ row }">
                 <v-checkbox-btn :model-value="selection.isSelected(row.reff_id_pelanggan)" color="primary" density="compact"
+                                :disabled="!row.downloadable"
+                                :title="row.downloadable ? undefined : 'Belum ada modul yang di-approve Tracer lalu CGP'"
                                 @update:model-value="selection.toggle(row)"/>
             </template>
             <template #cell-reff="{ row }">
@@ -256,18 +266,21 @@ function exportData(): void {
             </template>
             <template #cell-actions="{ row }">
                 <div class="inline-flex items-center gap-1">
-                    <CustomerRowMenu :customer="row" :can="can" @validate="validate(row)" @delete="destroy(row)"
+                    <CustomerRowMenu :customer="row" :can="can" :disabled="loading" @validate="validate(row)" @delete="destroy(row)"
                                      @copy-whatsapp="copyWhatsapp(row)"/>
                 </div>
             </template>
             <template #head-select>
                 <v-checkbox-btn :model-value="pageSelected" color="primary" density="compact" aria-label="Pilih semua di halaman ini"
-                                @update:model-value="(checked) => selection.setMany(customers.data, !!checked)"/>
+                                @update:model-value="(checked) => selection.setMany(downloadableRows, !!checked)"/>
             </template>
         </DataTable>
     </div>
 
-    <DocumentSelectionBar v-if="selection.active.value" :state="selection" :allowed-types="can.docTypes"
-                          @select-page="selection.setMany(customers.data, true)"/>
+    <DocumentSelectionBar v-if="selection.active.value" :state="selection" :allowed-types="can.docTypes" :can-advanced="can.download"
+                          :disabled="loading"
+                          @select-page="selection.setMany(downloadableRows, true)" @advanced="advancedOpen = true"/>
+    <AdvancedDownloadDialog v-if="can.download" v-model:open="advancedOpen" :ids="selection.ids.value"
+                            :doc-types="can.docTypes" :photo-options="can.photoOptions"/>
     <DocumentPreviewModal :state="selection"/>
 </template>

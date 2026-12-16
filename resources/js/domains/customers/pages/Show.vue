@@ -1,13 +1,14 @@
 <script setup lang="ts">
 import { mdiCheck, mdiClose, mdiDelete, mdiEye, mdiPencil, mdiWhatsapp } from '@mdi/js';
 import { Head, router, setLayoutProps } from '@inertiajs/vue3';
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
+import CancelDocumentationDialog from '@/domains/customers/components/CancelDocumentationDialog.vue';
 import CustomerInfoCard from '@/domains/customers/components/CustomerInfoCard.vue';
 import CustomerModuleStatus from '@/domains/customers/components/CustomerModuleStatus.vue';
 import CustomerProgress from '@/domains/customers/components/CustomerProgress.vue';
 import CustomerReviewDialog from '@/domains/customers/components/CustomerReviewDialog.vue';
 import GasInBaPreviewModal from '@/domains/customers/components/GasInBaPreviewModal.vue';
-import { deleteCustomer, rejectCustomer, validateCustomerWithNotes } from '@/domains/customers/services/customerApi';
+import { cancelDocumentation, deleteCustomer, rejectCustomer, validateCustomerWithNotes } from '@/domains/customers/services/customerApi';
 import type { CustomerActivity, CustomerDetail, CustomerDetailPermissions, CustomerDetailStats, CustomerModules } from '@/domains/customers/types/customer';
 import { customerStatusClass } from '@/domains/customers/utils/customer-format';
 import { buildWhatsappMessage, copyText } from '@/domains/customers/utils/whatsapp-message';
@@ -37,6 +38,10 @@ const { requireSignatureAndRun } = useBaSignature();
 const reviewMode = ref<'validate' | 'reject' | null>(null);
 const reviewing = ref(false);
 const baPreviewOpen = ref(false);
+const cancelModule = ref<keyof CustomerModules | null>(null);
+const cancelling = ref(false);
+const moduleLabels: Record<keyof CustomerModules, string> = { sk: 'SK', sr: 'SR', gas_in: 'Gas In' };
+const cancelModuleName = computed(() => (cancelModule.value ? moduleLabels[cancelModule.value] : null));
 
 const contact = 'flex items-center gap-3 rounded-lg p-3 transition-colors';
 
@@ -72,6 +77,22 @@ async function submitReview(notes: string): Promise<void> {
     }
     reviewMode.value = null;
     toast.success(result.message ?? (isReject ? 'Calon pelanggan berhasil ditolak' : 'Calon pelanggan berhasil divalidasi'));
+    router.reload();
+}
+
+async function submitCancelDocumentation(reason: string): Promise<void> {
+    if (!cancelModule.value) return;
+
+    cancelling.value = true;
+    const result = await cancelDocumentation(props.customer.reff_id_pelanggan, cancelModule.value, reason);
+    cancelling.value = false;
+
+    if (!result.success) {
+        toast.error(result.message ?? 'Gagal membatalkan dokumentasi.');
+        return;
+    }
+    cancelModule.value = null;
+    toast.success(result.message ?? 'Dokumentasi dibatalkan.');
     router.reload();
 }
 
@@ -147,6 +168,8 @@ async function remove(): Promise<void> {
                     :reff-id="customer.reff_id_pelanggan"
                     :modules="modules"
                     :can-create="{ sk: can.createSk, sr: can.createSr, gas_in: can.createGasIn }"
+                    :can-cancel="can.cancelDocumentation"
+                    @cancel="cancelModule = $event"
                 />
                 <SectionCard v-if="activities.length" title="Aktivitas Terbaru">
                     <ul class="space-y-3">
@@ -192,6 +215,13 @@ async function remove(): Promise<void> {
         </div>
 
         <CustomerReviewDialog :mode="reviewMode" :processing="reviewing" @close="reviewMode = null" @submit="submitReview" />
+        <CancelDocumentationDialog
+            :module-name="cancelModuleName"
+            :photos="cancelModule ? (modules[cancelModule]?.photos ?? 0) : 0"
+            :processing="cancelling"
+            @close="cancelModule = null"
+            @submit="submitCancelDocumentation"
+        />
         <GasInBaPreviewModal v-model:open="baPreviewOpen" :reff-id="customer.reff_id_pelanggan" :subtitle="`${customer.display_reff_id} - ${customer.nama_pelanggan}`" />
     </div>
 </template>

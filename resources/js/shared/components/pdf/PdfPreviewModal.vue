@@ -2,6 +2,7 @@
 import { mdiClose, mdiDownload, mdiFilePdfBox, mdiOpenInNew } from '@mdi/js';
 import PdfPagesViewer from '@/shared/components/pdf/PdfPagesViewer.vue';
 import BaseModal from '@/shared/components/ui/BaseModal.vue';
+import { pdfTabUrl } from '@/shared/utils/pdf-tab';
 
 // Full-height viewer for one PDF document (a Berita Acara, a template preview, ...):
 // every page drawn sharp by PdfPagesViewer, with a header holding the title, an optional
@@ -40,7 +41,7 @@ const open = defineModel<boolean>('open', { required: true });
                 <div class="flex shrink-0 items-center gap-1 sm:gap-2">
                     <v-btn
                         v-if="openInNewTab && src"
-                        :href="src"
+                        :href="pdfTabUrl(src, title)"
                         target="_blank"
                         rel="noopener"
                         variant="text"
@@ -55,6 +56,7 @@ const open = defineModel<boolean>('open', { required: true });
                     <v-btn
                         v-if="downloadUrl"
                         :href="downloadUrl"
+                        download
                         color="primary"
                         variant="flat"
                         size="small"

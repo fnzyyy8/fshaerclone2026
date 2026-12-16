@@ -118,6 +118,23 @@ class IsometricDrawingController extends Controller
      */
     public function pdf(Request $request, string $reffId, string $module)
     {
+        [$pdf, $filename] = $this->buildPdf($reffId, $module);
+
+        if ($request->boolean('download')) {
+            return $pdf->download($filename);
+        }
+
+        return $pdf->stream($filename);
+    }
+
+    /**
+     * The engineering sheet of a customer's SK / SR isometric drawing, with its file name.
+     * Also used for the customers' bulk document downloads (CustomerDocumentService).
+     *
+     * @return array{0: \Barryvdh\DomPDF\PDF, 1: string}
+     */
+    public function buildPdf(string $reffId, string $module): array
+    {
         $module = strtolower($module);
         if (! in_array($module, ['sk', 'sr'], true)) {
             abort(404, 'Modul isometrik tidak valid.');
@@ -186,18 +203,15 @@ class IsometricDrawingController extends Controller
             'officerSignedAt' => $offSig?->signed_at,
             'checkedByName' => $checkedByName,
             'approvedByName' => $approvedByName,
-            'pgnSolutionLogoPath' => public_path('assets/PGN_Solution_Logo.png'),
-            'pertaminaLogoPath' => public_path('assets/PGN.png'),
+            // 600px-wide copies: dompdf took over 2 s to decode the full-size transparent PNGs.
+            'pgnSolutionLogoPath' => public_path('assets/pdf/PGN_Solution_Logo.png'),
+            'pertaminaLogoPath' => public_path('assets/pdf/PGN.png'),
         ]);
 
         $pdf->setPaper('A4', 'landscape');
         $filename = sprintf('ISOMETRIK_%s_%s.pdf', strtoupper($module), $customer->reff_id_pelanggan);
 
-        if ($request->boolean('download')) {
-            return $pdf->download($filename);
-        }
-
-        return $pdf->stream($filename);
+        return [$pdf, $filename];
     }
 
     /**

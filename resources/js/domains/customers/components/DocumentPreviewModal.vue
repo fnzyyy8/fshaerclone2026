@@ -1,16 +1,13 @@
 <script setup lang="ts">
-import { ref, watch } from 'vue';
 import type { useDocumentSelection } from '@/domains/customers/composables/useDocumentSelection';
 import { docTypeMeta } from '@/domains/customers/utils/customer-format';
+import PdfPagesViewer from '@/shared/components/pdf/PdfPagesViewer.vue';
 import BaseModal from '@/shared/components/ui/BaseModal.vue';
 
 // Tabbed preview of the selected documents, one customer at a time.
 
 const props = defineProps<{ state: ReturnType<typeof useDocumentSelection> }>();
 const { preview, previewUrl, ids, selected, docTypes, downloadTab, downloadAll } = props.state;
-
-const loading = ref(true);
-watch(previewUrl, () => (loading.value = true));
 
 function go(index: number): void {
     if (index >= 0 && index < ids.value.length) preview.value.index = index;
@@ -52,11 +49,9 @@ function go(index: number): void {
                     />
                 </v-list>
             </aside>
-            <div class="relative min-w-0 flex-1 bg-gray-100">
-                <div v-if="loading" class="absolute inset-0 flex items-center justify-center bg-white/70 text-sm text-gray-600">
-                    <i class="fas fa-spinner mr-2 animate-spin"></i>Loading PDF...
-                </div>
-                <iframe v-if="previewUrl" :key="previewUrl" :src="previewUrl" class="h-full w-full" title="Preview dokumen" @load="loading = false"></iframe>
+            <!-- PdfPagesViewer also shows the warning when the project has no BA template yet. -->
+            <div class="min-w-0 flex-1 overflow-y-auto bg-gray-100">
+                <PdfPagesViewer :src="previewUrl || null" />
             </div>
         </div>
 

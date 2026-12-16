@@ -8,16 +8,18 @@ use App\Http\Controllers\Web\BaTemplateController;
 use App\Http\Controllers\Web\BroadcastController;
 use App\Http\Controllers\Web\CalonPelangganController;
 use App\Http\Controllers\Web\CgpApprovalController;
-// use App\Http\Controllers\Web\CgpJalurApprovalController;
 use App\Http\Controllers\Web\CgpReviewController;
+// use App\Http\Controllers\Web\CgpJalurApprovalController;
 use App\Http\Controllers\Web\ComprehensiveReportController;
 use App\Http\Controllers\Web\DashboardController;
+use App\Http\Controllers\Web\DriveConnectionController;
 use App\Http\Controllers\Web\GasInController;
 use App\Http\Controllers\Web\GasInDataController;
 use App\Http\Controllers\Web\GoogleMapTilesController;
-// use App\Http\Controllers\Web\HseDailyReportController;
 use App\Http\Controllers\Web\ImportController;
+// use App\Http\Controllers\Web\HseDailyReportController;
 use App\Http\Controllers\Web\IsometricDrawingController;
+use App\Http\Controllers\Web\MapFeatureController;
 // use App\Http\Controllers\Web\JalurClusterController;
 // use App\Http\Controllers\Web\JalurController;
 // use App\Http\Controllers\Web\JalurFittingTypeController;
@@ -30,9 +32,9 @@ use App\Http\Controllers\Web\IsometricDrawingController;
 // use App\Http\Controllers\Web\JalurLoweringImportController;
 // use App\Http\Controllers\Web\JalurMc0ImportController;
 // use App\Http\Controllers\Web\JalurTestPackageController;
-use App\Http\Controllers\Web\MapFeatureController;
 use App\Http\Controllers\Web\ModuleSelectorController;
 use App\Http\Controllers\Web\NotificationController;
+use App\Http\Controllers\Web\PdfViewController;
 use App\Http\Controllers\Web\PhotoApprovalController;
 use App\Http\Controllers\Web\ProjectController;
 use App\Http\Controllers\Web\ReportDashboardController;
@@ -76,6 +78,9 @@ Route::middleware('guest')->group(function () {
 });
 
 Route::middleware(['auth', 'user.active'])->group(function () {
+    // A PDF of this app in a new tab, with the JARS icon (PdfViewController).
+    Route::get('/pdf-view', PdfViewController::class)->name('pdf-view');
+
     Route::get('/setup-tanda-tangan', [UserSignatureController::class, 'setup'])->name('signature.setup');
     Route::post('/setup-tanda-tangan/skip', [UserSignatureController::class, 'skipSetup'])->name('signature.setup.skip');
     Route::get('/pilih-modul', [ModuleSelectorController::class, 'index'])->name('module.selector');
@@ -316,52 +321,32 @@ Route::middleware(['auth', 'user.active'])->group(function () {
             Route::get('/get-all-ids', [CalonPelangganController::class, 'getAllIds'])
                 ->name('get-all-ids');
 
-            // Dokumen per modul: role SK/SR/Gas In hanya dokumen modulnya sendiri
-            Route::middleware('role:gas_in,cgp,admin,super_admin,tracer')->group(function () {
-                // BA Gas In Routes
-                Route::get('/download-bulk-ba', [CalonPelangganController::class, 'downloadBulkBeritaAcara'])
-                    ->name('download-bulk-ba');
-                Route::get('/{customer}/berita-acara/preview', [CalonPelangganController::class, 'previewBeritaAcara'])
-                    ->name('berita-acara.preview');
-                Route::get('/{customer}/berita-acara', [CalonPelangganController::class, 'downloadBeritaAcara'])
-                    ->name('berita-acara');
+            // Dokumen per pelanggan (CustomerDocumentService): BA dari template Word proyek,
+            // isometrik dari gambarnya. Akses per jenis: User::allowedDocumentTypes.
+            foreach (['berita-acara' => 'gas_in', 'ba-mgrt' => 'mgrt', 'ba-sr' => 'ba_sr', 'ba-sk' => 'ba_sk', 'isometrik-sk' => 'isometrik_sk', 'isometrik-sr' => 'isometrik_sr'] as $path => $docType) {
+                Route::get("/{customer}/{$path}/preview", [CalonPelangganController::class, 'document'])
+                    ->defaults('docType', $docType)->name("{$path}.preview");
+                Route::get("/{customer}/{$path}", [CalonPelangganController::class, 'document'])
+                    ->defaults('docType', $docType)->defaults('download', true)->name($path);
+            }
+
+            // Download banyak pelanggan sekaligus: admin, CGP, super admin saja (pelanggan dibatasi
+            // ke proyeknya kecuali super admin; dokumen/foto hanya modul yang sudah approve Tracer lalu CGP).
+            Route::middleware('role:admin,cgp,super_admin')->group(function () {
+                Route::get('/download-bulk-ba', [CalonPelangganController::class, 'bulkDocuments'])
+                    ->defaults('docType', 'gas_in')->name('download-bulk-ba');
+                Route::get('/download-bulk-ba-mgrt', [CalonPelangganController::class, 'bulkDocuments'])
+                    ->defaults('docType', 'mgrt')->name('download-bulk-ba-mgrt');
+                Route::post('/documents/bulk-download', [CalonPelangganController::class, 'bulkDocuments'])
+                    ->name('documents.bulk-download');
+                Route::post('/documents/bulk-download-merged', [CalonPelangganController::class, 'bulkDocuments'])
+                    ->defaults('merged', true)->name('documents.bulk-download-merged');
+                // Download Advance: dokumen + foto/isometrik + Excel, per pelanggan / per jenis, ZIP atau PDF gabungan.
+                Route::post('/documents/advanced-download', [CalonPelangganController::class, 'advancedDownload'])
+                    ->name('documents.advanced-download');
+                Route::post('/documents/availability', [CalonPelangganController::class, 'downloadAvailability'])
+                    ->name('documents.availability');
             });
-
-            Route::middleware('role:sr,cgp,admin,super_admin,tracer')->group(function () {
-                // BA MGRT Routes (from SR data)
-                Route::get('/{customer}/ba-mgrt/preview', [CalonPelangganController::class, 'previewBaMgrt'])
-                    ->name('ba-mgrt.preview');
-                Route::get('/{customer}/ba-mgrt', [CalonPelangganController::class, 'downloadBaMgrt'])
-                    ->name('ba-mgrt');
-                Route::get('/download-bulk-ba-mgrt', [CalonPelangganController::class, 'downloadBulkBaMgrt'])
-                    ->name('download-bulk-ba-mgrt');
-
-                // Isometrik SR Routes
-                Route::get('/{customer}/isometrik-sr/preview', [CalonPelangganController::class, 'previewIsometrikSr'])
-                    ->name('isometrik-sr.preview');
-                Route::get('/{customer}/isometrik-sr', [CalonPelangganController::class, 'downloadIsometrikSr'])
-                    ->name('isometrik-sr');
-            });
-
-            Route::middleware('role:sk,cgp,admin,super_admin,tracer')->group(function () {
-                // BA SK Routes
-                Route::get('/{customer}/ba-sk/preview', [CalonPelangganController::class, 'previewBaSk'])
-                    ->name('ba-sk.preview');
-                Route::get('/{customer}/ba-sk', [CalonPelangganController::class, 'downloadBaSk'])
-                    ->name('ba-sk');
-
-                // Isometrik SK Routes
-                Route::get('/{customer}/isometrik-sk/preview', [CalonPelangganController::class, 'previewIsometrikSk'])
-                    ->name('isometrik-sk.preview');
-                Route::get('/{customer}/isometrik-sk', [CalonPelangganController::class, 'downloadIsometrikSk'])
-                    ->name('isometrik-sk');
-            });
-
-            // Multi-Document Bulk Download
-            Route::post('/documents/bulk-download', [CalonPelangganController::class, 'downloadBulkDocuments'])
-                ->name('documents.bulk-download');
-            Route::post('/documents/bulk-download-merged', [CalonPelangganController::class, 'downloadBulkDocumentsMerged'])
-                ->name('documents.bulk-download-merged');
         });
 
         // Detail calon pelanggan (didaftarkan terakhir: pola /{reffId} menangkap segmen huruf besar/angka)
@@ -379,10 +364,13 @@ Route::middleware(['auth', 'user.active'])->group(function () {
             Route::post('/{reffId}/reject', [CalonPelangganController::class, 'rejectCustomer'])
                 ->where('reffId', '[A-Z0-9\-]+')->name('reject');
 
-            // Import Data Calon Pelanggan (Bulk Update)
-            Route::get('/import-bulk-data', [CalonPelangganController::class, 'importBulkDataForm'])->name('import-bulk-data.form');
-            Route::post('/import-bulk-data', [CalonPelangganController::class, 'importBulkData'])->name('import-bulk-data');
         });
+
+        // Batalkan dokumentasi SK / SR / Gas In: hapus semua fotonya (khusus Super Admin)
+        Route::post('/{reffId}/documentation/{module}/cancel', [CalonPelangganController::class, 'cancelDocumentation'])
+            ->middleware('role:super_admin')
+            ->where(['reffId' => '[A-Za-z0-9\-]+', 'module' => 'sk|sr|gas_in'])
+            ->name('documentation.cancel');
 
         // Hapus calon pelanggan (khusus Admin & Super Admin)
         Route::middleware('role:admin,super_admin')->group(function () {
@@ -412,10 +400,10 @@ Route::middleware(['auth', 'user.active'])->group(function () {
             Route::put('/{sk}', [SkDataController::class, 'update'])
                 ->whereNumber('sk')
                 ->name('update');
-            // Admin and super admin only (same as the API), like deleting a customer.
+            // Super admin only (same as the API), once the documentation is cancelled.
             Route::delete('/{sk}', [SkController::class, 'destroy'])
                 ->whereNumber('sk')
-                ->middleware('role:admin,super_admin')
+                ->middleware('role:super_admin')
                 ->name('destroy');
 
             // Photo Management
@@ -491,10 +479,10 @@ Route::middleware(['auth', 'user.active'])->group(function () {
             Route::put('/{sr}', [SrDataController::class, 'update'])
                 ->whereNumber('sr')
                 ->name('update');
-            // Admin and super admin only (same as the API), like deleting a customer.
+            // Super admin only (same as the API), once the documentation is cancelled.
             Route::delete('/{sr}', [SrController::class, 'destroy'])
                 ->whereNumber('sr')
-                ->middleware('role:admin,super_admin')
+                ->middleware('role:super_admin')
                 ->name('destroy');
 
             // Photo Management - DIPERBAIKI: gunakan SrDataController
@@ -560,10 +548,10 @@ Route::middleware(['auth', 'user.active'])->group(function () {
             Route::put('/{gasIn}', [GasInDataController::class, 'update'])
                 ->whereNumber('gasIn')
                 ->name('update');
-            // Admin and super admin only (same as the API), like deleting a customer.
+            // Super admin only (same as the API), once the documentation is cancelled.
             Route::delete('/{gasIn}', [GasInController::class, 'destroy'])
                 ->whereNumber('gasIn')
-                ->middleware('role:admin,super_admin')
+                ->middleware('role:super_admin')
                 ->name('destroy');
             Route::get('/{gasIn}/rejection-details', [GasInDataController::class, 'getRejectionDetails'])
                 ->whereNumber('gasIn')
