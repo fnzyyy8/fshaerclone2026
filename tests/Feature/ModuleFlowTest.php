@@ -90,7 +90,7 @@ class ModuleFlowTest extends TestCase
 
     private function slots(string $configKey): array
     {
-        return array_keys((array) config("aergas_photos.modules.{$configKey}.slots"));
+        return array_keys((array) config("jars_photos.modules.{$configKey}.slots"));
     }
 
     // ---------------- Upload ----------------
@@ -315,10 +315,10 @@ class ModuleFlowTest extends TestCase
         $this->photos('950040', 'sk', ['pneumatic_start'], 'cgp_approved');
         $sk->delete(); // soft delete, as before the fix
 
-        $this->artisan('aergas:purge-deleted-modules', ['--dry-run' => true])->assertSuccessful();
+        $this->artisan('jars:purge-deleted-modules', ['--dry-run' => true])->assertSuccessful();
         $this->assertDatabaseHas('photo_approvals', ['reff_id_pelanggan' => '950040', 'module_name' => 'sk']);
 
-        $this->artisan('aergas:purge-deleted-modules')->assertSuccessful();
+        $this->artisan('jars:purge-deleted-modules')->assertSuccessful();
         $this->assertDatabaseMissing('sk_data', ['id' => $sk->id]);
         $this->assertDatabaseMissing('photo_approvals', ['reff_id_pelanggan' => '950040', 'module_name' => 'sk']);
     }

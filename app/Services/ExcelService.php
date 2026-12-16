@@ -134,7 +134,7 @@ class ExcelService
         return $sheet;
     }
 
-    /** White bold heading on navy in row 1 (the look of every AERGAS export). */
+    /** White bold heading on navy in row 1 (the look of every JARS export). */
     public function styleHeader(Worksheet $sheet, int $columns): void
     {
         $lastColumn = Coordinate::stringFromColumnIndex($columns);

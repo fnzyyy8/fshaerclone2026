@@ -448,7 +448,7 @@ abstract class BaseModuleModel extends Model
     public function getMissingRequiredSlots(): array
     {
         $moduleUpper = strtoupper($this->getModuleName());
-        $configSlots = config("aergas_photos.modules.{$moduleUpper}.slots", []);
+        $configSlots = config("jars_photos.modules.{$moduleUpper}.slots", []);
         $requiredSlots = collect($configSlots)->filter(fn ($slot, $key) => $this->isSlotRequired($key, $slot))->keys();
 
         $existingSlots = $this->photoApprovals()
@@ -463,7 +463,7 @@ abstract class BaseModuleModel extends Model
     public function getSlotCompletionStatus(): array
     {
         $moduleUpper = strtoupper($this->getModuleName());
-        $configSlots = config("aergas_photos.modules.{$moduleUpper}.slots", []);
+        $configSlots = config("jars_photos.modules.{$moduleUpper}.slots", []);
 
         $existingPhotos = $this->photoApprovals()
             ->get()
@@ -503,7 +503,7 @@ abstract class BaseModuleModel extends Model
     public function getCompletionSummary(): array
     {
         $moduleUpper = strtoupper($this->getModuleName());
-        $configSlots = config("aergas_photos.modules.{$moduleUpper}.slots", []);
+        $configSlots = config("jars_photos.modules.{$moduleUpper}.slots", []);
         $requiredSlots = collect($configSlots)->filter(fn ($slot, $key) => $this->isSlotRequired($key, $slot));
         $uploadedSlots = $this->photoApprovals()->count();
         $approvedSlots = $this->photoApprovals()->whereNotNull('cgp_approved_at')->count();
@@ -524,7 +524,7 @@ abstract class BaseModuleModel extends Model
     }
 
     /**
-     * Slots required in config('aergas_photos') that this record does not need
+     * Slots required in config('jars_photos') that this record does not need
      * (e.g. the isometric scan when the isometric is drawn in the editor).
      *
      * @return list<string>
@@ -534,7 +534,7 @@ abstract class BaseModuleModel extends Model
         return [];
     }
 
-    /** @param  array<string, mixed>  $slot  the slot's config('aergas_photos') entry */
+    /** @param  array<string, mixed>  $slot  the slot's config('jars_photos') entry */
     public function isSlotRequired(string $key, array $slot): bool
     {
         return ($slot['required'] ?? false) && ! in_array($key, $this->optionalSlots(), true);

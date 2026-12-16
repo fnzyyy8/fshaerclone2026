@@ -45,10 +45,10 @@ Start pertama butuh beberapa menit (install Composer & npm, migrasi). Setelah se
 
 Akun dan password di atas **hanya untuk lokal**; seeder-nya tidak berjalan di produksi.
 
-Buat database khusus test (sekali saja, test memakai database `aergas_testing`):
+Buat database khusus test (sekali saja, test memakai database `jars_testing`):
 
 ```bash
-docker compose exec jars-db sh -c 'mysql -uroot -p"$MYSQL_ROOT_PASSWORD" -e "CREATE DATABASE IF NOT EXISTS aergas_testing; GRANT ALL ON aergas_testing.* TO \"jars\"@\"%\";"'
+docker compose exec jars-db sh -c 'mysql -uroot -p"$MYSQL_ROOT_PASSWORD" -e "CREATE DATABASE IF NOT EXISTS jars_testing; GRANT ALL ON jars_testing.* TO \"jars\"@\"%\";"'
 ```
 
 Detail Docker lainnya ada di [README-Docker.txt](README-Docker.txt).

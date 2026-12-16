@@ -1,6 +1,6 @@
 <?php
 
-// config/aergas_photos.php - Complete configuration with GAS_IN module
+// config/jars_photos.php - Complete configuration with GAS_IN module
 
 return [
     // File upload limits
@@ -11,7 +11,7 @@ return [
 
     // File naming pattern
     'naming' => [
-        'pattern' => env('AERGAS_PHOTO_NAMING', 'reff_slot_ts'),
+        'pattern' => env('JARS_PHOTO_NAMING', 'reff_slot_ts'),
     ],
 
     // Approval settings

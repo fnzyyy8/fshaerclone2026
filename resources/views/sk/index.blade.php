@@ -12,7 +12,7 @@
           <i class="fas fa-sync-alt"></i>
           <span>Refresh</span>
         </button>
-        <a href="{{ route('sk.create') }}" class="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium bg-aergas-navy text-white rounded-lg hover:bg-aergas-navy-dark transition-colors">
+        <a href="{{ route('sk.create') }}" class="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium bg-jars-navy text-white rounded-lg hover:bg-jars-navy-dark transition-colors">
           <i class="fas fa-plus"></i>
           <span>Buat SK</span>
         </a>
@@ -21,7 +21,7 @@
       <x-slot:mobileActions>
         <a href="{{ route('sk.create') }}"
           class="w-full flex items-center gap-3 px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-100" role="menuitem">
-          <i class="fas fa-plus w-4 text-aergas-navy"></i>
+          <i class="fas fa-plus w-4 text-jars-navy"></i>
           <span>Buat SK</span>
         </a>
         <button type="button" @click="fetchData()"

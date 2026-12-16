@@ -283,7 +283,7 @@ class BaSignatureService
 
         $configKey = strtoupper($module);
         $labels = array_map(
-            fn (string $slot) => config("aergas_photos.modules.{$configKey}.slots.{$slot}.label", $slot),
+            fn (string $slot) => config("jars_photos.modules.{$configKey}.slots.{$slot}.label", $slot),
             $missing,
         );
         $moduleLabel = ['sk' => 'SK', 'sr' => 'SR', 'gas_in' => 'Gas In'][$module];

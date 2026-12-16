@@ -14,7 +14,7 @@
 # Settings (environment, all optional):
 #   UPTIME_URL         page to check            (https://aer.jargas-pgas.my.id/up)
 #   ENV_FILE           .env with the bot token  (<repo root>/.env)
-#   STATE_DIR          where state is kept      (/var/tmp/aergas-uptime)
+#   STATE_DIR          where state is kept      (/var/tmp/jars-uptime)
 #   FAIL_THRESHOLD     failed checks in a row before alerting (2)
 #   REALERT_MINUTES    minutes between repeat alerts while down (30)
 #   TIMEOUT_SECONDS    curl timeout per check   (15)
@@ -27,7 +27,7 @@ set -Euo pipefail
 SCRIPT_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 UPTIME_URL="${UPTIME_URL:-https://aer.jargas-pgas.my.id/up}"
 ENV_FILE="${ENV_FILE:-$SCRIPT_DIR/../../.env}"
-STATE_DIR="${STATE_DIR:-/var/tmp/aergas-uptime}"
+STATE_DIR="${STATE_DIR:-/var/tmp/jars-uptime}"
 FAIL_THRESHOLD="${FAIL_THRESHOLD:-2}"
 REALERT_MINUTES="${REALERT_MINUTES:-30}"
 TIMEOUT_SECONDS="${TIMEOUT_SECONDS:-15}"
@@ -76,7 +76,7 @@ now() { date +%s; }
 stamp() { TZ=Asia/Jakarta date -d "@$1" '+%d %b %Y %H:%M WIB'; }
 
 if [ "${1:-}" = "--test" ]; then
-    send_telegram "🧪 AERGAS uptime check: test message from $(hostname) for $UPTIME_URL" && log "test message sent"
+    send_telegram "🧪 JARS uptime check: test message from $(hostname) for $UPTIME_URL" && log "test message sent"
     exit $?
 fi
 
@@ -99,7 +99,7 @@ code=${code:-000}
 if [ "$code" = "200" ]; then
     if [ "$last_alert" -gt 0 ]; then
         minutes=$(( ($(now) - down_since) / 60 ))
-        send_telegram "✅ AERGAS kembali normal: $UPTIME_URL menjawab 200 lagi ($(stamp "$(now)")), down sekitar $minutes menit." \
+        send_telegram "✅ JARS kembali normal: $UPTIME_URL menjawab 200 lagi ($(stamp "$(now)")), down sekitar $minutes menit." \
             && log "recovery sent" || true
     fi
     echo "0 0 0" > "$STATE_FILE"
@@ -113,7 +113,7 @@ log "check failed: HTTP $code ($fails in a row)"
 if [ "$fails" -ge "$FAIL_THRESHOLD" ] && [ $(( $(now) - last_alert )) -ge $(( REALERT_MINUTES * 60 )) ]; then
     detail="HTTP $code"
     [ "$code" = "000" ] && detail="tidak ada respons (timeout/koneksi gagal)"
-    if send_telegram "🚨 AERGAS DOWN: $UPTIME_URL → $detail
+    if send_telegram "🚨 JARS DOWN: $UPTIME_URL → $detail
 Sejak $(stamp "$down_since"), $fails pengecekan gagal berturut-turut.
 Cek dari $(hostname) (cron host, di luar container)."; then
         last_alert=$(now)

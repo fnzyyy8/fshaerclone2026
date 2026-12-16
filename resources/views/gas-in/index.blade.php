@@ -15,7 +15,7 @@
           <span>Export Excel</span>
         </button>
         <button @click="showDownloadModal = true"
-          class="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium bg-aergas-orange text-white rounded-lg hover:bg-aergas-orange-dark transition-colors whitespace-nowrap">
+          class="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium bg-jars-orange text-white rounded-lg hover:bg-jars-orange-dark transition-colors whitespace-nowrap">
           <i class="fas fa-download"></i>
           <span>Download Foto</span>
         </button>
@@ -25,7 +25,7 @@
           <span>Refresh</span>
         </button>
         <a href="{{ route('gas-in.create') }}"
-          class="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium bg-aergas-navy text-white rounded-lg hover:bg-aergas-navy-dark transition-colors whitespace-nowrap">
+          class="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium bg-jars-navy text-white rounded-lg hover:bg-jars-navy-dark transition-colors whitespace-nowrap">
           <i class="fas fa-plus"></i>
           <span>Buat Gas In</span>
         </a>
@@ -34,7 +34,7 @@
       <x-slot:mobileActions>
         <a href="{{ route('gas-in.create') }}"
           class="w-full flex items-center gap-3 px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-100" role="menuitem">
-          <i class="fas fa-plus w-4 text-aergas-navy"></i>
+          <i class="fas fa-plus w-4 text-jars-navy"></i>
           <span>Buat Gas In</span>
         </a>
         <button type="button" @click="showExportModal = true"
@@ -44,7 +44,7 @@
         </button>
         <button type="button" @click="showDownloadModal = true"
           class="w-full flex items-center gap-3 px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-100 text-left" role="menuitem">
-          <i class="fas fa-download w-4 text-aergas-orange"></i>
+          <i class="fas fa-download w-4 text-jars-orange"></i>
           <span>Download Foto MGRT</span>
         </button>
         <button type="button" @click="fetchData()"

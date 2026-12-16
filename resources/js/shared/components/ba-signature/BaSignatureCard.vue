@@ -39,12 +39,12 @@ const officerLabel = (item: BaSignatureStatus) => item.officer_function_label ||
 const blockedReason = (item: BaSignatureStatus) => item.blocked_reason || 'Belum masuk ke prosesnya atau detail material belum diisi.';
 
 function cardClass(item: BaSignatureStatus): string {
-    if (item.signed) return 'border-aergas-orange/40 bg-emerald-50/30';
+    if (item.signed) return 'border-jars-orange/40 bg-emerald-50/30';
     return item.can_preview_and_sign ? 'border-amber-200 bg-amber-50/40' : 'border-gray-200 bg-gray-50/70';
 }
 
 function badge(item: BaSignatureStatus): { label: string; icon: string; class: string } {
-    if (item.signed) return { label: 'Sudah TTD', icon: 'fa-check-circle', class: 'bg-aergas-orange/15 text-aergas-orange-dark' };
+    if (item.signed) return { label: 'Sudah TTD', icon: 'fa-check-circle', class: 'bg-jars-orange/15 text-jars-orange-dark' };
     if (item.can_preview_and_sign) return { label: 'Wajib TTD', icon: 'fa-clock', class: 'bg-amber-100 text-amber-800' };
     return { label: 'Belum Siap', icon: 'fa-lock', class: 'bg-gray-200 text-gray-600' };
 }
@@ -99,7 +99,7 @@ async function remove(type: string, role: BaSignerRole): Promise<void> {
 <template>
     <v-card v-if="Object.keys(items).length" :class="compact ? 'p-4!' : 'p-6!'" variant="flat" rounded="xl" border class="shadow-xs">
         <div class="mb-4 flex items-center gap-2.5">
-            <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-linear-to-br from-aergas-navy to-aergas-orange text-white">
+            <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-linear-to-br from-jars-navy to-jars-orange text-white">
                 <i class="fas fa-signature"></i>
             </div>
             <div>

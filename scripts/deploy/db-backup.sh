@@ -16,10 +16,10 @@
 # Settings (environment, all optional):
 #   ENV_FILE          .env with DB and Telegram settings  (<repo root>/.env)
 #   TELEGRAM_ENV_FILE .env with the Telegram settings      ($ENV_FILE)
-#   LABEL             app name in Telegram messages      (AERGAS)
+#   LABEL             app name in Telegram messages      (JARS)
 #   BACKUP_DIR        where daily backups are kept       (<repo root>/backups/daily)
 #   KEEP              how many daily backups to keep     (14)
-#   PASSPHRASE_FILE   gpg passphrase for the off-VPS copy ($HOME/.config/aergas-backup/passphrase)
+#   PASSPHRASE_FILE   gpg passphrase for the off-VPS copy ($HOME/.config/jars-backup/passphrase)
 #   MYSQL_SOCKET      MySQL socket on the host           (/var/run/mysqld/mysqld.sock)
 #   MAX_UPLOAD_BYTES  largest copy sent to Telegram      (47185920 = 45 MB; the Bot API limit is 50 MB)
 #   TELEGRAM_API      Bot API base, for testing          (https://api.telegram.org)
@@ -34,10 +34,10 @@ ENV_FILE="${ENV_FILE:-$SCRIPT_DIR/../../.env}"
 # Another app's database can be backed up with its own ENV_FILE while the
 # alerts and copies still go to the monitoring chat set in this .env.
 TELEGRAM_ENV_FILE="${TELEGRAM_ENV_FILE:-$ENV_FILE}"
-LABEL="${LABEL:-AERGAS}"
+LABEL="${LABEL:-JARS}"
 BACKUP_DIR="${BACKUP_DIR:-$SCRIPT_DIR/../../backups/daily}"
 KEEP="${KEEP:-14}"
-PASSPHRASE_FILE="${PASSPHRASE_FILE:-$HOME/.config/aergas-backup/passphrase}"
+PASSPHRASE_FILE="${PASSPHRASE_FILE:-$HOME/.config/jars-backup/passphrase}"
 MYSQL_SOCKET="${MYSQL_SOCKET:-/var/run/mysqld/mysqld.sock}"
 MAX_UPLOAD_BYTES="${MAX_UPLOAD_BYTES:-47185920}"
 TELEGRAM_API="${TELEGRAM_API:-https://api.telegram.org}"

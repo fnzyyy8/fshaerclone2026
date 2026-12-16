@@ -18,7 +18,7 @@ const sizeClass = {
 
 <template>
     <div class="flex flex-col items-center justify-center" role="status">
-        <div class="animate-spin rounded-full border-b-2 border-aergas-navy" :class="sizeClass[size]"></div>
+        <div class="animate-spin rounded-full border-b-2 border-jars-navy" :class="sizeClass[size]"></div>
         <p v-if="label" class="mt-4 text-gray-500">{{ label }}</p>
         <span v-else class="sr-only">Memuat...</span>
     </div>

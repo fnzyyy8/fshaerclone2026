@@ -29,7 +29,7 @@ use ZipArchive;
  */
 class CustomerDownloadService
 {
-    /** PhotoApproval module_name => config key of aergas_photos.modules and label. */
+    /** PhotoApproval module_name => config key of jars_photos.modules and label. */
     public const PHOTO_MODULES = [
         'sk' => ['config' => 'SK', 'label' => 'SK'],
         'sr' => ['config' => 'SR', 'label' => 'SR'],
@@ -137,7 +137,7 @@ class CustomerDownloadService
                 continue;
             }
             $slots = [];
-            foreach ((array) config("aergas_photos.modules.{$meta['config']}.slots", []) as $field => $slot) {
+            foreach ((array) config("jars_photos.modules.{$meta['config']}.slots", []) as $field => $slot) {
                 $isometric = $field === self::ISOMETRIC_SLOT;
                 $slots[] = [
                     'key' => "{$module}:{$field}",

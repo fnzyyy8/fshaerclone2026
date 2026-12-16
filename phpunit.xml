@@ -26,7 +26,7 @@
         <server name="BROADCAST_CONNECTION" value="null" force="true"/>
         <server name="CACHE_STORE" value="array" force="true"/>
         <server name="DB_CONNECTION" value="mysql" force="true"/>
-        <server name="DB_DATABASE" value="aergas_testing" force="true"/>
+        <server name="DB_DATABASE" value="jars_testing" force="true"/>
         <server name="MAIL_MAILER" value="array" force="true"/>
         <server name="QUEUE_CONNECTION" value="sync" force="true"/>
         <server name="SESSION_DRIVER" value="array" force="true"/>

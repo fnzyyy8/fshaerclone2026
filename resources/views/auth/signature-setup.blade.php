@@ -6,7 +6,7 @@
 <div class="max-w-2xl mx-auto px-4 sm:px-6 py-6 sm:py-10">
     <div class="bg-white rounded-xl border border-slate-200 shadow-xs p-5 sm:p-8">
         <div class="flex items-start gap-4 mb-6">
-            <div class="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg bg-aergas-navy/10 text-aergas-navy">
+            <div class="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg bg-jars-navy/10 text-jars-navy">
                 <i class="fas fa-signature text-xl" aria-hidden="true"></i>
             </div>
             <div class="min-w-0 flex-1">
@@ -23,7 +23,7 @@
         <!-- Mode Tabs -->
         <div class="inline-flex p-1 bg-slate-100 rounded-xl mb-5 w-full sm:w-auto" role="tablist" aria-label="Metode tanda tangan">
             <button type="button" id="setupSigTabDrawBtn" role="tab" aria-selected="true"
-                    class="flex-1 sm:flex-initial min-h-[44px] inline-flex items-center justify-center gap-2 px-4 py-2 text-xs sm:text-sm font-semibold rounded-lg bg-white text-aergas-navy shadow-xs transition-all">
+                    class="flex-1 sm:flex-initial min-h-[44px] inline-flex items-center justify-center gap-2 px-4 py-2 text-xs sm:text-sm font-semibold rounded-lg bg-white text-jars-navy shadow-xs transition-all">
                 <i class="fas fa-pen-nib" aria-hidden="true"></i>
                 <span>Gambar Tanda Tangan</span>
             </button>
@@ -64,7 +64,7 @@
 
             <div class="flex flex-col gap-2.5 pt-1">
                 <button type="button" id="setupSigSaveDrawBtn"
-                        class="w-full min-h-[44px] inline-flex items-center justify-center gap-2 px-6 py-2.5 bg-aergas-navy hover:bg-aergas-navy-dark text-white text-sm font-semibold rounded-lg transition-colors disabled:opacity-60">
+                        class="w-full min-h-[44px] inline-flex items-center justify-center gap-2 px-6 py-2.5 bg-jars-navy hover:bg-jars-navy-dark text-white text-sm font-semibold rounded-lg transition-colors disabled:opacity-60">
                     <i class="fas fa-save" aria-hidden="true"></i>
                     <span>Simpan &amp; Lanjutkan ke Modul</span>
                 </button>
@@ -82,9 +82,9 @@
         <div id="setupSigUploadPanel" class="hidden space-y-4">
             <label for="setupSigFileInput"
                    id="setupSigDropzone"
-                   class="flex flex-col items-center justify-center w-full h-48 px-4 border-2 border-dashed border-slate-300 rounded-xl bg-slate-50/60 hover:bg-aergas-light-blue/40 hover:border-aergas-navy cursor-pointer transition-colors text-center">
+                   class="flex flex-col items-center justify-center w-full h-48 px-4 border-2 border-dashed border-slate-300 rounded-xl bg-slate-50/60 hover:bg-jars-light-blue/40 hover:border-jars-navy cursor-pointer transition-colors text-center">
                 <div id="setupSigUploadPrompt" class="flex flex-col items-center">
-                    <i class="fas fa-cloud-upload-alt text-3xl text-aergas-navy mb-2" aria-hidden="true"></i>
+                    <i class="fas fa-cloud-upload-alt text-3xl text-jars-navy mb-2" aria-hidden="true"></i>
                     <p class="text-sm font-medium text-slate-700">Klik untuk pilih file atau seret gambar ke sini</p>
                     <p class="text-xs text-slate-500 mt-1">Format PNG, JPG, JPEG, WEBP (Maksimal 2MB)</p>
                 </div>
@@ -111,7 +111,7 @@
                         <span>Ganti File</span>
                     </button>
                     <button type="button" id="setupSigSaveUploadBtn"
-                            class="w-full flex-1 min-h-[44px] inline-flex items-center justify-center gap-2 px-6 py-2.5 bg-aergas-navy hover:bg-aergas-navy-dark text-white text-sm font-semibold rounded-lg transition-colors disabled:opacity-60">
+                            class="w-full flex-1 min-h-[44px] inline-flex items-center justify-center gap-2 px-6 py-2.5 bg-jars-navy hover:bg-jars-navy-dark text-white text-sm font-semibold rounded-lg transition-colors disabled:opacity-60">
                         <i class="fas fa-upload" aria-hidden="true"></i>
                         <span>Upload &amp; Lanjutkan ke Modul</span>
                     </button>
@@ -196,11 +196,11 @@
         tabUploadBtn.setAttribute('aria-selected', !isDraw ? 'true' : 'false');
 
         tabDrawBtn.className = isDraw
-            ? 'flex-1 sm:flex-initial min-h-[44px] inline-flex items-center justify-center gap-2 px-4 py-2 text-xs sm:text-sm font-semibold rounded-lg bg-white text-aergas-navy shadow-xs transition-all'
+            ? 'flex-1 sm:flex-initial min-h-[44px] inline-flex items-center justify-center gap-2 px-4 py-2 text-xs sm:text-sm font-semibold rounded-lg bg-white text-jars-navy shadow-xs transition-all'
             : 'flex-1 sm:flex-initial min-h-[44px] inline-flex items-center justify-center gap-2 px-4 py-2 text-xs sm:text-sm font-medium rounded-lg text-slate-600 hover:text-slate-900 transition-all';
 
         tabUploadBtn.className = !isDraw
-            ? 'flex-1 sm:flex-initial min-h-[44px] inline-flex items-center justify-center gap-2 px-4 py-2 text-xs sm:text-sm font-semibold rounded-lg bg-white text-aergas-navy shadow-xs transition-all'
+            ? 'flex-1 sm:flex-initial min-h-[44px] inline-flex items-center justify-center gap-2 px-4 py-2 text-xs sm:text-sm font-semibold rounded-lg bg-white text-jars-navy shadow-xs transition-all'
             : 'flex-1 sm:flex-initial min-h-[44px] inline-flex items-center justify-center gap-2 px-4 py-2 text-xs sm:text-sm font-medium rounded-lg text-slate-600 hover:text-slate-900 transition-all';
 
         if (isDraw) {
@@ -455,14 +455,14 @@
 
     dropzone.addEventListener('dragover', (e) => {
         e.preventDefault();
-        dropzone.classList.add('border-aergas-navy', 'bg-aergas-light-blue/40');
+        dropzone.classList.add('border-jars-navy', 'bg-jars-light-blue/40');
     });
     dropzone.addEventListener('dragleave', () => {
-        dropzone.classList.remove('border-aergas-navy', 'bg-aergas-light-blue/40');
+        dropzone.classList.remove('border-jars-navy', 'bg-jars-light-blue/40');
     });
     dropzone.addEventListener('drop', (e) => {
         e.preventDefault();
-        dropzone.classList.remove('border-aergas-navy', 'bg-aergas-light-blue/40');
+        dropzone.classList.remove('border-jars-navy', 'bg-jars-light-blue/40');
         if (e.dataTransfer.files && e.dataTransfer.files[0]) {
             setSelectedFile(e.dataTransfer.files[0]);
         }

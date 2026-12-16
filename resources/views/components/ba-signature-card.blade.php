@@ -156,7 +156,7 @@
      }">
     <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-4">
         <div class="flex items-center gap-2.5">
-            <div class="w-9 h-9 rounded-lg bg-linear-to-br from-aergas-navy to-aergas-orange text-white flex items-center justify-center shrink-0">
+            <div class="w-9 h-9 rounded-lg bg-linear-to-br from-jars-navy to-jars-orange text-white flex items-center justify-center shrink-0">
                 <i class="fas fa-signature"></i>
             </div>
             <div>
@@ -169,14 +169,14 @@
     <div class="grid grid-cols-1 {{ count($initialStatuses) > 1 ? 'md:grid-cols-2' : '' }} gap-4">
         <template x-for="(item, type) in items" :key="type">
             <div class="rounded-xl border p-4 flex flex-col justify-between gap-3 transition-colors"
-                 :class="item.signed ? 'border-aergas-orange/40 bg-emerald-50/30' : (item.can_preview_and_sign ? 'border-amber-200 bg-amber-50/40' : 'border-gray-200 bg-gray-50/70')">
+                 :class="item.signed ? 'border-jars-orange/40 bg-emerald-50/30' : (item.can_preview_and_sign ? 'border-amber-200 bg-amber-50/40' : 'border-gray-200 bg-gray-50/70')">
                 <div class="flex items-start justify-between gap-2">
                     <div class="min-w-0">
                         <div class="font-semibold text-sm text-gray-900" x-text="item.short_label"></div>
                         <div class="text-xs text-gray-600" x-text="item.label"></div>
                     </div>
                     <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold shrink-0"
-                          :class="item.signed ? 'bg-aergas-orange/15 text-aergas-orange-dark' : (item.can_preview_and_sign ? 'bg-amber-100 text-amber-800' : 'bg-gray-200 text-gray-600')">
+                          :class="item.signed ? 'bg-jars-orange/15 text-jars-orange-dark' : (item.can_preview_and_sign ? 'bg-amber-100 text-amber-800' : 'bg-gray-200 text-gray-600')">
                         <i class="fas" :class="item.signed ? 'fa-check-circle' : (item.can_preview_and_sign ? 'fa-clock' : 'fa-lock')"></i>
                         <span x-text="item.signed ? 'Sudah TTD' : (item.can_preview_and_sign ? 'Wajib TTD' : 'Belum Siap')"></span>
                     </span>
@@ -269,7 +269,7 @@
                         <a :href="item.preview_url"
                            target="_blank"
                            rel="noopener"
-                           class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-aergas-navy bg-white border border-aergas-navy/30 rounded-lg hover:bg-aergas-light-blue transition-colors">
+                           class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-jars-navy bg-white border border-jars-navy/30 rounded-lg hover:bg-jars-light-blue transition-colors">
                             <i class="fas fa-eye"></i>
                             Preview BA
                         </a>
@@ -296,7 +296,7 @@
                         <button type="button"
                                 @click="openSign(type)"
                                 class="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold text-white rounded-lg transition-all"
-                                :class="item.signed ? 'bg-aergas-navy hover:bg-aergas-navy-dark' : 'bg-linear-to-r from-aergas-navy to-aergas-orange hover:shadow-sm'">
+                                :class="item.signed ? 'bg-jars-navy hover:bg-jars-navy-dark' : 'bg-linear-to-r from-jars-navy to-jars-orange hover:shadow-sm'">
                             <i class="fas fa-pen-nib"></i>
                             <span x-text="item.signed ? 'Preview & TTD Ulang' : 'Preview & Tanda Tangan'"></span>
                         </button>

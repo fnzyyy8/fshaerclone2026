@@ -65,7 +65,7 @@ return [
         'timeout' => env('EXPO_PUSH_TIMEOUT', 15),
     ],
 
-    'aergas' => [
+    'jars' => [
         'photo_max_size' => env('MAX_FILE_SIZE', 20971520), // 20MB
         'allowed_mime_types' => [
             'image/jpeg',
@@ -75,9 +75,9 @@ return [
             'image/webp',
             'application/pdf',
         ],
-        'sla_tracer_hours' => env('AERGAS_SLA_TRACER_HOURS', 24),
-        'sla_cgp_hours' => env('AERGAS_SLA_CGP_HOURS', 48),
-        'sla_warning_hours' => env('AERGAS_SLA_WARNING_HOURS', 20),
+        'sla_tracer_hours' => env('JARS_SLA_TRACER_HOURS', 24),
+        'sla_cgp_hours' => env('JARS_SLA_CGP_HOURS', 48),
+        'sla_warning_hours' => env('JARS_SLA_WARNING_HOURS', 20),
     ],
 
     // Word (.docx) to PDF conversion with LibreOffice (App\Services\GotenbergService).

@@ -87,10 +87,10 @@ function previewPdf(): void {
 <template>
     <div class="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-xs">
         <!-- Header -->
-        <div class="flex flex-col gap-2 bg-linear-to-r from-aergas-navy to-slate-800 px-4 py-3.5 text-white sm:flex-row sm:items-center sm:justify-between sm:px-6">
+        <div class="flex flex-col gap-2 bg-linear-to-r from-jars-navy to-slate-800 px-4 py-3.5 text-white sm:flex-row sm:items-center sm:justify-between sm:px-6">
             <div class="flex items-center gap-3">
                 <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-white/15">
-                    <i class="fas fa-drafting-compass text-lg text-aergas-orange"></i>
+                    <i class="fas fa-drafting-compass text-lg text-jars-orange"></i>
                 </div>
                 <div>
                     <h3 class="text-sm font-semibold sm:text-base">Editor Isometrik {{ module.toUpperCase() }} — Standar {{ designCode }}</h3>
@@ -104,7 +104,7 @@ function previewPdf(): void {
                 <button
                     type="button"
                     :disabled="state.locked"
-                    class="inline-flex items-center gap-1.5 rounded-lg bg-aergas-orange px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-aergas-orange-dark disabled:cursor-not-allowed disabled:opacity-45"
+                    class="inline-flex items-center gap-1.5 rounded-lg bg-jars-orange px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-jars-orange-dark disabled:cursor-not-allowed disabled:opacity-45"
                     @click="editor.syncToMaterialForm(true)"
                 >
                     <i class="fas fa-sync-alt"></i>
@@ -157,7 +157,7 @@ function previewPdf(): void {
                         type="text"
                         maxlength="80"
                         placeholder='Contoh: 1/2"-GAS-001'
-                        class="w-full rounded-lg border border-gray-300 bg-white px-2.5 py-1.5 text-xs font-medium focus:ring-2 focus:ring-aergas-orange disabled:bg-gray-100"
+                        class="w-full rounded-lg border border-gray-300 bg-white px-2.5 py-1.5 text-xs font-medium focus:ring-2 focus:ring-jars-orange disabled:bg-gray-100"
                     />
                 </div>
                 <div>
@@ -167,7 +167,7 @@ function previewPdf(): void {
                         type="text"
                         maxlength="80"
                         placeholder="Contoh: PGAS-GKA001-PKB-ENG-DWG-0001"
-                        class="w-full rounded-lg border border-gray-300 bg-white px-2.5 py-1.5 text-xs font-medium focus:ring-2 focus:ring-aergas-orange disabled:bg-gray-100"
+                        class="w-full rounded-lg border border-gray-300 bg-white px-2.5 py-1.5 text-xs font-medium focus:ring-2 focus:ring-jars-orange disabled:bg-gray-100"
                     />
                 </div>
                 <div>
@@ -177,7 +177,7 @@ function previewPdf(): void {
                         type="text"
                         maxlength="40"
                         placeholder="SP-001"
-                        class="w-full rounded-lg border border-gray-300 bg-white px-2.5 py-1.5 text-xs font-medium focus:ring-2 focus:ring-aergas-orange disabled:bg-gray-100"
+                        class="w-full rounded-lg border border-gray-300 bg-white px-2.5 py-1.5 text-xs font-medium focus:ring-2 focus:ring-jars-orange disabled:bg-gray-100"
                     />
                 </div>
             </fieldset>
@@ -272,9 +272,9 @@ function previewPdf(): void {
                     <!-- Step 1: pipe -->
                     <fieldset :disabled="state.locked" class="space-y-3 rounded-xl border border-gray-200 bg-slate-50/70 p-3.5 disabled:opacity-55">
                         <div class="flex items-center justify-between">
-                            <span class="text-xs font-bold tracking-wide text-aergas-navy uppercase">1. Tambah Jalur Pipa (30° Iso)</span>
+                            <span class="text-xs font-bold tracking-wide text-jars-navy uppercase">1. Tambah Jalur Pipa (30° Iso)</span>
                             <span class="text-[11px] font-medium text-gray-600">
-                                Titik aktif: <b class="text-aergas-orange">#{{ state.activeNodeId }}</b>
+                                Titik aktif: <b class="text-jars-orange">#{{ state.activeNodeId }}</b>
                             </span>
                         </div>
 
@@ -307,7 +307,7 @@ function previewPdf(): void {
                                     step="0.1"
                                     min="0.1"
                                     max="100"
-                                    class="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm font-semibold focus:ring-2 focus:ring-aergas-orange"
+                                    class="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm font-semibold focus:ring-2 focus:ring-jars-orange"
                                 />
                             </div>
                             <div class="flex flex-wrap gap-1 pt-4">
@@ -316,7 +316,7 @@ function previewPdf(): void {
                                     :key="preset"
                                     type="button"
                                     class="rounded-md border px-2 py-1.5 text-xs font-medium"
-                                    :class="Number(state.pipeLength) === preset ? 'border-aergas-orange bg-aergas-orange text-white' : 'border-gray-300 bg-white text-gray-700 hover:bg-gray-100'"
+                                    :class="Number(state.pipeLength) === preset ? 'border-jars-orange bg-jars-orange text-white' : 'border-gray-300 bg-white text-gray-700 hover:bg-gray-100'"
                                     @click="state.pipeLength = preset"
                                 >
                                     {{ preset }}m
@@ -332,7 +332,7 @@ function previewPdf(): void {
                                     :key="d.dir"
                                     type="button"
                                     class="flex items-center justify-center gap-1 rounded-lg border px-2 py-2.5 text-xs font-semibold transition active:scale-95"
-                                    :class="d.vertical ? 'border-blue-300 bg-blue-50 text-blue-800 hover:bg-blue-100' : 'border-gray-300 bg-white text-gray-800 hover:bg-aergas-light-blue'"
+                                    :class="d.vertical ? 'border-blue-300 bg-blue-50 text-blue-800 hover:bg-blue-100' : 'border-gray-300 bg-white text-gray-800 hover:bg-jars-light-blue'"
                                     @click="editor.addPipe(d.dir)"
                                 >
                                     <span>{{ d.arrow }}</span><span>{{ d.label }}</span>
@@ -363,7 +363,7 @@ function previewPdf(): void {
 
                     <!-- Step 2: fittings -->
                     <fieldset :disabled="state.locked" class="space-y-2 rounded-xl border border-gray-200 bg-slate-50/70 p-3.5 disabled:opacity-55">
-                        <div class="text-xs font-bold tracking-wide text-aergas-navy uppercase">2. Pasang Fitting / Valve di Titik #{{ state.activeNodeId }}</div>
+                        <div class="text-xs font-bold tracking-wide text-jars-navy uppercase">2. Pasang Fitting / Valve di Titik #{{ state.activeNodeId }}</div>
                         <div class="flex flex-wrap gap-1.5">
                             <button
                                 v-for="comp in palette"
@@ -383,7 +383,7 @@ function previewPdf(): void {
                     <!-- Live BOM -->
                     <div class="space-y-2 rounded-xl border border-slate-200 bg-slate-50 p-3">
                         <div class="flex items-center justify-between">
-                            <span class="text-xs font-bold text-slate-900"><i class="fas fa-list-ol mr-1 text-aergas-orange"></i>Bill of Materials ({{ designCode }})</span>
+                            <span class="text-xs font-bold text-slate-900"><i class="fas fa-list-ol mr-1 text-jars-orange"></i>Bill of Materials ({{ designCode }})</span>
                             <span class="text-[11px] font-medium text-slate-600">{{ bomList.length }} item</span>
                         </div>
                         <div class="max-h-36 space-y-1 overflow-y-auto text-xs">

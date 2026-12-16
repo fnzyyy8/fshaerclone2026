@@ -46,10 +46,10 @@ return [
         'mysql' => [
             'driver' => 'mysql',
             'url' => env('DB_URL'),
-            'host' => (env('DB_HOST', '127.0.0.1') === 'aergas-db' && ! file_exists('/.dockerenv'))
+            'host' => (env('DB_HOST', '127.0.0.1') === 'jars-db' && ! file_exists('/.dockerenv'))
                 ? '127.0.0.1'
                 : env('DB_HOST', '127.0.0.1'),
-            'port' => (env('DB_HOST', '127.0.0.1') === 'aergas-db' && ! file_exists('/.dockerenv'))
+            'port' => (env('DB_HOST', '127.0.0.1') === 'jars-db' && ! file_exists('/.dockerenv'))
                 ? env('DB_EXTERNAL_PORT', '3307')
                 : env('DB_PORT', '3306'),
             'database' => env('DB_DATABASE', 'laravel'),
@@ -77,10 +77,10 @@ return [
         'mariadb' => [
             'driver' => 'mariadb',
             'url' => env('DB_URL'),
-            'host' => (env('DB_HOST', '127.0.0.1') === 'aergas-db' && ! file_exists('/.dockerenv'))
+            'host' => (env('DB_HOST', '127.0.0.1') === 'jars-db' && ! file_exists('/.dockerenv'))
                 ? '127.0.0.1'
                 : env('DB_HOST', '127.0.0.1'),
-            'port' => (env('DB_HOST', '127.0.0.1') === 'aergas-db' && ! file_exists('/.dockerenv'))
+            'port' => (env('DB_HOST', '127.0.0.1') === 'jars-db' && ! file_exists('/.dockerenv'))
                 ? env('DB_EXTERNAL_PORT', '3307')
                 : env('DB_PORT', '3306'),
             'database' => env('DB_DATABASE', 'laravel'),

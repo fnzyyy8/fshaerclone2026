@@ -533,7 +533,7 @@
                                     @forelse($recentNotifications as $notification)
                                         <div class="p-4 border-b border-gray-100 hover:bg-gray-50 transition-colors">
                                             <div class="flex items-start space-x-3">
-                                                <div class="w-2 h-2 {{ $notification->is_read ? 'bg-gray-300' : 'bg-aergas-orange' }} rounded-full mt-2 shrink-0"></div>
+                                                <div class="w-2 h-2 {{ $notification->is_read ? 'bg-gray-300' : 'bg-jars-orange' }} rounded-full mt-2 shrink-0"></div>
                                                 <div class="flex-1">
                                                     <p class="text-sm font-medium text-gray-900">{{ $notification->title }}</p>
                                                     <p class="text-xs text-gray-500 mt-1">{{ Str::limit($notification->message, 60) }}</p>
@@ -551,7 +551,7 @@
                                     @if($recentNotifications->count() > 0)
                                         <div class="p-4 text-center">
                                             <a href="{{ route('notifications.index') }}"
-                                               class="text-aergas-orange hover:text-aergas-navy text-sm font-medium transition-colors">
+                                               class="text-jars-orange hover:text-jars-navy text-sm font-medium transition-colors">
                                                 View all notifications
                                             </a>
                                         </div>
@@ -568,8 +568,8 @@
                         @endphp
                         <div class="relative" x-data="{ open: false }">
                             <button @click="open = !open"
-                                    class="flex items-center space-x-3 text-sm rounded-full focus:outline-hidden focus:ring-2 focus:ring-offset-2 focus:ring-aergas-orange transition-all">
-                                <div class="relative w-8 h-8 bg-linear-to-br from-aergas-navy to-aergas-orange rounded-full flex items-center justify-center text-white font-medium shadow-md">
+                                    class="flex items-center space-x-3 text-sm rounded-full focus:outline-hidden focus:ring-2 focus:ring-offset-2 focus:ring-jars-orange transition-all">
+                                <div class="relative w-8 h-8 bg-linear-to-br from-jars-navy to-jars-orange rounded-full flex items-center justify-center text-white font-medium shadow-md">
                                     {{ substr(auth()->user()->name, 0, 1) }}
                                     <span data-tasks-bullet
                                           class="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-red-500 ring-2 ring-white notification-pulse {{ $topPendingOfficerTasks > 0 ? '' : 'hidden' }}"
@@ -811,7 +811,7 @@
                         <button id="confirmCancel" class="px-6 py-2.5 bg-gray-300 hover:bg-gray-400 text-gray-800 font-medium rounded-lg transition-colors">
                             ${options.cancelText || 'Batal'}
                         </button>
-                        <button id="confirmOk" class="px-6 py-2.5 bg-primary hover:bg-aergas-navy-dark text-white font-medium rounded-lg transition-colors">
+                        <button id="confirmOk" class="px-6 py-2.5 bg-primary hover:bg-jars-navy-dark text-white font-medium rounded-lg transition-colors">
                             ${options.confirmText || 'Ya'}
                         </button>
                     </div>

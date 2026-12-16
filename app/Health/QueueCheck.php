@@ -9,7 +9,7 @@ use Spatie\Health\Checks\Result;
 
 /**
  * Fails when queued jobs failed recently, or when jobs wait too long because
- * the queue worker (aergas-prod-queue) has stopped. Without this a failed job
+ * the queue worker (jars-prod-queue) has stopped. Without this a failed job
  * only shows up in `php artisan queue:failed`, and nobody looks there.
  *
  * The failed-jobs window matches the alert throttle (60 minutes), so one

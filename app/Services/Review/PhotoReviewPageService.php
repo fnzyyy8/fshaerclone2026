@@ -171,7 +171,7 @@ class PhotoReviewPageService
                     ? implode(' - ', [
                         $photo->pelanggan?->nama_pelanggan ?? 'N/A',
                         self::MODULES[$module] ?? Str::headline($module),
-                        config('aergas_photos.modules.'.strtoupper($module).".slots.{$photo->photo_field_name}.label") ?? Str::headline((string) $photo->photo_field_name),
+                        config('jars_photos.modules.'.strtoupper($module).".slots.{$photo->photo_field_name}.label") ?? Str::headline((string) $photo->photo_field_name),
                     ])
                     : Str::headline($module).' - '.str_replace(['foto_', '_'], ['', ' '], (string) $photo->photo_field_name),
                 'approved_ago' => $photo->{"{$reviewer}_approved_at"}?->diffForHumans(),
@@ -351,7 +351,7 @@ class PhotoReviewPageService
      */
     private function photo(?PhotoApproval $photo, string $module, string $field, array $slot = []): array
     {
-        $label = $slot['label'] ?? config('aergas_photos.modules.'.strtoupper($module).".slots.{$field}.label") ?? Str::headline($field);
+        $label = $slot['label'] ?? config('jars_photos.modules.'.strtoupper($module).".slots.{$field}.label") ?? Str::headline($field);
         $url = $photo ? (trim((string) $photo->photo_url) ?: null) : null;
         $mime = strtolower((string) $photo?->getAttribute('mime_type'));
         $isPdf = $url !== null && (str_contains($mime, 'pdf') || str_contains(strtolower($url), '.pdf'));

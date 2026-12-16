@@ -267,7 +267,7 @@ abstract class InputModulePageTestCase extends TestCase
         $slot = $this->slots()[0];
         $this->photo('940051', $slot, "x/940051/{$slot}_20261201_101010.jpg");
         PhotoApproval::query()->where('reff_id_pelanggan', '940051')->update(['tracer_rejected_at' => now(), 'tracer_notes' => 'Buram']);
-        $slotCount = count((array) config('aergas_photos.modules.'.InputModuleRegistry::get($this->module())['photo_key'].'.slots'));
+        $slotCount = count((array) config('jars_photos.modules.'.InputModuleRegistry::get($this->module())['photo_key'].'.slots'));
 
         $this->visit($this->account('admin'), "/{$record->id}")
             ->assertOk()
@@ -298,7 +298,7 @@ abstract class InputModulePageTestCase extends TestCase
     public function test_the_create_page_shows_the_form_of_the_module(): void
     {
         $form = InputModuleRegistry::form($this->module());
-        $slotCount = count((array) config('aergas_photos.modules.'.InputModuleRegistry::get($this->module())['photo_key'].'.slots'));
+        $slotCount = count((array) config('jars_photos.modules.'.InputModuleRegistry::get($this->module())['photo_key'].'.slots'));
 
         $this->visit($this->account('admin'), '/create?reff_id=940071')
             ->assertOk()

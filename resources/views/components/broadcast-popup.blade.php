@@ -24,7 +24,7 @@
         <template x-if="current">
             <x-broadcast.panel item="current" counter="queue.length > 1 ? (index + 1) + ' / ' + queue.length : ''" data-broadcast-popup>
                 <button type="button" @click="close()"
-                        class="px-5 py-2 text-sm font-medium text-white bg-aergas-orange rounded-lg hover:opacity-90"
+                        class="px-5 py-2 text-sm font-medium text-white bg-jars-orange rounded-lg hover:opacity-90"
                         x-text="index + 1 < queue.length ? 'Berikutnya' : 'Tutup'"></button>
             </x-broadcast.panel>
         </template>

@@ -22,7 +22,7 @@ Opening MySQL itself to the Docker network was not an option: the VPS has no
 firewall, so `bind-address = 0.0.0.0` would put port 3306 on the internet.
 The proxy listens only on docker0's private address, and MySQL sees the
 connections as coming over its socket, so the users and grants stay as they
-are (`aergas_prod@localhost`).
+are (`jars_prod@localhost`).
 
 The app connects with TLS (`DB_SSL=true` in `docker-compose.prod.yml`).
 Without it, MySQL 8's first login for a user after a MySQL restart
@@ -35,7 +35,7 @@ Without it, MySQL 8's first login for a user after a MySQL restart
 ## Install (once, on the VPS)
 
 ```sh
-cd /var/www/aergas
+cd /var/www/jars
 sudo cp scripts/deploy/mysql-docker-proxy/mysql-docker-proxy.{socket,service} /etc/systemd/system/
 sudo systemctl daemon-reload
 sudo systemctl enable --now mysql-docker-proxy.socket
@@ -44,7 +44,7 @@ sudo ss -ltn | grep 172.17.0.1:3306
 
 `172.17.0.1` is docker0's address and what `host.docker.internal`
 (`host-gateway`) resolves to in the containers. Check it with
-`docker exec aergas-prod-app getent hosts host.docker.internal`. If Docker is
+`docker exec jars-prod-app getent hosts host.docker.internal`. If Docker is
 ever set up with another `bip`, change `ListenStream` to match.
 
 ## Check and troubleshoot

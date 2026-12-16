@@ -16,7 +16,7 @@
 set -Eeuo pipefail
 
 COMPOSE_FILE="${COMPOSE_FILE:-docker-compose.prod.yml}"
-APP_CONTAINER="${APP_CONTAINER:-aergas-prod-app}"
+APP_CONTAINER="${APP_CONTAINER:-jars-prod-app}"
 HEALTH_URL="${HEALTH_URL:-http://127.0.0.1:8091/up}"
 HEALTH_RETRIES="${HEALTH_RETRIES:-20}"
 HEALTH_INTERVAL="${HEALTH_INTERVAL:-3}"
