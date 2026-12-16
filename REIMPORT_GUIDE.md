@@ -24,11 +24,11 @@
 
 ```bash
 # Upload dari local ke VPS
-scp app/Imports/JalurLoweringImport.php deploy@your-vps:/var/www/aergas/app/Imports/
-scp app/Imports/JalurJointImport.php deploy@your-vps:/var/www/aergas/app/Imports/
-scp app/Console/Commands/DeleteJalurImportData.php deploy@your-vps:/var/www/aergas/app/Console/Commands/
-scp app/Console/Commands/DiagnoseJalurPhotoMapping.php deploy@your-vps:/var/www/aergas/app/Console/Commands/
-scp app/Console/Commands/CheckExcelRow.php deploy@your-vps:/var/www/aergas/app/Console/Commands/
+scp app/Imports/JalurLoweringImport.php deploy@your-vps:/var/www/jars/app/Imports/
+scp app/Imports/JalurJointImport.php deploy@your-vps:/var/www/jars/app/Imports/
+scp app/Console/Commands/DeleteJalurImportData.php deploy@your-vps:/var/www/jars/app/Console/Commands/
+scp app/Console/Commands/DiagnoseJalurPhotoMapping.php deploy@your-vps:/var/www/jars/app/Console/Commands/
+scp app/Console/Commands/CheckExcelRow.php deploy@your-vps:/var/www/jars/app/Console/Commands/
 ```
 
 ### Step 2: Preview Data yang Akan Dihapus (Dry Run)
@@ -36,7 +36,7 @@ scp app/Console/Commands/CheckExcelRow.php deploy@your-vps:/var/www/aergas/app/C
 ```bash
 # SSH ke VPS
 ssh deploy@your-vps
-cd /var/www/aergas
+cd /var/www/jars
 
 # Preview lowering data yang akan dihapus (import tanggal 24 Des 2025)
 php artisan jalur:delete-import --date="2025-12-24" --module=lowering --dry-run

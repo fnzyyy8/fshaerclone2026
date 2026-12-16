@@ -33,7 +33,7 @@ const place = props.task.alamat + (props.task.kelurahan && props.task.kelurahan 
 
             <div class="min-w-0 flex-1">
                 <div class="flex flex-wrap items-center gap-2">
-                    <span class="inline-flex items-center rounded-full bg-aergas-navy/10 px-2.5 py-0.5 text-xs font-bold text-aergas-navy">{{ task.ba_short_label }}</span>
+                    <span class="inline-flex items-center rounded-full bg-jars-navy/10 px-2.5 py-0.5 text-xs font-bold text-jars-navy">{{ task.ba_short_label }}</span>
                     <span
                         class="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold"
                         :class="task.function_label === 'Dibuat oleh' ? 'bg-purple-100 text-purple-800' : 'bg-teal-100 text-teal-800'"

@@ -73,7 +73,7 @@ defineExpose({ url: fallbackUrl });
 <template>
     <div ref="container" class="relative min-h-0 flex-1 overflow-x-hidden overflow-y-auto bg-slate-200/80">
         <div v-if="loading" class="absolute inset-0 z-10 flex flex-col items-center justify-center gap-2 bg-slate-100/95 p-4 text-center text-slate-600">
-            <div class="h-8 w-8 animate-spin rounded-full border-4 border-gray-200 border-t-aergas-navy"></div>
+            <div class="h-8 w-8 animate-spin rounded-full border-4 border-gray-200 border-t-jars-navy"></div>
             <span class="text-xs font-medium sm:text-sm">Memuat preview dokumen...</span>
         </div>
         <div v-show="!fallbackUrl" ref="pages" class="flex w-full flex-col items-center gap-3 p-2 sm:p-4"></div>

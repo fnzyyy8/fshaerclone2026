@@ -406,7 +406,7 @@ abstract class BaseModuleModel extends Model
     public function getMissingRequiredSlots(): array
     {
         $moduleUpper = strtoupper($this->getModuleName());
-        $configSlots = config("aergas_photos.modules.{$moduleUpper}.slots", []);
+        $configSlots = config("jars_photos.modules.{$moduleUpper}.slots", []);
         $requiredSlots = collect($configSlots)->filter(fn ($slot) => $slot['required'] ?? false)->keys();
 
         $existingSlots = $this->photoApprovals()
@@ -421,7 +421,7 @@ abstract class BaseModuleModel extends Model
     public function getSlotCompletionStatus(): array
     {
         $moduleUpper = strtoupper($this->getModuleName());
-        $configSlots = config("aergas_photos.modules.{$moduleUpper}.slots", []);
+        $configSlots = config("jars_photos.modules.{$moduleUpper}.slots", []);
 
         $existingPhotos = $this->photoApprovals()
             ->get()
@@ -461,7 +461,7 @@ abstract class BaseModuleModel extends Model
     public function getCompletionSummary(): array
     {
         $moduleUpper = strtoupper($this->getModuleName());
-        $configSlots = config("aergas_photos.modules.{$moduleUpper}.slots", []);
+        $configSlots = config("jars_photos.modules.{$moduleUpper}.slots", []);
         $requiredSlots = collect($configSlots)->filter(fn ($slot) => $slot['required'] ?? false);
         $uploadedSlots = $this->photoApprovals()->count();
         $approvedSlots = $this->photoApprovals()->whereNotNull('cgp_approved_at')->count();

@@ -16,7 +16,7 @@ class ResetToTracerReviewCommand extends Command
     /**
      * The name and signature of the console command.
      */
-    protected $signature = 'aergas:reset-to-tracer-review
+    protected $signature = 'jars:reset-to-tracer-review
                             {reff_id : Reference ID pelanggan}
                             {--module=* : Module yang akan direset (sk,sr,gas_in). Default: semua module}
                             {--force : Force reset tanpa konfirmasi}';

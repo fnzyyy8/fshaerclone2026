@@ -36,8 +36,8 @@ services:
     build:
       context: .
       dockerfile: Dockerfile.prod
-    container_name: aergas-prod-app
-    hostname: aergas-vps
+    container_name: jars-prod-app
+    hostname: jars-vps
     ports:
       - "127.0.0.1:8091:80"
 
@@ -45,8 +45,8 @@ services:
   # Runs as www-data so files it writes in storage/ stay writable by php-fpm.
   scheduler:
     <<: *app-base
-    container_name: aergas-prod-scheduler
-    hostname: aergas-vps-scheduler
+    container_name: jars-prod-scheduler
+    hostname: jars-vps-scheduler
     depends_on:
       - app
     command: ["runuser", "-u", "www-data", "--", "php", "artisan", "schedule:work"]
@@ -56,8 +56,8 @@ services:
   # Exits after an hour or 500 jobs to release memory; Docker restarts it.
   queue:
     <<: *app-base
-    container_name: aergas-prod-queue
-    hostname: aergas-vps-queue
+    container_name: jars-prod-queue
+    hostname: jars-vps-queue
     depends_on:
       - app
     command: ["runuser", "-u", "www-data", "--", "php", "artisan", "queue:work", "--sleep=3", "--tries=3", "--max-time=3600", "--max-jobs=500"]
@@ -67,8 +67,8 @@ services:
   # hostname is what Pulse shows as the server name.
   pulse:
     <<: *app-base
-    container_name: aergas-prod-pulse
-    hostname: aergas-vps
+    container_name: jars-prod-pulse
+    hostname: jars-vps
     depends_on:
       - app
     command: ["runuser", "-u", "www-data", "--", "php", "artisan", "pulse:check"]
@@ -76,8 +76,8 @@ services:
 
   reverb:
     <<: *app-base
-    container_name: aergas-prod-reverb
-    hostname: aergas-vps-reverb
+    container_name: jars-prod-reverb
+    hostname: jars-vps-reverb
     depends_on:
       - app
     command: [ "runuser", "-u", "www-data", "--", "php", "artisan", "reverb:start", "--host=0.0.0.0", "--port=8080" ]
@@ -92,7 +92,7 @@ services:
   # goes over mem_limit only this container is killed and Docker restarts it.
   gotenberg:
     image: gotenberg/gotenberg:8
-    container_name: aergas-prod-gotenberg
+    container_name: jars-prod-gotenberg
     restart: unless-stopped
     command:
       - gotenberg

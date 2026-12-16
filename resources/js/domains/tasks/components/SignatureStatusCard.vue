@@ -14,7 +14,7 @@ const profileUrl = '/me#signature-section';
             </v-card>
             <div class="text-xs">
                 <div class="flex items-center gap-1 font-semibold text-emerald-800"><i class="fas fa-check-circle"></i> Tanda Tangan Siap</div>
-                <a :href="profileUrl" class="mt-0.5 inline-block font-medium text-aergas-navy hover:underline">Ubah di My Profile</a>
+                <a :href="profileUrl" class="mt-0.5 inline-block font-medium text-jars-navy hover:underline">Ubah di My Profile</a>
             </div>
         </template>
         <template v-else-if="!hasSignature">

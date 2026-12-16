@@ -16,7 +16,7 @@ class ChangeModuleStatusCommand extends Command
     /**
      * The name and signature of the console command.
      */
-    protected $signature = 'aergas:change-module-status
+    protected $signature = 'jars:change-module-status
                             {reff_id : Reference ID pelanggan}
                             {status : Target status (draft|tracer_review|cgp_review|completed|rejected)}
                             {--module=* : Module yang akan diubah (sk,sr,gas_in). Default: semua module}

@@ -123,7 +123,7 @@ async function destroy(user: ManagedUser): Promise<void> {
             empty-title="Tidak ada user" empty-description="Tidak ada user yang cocok dengan filter.">
             <template #cell-user="{ row }">
                 <div class="flex items-center gap-3">
-                    <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-linear-to-br from-aergas-navy to-aergas-orange text-sm font-medium text-white">
+                    <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-linear-to-br from-jars-navy to-jars-orange text-sm font-medium text-white">
                         {{ (row.name || 'U').charAt(0).toUpperCase() }}
                     </div>
                     <div class="text-sm">

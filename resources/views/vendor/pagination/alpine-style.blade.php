@@ -48,7 +48,7 @@
 
                 @for ($page = $start; $page <= $end; $page++)
                     @if ($page == $currentPage)
-                        <button class="px-3 py-1 border border-gray-300 rounded-md text-sm font-medium bg-aergas-orange text-white transition-colors">
+                        <button class="px-3 py-1 border border-gray-300 rounded-md text-sm font-medium bg-jars-orange text-white transition-colors">
                             {{ $page }}
                         </button>
                     @else

@@ -21,10 +21,10 @@ function state(index: number): 'done' | 'current' | 'pending' {
 
 const boxClass = {
     done: 'border-green-200 bg-green-50 text-green-700',
-    current: 'border-aergas-orange bg-aergas-orange/10 text-aergas-orange',
+    current: 'border-jars-orange bg-jars-orange/10 text-jars-orange',
     pending: 'border-gray-200 bg-gray-50 text-gray-400',
 };
-const dotClass = { done: 'bg-green-500 text-white', current: 'bg-aergas-orange text-white', pending: 'bg-gray-300 text-gray-500' };
+const dotClass = { done: 'bg-green-500 text-white', current: 'bg-jars-orange text-white', pending: 'bg-gray-300 text-gray-500' };
 const stateLabel = { done: 'Done', current: 'Current', pending: 'Pending' };
 </script>
 
@@ -35,7 +35,7 @@ const stateLabel = { done: 'Done', current: 'Current', pending: 'Pending' };
                 <span>Overall Progress</span><span>{{ percentage }}%</span>
             </div>
             <div class="h-3 w-full rounded-full bg-gray-200">
-                <div class="h-3 rounded-full bg-linear-to-r from-aergas-navy to-aergas-orange transition-all duration-500" :style="{ width: `${percentage}%` }"></div>
+                <div class="h-3 rounded-full bg-linear-to-r from-jars-navy to-jars-orange transition-all duration-500" :style="{ width: `${percentage}%` }"></div>
             </div>
         </div>
         <div class="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-5">

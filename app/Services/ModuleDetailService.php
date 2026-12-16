@@ -182,7 +182,7 @@ class ModuleDetailService
      */
     private function timeline(Model $record, Collection $photos, string $photoKey): array
     {
-        $labels = (array) config("aergas_photos.modules.{$photoKey}.slots", []);
+        $labels = (array) config("jars_photos.modules.{$photoKey}.slots", []);
         $events = [];
 
         if ($record->tracer_approved_at) {

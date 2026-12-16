@@ -217,7 +217,7 @@
                     $isPdf = str_ends_with(Str::lower($imageUrl), '.pdf');
 
                     // Local storage files
-                    if (!str_contains($imageUrl, 'http') && !str_starts_with($imageUrl, 'JALUR_LOWERING/') && !str_starts_with($imageUrl, 'aergas/')) {
+                    if (!str_contains($imageUrl, 'http') && !str_starts_with($imageUrl, 'JALUR_LOWERING/') && !str_starts_with($imageUrl, 'jars/')) {
                       $cleanPath = str_replace('/storage/', '', $imageUrl);
                       // Remove leading slash if present
                       $cleanPath = ltrim($cleanPath, '/');
@@ -230,7 +230,7 @@
                       }
                     }
                     // Legacy internal paths ...
-                    elseif (str_starts_with($imageUrl, 'JALUR_LOWERING/') || str_starts_with($imageUrl, 'aergas/')) {
+                    elseif (str_starts_with($imageUrl, 'JALUR_LOWERING/') || str_starts_with($imageUrl, 'jars/')) {
                       $imageUrl = null;
                     }
                   @endphp

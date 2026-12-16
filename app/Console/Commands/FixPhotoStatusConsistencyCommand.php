@@ -10,7 +10,7 @@ use Illuminate\Console\Command;
 
 class FixPhotoStatusConsistencyCommand extends Command
 {
-    protected $signature = 'aergas:fix-photo-consistency {--dry-run : Only show what would be done} {--reff-id= : Specific reff_id to fix}';
+    protected $signature = 'jars:fix-photo-consistency {--dry-run : Only show what would be done} {--reff-id= : Specific reff_id to fix}';
 
     protected $description = 'Fix photo status consistency across all modules';
 

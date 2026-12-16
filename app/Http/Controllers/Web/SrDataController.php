@@ -501,7 +501,7 @@ class SrDataController extends Controller
     private function audit(string $action, $model, array $old = [], array $new = []): void
     {
         try {
-            $serviceKey = 'App\Services\AergasAuditService';
+            $serviceKey = 'App\Services\JarsAuditService';
             if (app()->bound($serviceKey)) {
                 app($serviceKey)->logModel($action, $model, $old, $new);
             } else {
@@ -522,7 +522,7 @@ class SrDataController extends Controller
     {
         try {
             // Get config slots for SR module to get original labels
-            $cfgSlots = (array) (config('aergas_photos.modules.SR.slots') ?? []);
+            $cfgSlots = (array) (config('jars_photos.modules.SR.slots') ?? []);
 
             $rejectedPhotos = $sr->photoApprovals()
                 ->where(function ($q) {
@@ -653,7 +653,7 @@ class SrDataController extends Controller
     private function getPhotoLabel(string $fieldName): string
     {
         // Get label from config first
-        $cfgSlots = (array) (config('aergas_photos.modules.SR.slots') ?? []);
+        $cfgSlots = (array) (config('jars_photos.modules.SR.slots') ?? []);
 
         if (isset($cfgSlots[$fieldName]['label'])) {
             return $cfgSlots[$fieldName]['label'];

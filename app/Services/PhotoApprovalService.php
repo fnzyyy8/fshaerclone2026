@@ -45,7 +45,7 @@ class PhotoApprovalService
         $uid = (int) ($userId ?? Auth::id());
 
         // ---------- 1) Baca config & normalisasi slot ----------
-        $cfg = (array) config('aergas_photos', []);
+        $cfg = (array) config('jars_photos', []);
         $aliases = (array) ($cfg['aliases'][$moduleKey] ?? []);
         $slotKey = $aliases[$slotIncoming] ?? $slotIncoming;
 
@@ -169,7 +169,7 @@ class PhotoApprovalService
         $moduleKey = strtoupper($module);
         $moduleSlug = strtolower($moduleKey);
 
-        $cfg = (array) config('aergas_photos', []);
+        $cfg = (array) config('jars_photos', []);
         $aliases = (array) ($cfg['aliases'][$moduleKey] ?? []);
         $slotKey = $aliases[$slotIncoming] ?? $slotIncoming;
 
@@ -697,7 +697,7 @@ class PhotoApprovalService
         $uid = (int) ($uploadedBy ?? Auth::id());
 
         // 1) Baca config & normalisasi slot
-        $cfg = (array) config('aergas_photos', []);
+        $cfg = (array) config('jars_photos', []);
         $aliases = (array) ($cfg['aliases'][$moduleKey] ?? []);
         $slotKey = $aliases[$slotIncoming] ?? $slotIncoming;
 
@@ -1476,7 +1476,7 @@ class PhotoApprovalService
             }
 
             // Check time window (24 hours default)
-            $revertWindowHours = config('aergas_photos.approval.cgp.revert_window_hours', 24);
+            $revertWindowHours = config('jars_photos.approval.cgp.revert_window_hours', 24);
             if ($photo->cgp_approved_at) {
                 // Carbon 3: diff is signed (target - source), so measure from the past approval time to now.
                 $hoursSinceApproval = $photo->cgp_approved_at->diffInHours(now());

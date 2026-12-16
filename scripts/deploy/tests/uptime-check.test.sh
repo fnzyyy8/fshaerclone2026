@@ -56,7 +56,7 @@ reset
 run FAKE_SITE_STATUS=500
 check "first failure: no alert yet" '[ "$(sent_count)" -eq 0 ] && grep -q "HTTP 500 (1 in a row)" "$OUT"'
 run FAKE_SITE_STATUS=500
-check "second failure: alert sent" '[ "$(sent_count)" -eq 1 ] && grep -q "AERGAS DOWN: https://example.test/up → HTTP 500" "$SENT"'
+check "second failure: alert sent" '[ "$(sent_count)" -eq 1 ] && grep -q "JARS DOWN: https://example.test/up → HTTP 500" "$SENT"'
 check "alert goes to the monitoring chat" 'grep -qx "chat_id=-100999" "$SENT" && grep -q "bot123:s3cret-token/sendMessage" "$SENT"'
 check "token not in argv or output" '! grep -q "s3cret" "$CALLS" && ! grep -q "s3cret" "$OUT"'
 run FAKE_SITE_STATUS=500
@@ -68,7 +68,7 @@ run FAKE_SITE_STATUS=502
 check "down past REALERT_MINUTES: alert again" '[ "$(sent_count)" -eq 2 ] && grep -q "HTTP 502" "$SENT"'
 
 run FAKE_SITE_STATUS=200
-check "recovered: one recovery message" '[ "$(sent_count)" -eq 3 ] && grep -q "AERGAS kembali normal" "$SENT"'
+check "recovered: one recovery message" '[ "$(sent_count)" -eq 3 ] && grep -q "JARS kembali normal" "$SENT"'
 run FAKE_SITE_STATUS=200
 check "stays up: nothing more" '[ "$(sent_count)" -eq 3 ] && [ "$(cat "$STATE_DIR/state")" = "0 0 0" ]'
 

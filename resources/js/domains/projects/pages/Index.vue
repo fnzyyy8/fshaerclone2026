@@ -102,7 +102,7 @@ async function destroy(project: ProjectListItem): Promise<void> {
             <template #cell-proyek="{ row }">
                 <div class="font-semibold text-gray-900">{{ row.nama_proyek }}</div>
                 <div class="mt-0.5 text-xs text-gray-500">
-                    <span class="font-mono font-medium text-aergas-navy">{{ row.kode_proyek }}</span>
+                    <span class="font-mono font-medium text-jars-navy">{{ row.kode_proyek }}</span>
                     <span v-if="row.area"> - {{ row.area }}</span>
                 </div>
             </template>

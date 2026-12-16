@@ -55,7 +55,7 @@ const tabItems = computed<SegmentedTab<(typeof tabs)[number]['key']>[]>(() =>
     <div class="space-y-6">
         <v-card variant="flat" rounded="xl" border class="flex! flex-col gap-4 p-5! sm:p-6! lg:flex-row lg:items-center lg:justify-between shadow-xs">
             <div class="flex items-start gap-3.5">
-                <div class="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-linear-to-br from-aergas-navy to-aergas-orange text-white shadow-xs">
+                <div class="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-linear-to-br from-jars-navy to-jars-orange text-white shadow-xs">
                     <i class="fas fa-file-signature text-xl"></i>
                 </div>
                 <div>
@@ -96,7 +96,7 @@ const tabItems = computed<SegmentedTab<(typeof tabs)[number]['key']>[]>(() =>
 
             <div
                 v-if="tab === 'pending' && pending.length > 0"
-                class="flex flex-col justify-between gap-3 border-b border-aergas-navy/15 bg-aergas-light-blue/70 px-4 py-3.5 sm:flex-row sm:items-center sm:px-5"
+                class="flex flex-col justify-between gap-3 border-b border-jars-navy/15 bg-jars-light-blue/70 px-4 py-3.5 sm:flex-row sm:items-center sm:px-5"
             >
                 <v-checkbox v-model="allVisibleSelected" color="primary" density="compact" hide-details>
                     <template #label>

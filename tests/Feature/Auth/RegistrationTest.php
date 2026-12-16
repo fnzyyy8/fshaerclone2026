@@ -28,7 +28,7 @@ class RegistrationTest extends TestCase
 
         $response = $this->actingAs($admin)->postJson('/admin/api/users', [
             'username' => 'new_officer',
-            'email' => 'officer@aergas.local',
+            'email' => 'officer@jars.local',
             'password' => 'password123',
             'password_confirmation' => 'password123',
             'name' => 'Officer',
@@ -51,7 +51,7 @@ class RegistrationTest extends TestCase
 
         $this->actingAs($admin)->postJson('/admin/api/users', [
             'username' => 'no_project',
-            'email' => 'noproject@aergas.local',
+            'email' => 'noproject@jars.local',
             'password' => 'password123',
             'password_confirmation' => 'password123',
             'name' => 'No Project',

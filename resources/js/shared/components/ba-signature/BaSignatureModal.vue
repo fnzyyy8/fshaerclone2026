@@ -78,7 +78,7 @@ const pillColor = (active: boolean, done: boolean) => (active ? 'primary' : done
 <template>
     <BaseModal v-model:open="isOpen" :size="step === 1 ? 'xl' : 'lg'" full-height :title="label">
         <template #header>
-            <div class="shrink-0 bg-linear-to-r from-aergas-navy to-aergas-orange px-4 py-3 text-white sm:px-5">
+            <div class="shrink-0 bg-linear-to-r from-jars-navy to-jars-orange px-4 py-3 text-white sm:px-5">
                 <div class="flex items-center justify-between gap-3">
                     <div class="min-w-0">
                         <h3 class="truncate text-sm font-semibold sm:text-base"><i class="fas fa-file-signature mr-2"></i>{{ label }}</h3>
@@ -91,7 +91,7 @@ const pillColor = (active: boolean, done: boolean) => (active ? 'primary' : done
                 <v-chip size="small" :color="pillColor(step === 1, step === 2)" :variant="step === 1 ? 'flat' : 'tonal'" @click="step = 1">1 · Preview Dokumen</v-chip>
                 <i class="fas fa-chevron-right text-gray-400"></i>
                 <v-chip size="small" :color="pillColor(step === 2, false)" :variant="step === 2 ? 'flat' : 'tonal'" @click="goToSign">2 · Tanda Tangan</v-chip>
-                <a v-if="previewUrl" :href="previewUrl" target="_blank" rel="noopener" class="ml-auto inline-flex items-center gap-1.5 text-aergas-navy hover:underline">
+                <a v-if="previewUrl" :href="previewUrl" target="_blank" rel="noopener" class="ml-auto inline-flex items-center gap-1.5 text-jars-navy hover:underline">
                     <i class="fas fa-external-link-alt"></i><span class="hidden sm:inline">Buka di Tab Baru</span>
                 </a>
             </div>

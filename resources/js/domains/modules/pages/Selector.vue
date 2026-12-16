@@ -35,27 +35,27 @@ setLayoutProps({ title: 'Pilih Modul' });
                     variant="flat"
                     rounded="xl"
                     border
-                    class="group flex! min-h-[136px] flex-col justify-between p-5! shadow-xs hover:border-aergas-navy! sm:p-6!"
+                    class="group flex! min-h-[136px] flex-col justify-between p-5! shadow-xs hover:border-jars-navy! sm:p-6!"
                 >
                     <div class="flex items-start gap-4">
                         <div
-                            class="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg bg-aergas-navy/10 text-aergas-navy transition-colors duration-150 group-hover:bg-aergas-navy group-hover:text-white"
+                            class="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg bg-jars-navy/10 text-jars-navy transition-colors duration-150 group-hover:bg-jars-navy group-hover:text-white"
                         >
                             <i class="text-xl" :class="module.icon" aria-hidden="true"></i>
                         </div>
                         <div class="min-w-0 flex-1">
-                            <h2 class="text-base font-semibold text-slate-900 transition-colors group-hover:text-aergas-navy-dark sm:text-lg">
+                            <h2 class="text-base font-semibold text-slate-900 transition-colors group-hover:text-jars-navy-dark sm:text-lg">
                                 {{ module.title }}
                             </h2>
                             <p class="mt-1 text-sm leading-relaxed text-slate-600">{{ module.description }}</p>
                         </div>
                     </div>
                     <div class="mt-5 flex items-center justify-between border-t border-slate-100 pt-3">
-                        <span class="inline-flex items-center gap-2 text-sm font-semibold text-aergas-navy group-hover:text-aergas-navy-dark">
-                            <i class="fas fa-plus-circle text-aergas-orange" aria-hidden="true"></i>
+                        <span class="inline-flex items-center gap-2 text-sm font-semibold text-jars-navy group-hover:text-jars-navy-dark">
+                            <i class="fas fa-plus-circle text-jars-orange" aria-hidden="true"></i>
                             {{ module.action }}
                         </span>
-                        <i class="fas fa-chevron-right text-xs text-slate-400 transition-colors group-hover:text-aergas-navy" aria-hidden="true"></i>
+                        <i class="fas fa-chevron-right text-xs text-slate-400 transition-colors group-hover:text-jars-navy" aria-hidden="true"></i>
                     </div>
                 </v-card>
             </div>

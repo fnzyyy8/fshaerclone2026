@@ -20,11 +20,11 @@ What it sends:
 - **Recovery**: one message when `/up` answers 200 again after a down alert.
 
 State (failures in a row, down since, last alert) is kept in
-`/var/tmp/aergas-uptime/state`.
+`/var/tmp/jars-uptime/state`.
 
 ## Install (once, on the VPS)
 
-The script is part of the repository checkout at `/var/www/aergas`, so each
+The script is part of the repository checkout at `/var/www/jars`, so each
 deploy updates it. Run these steps as the `deployer` user, which can read
 `.env`.
 
@@ -38,17 +38,17 @@ deploy updates it. Run these steps as the `deployer` user, which can read
 2. Send a test message. It should show up in the monitoring Telegram chat:
 
    ```sh
-   bash /var/www/aergas/scripts/deploy/uptime-check.sh --test
+   bash /var/www/jars/scripts/deploy/uptime-check.sh --test
    ```
 
 3. Add the cron entry with `crontab -e`:
 
    ```cron
-   * * * * * /bin/bash /var/www/aergas/scripts/deploy/uptime-check.sh 2>&1 | /usr/bin/logger -t aergas-uptime
+   * * * * * /bin/bash /var/www/jars/scripts/deploy/uptime-check.sh 2>&1 | /usr/bin/logger -t jars-uptime
    ```
 
-   Read the log with `journalctl -t aergas-uptime` (or
-   `grep aergas-uptime /var/log/syslog`). A healthy check writes nothing to
+   Read the log with `journalctl -t jars-uptime` (or
+   `grep jars-uptime /var/log/syslog`). A healthy check writes nothing to
    the log.
 
 4. Optional: check a failure without taking the site down. Point the script
@@ -56,12 +56,12 @@ deploy updates it. Run these steps as the `deployer` user, which can read
 
    ```sh
    UPTIME_URL=https://aer.jargas-pgas.my.id/does-not-exist STATE_DIR=/tmp/uptime-test FAIL_THRESHOLD=1 \
-     bash /var/www/aergas/scripts/deploy/uptime-check.sh
+     bash /var/www/jars/scripts/deploy/uptime-check.sh
    rm -rf /tmp/uptime-test
    ```
 
    That URL returns 404, so the script sends a real down alert. The real
-   state in `/var/tmp/aergas-uptime` is not touched.
+   state in `/var/tmp/jars-uptime` is not touched.
 
 ## Settings
 
@@ -72,7 +72,7 @@ Set these in the cron line, for example
 | ----------------- | ------------------------------------ | ---------------------------------------- |
 | `UPTIME_URL`      | `https://aer.jargas-pgas.my.id/up`   | Page to check                            |
 | `ENV_FILE`        | `<repo>/.env`                        | Where the bot token and chat id are read |
-| `STATE_DIR`       | `/var/tmp/aergas-uptime`             | State and lock file                      |
+| `STATE_DIR`       | `/var/tmp/jars-uptime`             | State and lock file                      |
 | `FAIL_THRESHOLD`  | `2`                                  | Failed checks in a row before alerting   |
 | `REALERT_MINUTES` | `30`                                 | Minutes between repeat alerts while down |
 | `TIMEOUT_SECONDS` | `15`                                 | Timeout for each check                   |

@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\DB;
 
 class FixDuplicateGasInCommand extends Command
 {
-    protected $signature = 'aergas:fix-duplicates {--dry-run : Only show what would be done} {--module=* : Specific modules to fix (sk,sr,gas_in)}';
+    protected $signature = 'jars:fix-duplicates {--dry-run : Only show what would be done} {--module=* : Specific modules to fix (sk,sr,gas_in)}';
 
     protected $description = 'Fix duplicate entries in all modules and reset approval status';
 

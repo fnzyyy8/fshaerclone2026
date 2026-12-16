@@ -27,7 +27,7 @@
         <div class="p-6 bg-linear-to-br from-gray-50 to-white border-b border-gray-200 shrink-0">
             <div class="flex items-center space-x-3">
                 <div
-                    class="w-12 h-12 bg-linear-to-br from-aergas-navy to-aergas-orange rounded-full flex items-center justify-center text-white font-medium shadow-md">
+                    class="w-12 h-12 bg-linear-to-br from-jars-navy to-jars-orange rounded-full flex items-center justify-center text-white font-medium shadow-md">
                     {{ substr(auth()->user()->name, 0, 1) }}
                 </div>
                 <div class="flex-1 min-w-0">
@@ -54,11 +54,11 @@
                     <a href="{{ route('module.selector') }}"
                         class="flex items-center px-3 py-2.5 text-sm font-medium rounded-lg transition-all duration-200 group {{ request()->routeIs('module.selector') ? 'sidebar-active' : 'text-gray-600 hover:text-gray-900 hover:bg-gray-50' }}">
                         <i
-                            class="fas fa-th-large w-5 mr-3 text-lg {{ request()->routeIs('module.selector') ? 'text-aergas-orange' : 'text-gray-400 group-hover:text-gray-600' }}"></i>
+                            class="fas fa-th-large w-5 mr-3 text-lg {{ request()->routeIs('module.selector') ? 'text-jars-orange' : 'text-gray-400 group-hover:text-gray-600' }}"></i>
                         Pilih Modul
                         @if(request()->routeIs('module.selector'))
                             <div class="ml-auto">
-                                <div class="w-2 h-2 bg-aergas-orange rounded-full"></div>
+                                <div class="w-2 h-2 bg-jars-orange rounded-full"></div>
                             </div>
                         @endif
                     </a>
@@ -73,7 +73,7 @@
                         <button @click="dashboardOpen = !dashboardOpen"
                             class="flex items-center w-full px-3 py-2.5 text-sm font-medium rounded-lg transition-all duration-200 group {{ $isDashboardActive ? 'sidebar-active' : 'text-gray-600 hover:text-gray-900 hover:bg-gray-50' }}">
                             <i
-                                class="fas fa-chart-pie w-5 mr-3 text-lg {{ $isDashboardActive ? 'text-aergas-orange' : 'text-gray-400 group-hover:text-gray-600' }}"></i>
+                                class="fas fa-chart-pie w-5 mr-3 text-lg {{ $isDashboardActive ? 'text-jars-orange' : 'text-gray-400 group-hover:text-gray-600' }}"></i>
                             <span class="flex-1 text-left">Dashboard</span>
                             <svg class="w-5 h-5 transition-transform duration-200" :class="{ 'rotate-180': dashboardOpen }"
                                 fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -90,14 +90,14 @@
                             x-transition:leave-start="opacity-100 transform translate-y-0"
                             x-transition:leave-end="opacity-0 transform -translate-y-1" class="space-y-1 ml-6 mt-1">
                             <a href="{{ route('dashboard') }}"
-                                class="flex items-center px-3 py-2 text-sm rounded-lg transition-all duration-200 {{ request()->routeIs('dashboard') ? 'text-aergas-orange bg-aergas-orange/10' : 'text-gray-600 hover:text-gray-900 hover:bg-gray-50' }}">
+                                class="flex items-center px-3 py-2 text-sm rounded-lg transition-all duration-200 {{ request()->routeIs('dashboard') ? 'text-jars-orange bg-jars-orange/10' : 'text-gray-600 hover:text-gray-900 hover:bg-gray-50' }}">
                                 <i class="fas fa-tachometer-alt w-5 mr-3 text-sm"></i>
                                 Dashboard Utama
                             </a>
                             {{-- JALUR DINONAKTIFKAN: menu Jalur disembunyikan sementara (route-nya dikomentari di routes/web.php).
                             @if(auth()->user()->hasAnyRole(['admin', 'super_admin', 'jalur']))
                                 <a href="{{ route('jalur.dashboard') }}"
-                                    class="flex items-center px-3 py-2 text-sm rounded-lg transition-all duration-200 {{ request()->routeIs('jalur.dashboard') ? 'text-aergas-orange bg-aergas-orange/10' : 'text-gray-600 hover:text-gray-900 hover:bg-gray-50' }}">
+                                    class="flex items-center px-3 py-2 text-sm rounded-lg transition-all duration-200 {{ request()->routeIs('jalur.dashboard') ? 'text-jars-orange bg-jars-orange/10' : 'text-gray-600 hover:text-gray-900 hover:bg-gray-50' }}">
                                     <i class="fas fa-chart-line w-5 mr-3 text-sm"></i>
                                     Dashboard Jalur
                                 </a>
@@ -112,11 +112,11 @@
                     <a href="{{ route('customers.index') }}"
                         class="flex items-center px-3 py-2.5 text-sm font-medium rounded-lg transition-all duration-200 group {{ request()->routeIs('customers.*') ? 'sidebar-active' : 'text-gray-600 hover:text-gray-900 hover:bg-gray-50' }}">
                         <i
-                            class="fas fa-users w-5 mr-3 text-lg {{ request()->routeIs('customers.*') ? 'text-aergas-orange' : 'text-gray-400 group-hover:text-gray-600' }}"></i>
+                            class="fas fa-users w-5 mr-3 text-lg {{ request()->routeIs('customers.*') ? 'text-jars-orange' : 'text-gray-400 group-hover:text-gray-600' }}"></i>
                         Data Calon Pelanggan
                         @if(request()->routeIs('customers.*'))
                             <div class="ml-auto">
-                                <div class="w-2 h-2 bg-aergas-orange rounded-full"></div>
+                                <div class="w-2 h-2 bg-jars-orange rounded-full"></div>
                             </div>
                         @endif
                     </a>
@@ -135,11 +135,11 @@
                     <a href="{{ route('sk.index') }}"
                         class="flex items-center px-3 py-2.5 text-sm font-medium rounded-lg transition-all duration-200 group {{ request()->routeIs('sk.*') ? 'sidebar-active' : 'text-gray-600 hover:text-gray-900 hover:bg-gray-50' }}">
                         <i
-                            class="fas fa-fire w-5 mr-3 text-lg {{ request()->routeIs('sk.*') ? 'text-aergas-orange' : 'text-gray-400 group-hover:text-gray-600' }}"></i>
+                            class="fas fa-fire w-5 mr-3 text-lg {{ request()->routeIs('sk.*') ? 'text-jars-orange' : 'text-gray-400 group-hover:text-gray-600' }}"></i>
                         SK Form
                         @if(request()->routeIs('sk.*'))
                             <div class="ml-auto">
-                                <div class="w-2 h-2 bg-aergas-orange rounded-full"></div>
+                                <div class="w-2 h-2 bg-jars-orange rounded-full"></div>
                             </div>
                         @endif
                     </a>
@@ -150,11 +150,11 @@
                     <a href="{{ route('sr.index') }}"
                         class="flex items-center px-3 py-2.5 text-sm font-medium rounded-lg transition-all duration-200 group {{ request()->routeIs('sr.*') ? 'sidebar-active' : 'text-gray-600 hover:text-gray-900 hover:bg-gray-50' }}">
                         <i
-                            class="fas fa-house-user w-5 mr-3 text-lg {{ request()->routeIs('sr.*') ? 'text-aergas-orange' : 'text-gray-400 group-hover:text-gray-600' }}"></i>
+                            class="fas fa-house-user w-5 mr-3 text-lg {{ request()->routeIs('sr.*') ? 'text-jars-orange' : 'text-gray-400 group-hover:text-gray-600' }}"></i>
                         SR Form
                         @if(request()->routeIs('sr.*'))
                             <div class="ml-auto">
-                                <div class="w-2 h-2 bg-aergas-orange rounded-full"></div>
+                                <div class="w-2 h-2 bg-jars-orange rounded-full"></div>
                             </div>
                         @endif
                     </a>
@@ -165,11 +165,11 @@
                     <a href="{{ route('gas-in.index') }}"
                         class="flex items-center px-3 py-2.5 text-sm font-medium rounded-lg transition-all duration-200 group {{ request()->routeIs('gas-in.*') ? 'sidebar-active' : 'text-gray-600 hover:text-gray-900 hover:bg-gray-50' }}">
                         <i
-                            class="fas fa-gas-pump w-5 mr-3 text-lg {{ request()->routeIs('gas-in.*') ? 'text-aergas-orange' : 'text-gray-400 group-hover:text-gray-600' }}"></i>
+                            class="fas fa-gas-pump w-5 mr-3 text-lg {{ request()->routeIs('gas-in.*') ? 'text-jars-orange' : 'text-gray-400 group-hover:text-gray-600' }}"></i>
                         Gas In Form
                         @if(request()->routeIs('gas-in.*'))
                             <div class="ml-auto">
-                                <div class="w-2 h-2 bg-aergas-orange rounded-full"></div>
+                                <div class="w-2 h-2 bg-jars-orange rounded-full"></div>
                             </div>
                         @endif
                     </a>
@@ -181,11 +181,11 @@
                     <a href="{{ route('hse.daily-reports.index') }}"
                         class="flex items-center px-3 py-2.5 text-sm font-medium rounded-lg transition-all duration-200 group {{ request()->routeIs('hse.*') ? 'sidebar-active' : 'text-gray-600 hover:text-gray-900 hover:bg-gray-50' }}">
                         <i
-                            class="fas fa-hard-hat w-5 mr-3 text-lg {{ request()->routeIs('hse.*') ? 'text-aergas-orange' : 'text-gray-400 group-hover:text-gray-600' }}"></i>
+                            class="fas fa-hard-hat w-5 mr-3 text-lg {{ request()->routeIs('hse.*') ? 'text-jars-orange' : 'text-gray-400 group-hover:text-gray-600' }}"></i>
                         HSE Daily Reports
                         @if(request()->routeIs('hse.*'))
                             <div class="ml-auto">
-                                <div class="w-2 h-2 bg-aergas-orange rounded-full"></div>
+                                <div class="w-2 h-2 bg-jars-orange rounded-full"></div>
                             </div>
                         @endif
                     </a>
@@ -202,7 +202,7 @@
                         <button @click="jalurOpen = !jalurOpen"
                             class="flex items-center w-full px-3 py-2.5 text-sm font-medium rounded-lg transition-all duration-200 group {{ $isJalurActive ? 'sidebar-active' : 'text-gray-600 hover:text-gray-900 hover:bg-gray-50' }}">
                             <i
-                                class="fas fa-road w-5 mr-3 text-lg {{ $isJalurActive ? 'text-aergas-orange' : 'text-gray-400 group-hover:text-gray-600' }}"></i>
+                                class="fas fa-road w-5 mr-3 text-lg {{ $isJalurActive ? 'text-jars-orange' : 'text-gray-400 group-hover:text-gray-600' }}"></i>
                             <span class="flex-1 text-left">Jalur Management</span>
                             <svg class="w-5 h-5 transition-transform duration-200" :class="{ 'rotate-180': jalurOpen }"
                                 fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -219,37 +219,37 @@
                             x-transition:leave-start="opacity-100 transform translate-y-0"
                             x-transition:leave-end="opacity-0 transform -translate-y-1" class="space-y-1 ml-6 mt-1">
                             <a href="{{ route('jalur.clusters.index') }}"
-                                class="flex items-center px-3 py-2 text-sm rounded-lg transition-all duration-200 {{ request()->routeIs('jalur.clusters.*') ? 'text-aergas-orange bg-aergas-orange/10' : 'text-gray-600 hover:text-gray-900 hover:bg-gray-50' }}">
+                                class="flex items-center px-3 py-2 text-sm rounded-lg transition-all duration-200 {{ request()->routeIs('jalur.clusters.*') ? 'text-jars-orange bg-jars-orange/10' : 'text-gray-600 hover:text-gray-900 hover:bg-gray-50' }}">
                                 <i class="fas fa-layer-group w-5 mr-3 text-sm"></i>
                                 Clusters
                             </a>
                             <a href="{{ route('jalur.line-numbers.index') }}"
-                                class="flex items-center px-3 py-2 text-sm rounded-lg transition-all duration-200 {{ request()->routeIs('jalur.line-numbers.*') ? 'text-aergas-orange bg-aergas-orange/10' : 'text-gray-600 hover:text-gray-900 hover:bg-gray-50' }}">
+                                class="flex items-center px-3 py-2 text-sm rounded-lg transition-all duration-200 {{ request()->routeIs('jalur.line-numbers.*') ? 'text-jars-orange bg-jars-orange/10' : 'text-gray-600 hover:text-gray-900 hover:bg-gray-50' }}">
                                 <i class="fas fa-list-ol w-5 mr-3 text-sm"></i>
                                 Line Numbers
                             </a>
                             <a href="{{ route('jalur.lowering.index') }}"
-                                class="flex items-center px-3 py-2 text-sm rounded-lg transition-all duration-200 {{ request()->routeIs('jalur.lowering.*') ? 'text-aergas-orange bg-aergas-orange/10' : 'text-gray-600 hover:text-gray-900 hover:bg-gray-50' }}">
+                                class="flex items-center px-3 py-2 text-sm rounded-lg transition-all duration-200 {{ request()->routeIs('jalur.lowering.*') ? 'text-jars-orange bg-jars-orange/10' : 'text-gray-600 hover:text-gray-900 hover:bg-gray-50' }}">
                                 <i class="fas fa-arrow-down w-5 mr-3 text-sm"></i>
                                 Lowering Data
                             </a>
                             <a href="{{ route('jalur.joint.index') }}"
-                                class="flex items-center px-3 py-2 text-sm rounded-lg transition-all duration-200 {{ request()->routeIs('jalur.joint.*') ? 'text-aergas-orange bg-aergas-orange/10' : 'text-gray-600 hover:text-gray-900 hover:bg-gray-50' }}">
+                                class="flex items-center px-3 py-2 text-sm rounded-lg transition-all duration-200 {{ request()->routeIs('jalur.joint.*') ? 'text-jars-orange bg-jars-orange/10' : 'text-gray-600 hover:text-gray-900 hover:bg-gray-50' }}">
                                 <i class="fas fa-link w-5 mr-3 text-sm"></i>
                                 Joint Data
                             </a>
                             <a href="{{ route('jalur.joint-numbers.index') }}"
-                                class="flex items-center px-3 py-2 text-sm rounded-lg transition-all duration-200 {{ request()->routeIs('jalur.joint-numbers.*') ? 'text-aergas-orange bg-aergas-orange/10' : 'text-gray-600 hover:text-gray-900 hover:bg-gray-50' }}">
+                                class="flex items-center px-3 py-2 text-sm rounded-lg transition-all duration-200 {{ request()->routeIs('jalur.joint-numbers.*') ? 'text-jars-orange bg-jars-orange/10' : 'text-gray-600 hover:text-gray-900 hover:bg-gray-50' }}">
                                 <i class="fas fa-hashtag w-5 mr-3 text-sm"></i>
                                 Joint Numbers
                             </a>
                             <a href="{{ route('jalur.fitting-types.index') }}"
-                                class="flex items-center px-3 py-2 text-sm rounded-lg transition-all duration-200 {{ request()->routeIs('jalur.fitting-types.*') ? 'text-aergas-orange bg-aergas-orange/10' : 'text-gray-600 hover:text-gray-900 hover:bg-gray-50' }}">
+                                class="flex items-center px-3 py-2 text-sm rounded-lg transition-all duration-200 {{ request()->routeIs('jalur.fitting-types.*') ? 'text-jars-orange bg-jars-orange/10' : 'text-gray-600 hover:text-gray-900 hover:bg-gray-50' }}">
                                 <i class="fas fa-cogs w-5 mr-3 text-sm"></i>
                                 Fitting Types
                             </a>
                             <a href="{{ route('jalur.test-package.index') }}"
-                                class="flex items-center px-3 py-2 text-sm rounded-lg transition-all duration-200 {{ request()->routeIs('jalur.test-package.*') ? 'text-aergas-orange bg-aergas-orange/10' : 'text-gray-600 hover:text-gray-900 hover:bg-gray-50' }}">
+                                class="flex items-center px-3 py-2 text-sm rounded-lg transition-all duration-200 {{ request()->routeIs('jalur.test-package.*') ? 'text-jars-orange bg-jars-orange/10' : 'text-gray-600 hover:text-gray-900 hover:bg-gray-50' }}">
                                 <i class="fas fa-vial w-5 mr-3 text-sm"></i>
                                 Test Packages
                             </a>
@@ -265,7 +265,7 @@
                         <button @click="jalurOpen = !jalurOpen"
                             class="flex items-center w-full px-3 py-2.5 text-sm font-medium rounded-lg transition-all duration-200 group {{ $isJalurActiveForJalurRole ? 'sidebar-active' : 'text-gray-600 hover:text-gray-900 hover:bg-gray-50' }}">
                             <i
-                                class="fas fa-road w-5 mr-3 text-lg {{ $isJalurActiveForJalurRole ? 'text-aergas-orange' : 'text-gray-400 group-hover:text-gray-600' }}"></i>
+                                class="fas fa-road w-5 mr-3 text-lg {{ $isJalurActiveForJalurRole ? 'text-jars-orange' : 'text-gray-400 group-hover:text-gray-600' }}"></i>
                             <span class="flex-1 text-left">Jalur Management</span>
                             <svg class="w-5 h-5 transition-transform duration-200" :class="{ 'rotate-180': jalurOpen }"
                                 fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -282,27 +282,27 @@
                             x-transition:leave-start="opacity-100 transform translate-y-0"
                             x-transition:leave-end="opacity-0 transform -translate-y-1" class="space-y-1 ml-6 mt-1">
                             <a href="{{ route('jalur.clusters.index') }}"
-                                class="flex items-center px-3 py-2 text-sm rounded-lg transition-all duration-200 {{ request()->routeIs('jalur.clusters.*') ? 'text-aergas-orange bg-aergas-orange/10' : 'text-gray-600 hover:text-gray-900 hover:bg-gray-50' }}">
+                                class="flex items-center px-3 py-2 text-sm rounded-lg transition-all duration-200 {{ request()->routeIs('jalur.clusters.*') ? 'text-jars-orange bg-jars-orange/10' : 'text-gray-600 hover:text-gray-900 hover:bg-gray-50' }}">
                                 <i class="fas fa-layer-group w-5 mr-3 text-sm"></i>
                                 Clusters
                             </a>
                             <a href="{{ route('jalur.line-numbers.index') }}"
-                                class="flex items-center px-3 py-2 text-sm rounded-lg transition-all duration-200 {{ request()->routeIs('jalur.line-numbers.*') ? 'text-aergas-orange bg-aergas-orange/10' : 'text-gray-600 hover:text-gray-900 hover:bg-gray-50' }}">
+                                class="flex items-center px-3 py-2 text-sm rounded-lg transition-all duration-200 {{ request()->routeIs('jalur.line-numbers.*') ? 'text-jars-orange bg-jars-orange/10' : 'text-gray-600 hover:text-gray-900 hover:bg-gray-50' }}">
                                 <i class="fas fa-list-ol w-5 mr-3 text-sm"></i>
                                 Line Numbers
                             </a>
                             <a href="{{ route('jalur.lowering.index') }}"
-                                class="flex items-center px-3 py-2 text-sm rounded-lg transition-all duration-200 {{ request()->routeIs('jalur.lowering.*') ? 'text-aergas-orange bg-aergas-orange/10' : 'text-gray-600 hover:text-gray-900 hover:bg-gray-50' }}">
+                                class="flex items-center px-3 py-2 text-sm rounded-lg transition-all duration-200 {{ request()->routeIs('jalur.lowering.*') ? 'text-jars-orange bg-jars-orange/10' : 'text-gray-600 hover:text-gray-900 hover:bg-gray-50' }}">
                                 <i class="fas fa-arrow-down w-5 mr-3 text-sm"></i>
                                 Lowering Data
                             </a>
                             <a href="{{ route('jalur.joint.index') }}"
-                                class="flex items-center px-3 py-2 text-sm rounded-lg transition-all duration-200 {{ request()->routeIs('jalur.joint.*') ? 'text-aergas-orange bg-aergas-orange/10' : 'text-gray-600 hover:text-gray-900 hover:bg-gray-50' }}">
+                                class="flex items-center px-3 py-2 text-sm rounded-lg transition-all duration-200 {{ request()->routeIs('jalur.joint.*') ? 'text-jars-orange bg-jars-orange/10' : 'text-gray-600 hover:text-gray-900 hover:bg-gray-50' }}">
                                 <i class="fas fa-link w-5 mr-3 text-sm"></i>
                                 Joint Data
                             </a>
                             <a href="{{ route('jalur.joint-numbers.index') }}"
-                                class="flex items-center px-3 py-2 text-sm rounded-lg transition-all duration-200 {{ request()->routeIs('jalur.joint-numbers.*') ? 'text-aergas-orange bg-aergas-orange/10' : 'text-gray-600 hover:text-gray-900 hover:bg-gray-50' }}">
+                                class="flex items-center px-3 py-2 text-sm rounded-lg transition-all duration-200 {{ request()->routeIs('jalur.joint-numbers.*') ? 'text-jars-orange bg-jars-orange/10' : 'text-gray-600 hover:text-gray-900 hover:bg-gray-50' }}">
                                 <i class="fas fa-hashtag w-5 mr-3 text-sm"></i>
                                 Joint Numbers
                             </a>
@@ -313,11 +313,11 @@
                     <a href="{{ route('jalur.reports') }}"
                         class="flex items-center px-3 py-2.5 text-sm font-medium rounded-lg transition-all duration-200 group {{ request()->routeIs('jalur.reports*') ? 'sidebar-active' : 'text-gray-600 hover:text-gray-900 hover:bg-gray-50' }}">
                         <i
-                            class="fas fa-chart-bar w-5 mr-3 text-lg {{ request()->routeIs('jalur.reports*') ? 'text-aergas-orange' : 'text-gray-400 group-hover:text-gray-600' }}"></i>
+                            class="fas fa-chart-bar w-5 mr-3 text-lg {{ request()->routeIs('jalur.reports*') ? 'text-jars-orange' : 'text-gray-400 group-hover:text-gray-600' }}"></i>
                         Laporan Jalur
                         @if(request()->routeIs('jalur.reports*'))
                             <div class="ml-auto">
-                                <div class="w-2 h-2 bg-aergas-orange rounded-full"></div>
+                                <div class="w-2 h-2 bg-jars-orange rounded-full"></div>
                             </div>
                         @endif
                     </a>
@@ -338,7 +338,7 @@
                 <a href="{{ route('approvals.tracer.index') }}"
                     class="flex items-center px-3 py-2.5 text-sm font-medium rounded-lg transition-all duration-200 group {{ request()->routeIs('approvals.tracer.*') ? 'sidebar-active' : 'text-gray-600 hover:text-gray-900 hover:bg-gray-50' }}">
                     <i
-                        class="fas fa-search mr-3 text-lg {{ request()->routeIs('approvals.tracer.*') ? 'text-aergas-orange' : 'text-gray-400 group-hover:text-gray-600' }}"></i>
+                        class="fas fa-search mr-3 text-lg {{ request()->routeIs('approvals.tracer.*') ? 'text-jars-orange' : 'text-gray-400 group-hover:text-gray-600' }}"></i>
                     Photo Review
                     @php
                     $pendingTracer = \App\Models\PhotoApproval::where('photo_status', 'tracer_pending')->count();
@@ -355,7 +355,7 @@
                 <a href="{{ route('approvals.cgp.index') }}"
                     class="flex items-center px-3 py-2.5 text-sm font-medium rounded-lg transition-all duration-200 group {{ request()->routeIs('approvals.cgp.*') ? 'sidebar-active' : 'text-gray-600 hover:text-gray-900 hover:bg-gray-50' }}">
                     <i
-                        class="fas fa-clipboard-check mr-3 text-lg {{ request()->routeIs('approvals.cgp.*') ? 'text-aergas-orange' : 'text-gray-400 group-hover:text-gray-600' }}"></i>
+                        class="fas fa-clipboard-check mr-3 text-lg {{ request()->routeIs('approvals.cgp.*') ? 'text-jars-orange' : 'text-gray-400 group-hover:text-gray-600' }}"></i>
                     Photo Review
                     @php
                     $pendingCgp = \App\Models\PhotoApproval::where('photo_status', 'cgp_pending')->count();
@@ -374,7 +374,7 @@
                         <button @click="tracerOpen = !tracerOpen"
                             class="flex items-center w-full px-3 py-2.5 text-sm font-medium rounded-lg transition-all duration-200 group {{ request()->routeIs('approvals.tracer.*') ? 'sidebar-active' : 'text-gray-600 hover:text-gray-900 hover:bg-gray-50' }}">
                             <i
-                                class="fas fa-search w-5 mr-3 text-lg {{ request()->routeIs('approvals.tracer.*') ? 'text-aergas-orange' : 'text-gray-400 group-hover:text-gray-600' }}"></i>
+                                class="fas fa-search w-5 mr-3 text-lg {{ request()->routeIs('approvals.tracer.*') ? 'text-jars-orange' : 'text-gray-400 group-hover:text-gray-600' }}"></i>
                             <span class="flex-1 text-left">Tracer Review</span>
                             @php
                                 $pendingTracerCust = \App\Models\PhotoApproval::whereIn('photo_status', ['tracer_pending', 'draft'])
@@ -404,7 +404,7 @@
                             x-transition:leave-start="opacity-100 transform translate-y-0"
                             x-transition:leave-end="opacity-0 transform -translate-y-1" class="space-y-1 ml-6 mt-1">
                             <a href="{{ route('approvals.tracer.customers') }}"
-                                class="flex items-center px-3 py-2 text-sm rounded-lg transition-all duration-200 {{ request()->routeIs('approvals.tracer.customers') || request()->routeIs('approvals.tracer.customer-photos') ? 'text-aergas-orange bg-aergas-orange/10' : 'text-gray-600 hover:text-gray-900 hover:bg-gray-50' }}">
+                                class="flex items-center px-3 py-2 text-sm rounded-lg transition-all duration-200 {{ request()->routeIs('approvals.tracer.customers') || request()->routeIs('approvals.tracer.customer-photos') ? 'text-jars-orange bg-jars-orange/10' : 'text-gray-600 hover:text-gray-900 hover:bg-gray-50' }}">
                                 <i class="fas fa-users w-5 mr-3 text-sm"></i>
                                 <span class="flex-1">Calon Pelanggan (SK, SR, Gas In)</span>
                                 @if(isset($pendingTracerCust) && $pendingTracerCust > 0)
@@ -414,7 +414,7 @@
                             </a>
                             {{-- JALUR DINONAKTIFKAN: menu Jalur disembunyikan sementara (route-nya dikomentari di routes/web.php).
                             <a href="{{ route('approvals.tracer.jalur.clusters') }}"
-                                class="flex items-center px-3 py-2 text-sm rounded-lg transition-all duration-200 {{ request()->routeIs('approvals.tracer.jalur.*') ? 'text-aergas-orange bg-aergas-orange/10' : 'text-gray-600 hover:text-gray-900 hover:bg-gray-50' }}">
+                                class="flex items-center px-3 py-2 text-sm rounded-lg transition-all duration-200 {{ request()->routeIs('approvals.tracer.jalur.*') ? 'text-jars-orange bg-jars-orange/10' : 'text-gray-600 hover:text-gray-900 hover:bg-gray-50' }}">
                                 <i class="fas fa-road w-5 mr-3 text-sm"></i>
                                 <span class="flex-1">Jalur (Lowering, Joint)</span>
                                 @if(isset($pendingTracerJalur) && $pendingTracerJalur > 0)
@@ -434,7 +434,7 @@
                         <button @click="cgpOpen = !cgpOpen"
                             class="flex items-center w-full px-3 py-2.5 text-sm font-medium rounded-lg transition-all duration-200 group {{ request()->routeIs('approvals.cgp.*') ? 'sidebar-active' : 'text-gray-600 hover:text-gray-900 hover:bg-gray-50' }}">
                             <i
-                                class="fas fa-clipboard-check w-5 mr-3 text-lg {{ request()->routeIs('approvals.cgp.*') ? 'text-aergas-orange' : 'text-gray-400 group-hover:text-gray-600' }}"></i>
+                                class="fas fa-clipboard-check w-5 mr-3 text-lg {{ request()->routeIs('approvals.cgp.*') ? 'text-jars-orange' : 'text-gray-400 group-hover:text-gray-600' }}"></i>
                             <span class="flex-1 text-left">CGP Review</span>
                             @php
                                 $pendingCgpCust = \App\Models\PhotoApproval::whereIn('photo_status', ['cgp_pending', 'tracer_approved'])
@@ -464,7 +464,7 @@
                             x-transition:leave-start="opacity-100 transform translate-y-0"
                             x-transition:leave-end="opacity-0 transform -translate-y-1" class="space-y-1 ml-6 mt-1">
                             <a href="{{ route('approvals.cgp.customers') }}"
-                                class="flex items-center px-3 py-2 text-sm rounded-lg transition-all duration-200 {{ request()->routeIs('approvals.cgp.customers') || request()->routeIs('approvals.cgp.customer-photos') ? 'text-aergas-orange bg-aergas-orange/10' : 'text-gray-600 hover:text-gray-900 hover:bg-gray-50' }}">
+                                class="flex items-center px-3 py-2 text-sm rounded-lg transition-all duration-200 {{ request()->routeIs('approvals.cgp.customers') || request()->routeIs('approvals.cgp.customer-photos') ? 'text-jars-orange bg-jars-orange/10' : 'text-gray-600 hover:text-gray-900 hover:bg-gray-50' }}">
                                 <i class="fas fa-users w-5 mr-3 text-sm"></i>
                                 <span class="flex-1">Calon Pelanggan (SK, SR, Gas In)</span>
                                 @if(isset($pendingCgpCust) && $pendingCgpCust > 0)
@@ -474,7 +474,7 @@
                             </a>
                             {{-- JALUR DINONAKTIFKAN: menu Jalur disembunyikan sementara (route-nya dikomentari di routes/web.php).
                             <a href="{{ route('approvals.cgp.jalur.clusters') }}"
-                                class="flex items-center px-3 py-2 text-sm rounded-lg transition-all duration-200 {{ request()->routeIs('approvals.cgp.jalur.*') ? 'text-aergas-orange bg-aergas-orange/10' : 'text-gray-600 hover:text-gray-900 hover:bg-gray-50' }}">
+                                class="flex items-center px-3 py-2 text-sm rounded-lg transition-all duration-200 {{ request()->routeIs('approvals.cgp.jalur.*') ? 'text-jars-orange bg-jars-orange/10' : 'text-gray-600 hover:text-gray-900 hover:bg-gray-50' }}">
                                 <i class="fas fa-road w-5 mr-3 text-sm"></i>
                                 <span class="flex-1">Jalur (Lowering, Joint)</span>
                                 @if(isset($pendingCgpJalur) && $pendingCgpJalur > 0)
@@ -499,7 +499,7 @@
                     <a href="{{ route('approvals.cgp.jalur.clusters') }}"
                         class="flex items-center px-3 py-2.5 text-sm font-medium rounded-lg transition-all duration-200 group {{ request()->routeIs('approvals.cgp.jalur.*') ? 'sidebar-active' : 'text-gray-600 hover:text-gray-900 hover:bg-gray-50' }}">
                         <i
-                            class="fas fa-clipboard-check w-5 mr-3 text-lg {{ request()->routeIs('approvals.cgp.jalur.*') ? 'text-aergas-orange' : 'text-gray-400 group-hover:text-gray-600' }}"></i>
+                            class="fas fa-clipboard-check w-5 mr-3 text-lg {{ request()->routeIs('approvals.cgp.jalur.*') ? 'text-jars-orange' : 'text-gray-400 group-hover:text-gray-600' }}"></i>
                         <span class="flex-1 text-left">CGP Review - Jalur</span>
                         @php
                             $pendingJalurCgp = \App\Models\PhotoApproval::whereIn('photo_status', ['cgp_pending', 'tracer_approved'])
@@ -518,7 +518,7 @@
                     <a href="{{ route('notifications.index') }}"
                         class="flex items-center px-3 py-2.5 text-sm font-medium rounded-lg transition-all duration-200 group {{ request()->routeIs('notifications.*') ? 'sidebar-active' : 'text-gray-600 hover:text-gray-900 hover:bg-gray-50' }}">
                         <i
-                            class="fas fa-bell w-5 mr-3 text-lg {{ request()->routeIs('notifications.*') ? 'text-aergas-orange' : 'text-gray-400 group-hover:text-gray-600' }}"></i>
+                            class="fas fa-bell w-5 mr-3 text-lg {{ request()->routeIs('notifications.*') ? 'text-jars-orange' : 'text-gray-400 group-hover:text-gray-600' }}"></i>
                         Notifications
                     </a>
                     --}}
@@ -529,7 +529,7 @@
                         <button @click="open = !open"
                             class="flex items-center w-full px-3 py-2.5 text-sm font-medium rounded-lg transition-all duration-200 group {{ request()->routeIs('reports.*') || request()->routeIs('jalur.reports*') ? 'sidebar-active' : 'text-gray-600 hover:text-gray-900 hover:bg-gray-50' }}">
                             <i
-                                class="fas fa-chart-bar w-5 mr-3 text-lg {{ request()->routeIs('reports.*') || request()->routeIs('jalur.reports*') ? 'text-aergas-orange' : 'text-gray-400 group-hover:text-gray-600' }}"></i>
+                                class="fas fa-chart-bar w-5 mr-3 text-lg {{ request()->routeIs('reports.*') || request()->routeIs('jalur.reports*') ? 'text-jars-orange' : 'text-gray-400 group-hover:text-gray-600' }}"></i>
                             Reports
                             <i class="fas fa-chevron-down ml-auto text-xs transition-transform duration-200"
                                 :class="open ? 'rotate-180' : ''"></i>
@@ -542,24 +542,24 @@
                             x-transition:leave-end="opacity-0 transform scale-y-90"
                             class="mt-1 space-y-1 ml-6 transform-origin-top">
                             <a href="{{ route('reports.dashboard') }}"
-                                class="flex items-center px-3 py-2 text-sm rounded-lg transition-all duration-200 {{ request()->routeIs('reports.dashboard') ? 'text-aergas-orange bg-aergas-orange/10' : 'text-gray-600 hover:text-gray-900 hover:bg-gray-50' }}">
+                                class="flex items-center px-3 py-2 text-sm rounded-lg transition-all duration-200 {{ request()->routeIs('reports.dashboard') ? 'text-jars-orange bg-jars-orange/10' : 'text-gray-600 hover:text-gray-900 hover:bg-gray-50' }}">
                                 <i class="fas fa-tachometer-alt w-5 mr-3 text-sm"></i>
                                 Laporan Dashboard
                             </a>
                             <a href="{{ route('reports.comprehensive') }}"
-                                class="flex items-center px-3 py-2 text-sm rounded-lg transition-all duration-200 {{ request()->routeIs('reports.comprehensive') ? 'text-aergas-orange bg-aergas-orange/10' : 'text-gray-600 hover:text-gray-900 hover:bg-gray-50' }}">
+                                class="flex items-center px-3 py-2 text-sm rounded-lg transition-all duration-200 {{ request()->routeIs('reports.comprehensive') ? 'text-jars-orange bg-jars-orange/10' : 'text-gray-600 hover:text-gray-900 hover:bg-gray-50' }}">
                                 <i class="fas fa-file-alt w-5 mr-3 text-sm"></i>
                                 Laporan Komprehensif
                             </a>
                             {{-- JALUR DINONAKTIFKAN: menu Jalur disembunyikan sementara (route-nya dikomentari di routes/web.php).
                             <a href="{{ route('jalur.reports') }}"
-                                class="flex items-center px-3 py-2 text-sm rounded-lg transition-all duration-200 {{ request()->routeIs('jalur.reports*') ? 'text-aergas-orange bg-aergas-orange/10' : 'text-gray-600 hover:text-gray-900 hover:bg-gray-50' }}">
+                                class="flex items-center px-3 py-2 text-sm rounded-lg transition-all duration-200 {{ request()->routeIs('jalur.reports*') ? 'text-jars-orange bg-jars-orange/10' : 'text-gray-600 hover:text-gray-900 hover:bg-gray-50' }}">
                                 <i class="fas fa-road w-5 mr-3 text-sm"></i>
                                 Laporan Jalur
                             </a>
                             --}}
                             <a href="{{ route('pilot-comparison.index') }}"
-                                class="flex items-center px-3 py-2 text-sm rounded-lg transition-all duration-200 {{ request()->routeIs('pilot-comparison.*') ? 'text-aergas-orange bg-aergas-orange/10' : 'text-gray-600 hover:text-gray-900 hover:bg-gray-50' }}">
+                                class="flex items-center px-3 py-2 text-sm rounded-lg transition-all duration-200 {{ request()->routeIs('pilot-comparison.*') ? 'text-jars-orange bg-jars-orange/10' : 'text-gray-600 hover:text-gray-900 hover:bg-gray-50' }}">
                                 <i class="fas fa-balance-scale w-5 mr-3 text-sm"></i>
                                 PILOT Comparison
                             </a>
@@ -580,11 +580,11 @@
                     <a href="{{ route('projects.index') }}"
                         class="flex items-center px-3 py-2.5 text-sm font-medium rounded-lg transition-all duration-200 group {{ request()->routeIs('projects.*') ? 'sidebar-active' : 'text-gray-600 hover:text-gray-900 hover:bg-gray-50' }}">
                         <i
-                            class="fas fa-project-diagram w-5 mr-3 text-lg {{ request()->routeIs('projects.*') ? 'text-aergas-orange' : 'text-gray-400 group-hover:text-gray-600' }}"></i>
+                            class="fas fa-project-diagram w-5 mr-3 text-lg {{ request()->routeIs('projects.*') ? 'text-jars-orange' : 'text-gray-400 group-hover:text-gray-600' }}"></i>
                         Proyek
                         @if(request()->routeIs('projects.*'))
                             <div class="ml-auto">
-                                <div class="w-2 h-2 bg-aergas-orange rounded-full"></div>
+                                <div class="w-2 h-2 bg-jars-orange rounded-full"></div>
                             </div>
                         @endif
                     </a>
@@ -596,11 +596,11 @@
                         <button @click="open = !open"
                             class="flex items-center w-full px-3 py-2.5 text-sm font-medium rounded-lg transition-all duration-200 group {{ request()->routeIs('imports.*') ? 'sidebar-active' : 'text-gray-600 hover:text-gray-900 hover:bg-gray-50' }}">
                             <i
-                                class="fas fa-file-excel w-5 mr-3 text-lg {{ request()->routeIs('imports.*') ? 'text-aergas-orange' : 'text-gray-400 group-hover:text-gray-600' }}"></i>
+                                class="fas fa-file-excel w-5 mr-3 text-lg {{ request()->routeIs('imports.*') ? 'text-jars-orange' : 'text-gray-400 group-hover:text-gray-600' }}"></i>
                             Import Excel
                             <div class="ml-auto flex items-center">
                                 @if(request()->routeIs('imports.*'))
-                                    <div class="w-2 h-2 bg-aergas-orange rounded-full mr-2"></div>
+                                    <div class="w-2 h-2 bg-jars-orange rounded-full mr-2"></div>
                                 @endif
                                 <i class="fas fa-chevron-down text-xs transition-transform duration-200"
                                     :class="{ 'rotate-180': open }"></i>
@@ -616,21 +616,21 @@
 
                             <!-- Calon Pelanggan Import -->
                             <a href="{{ route('imports.calon-pelanggan.form') }}"
-                                class="flex items-center px-3 py-2 text-sm rounded-lg transition-all duration-200 {{ request()->routeIs('imports.calon-pelanggan.*') ? 'text-aergas-orange bg-aergas-orange/10' : 'text-gray-600 hover:text-gray-900 hover:bg-gray-50' }}">
+                                class="flex items-center px-3 py-2 text-sm rounded-lg transition-all duration-200 {{ request()->routeIs('imports.calon-pelanggan.*') ? 'text-jars-orange bg-jars-orange/10' : 'text-gray-600 hover:text-gray-900 hover:bg-gray-50' }}">
                                 <i class="fas fa-users w-5 mr-3 text-sm"></i>
                                 Calon Pelanggan
                             </a>
 
                             <!-- Bulk Import Data Pelanggan -->
                             <a href="{{ route('customers.import-bulk-data.form') }}"
-                                class="flex items-center px-3 py-2 text-sm rounded-lg transition-all duration-200 {{ request()->routeIs('customers.import-bulk-data.*') ? 'text-aergas-orange bg-aergas-orange/10' : 'text-gray-600 hover:text-gray-900 hover:bg-gray-50' }}">
+                                class="flex items-center px-3 py-2 text-sm rounded-lg transition-all duration-200 {{ request()->routeIs('customers.import-bulk-data.*') ? 'text-jars-orange bg-jars-orange/10' : 'text-gray-600 hover:text-gray-900 hover:bg-gray-50' }}">
                                 <i class="fas fa-file-import w-5 mr-3 text-sm"></i>
                                 Update Data Pelanggan
                             </a>
 
                             <!-- Coordinates Import -->
                             <a href="{{ route('imports.coordinates.form') }}"
-                                class="flex items-center px-3 py-2 text-sm rounded-lg transition-all duration-200 {{ request()->routeIs('imports.coordinates.*') ? 'text-aergas-orange bg-aergas-orange/10' : 'text-gray-600 hover:text-gray-900 hover:bg-gray-50' }}">
+                                class="flex items-center px-3 py-2 text-sm rounded-lg transition-all duration-200 {{ request()->routeIs('imports.coordinates.*') ? 'text-jars-orange bg-jars-orange/10' : 'text-gray-600 hover:text-gray-900 hover:bg-gray-50' }}">
                                 <i class="fas fa-map-marker-alt w-5 mr-3 text-sm"></i>
                                 Koordinat Calon Pelanggan
                             </a>
@@ -661,7 +661,7 @@
 
                     <!-- System Settings -->
                     <a href="{{ route('admin.settings') }}"
-                        class="flex items-center px-3 py-2.5 text-sm font-medium rounded-lg transition-all duration-200 group {{ request()->routeIs('admin.settings') ? 'bg-aergas-orange text-white' : 'text-gray-600 hover:text-gray-900 hover:bg-gray-50' }}">
+                        class="flex items-center px-3 py-2.5 text-sm font-medium rounded-lg transition-all duration-200 group {{ request()->routeIs('admin.settings') ? 'bg-jars-orange text-white' : 'text-gray-600 hover:text-gray-900 hover:bg-gray-50' }}">
                         <i
                             class="fas fa-cogs w-5 mr-3 text-lg {{ request()->routeIs('admin.settings') ? 'text-white' : 'text-gray-400 group-hover:text-gray-600' }}"></i>
                         System Settings
@@ -669,7 +669,7 @@
 
                     <!-- User Management -->
                     <a href="{{ route('admin.users') }}"
-                        class="flex items-center px-3 py-2.5 text-sm font-medium rounded-lg transition-all duration-200 group {{ request()->routeIs('admin.users*') ? 'bg-aergas-orange text-white' : 'text-gray-600 hover:text-gray-900 hover:bg-gray-50' }}">
+                        class="flex items-center px-3 py-2.5 text-sm font-medium rounded-lg transition-all duration-200 group {{ request()->routeIs('admin.users*') ? 'bg-jars-orange text-white' : 'text-gray-600 hover:text-gray-900 hover:bg-gray-50' }}">
                         <i
                             class="fas fa-users-cog w-5 mr-3 text-lg {{ request()->routeIs('admin.users*') ? 'text-white' : 'text-gray-400 group-hover:text-gray-600' }}"></i>
                         User Management
@@ -678,7 +678,7 @@
                     @if(auth()->user()->isAdminLike())
                         <!-- Broadcasting -->
                         <a href="{{ route('admin.broadcasts.index') }}"
-                            class="flex items-center px-3 py-2.5 text-sm font-medium rounded-lg transition-all duration-200 group {{ request()->routeIs('admin.broadcasts*') ? 'bg-aergas-orange text-white' : 'text-gray-600 hover:text-gray-900 hover:bg-gray-50' }}">
+                            class="flex items-center px-3 py-2.5 text-sm font-medium rounded-lg transition-all duration-200 group {{ request()->routeIs('admin.broadcasts*') ? 'bg-jars-orange text-white' : 'text-gray-600 hover:text-gray-900 hover:bg-gray-50' }}">
                             <i
                                 class="fas fa-bullhorn w-5 mr-3 text-lg {{ request()->routeIs('admin.broadcasts*') ? 'text-white' : 'text-gray-400 group-hover:text-gray-600' }}"></i>
                             Broadcasting
@@ -699,14 +699,14 @@
             <!-- Profile -->
             <a href="{{ route('auth.me') }}"
                 class="flex items-center px-3 py-2.5 text-sm font-medium rounded-lg transition-all duration-200 group {{ request()->routeIs('auth.me') ? 'sidebar-active' : 'text-gray-600 hover:text-gray-900 hover:bg-gray-50' }}">
-                <i class="fas fa-user w-5 mr-3 text-lg {{ request()->routeIs('auth.me') ? 'text-aergas-orange' : 'text-gray-400 group-hover:text-gray-600' }}"></i>
+                <i class="fas fa-user w-5 mr-3 text-lg {{ request()->routeIs('auth.me') ? 'text-jars-orange' : 'text-gray-400 group-hover:text-gray-600' }}"></i>
                 My Profile
             </a>
 
             <!-- Tugas Anda -->
             <a href="{{ route('tasks.index') }}"
                 class="flex items-center px-3 py-2.5 text-sm font-medium rounded-lg transition-all duration-200 group {{ request()->routeIs('tasks.*') ? 'sidebar-active' : 'text-gray-600 hover:text-gray-900 hover:bg-gray-50' }}">
-                <i class="fas fa-file-signature w-5 mr-3 text-lg {{ request()->routeIs('tasks.*') ? 'text-aergas-orange' : 'text-gray-400 group-hover:text-gray-600' }}"></i>
+                <i class="fas fa-file-signature w-5 mr-3 text-lg {{ request()->routeIs('tasks.*') ? 'text-jars-orange' : 'text-gray-400 group-hover:text-gray-600' }}"></i>
                 <span class="flex-1">Tugas Anda</span>
                 <span data-tasks-bullet
                       class="ml-auto leading-none {{ $pendingOfficerTasksCount > 0 ? '' : 'hidden' }}"

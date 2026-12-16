@@ -194,14 +194,14 @@ class FolderOrganizationService
     }
 
     /**
-     * Build organized folder path: aergas_approved/[REFF]__[CUSTOMER_NAME]/[MODULE]
+     * Build organized folder path: jars_approved/[REFF]__[CUSTOMER_NAME]/[MODULE]
      */
     private function buildOrganizedFolderPath(string $reffId, string $module, ?string $customerName = null): string
     {
         $customerSlug = $customerName ? $this->slugify($customerName) : '';
         $customerFolderName = $customerSlug ? "{$reffId}__{$customerSlug}" : $reffId;
 
-        return "aergas_approved/{$customerFolderName}/{$module}";
+        return "jars_approved/{$customerFolderName}/{$module}";
     }
 
     /**
@@ -321,11 +321,11 @@ class FolderOrganizationService
                 throw new Exception("Customer not found for reff_id: {$photo->reff_id_pelanggan}");
             }
 
-            // Build original upload folder: aergas/{MODULE}/{reff}__{customer_slug}/
+            // Build original upload folder: jars/{MODULE}/{reff}__{customer_slug}/
             $moduleUpper = strtoupper($photo->module_name);
             $customerSlug = $customer->nama_pelanggan ? $this->slugify($customer->nama_pelanggan) : '';
             $customerFolderName = $customerSlug ? "{$photo->reff_id_pelanggan}__{$customerSlug}" : $photo->reff_id_pelanggan;
-            $originalFolder = "aergas/{$moduleUpper}/{$customerFolderName}";
+            $originalFolder = "jars/{$moduleUpper}/{$customerFolderName}";
 
             // Get original filename - preserve the exact filename that was used during upload
             // Priority: 1) storage_path (has original filename), 2) photo_url
@@ -385,7 +385,7 @@ class FolderOrganizationService
 
     /**
      * Organize jalur photos into dedicated folders after CGP approval
-     * Structure: aergas_approved_jalur/{CLUSTER}/{LINE_NUMBER}/{DATE}/{LOWERING|JOINT}/
+     * Structure: jars_approved_jalur/{CLUSTER}/{LINE_NUMBER}/{DATE}/{LOWERING|JOINT}/
      */
     public function organizeJalurPhotosAfterCgpApproval(int $lineId, string $date, string $moduleType): array
     {

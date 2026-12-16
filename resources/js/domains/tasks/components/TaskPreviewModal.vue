@@ -24,7 +24,7 @@ const reloadKey = computed(() => (props.task?.officer_signed ? 1 : 0));
 <template>
     <BaseModal v-model:open="open" size="xl" full-height :title="task ? `${task.ba_label} — ${task.nama_pelanggan}` : 'Preview Dokumen'">
         <template #header>
-            <div class="flex shrink-0 items-center justify-between gap-3 bg-linear-to-r from-aergas-navy to-aergas-orange px-4 py-3 text-white sm:px-5 sm:py-3.5">
+            <div class="flex shrink-0 items-center justify-between gap-3 bg-linear-to-r from-jars-navy to-jars-orange px-4 py-3 text-white sm:px-5 sm:py-3.5">
                 <div class="min-w-0 flex-1">
                     <h3 class="flex items-center gap-2 truncate text-sm font-semibold sm:text-base">
                         <i class="fas fa-file-pdf"></i>{{ task ? `${task.ba_label} — ${task.nama_pelanggan}` : 'Preview Dokumen' }}

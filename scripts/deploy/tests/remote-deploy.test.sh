@@ -121,7 +121,7 @@ check "migrate before new containers" 'before "migrate --force" "up -d --no-buil
 check "maintenance lifted" 'called "exec -T app php artisan up"'
 
 run_case "migration fails" nonzero FAKE_PENDING=1 FAKE_MIGRATE_FAIL=1
-check "old app leaves maintenance" 'called "docker exec aergas-prod-app php artisan up"'
+check "old app leaves maintenance" 'called "docker exec jars-prod-app php artisan up"'
 check "new containers not started" 'not_called "up -d --no-build"'
 
 run_case "backup fails" nonzero FAKE_PENDING=1 FAKE_DUMP_FAIL=1

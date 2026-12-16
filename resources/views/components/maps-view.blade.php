@@ -2,7 +2,7 @@
 <div class="bg-white rounded-xl shadow-lg overflow-hidden border border-gray-100" x-data="mapsComponent()"
     x-init="initMapWithDrawingTools()">
     {{-- Header with Stats and Controls --}}
-    <div class="bg-linear-to-r from-aergas-navy to-aergas-orange p-6 text-white">
+    <div class="bg-linear-to-r from-jars-navy to-jars-orange p-6 text-white">
         <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
             {{-- Title and Main Stats --}}
             <div class="flex-1">
@@ -116,7 +116,7 @@
             <div class="flex-1 relative">
                 <input type="text" x-model="searchTerm" @input="searchCustomers()"
                     placeholder="Cari berdasarkan Reff ID atau Nama pelanggan..."
-                    class="w-full pl-12 pr-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-aergas-orange focus:border-transparent bg-white shadow-xs">
+                    class="w-full pl-12 pr-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-jars-orange focus:border-transparent bg-white shadow-xs">
                 <i class="fas fa-search absolute left-4 top-1/2 transform -translate-y-1/2 text-gray-400"></i>
 
                 {{-- Search Results Dropdown --}}
@@ -143,7 +143,7 @@
                 @if(!empty($showProjectFilter))
                     {{-- Project Filter (Super Admin: semua proyek; Multi-proyek: hanya proyek yang di-assign) --}}
                     <select x-model="activeFilters.project_id" @change="onServerFilterChange('project_id')"
-                        class="px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-aergas-orange focus:border-transparent bg-white shadow-xs font-medium text-gray-800">
+                        class="px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-jars-orange focus:border-transparent bg-white shadow-xs font-medium text-gray-800">
                         <option value="">{{ !empty($isSuperAdmin) ? 'Semua Proyek' : 'Semua Proyek Saya' }}</option>
                         @foreach(($dashboardProjects ?? collect()) as $proj)
                             <option value="{{ $proj->id }}">{{ $proj->nama_proyek }} ({{ $proj->kode_proyek }})</option>
@@ -156,7 +156,7 @@
 
                 {{-- Status Filter --}}
                 <select x-model="activeFilters.status" @change="applyFilters()"
-                    class="px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-aergas-orange focus:border-transparent bg-white shadow-xs">
+                    class="px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-jars-orange focus:border-transparent bg-white shadow-xs">
                     <option value="">Semua Status</option>
                     <option value="pending">Pending</option>
                     <option value="lanjut">Lanjut</option>
@@ -166,7 +166,7 @@
 
                 {{-- Progress Filter --}}
                 <select x-model="activeFilters.progress" @change="applyFilters()"
-                    class="px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-aergas-orange focus:border-transparent bg-white shadow-xs">
+                    class="px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-jars-orange focus:border-transparent bg-white shadow-xs">
                     <option value="">Semua Progress</option>
                     <option value="validasi">Validasi</option>
                     <option value="sk">SK</option>
@@ -177,19 +177,19 @@
 
                 {{-- Kecamatan Filter --}}
                 <select x-model="activeFilters.kecamatan" @change="onServerFilterChange('kecamatan')"
-                    class="px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-aergas-orange focus:border-transparent bg-white shadow-xs">
+                    class="px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-jars-orange focus:border-transparent bg-white shadow-xs">
                     <option value="">Semua Kecamatan</option>
                 </select>
 
                 {{-- Kelurahan Filter --}}
                 <select x-model="activeFilters.kelurahan" @change="onServerFilterChange('kelurahan')"
-                    class="px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-aergas-orange focus:border-transparent bg-white shadow-xs">
+                    class="px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-jars-orange focus:border-transparent bg-white shadow-xs">
                     <option value="">Semua Kelurahan</option>
                 </select>
 
                 {{-- Padukuhan / Desa Filter --}}
                 <select x-model="activeFilters.padukuhan" @change="onServerFilterChange('padukuhan')"
-                    class="px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-aergas-orange focus:border-transparent bg-white shadow-xs">
+                    class="px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-jars-orange focus:border-transparent bg-white shadow-xs">
                     <option value="">Semua Padukuhan / Desa</option>
                 </select>
 
@@ -208,7 +208,7 @@
                 <span class="text-sm text-gray-600">Filter aktif:</span>
                 <template x-for="filter in getActiveFiltersDisplay()" :key="filter.key">
                     <span
-                        class="inline-flex items-center gap-1 px-3 py-1 bg-aergas-orange text-white text-sm rounded-full">
+                        class="inline-flex items-center gap-1 px-3 py-1 bg-jars-orange text-white text-sm rounded-full">
                         <span x-text="filter.label"></span>
                         <button @click="removeFilter(filter.key)" class="hover:bg-white/20 rounded-full p-1">
                             <i class="fas fa-times text-xs"></i>
@@ -368,19 +368,19 @@
             </button>
         </div>
 
-        <div id="aergas-map" class="h-96 lg:h-[500px] w-full" style="z-index: 1;"></div>
+        <div id="jars-map" class="h-96 lg:h-[500px] w-full" style="z-index: 1;"></div>
 
         {{-- Loading Spinner --}}
         <div x-show="loading" class="absolute inset-0 bg-white/75 flex items-center justify-center">
             <div class="flex items-center">
-                <div class="animate-spin rounded-full h-8 w-8 border-b-2 border-aergas-orange"></div>
+                <div class="animate-spin rounded-full h-8 w-8 border-b-2 border-jars-orange"></div>
                 <span class="ml-2 text-gray-600">Memuat peta...</span>
             </div>
         </div>
 
         {{-- Drawing Tools Toggle Button --}}
         <button @click="drawingMode = !drawingMode"
-            :class="drawingMode ? 'bg-aergas-orange text-white' : 'bg-white text-gray-700'"
+            :class="drawingMode ? 'bg-jars-orange text-white' : 'bg-white text-gray-700'"
             class="absolute top-4 left-16 z-1000 px-3 py-2 rounded-lg shadow-lg border border-gray-200 hover:shadow-xl transition-all text-sm">
             <i class="fas fa-draw-polygon mr-1"></i>
             <span x-text="drawingMode ? 'Exit' : 'Draw'">Draw</span>
@@ -407,12 +407,12 @@
             {{-- Tabs --}}
             <div class="flex space-x-1 mb-3 border-b">
                 <button @click="activeTab = 'tools'"
-                    :class="activeTab === 'tools' ? 'border-aergas-orange text-aergas-orange' : 'text-gray-600'"
+                    :class="activeTab === 'tools' ? 'border-jars-orange text-jars-orange' : 'text-gray-600'"
                     class="px-2 py-1 border-b-2 text-xs font-medium">
                     Tools
                 </button>
                 <button @click="activeTab = 'layers'"
-                    :class="activeTab === 'layers' ? 'border-aergas-orange text-aergas-orange' : 'text-gray-600'"
+                    :class="activeTab === 'layers' ? 'border-jars-orange text-jars-orange' : 'text-gray-600'"
                     class="px-2 py-1 border-b-2 text-xs font-medium">
                     Layers
                 </button>
@@ -504,7 +504,7 @@
             <div x-show="!legendExpanded"
                 class="bg-white rounded-lg shadow-xl border border-gray-200 p-3 cursor-pointer hover:shadow-2xl transition-all"
                 @click="legendExpanded = true">
-                <div class="flex items-center text-aergas-navy">
+                <div class="flex items-center text-jars-navy">
                     <i class="fas fa-map text-lg mr-2"></i>
                     <span class="font-medium text-sm">Legend</span>
                     <i class="fas fa-chevron-right ml-2 text-xs"></i>
@@ -522,7 +522,7 @@
                 style="max-height: calc(100vh - 6rem);">
 
                 <!-- Legend Header -->
-                <div class="bg-linear-to-r from-aergas-navy to-aergas-orange p-3 rounded-t-lg cursor-pointer hover:shadow-lg transition-shadow"
+                <div class="bg-linear-to-r from-jars-navy to-jars-orange p-3 rounded-t-lg cursor-pointer hover:shadow-lg transition-shadow"
                     @click="legendExpanded = false">
                     <h4 class="font-semibold text-sm text-white flex items-center justify-between">
                         <span class="flex items-center">
@@ -755,7 +755,7 @@
             async initMapWithDrawingTools() {
                 try {
                     // Initialize the map centered on Yogyakarta with enhanced options
-                    this.map = L.map('aergas-map', {
+                    this.map = L.map('jars-map', {
                         center: [-7.7956, 110.3695],
                         zoom: 11,
                         zoomAnimation: true,

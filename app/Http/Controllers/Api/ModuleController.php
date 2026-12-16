@@ -21,7 +21,7 @@ use Illuminate\Support\Facades\Log;
  */
 class ModuleController extends Controller
 {
-    /** API module slug => [model class, config key in aergas_photos.modules]. */
+    /** API module slug => [model class, config key in jars_photos.modules]. */
     private const MODULES = [
         'sk' => [SkData::class, 'SK'],
         'sr' => [SrData::class, 'SR'],
@@ -37,7 +37,7 @@ class ModuleController extends Controller
         [$modelClass, $configKey] = $this->resolve($module);
 
         $slots = [];
-        foreach ((array) config("aergas_photos.modules.$configKey.slots", []) as $key => $rule) {
+        foreach ((array) config("jars_photos.modules.$configKey.slots", []) as $key => $rule) {
             $accept = $rule['accept'] ?? ['image/*'];
             $slots[] = [
                 'field' => $key,
@@ -102,7 +102,7 @@ class ModuleController extends Controller
         $module = $this->moduleFromRoute($request);
         [$modelClass, $configKey] = $this->resolve($module);
         $dateField = $this->dateField($module);
-        $totalPhotos = count((array) config("aergas_photos.modules.$configKey.slots", []));
+        $totalPhotos = count((array) config("jars_photos.modules.$configKey.slots", []));
 
         $query = $modelClass::query()
             ->with(['calonPelanggan:reff_id_pelanggan,nama_pelanggan,alamat,kelurahan', 'createdBy:id,name'])
@@ -166,7 +166,7 @@ class ModuleController extends Controller
             }
         }
 
-        $slots = array_keys((array) config("aergas_photos.modules.$configKey.slots", []));
+        $slots = array_keys((array) config("jars_photos.modules.$configKey.slots", []));
         $photos = [];
         foreach ($record->photoApprovals as $photo) {
             if (! in_array($photo->photo_field_name, $slots, true)) {

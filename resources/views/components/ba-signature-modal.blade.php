@@ -9,7 +9,7 @@
     <div id="baSigDialogBox"
          class="w-full max-w-4xl h-dvh sm:h-auto sm:max-h-[92dvh] bg-white rounded-none sm:rounded-2xl shadow-2xl border-0 sm:border sm:border-gray-200 overflow-hidden flex flex-col">
         <!-- Header -->
-        <div class="px-3.5 py-3 sm:px-5 sm:py-3.5 bg-linear-to-r from-aergas-navy to-aergas-orange text-white flex items-center justify-between gap-2.5 shrink-0">
+        <div class="px-3.5 py-3 sm:px-5 sm:py-3.5 bg-linear-to-r from-jars-navy to-jars-orange text-white flex items-center justify-between gap-2.5 shrink-0">
             <div class="min-w-0 flex-1">
                 <div class="flex items-center gap-2">
                     <i class="fas fa-file-signature text-base sm:text-lg shrink-0"></i>
@@ -28,7 +28,7 @@
         <div class="px-3 py-2 sm:px-5 sm:py-2.5 bg-slate-50 border-b border-gray-200 flex items-center justify-between gap-2 shrink-0">
             <div class="flex items-center gap-1.5 sm:gap-3 text-xs sm:text-sm min-w-0">
                 <button type="button" id="baSigStep1Pill"
-                        class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1 rounded-full font-semibold transition-colors bg-aergas-navy text-white whitespace-nowrap">
+                        class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1 rounded-full font-semibold transition-colors bg-jars-navy text-white whitespace-nowrap">
                     <span class="w-4 h-4 sm:w-5 sm:h-5 rounded-full bg-white/20 text-[10px] sm:text-[11px] flex items-center justify-center shrink-0">1</span>
                     <span class="sm:hidden">Preview</span>
                     <span class="hidden sm:inline">Preview Dokumen</span>
@@ -43,7 +43,7 @@
             </div>
 
             <a id="baSigOpenTabLink" href="#" target="_blank" rel="noopener"
-               class="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium text-aergas-navy bg-white border border-aergas-navy/30 rounded-lg hover:bg-aergas-light-blue transition-colors shrink-0"
+               class="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium text-jars-navy bg-white border border-jars-navy/30 rounded-lg hover:bg-jars-light-blue transition-colors shrink-0"
                title="Buka PDF di Tab Baru">
                 <i class="fas fa-external-link-alt"></i>
                 <span class="hidden sm:inline">Buka di Tab Baru</span>
@@ -52,8 +52,8 @@
 
         <!-- STEP 1: DOCUMENT PREVIEW -->
         <div id="baSigStep1Body" class="p-3 sm:p-5 flex-1 flex flex-col gap-2.5 sm:gap-3 overflow-hidden min-h-0">
-            <div class="flex items-start gap-2 p-2.5 sm:p-3 rounded-xl bg-aergas-light-blue border border-aergas-navy/20 text-[11px] sm:text-sm text-slate-700 shrink-0">
-                <i class="fas fa-file-pdf text-aergas-navy mt-0.5 shrink-0"></i>
+            <div class="flex items-start gap-2 p-2.5 sm:p-3 rounded-xl bg-jars-light-blue border border-jars-navy/20 text-[11px] sm:text-sm text-slate-700 shrink-0">
+                <i class="fas fa-file-pdf text-jars-navy mt-0.5 shrink-0"></i>
                 <div>
                     Pastikan pelanggan memeriksa isi <strong class="text-slate-900" id="baSigPreviewDocName">Berita Acara</strong> di bawah ini sebelum menandatangani.
                 </div>
@@ -65,7 +65,7 @@
                 <!-- Loading Overlay -->
                 <div id="baSigPreviewLoading"
                      class="absolute inset-0 z-10 flex flex-col items-center justify-center bg-slate-100/95 text-slate-600 gap-2 p-4 text-center">
-                    <div class="w-8 h-8 border-4 border-gray-200 border-t-aergas-navy rounded-full animate-spin"></div>
+                    <div class="w-8 h-8 border-4 border-gray-200 border-t-jars-navy rounded-full animate-spin"></div>
                     <span class="text-xs sm:text-sm font-medium">Memuat preview dokumen Berita Acara...</span>
                 </div>
 
@@ -79,7 +79,7 @@
             </div>
 
             <!-- Confirmation Checkbox -->
-            <label class="flex items-start gap-2.5 p-2.5 sm:p-3 rounded-xl bg-emerald-50/70 border border-aergas-orange/30 cursor-pointer select-none shrink-0">
+            <label class="flex items-start gap-2.5 p-2.5 sm:p-3 rounded-xl bg-emerald-50/70 border border-jars-orange/30 cursor-pointer select-none shrink-0">
                 <input type="checkbox" id="baSigConfirmRead"
                        class="mt-0.5 w-4 h-4 rounded-sm accent-[#049BD5] cursor-pointer shrink-0">
                 <span class="text-xs sm:text-sm text-slate-800 leading-snug">
@@ -91,8 +91,8 @@
         <!-- STEP 2: SIGNATURE PAD -->
         <div id="baSigStep2Body" class="hidden p-3.5 sm:p-5 space-y-3.5 sm:space-y-4 overflow-y-auto flex-1 min-h-0">
             <!-- Notice: per-BA signature -->
-            <div class="flex items-start gap-2 p-2.5 sm:p-3 rounded-xl bg-aergas-light-blue border border-aergas-navy/20 text-[11px] sm:text-sm text-slate-700">
-                <i class="fas fa-info-circle text-aergas-navy mt-0.5 shrink-0"></i>
+            <div class="flex items-start gap-2 p-2.5 sm:p-3 rounded-xl bg-jars-light-blue border border-jars-navy/20 text-[11px] sm:text-sm text-slate-700">
+                <i class="fas fa-info-circle text-jars-navy mt-0.5 shrink-0"></i>
                 <div>
                     Tanda tangan ini berlaku <strong class="text-slate-900">khusus untuk <span id="baSigDocNotice">Berita Acara ini</span></strong>.
                     Setiap Berita Acara wajib ditandatangani secara terpisah oleh pelanggan.
@@ -105,7 +105,7 @@
                     Nama Penandatangan (Pelanggan)
                 </label>
                 <input type="text" id="baSigSignerName"
-                       class="w-full px-3.5 py-2.5 text-sm border border-gray-300 rounded-xl focus:outline-hidden focus:ring-2 focus:ring-aergas-navy focus:border-aergas-navy"
+                       class="w-full px-3.5 py-2.5 text-sm border border-gray-300 rounded-xl focus:outline-hidden focus:ring-2 focus:ring-jars-navy focus:border-jars-navy"
                        placeholder="Nama lengkap pelanggan">
             </div>
 
@@ -158,12 +158,12 @@
             </div>
             <div class="flex items-center gap-2 w-full sm:w-auto">
                 <button type="button" id="baSigNextBtn" disabled
-                        class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 sm:py-2 text-sm font-semibold text-white bg-linear-to-r from-aergas-navy to-aergas-orange rounded-xl hover:shadow-md transition-all disabled:opacity-45 disabled:cursor-not-allowed">
+                        class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 sm:py-2 text-sm font-semibold text-white bg-linear-to-r from-jars-navy to-jars-orange rounded-xl hover:shadow-md transition-all disabled:opacity-45 disabled:cursor-not-allowed">
                     <span>Lanjut ke Tanda Tangan</span>
                     <i class="fas fa-arrow-right"></i>
                 </button>
                 <button type="button" id="baSigSaveBtn"
-                        class="hidden w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 sm:py-2 text-sm font-semibold text-white bg-linear-to-r from-aergas-navy to-aergas-orange rounded-xl hover:shadow-md transition-all disabled:opacity-60">
+                        class="hidden w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 sm:py-2 text-sm font-semibold text-white bg-linear-to-r from-jars-navy to-jars-orange rounded-xl hover:shadow-md transition-all disabled:opacity-60">
                     <i class="fas fa-check"></i>
                     <span id="baSigSaveText">Simpan Tanda Tangan</span>
                 </button>
@@ -267,11 +267,11 @@
         dialogBox.classList.toggle('max-w-xl', !isStep1);
 
         if (isStep1) {
-            step1Pill.className = 'inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1 rounded-full font-semibold transition-colors bg-aergas-navy text-white whitespace-nowrap';
+            step1Pill.className = 'inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1 rounded-full font-semibold transition-colors bg-jars-navy text-white whitespace-nowrap';
             step2Pill.className = 'inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1 rounded-full font-medium transition-colors bg-gray-200 text-gray-600 whitespace-nowrap';
         } else {
-            step1Pill.className = 'inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1 rounded-full font-semibold transition-colors bg-aergas-orange/15 text-aergas-orange-dark whitespace-nowrap';
-            step2Pill.className = 'inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1 rounded-full font-semibold transition-colors bg-aergas-navy text-white whitespace-nowrap';
+            step1Pill.className = 'inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1 rounded-full font-semibold transition-colors bg-jars-orange/15 text-jars-orange-dark whitespace-nowrap';
+            step2Pill.className = 'inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1 rounded-full font-semibold transition-colors bg-jars-navy text-white whitespace-nowrap';
             requestAnimationFrame(() => resizeCanvas());
         }
     }

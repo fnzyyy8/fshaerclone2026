@@ -143,7 +143,7 @@ class ModuleRecordService
     {
         $key = InputModuleRegistry::get($module)['photo_key'];
 
-        return (array) config("aergas_photos.modules.{$key}.slots", []);
+        return (array) config("jars_photos.modules.{$key}.slots", []);
     }
 
     private function deleteFolder(string $folder): bool
@@ -167,7 +167,7 @@ class ModuleRecordService
     {
         try {
             // Optional audit service, bound by name when installed (as in the old controllers).
-            $service = 'App\\Services\\AergasAuditService';
+            $service = 'App\\Services\\JarsAuditService';
             if (app()->bound($service)) {
                 app($service)->logModel('delete', $record, $old, $new);
             } else {

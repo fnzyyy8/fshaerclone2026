@@ -16,7 +16,7 @@ withDefaults(
             <div v-if="title || $slots.actions" class="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <div>
                     <h2 v-if="title" class="flex items-center gap-2 text-lg font-semibold text-gray-900">
-                        <i v-if="icon" class="fas text-aergas-orange" :class="`fa-${icon}`"></i>
+                        <i v-if="icon" class="fas text-jars-orange" :class="`fa-${icon}`"></i>
                         <span>{{ title }}</span>
                     </h2>
                     <p v-if="description" class="mt-0.5 text-xs text-gray-500">{{ description }}</p>

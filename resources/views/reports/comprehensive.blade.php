@@ -5,7 +5,7 @@
 @section('content')
 <div class="min-h-screen bg-gray-50" x-data="comprehensiveReport()">
     <!-- Header -->
-    <div class="bg-linear-to-r from-aergas-navy to-blue-800 shadow-xl">
+    <div class="bg-linear-to-r from-jars-navy to-blue-800 shadow-xl">
         <div class="max-w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
             <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between space-y-4 lg:space-y-0">
                 <div class="text-white">
@@ -34,7 +34,7 @@
                         </div>
                     </div>
                     <button @click="exportData()"
-                            class="px-4 py-2 bg-white text-aergas-navy rounded-lg hover:bg-gray-100 transition-colors">
+                            class="px-4 py-2 bg-white text-jars-navy rounded-lg hover:bg-gray-100 transition-colors">
                         <i class="fas fa-download mr-2"></i>Export
                     </button>
                 </div>
@@ -52,13 +52,13 @@
                            x-model="filters.search"
                            @input.debounce.500ms="fetchData()"
                            placeholder="Nama, Reff ID, alamat, telepon..."
-                           class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-aergas-orange focus:border-transparent">
+                           class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-jars-orange focus:border-transparent">
                 </div>
 
                 <div>
                     <label class="block text-sm font-medium text-gray-700 mb-2">Kelurahan</label>
                     <select x-model="filters.kelurahan" @change="fetchData()"
-                            class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-aergas-orange focus:border-transparent">
+                            class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-jars-orange focus:border-transparent">
                         <option value="">Semua Kelurahan</option>
                         @foreach($kelurahanList as $kelurahan)
                             <option value="{{ $kelurahan }}">{{ $kelurahan }}</option>
@@ -69,7 +69,7 @@
                 <div>
                     <label class="block text-sm font-medium text-gray-700 mb-2">Padukuhan</label>
                     <select x-model="filters.padukuhan" @change="fetchData()"
-                            class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-aergas-orange focus:border-transparent">
+                            class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-jars-orange focus:border-transparent">
                         <option value="">Semua Padukuhan</option>
                         @foreach($padukuhanList as $padukuhan)
                             <option value="{{ $padukuhan }}">{{ $padukuhan }}</option>
@@ -80,7 +80,7 @@
                 <div>
                     <label class="block text-sm font-medium text-gray-700 mb-2">Jenis Pelanggan</label>
                     <select x-model="filters.jenis_pelanggan" @change="fetchData()"
-                            class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-aergas-orange focus:border-transparent">
+                            class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-jars-orange focus:border-transparent">
                         <option value="">Semua Jenis</option>
                         <option value="pengembangan">Pengembangan</option>
                         <option value="penetrasi">Penetrasi</option>
@@ -314,7 +314,7 @@
 
                         <template x-for="page in paginationPages" :key="page">
                             <button @click="goToPage(page)"
-                                    :class="page === pagination.current_page ? 'bg-aergas-orange text-white' : 'text-gray-700 hover:bg-gray-100'"
+                                    :class="page === pagination.current_page ? 'bg-jars-orange text-white' : 'text-gray-700 hover:bg-gray-100'"
                                     class="px-3 py-1 border border-gray-300 rounded-md text-sm font-medium transition-colors">
                                 <span x-text="page"></span>
                             </button>
@@ -335,7 +335,7 @@
     <!-- Loading Overlay -->
     <div x-show="loading" x-transition class="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
         <div class="bg-white rounded-lg p-6 flex items-center space-x-3">
-            <svg class="animate-spin h-6 w-6 text-aergas-orange" fill="none" viewBox="0 0 24 24">
+            <svg class="animate-spin h-6 w-6 text-jars-orange" fill="none" viewBox="0 0 24 24">
                 <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
                 <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
             </svg>

@@ -10,12 +10,12 @@
        <div>
            <h1 class="text-3xl font-bold text-gray-900">Dashboard JARS</h1>
            <p class="text-gray-600 mt-1">
-               Selamat datang kembali, <span class="font-semibold text-aergas-navy">{{ auth()->user()->name }}</span>!
+               Selamat datang kembali, <span class="font-semibold text-jars-navy">{{ auth()->user()->name }}</span>!
                @php
                    $userRoles = auth()->user()->getAllActiveRoles();
                @endphp
                @foreach($userRoles as $role)
-                   <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-aergas-orange/10 text-aergas-orange mr-1">
+                   <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-jars-orange/10 text-jars-orange mr-1">
                        {{ ucfirst(str_replace('_', ' ', $role)) }}
                    </span>
                @endforeach
@@ -28,7 +28,7 @@
            </div>
            <button @click="refreshData()"
                    :disabled="loading"
-                   class="flex items-center space-x-2 px-4 py-2 bg-linear-to-r from-aergas-navy to-aergas-orange text-white rounded-lg hover:shadow-lg transition-all duration-300 disabled:opacity-50">
+                   class="flex items-center space-x-2 px-4 py-2 bg-linear-to-r from-jars-navy to-jars-orange text-white rounded-lg hover:shadow-lg transition-all duration-300 disabled:opacity-50">
                <i class="fas fa-sync-alt" :class="{ 'animate-spin': loading }"></i>
                <span x-text="loading ? 'Refreshing...' : 'Refresh'">Refresh</span>
            </button>
@@ -47,14 +47,14 @@
             <!-- Chart Controls -->
             <div class="flex items-center space-x-3">
                 <select x-model="chartPeriod" @change="updateChart()"
-                        class="px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-aergas-orange focus:border-transparent">
+                        class="px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-jars-orange focus:border-transparent">
                     <option value="daily">Daily</option>
                     <option value="weekly">Weekly</option>
                     <option value="monthly">Monthly</option>
                 </select>
 
                 <select x-model="chartDays" @change="updateChart()"
-                        class="px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-aergas-orange focus:border-transparent">
+                        class="px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-jars-orange focus:border-transparent">
                     <option value="7">Last 7 days</option>
                     <option value="30">Last 30 days</option>
                     <option value="90">Last 90 days</option>
@@ -62,7 +62,7 @@
                 </select>
 
                 <select x-model="chartModule" @change="updateChart()"
-                        class="px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-aergas-orange focus:border-transparent">
+                        class="px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-jars-orange focus:border-transparent">
                     <option value="all">All Modules</option>
                     <option value="sk">SK Only</option>
                     <option value="sr">SR Only</option>
@@ -535,7 +535,7 @@
 
        <!-- Floating Action Button -->
        <button @click="quickActionsOpen = !quickActionsOpen"
-               class="w-16 h-16 bg-linear-to-br from-aergas-navy to-aergas-orange rounded-full shadow-2xl hover:shadow-3xl flex items-center justify-center transition-all duration-300 transform hover:scale-110 active:scale-95">
+               class="w-16 h-16 bg-linear-to-br from-jars-navy to-jars-orange rounded-full shadow-2xl hover:shadow-3xl flex items-center justify-center transition-all duration-300 transform hover:scale-110 active:scale-95">
            <i class="fas fa-bolt text-white text-2xl" x-show="!quickActionsOpen"></i>
            <i class="fas fa-times text-white text-2xl" x-show="quickActionsOpen" style="display: none;"></i>
        </button>
@@ -543,11 +543,11 @@
    {{-- Smart FAB akan ditampilkan otomatis oleh layout --}}
 
    @if(auth()->user()->hasAnyRole(['tracer', 'super_admin']))
-   <div class="bg-linear-to-r from-aergas-navy/5 to-aergas-orange/5 rounded-xl p-6 border border-aergas-orange/20">
+   <div class="bg-linear-to-r from-jars-navy/5 to-jars-orange/5 rounded-xl p-6 border border-jars-orange/20">
        <h3 class="text-lg font-semibold text-gray-900 mb-4">Tracer Dashboard</h3>
        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
            <div class="text-center">
-               <div class="text-2xl font-bold text-aergas-navy" x-text="data.photos?.pending_tracer || 0">0</div>
+               <div class="text-2xl font-bold text-jars-navy" x-text="data.photos?.pending_tracer || 0">0</div>
                <div class="text-sm text-gray-600">Photos to Review</div>
            </div>
            <div class="text-center">
@@ -555,7 +555,7 @@
                <div class="text-sm text-gray-600">Monthly Rate</div>
            </div>
            <div class="text-center">
-               <div class="text-2xl font-bold text-aergas-orange" x-text="data.performance?.sla_compliance?.tracer_violations || 0">0</div>
+               <div class="text-2xl font-bold text-jars-orange" x-text="data.performance?.sla_compliance?.tracer_violations || 0">0</div>
                <div class="text-sm text-gray-600">SLA Violations</div>
            </div>
        </div>
@@ -563,11 +563,11 @@
    @endif
 
    @if(auth()->user()->hasAnyRole(['admin', 'super_admin']))
-   <div class="bg-linear-to-r from-aergas-navy/5 to-aergas-orange/5 rounded-xl p-6 border border-aergas-orange/20">
+   <div class="bg-linear-to-r from-jars-navy/5 to-jars-orange/5 rounded-xl p-6 border border-jars-orange/20">
        <h3 class="text-lg font-semibold text-gray-900 mb-4">Admin Dashboard</h3>
        <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
            <div class="text-center">
-               <div class="text-2xl font-bold text-aergas-navy" x-text="data.photos?.pending_cgp || 0">0</div>
+               <div class="text-2xl font-bold text-jars-navy" x-text="data.photos?.pending_cgp || 0">0</div>
                <div class="text-sm text-gray-600">CGP Reviews</div>
            </div>
            <div class="text-center">
@@ -579,7 +579,7 @@
                <div class="text-sm text-gray-600">Approval Rate</div>
            </div>
            <div class="text-center">
-               <div class="text-2xl font-bold text-aergas-orange" x-text="data.performance?.sla_compliance?.compliance_percentage || 0">0%</div>
+               <div class="text-2xl font-bold text-jars-orange" x-text="data.performance?.sla_compliance?.compliance_percentage || 0">0%</div>
                <div class="text-sm text-gray-600">SLA Compliance</div>
            </div>
        </div>

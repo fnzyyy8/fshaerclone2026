@@ -19,7 +19,7 @@ use Illuminate\Database\Eloquent\Model;
  */
 class PurgeDeletedModulesCommand extends Command
 {
-    protected $signature = 'aergas:purge-deleted-modules {--dry-run : Only show what would be deleted}';
+    protected $signature = 'jars:purge-deleted-modules {--dry-run : Only show what would be deleted}';
 
     protected $description = 'Delete soft-deleted SK/SR/Gas In records for good, with their leftover photo approvals and BA reviews';
 

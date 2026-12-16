@@ -1,13 +1,13 @@
 <?php
 
 use App\Exceptions\BusinessException;
-use App\Http\Middleware\AergasRoleMiddleware;
 use App\Http\Middleware\CheckCustomerValidated;
 use App\Http\Middleware\CheckRole;
 use App\Http\Middleware\EnsureApiUserIsActive;
 use App\Http\Middleware\EnsureUserIsActiveAndHasRole;
 use App\Http\Middleware\ForceJsonResponse;
 use App\Http\Middleware\HandleInertiaRequests;
+use App\Http\Middleware\JarsRoleMiddleware;
 use App\Support\Http\ApiResponse;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Foundation\Application;
@@ -43,7 +43,7 @@ return Application::configure(basePath: dirname(__DIR__))
 
         $middleware->alias([
             'api.active' => EnsureApiUserIsActive::class,
-            // 'role' => AergasRoleMiddleware::class,
+            // 'role' => JarsRoleMiddleware::class,
             'role' => CheckRole::class,
             'customer.validated' => CheckCustomerValidated::class,
             'user.active' => EnsureUserIsActiveAndHasRole::class,

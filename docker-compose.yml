@@ -85,7 +85,7 @@ services:
         command:
             - --disable-log-bin
         environment:
-            MYSQL_DATABASE: aergas_testing
+            MYSQL_DATABASE: jars_testing
             MYSQL_USER: jars
             MYSQL_PASSWORD: jars_local_password
             MYSQL_ROOT_PASSWORD: jars_root_local_password

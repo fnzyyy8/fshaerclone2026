@@ -41,7 +41,7 @@ const emit = defineEmits<{
         />
 
         <div v-if="module.info" class="border-b border-gray-200 p-6">
-            <h3 class="mb-4 text-base font-semibold text-gray-900"><i class="fas fa-info-circle mr-2 text-aergas-orange"></i>{{ module.label }} Information</h3>
+            <h3 class="mb-4 text-base font-semibold text-gray-900"><i class="fas fa-info-circle mr-2 text-jars-orange"></i>{{ module.label }} Information</h3>
             <div class="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-4">
                 <div>
                     <div class="text-xs font-medium tracking-wide text-gray-500 uppercase">Created By</div>
@@ -66,7 +66,7 @@ const emit = defineEmits<{
         </div>
 
         <div v-if="module.materials" class="border-b border-gray-200 p-6">
-            <h3 class="mb-4 text-base font-semibold text-gray-900"><i class="fas fa-clipboard-list mr-2 text-aergas-orange"></i>Material {{ module.label }}</h3>
+            <h3 class="mb-4 text-base font-semibold text-gray-900"><i class="fas fa-clipboard-list mr-2 text-jars-orange"></i>Material {{ module.label }}</h3>
             <div v-if="!module.materials.items.length" class="py-6 text-center text-gray-500">Belum ada data material</div>
             <template v-else>
                 <div class="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
@@ -86,7 +86,7 @@ const emit = defineEmits<{
 
         <div class="p-6">
             <div v-if="module.photos_title" class="mb-4 flex items-center justify-between gap-2">
-                <h3 class="text-base font-semibold text-gray-900"><i class="fas fa-images mr-2 text-aergas-orange"></i>{{ module.photos_title }}</h3>
+                <h3 class="text-base font-semibold text-gray-900"><i class="fas fa-images mr-2 text-jars-orange"></i>{{ module.photos_title }}</h3>
             </div>
             <div v-if="module.photos.length" class="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
                 <ReviewPhotoCard

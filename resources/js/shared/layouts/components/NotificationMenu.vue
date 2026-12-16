@@ -31,7 +31,7 @@ const recent = computed(() => page.props.layout?.recentNotifications ?? []);
             <v-list v-if="recent.length" density="compact" lines="three" class="max-h-72 py-0!">
                 <v-list-item v-for="notification in recent" :key="notification.id" :title="notification.title">
                     <template #prepend>
-                        <span class="mt-1.5 mr-3 block h-2 w-2 rounded-full" :class="notification.is_read ? 'bg-gray-300' : 'bg-aergas-orange'"></span>
+                        <span class="mt-1.5 mr-3 block h-2 w-2 rounded-full" :class="notification.is_read ? 'bg-gray-300' : 'bg-jars-orange'"></span>
                     </template>
                     <v-list-item-subtitle class="mt-0.5">{{ notification.message }}</v-list-item-subtitle>
                     <div class="mt-1 text-xs text-gray-400">{{ notification.created_at_human }}</div>

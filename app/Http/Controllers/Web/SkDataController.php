@@ -63,7 +63,7 @@ class SkDataController extends Controller
         $sk->load('createdBy:id,name', 'photoApprovals');
 
         // Calculate incomplete photos count for each SK (photos not uploaded + corrupt photos)
-        $cfgSlots = (array) (config('aergas_photos.modules.SK.slots') ?? []);
+        $cfgSlots = (array) (config('jars_photos.modules.SK.slots') ?? []);
         $totalSlotsCount = count($cfgSlots);
 
         foreach ($sk as $skItem) {
@@ -615,7 +615,7 @@ class SkDataController extends Controller
     private function audit(string $action, $model, array $old = [], array $new = []): void
     {
         try {
-            $serviceKey = 'App\Services\AergasAuditService';
+            $serviceKey = 'App\Services\JarsAuditService';
             if (app()->bound($serviceKey)) {
                 app($serviceKey)->logModel($action, $model, $old, $new);
             } else {
@@ -636,7 +636,7 @@ class SkDataController extends Controller
     {
         try {
             // Get config slots for SK module to get original labels
-            $cfgSlots = (array) (config('aergas_photos.modules.SK.slots') ?? []);
+            $cfgSlots = (array) (config('jars_photos.modules.SK.slots') ?? []);
 
             $rejectedPhotos = $sk->photoApprovals()
                 ->where(function ($q) {
@@ -703,7 +703,7 @@ class SkDataController extends Controller
     {
         try {
             // Get config slots for SK module
-            $cfgSlots = (array) (config('aergas_photos.modules.SK.slots') ?? []);
+            $cfgSlots = (array) (config('jars_photos.modules.SK.slots') ?? []);
 
             // Get ALL uploaded photos (including rejected ones)
             $uploadedPhotos = $sk->photoApprovals()
@@ -835,7 +835,7 @@ class SkDataController extends Controller
     private function getPhotoLabel(string $fieldName): string
     {
         // Get label from config first
-        $cfgSlots = (array) (config('aergas_photos.modules.SK.slots') ?? []);
+        $cfgSlots = (array) (config('jars_photos.modules.SK.slots') ?? []);
 
         if (isset($cfgSlots[$fieldName]['label'])) {
             return $cfgSlots[$fieldName]['label'];

@@ -151,7 +151,7 @@ async function remove(): Promise<void> {
                 <SectionCard v-if="activities.length" title="Aktivitas Terbaru">
                     <ul class="space-y-3">
                         <li v-for="log in activities" :key="log.id" class="flex items-start gap-3">
-                            <span class="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-aergas-orange"></span>
+                            <span class="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-jars-orange"></span>
                             <div class="min-w-0 text-sm">
                                 <p class="text-gray-900">{{ log.description || log.action }}</p>
                                 <p class="text-xs text-gray-500">{{ log.model_type }} • {{ log.user }} • {{ log.time }}</p>
