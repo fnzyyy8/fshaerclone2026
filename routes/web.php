@@ -231,6 +231,23 @@ Route::middleware(['auth', 'user.active'])->group(function () {
             Route::get('/settings', [AdminController::class, 'settings'])->name('settings');
             Route::get('/users', [AdminController::class, 'usersIndex'])->name('users');
 
+            // Koneksi Google Drive stakeholder (Apps Script di akun masing-masing, token per koneksi).
+            Route::prefix('drive-connections')->name('drive-connections.')->controller(DriveConnectionController::class)->group(function () {
+                Route::get('/', 'index')->name('index');
+                Route::get('/create', 'create')->name('create');
+                Route::post('/', 'store')->name('store');
+                Route::get('/{driveConnection}', 'show')->whereNumber('driveConnection')->name('show');
+                Route::get('/{driveConnection}/edit', 'edit')->whereNumber('driveConnection')->name('edit');
+                Route::put('/{driveConnection}', 'update')->whereNumber('driveConnection')->name('update');
+                Route::post('/{driveConnection}/connect', 'connect')->whereNumber('driveConnection')->name('connect');
+                Route::post('/{driveConnection}/test', 'test')->whereNumber('driveConnection')->name('test');
+                Route::post('/{driveConnection}/disconnect', 'disconnect')->whereNumber('driveConnection')->name('disconnect');
+                Route::post('/{driveConnection}/token', 'regenerateToken')->whereNumber('driveConnection')->name('token');
+                Route::post('/{driveConnection}/sync', 'sync')->whereNumber('driveConnection')->name('sync');
+                Route::post('/{driveConnection}/retry', 'retryFailed')->whereNumber('driveConnection')->name('retry');
+                Route::delete('/{driveConnection}', 'destroy')->whereNumber('driveConnection')->name('destroy');
+            });
+
             Route::prefix('api')
                 ->name('api.')
                 ->group(function () {

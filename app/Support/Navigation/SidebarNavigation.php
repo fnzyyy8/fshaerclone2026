@@ -28,13 +28,17 @@ class SidebarNavigation
      */
     private const INERTIA_ROUTES = [
         'admin.broadcasts.index',
+        'admin.drive-connections.create',
+        'admin.drive-connections.edit',
+        'admin.drive-connections.index',
+        'admin.drive-connections.show',
         'admin.settings',
         'admin.users',
         'approvals.cgp.customers',
         'approvals.tracer.customers',
         'auth.me',
-        'customers.import-bulk-data.form',
         'customers.index',
+        'dashboard',
         'gas-in.index',
         'gas-in.show',
         'imports.calon-pelanggan.form',
@@ -81,11 +85,13 @@ class SidebarNavigation
      */
     public function footer(int $pendingOfficerTasks): array
     {
-        return [
+        return array_values(array_filter([
             $this->link('My Profile', 'user', 'auth.me', $this->is('auth.me')),
-            $this->link('Tugas Anda', 'file-signature', 'tasks.index', $this->is('tasks.*'),
-                $pendingOfficerTasks > 0 ? ['dot' => true, 'title' => "{$pendingOfficerTasks} dokumen belum ditandatangani"] : []),
-        ];
+            $this->user->hasOfficerTasks()
+                ? $this->link('Tugas Anda', 'file-signature', 'tasks.index', $this->is('tasks.*'),
+                    $pendingOfficerTasks > 0 ? ['dot' => true, 'title' => "{$pendingOfficerTasks} dokumen belum ditandatangani"] : [])
+                : null,
+        ]));
     }
 
     /**
@@ -219,7 +225,8 @@ class SidebarNavigation
         ];
 
         if ($this->any(['tracer', 'admin', 'super_admin'])) {
-            [$customers] = $this->pendingCounts(['tracer_pending', 'draft']);
+            // Only photos sent for review: drafts are not on the review page yet (TracerCustomerReviewService).
+            [$customers] = $this->pendingCounts(['tracer_pending']);
             $items[] = $this->group('Tracer Review', 'search', [
                 $this->link('Calon Pelanggan (SK, SR, Gas In)', 'users', 'approvals.tracer.customers',
                     $this->is('approvals.tracer.customers', 'approvals.tracer.customer-photos'),
@@ -277,9 +284,9 @@ class SidebarNavigation
             $this->isSuperAdmin ? $this->link('Proyek', 'project-diagram', 'projects.index', $this->is('projects.*')) : null,
             $this->group('Import Excel', 'file-excel', [
                 $this->link('Calon Pelanggan', 'users', 'imports.calon-pelanggan.form', $this->is('imports.calon-pelanggan.*')),
-                $this->link('Update Data Pelanggan', 'file-import', 'customers.import-bulk-data.form', $this->is('customers.import-bulk-data.*')),
                 $this->link('Koordinat Calon Pelanggan', 'map-marker-alt', 'imports.coordinates.form', $this->is('imports.coordinates.*')),
             ]),
+            $this->link('Koneksi Google Drive', 'cloud-upload-alt', 'admin.drive-connections.index', $this->is('admin.drive-connections.*')),
             // Disembunyikan dari sidebar:
             // ['type' => 'link', 'label' => 'Audit Logs', 'icon' => 'history', 'href' => null, 'active' => false, 'disabled' => true, 'badge' => 'Soon'],
         ];
@@ -312,6 +319,7 @@ class SidebarNavigation
     {
         $counts = PhotoApproval::query()
             ->whereIn('photo_status', $statuses)
+            ->forActiveCustomers()
             ->selectRaw('module_name IN (?, ?) as is_jalur, COUNT(*) as total', self::JALUR_MODULES)
             ->groupBy('is_jalur')
             ->pluck('total', 'is_jalur');

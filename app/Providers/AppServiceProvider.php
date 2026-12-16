@@ -5,7 +5,10 @@ namespace App\Providers;
 use App\Health\QueueCheck;
 use App\Health\ScheduledTasksCheck;
 use App\Models\GasInData;
+use App\Models\SkData;
+use App\Models\SrData;
 use App\Models\User;
+use App\Observers\DriveSyncObserver;
 use App\Services\FileUploadService;
 use App\Services\FolderOrganizationService;
 use App\Services\NotificationService;
@@ -78,6 +81,11 @@ class AppServiceProvider extends ServiceProvider
 
         // Route model binding for Gas In Data
         Route::model('gasIn', GasInData::class);
+
+        // Stakeholder Google Drives: module files and the spreadsheet, once a module is approved by CGP.
+        foreach ([SkData::class, SrData::class, GasInData::class] as $model) {
+            $model::observe(DriveSyncObserver::class);
+        }
 
         // Custom validation rules for AERGAS
         Validator::extend('reff_id_format', function ($attribute, $value, $parameters, $validator) {

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { mdiMenu } from '@mdi/js';
-import { router } from '@inertiajs/vue3';
+import { Link, router, usePage } from '@inertiajs/vue3';
 import { onBeforeUnmount, ref } from 'vue';
 import BaSignatureModal from '@/shared/components/ba-signature/BaSignatureModal.vue';
 import ConfirmDialog from '@/shared/components/ui/ConfirmDialog.vue';
@@ -20,6 +20,7 @@ withDefaults(
     { title: 'Dashboard' },
 );
 
+const page = usePage();
 const sidebarOpen = ref(false);
 
 // Close the mobile sidebar after moving to another Inertia page.
@@ -57,6 +58,10 @@ onBeforeUnmount(stopListening);
 
             <main class="flex-1 overflow-x-hidden overflow-y-auto bg-gray-50">
                 <div class="p-6">
+                    <v-alert v-if="page.props.auth.user?.needs_signature && page.url !== '/me'" type="warning" variant="tonal" density="compact" class="mb-4">
+                        Anda belum punya tanda tangan. Berita Acara dan approval membutuhkannya.
+                        <Link href="/me" class="font-semibold underline">Buat di My Profile</Link>
+                    </v-alert>
                     <slot />
                 </div>
             </main>
