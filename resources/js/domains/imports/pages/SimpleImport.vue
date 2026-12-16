@@ -6,8 +6,8 @@ import type { SummaryItem } from '@/domains/imports/types/import';
 import PhotoUploadField from '@/shared/components/photo/PhotoUploadField.vue';
 import PageHeader from '@/shared/components/ui/PageHeader.vue';
 
-// /imports/calon-pelanggan and /imports/coordinates — were
-// resources/views/imports/calon-pelanggan.blade.php and coordinates.blade.php.
+// /imports/coordinates — was
+// resources/views/imports/coordinates.blade.php.
 // The import redirects back; the counts arrive as `results`.
 
 const props = defineProps<{
@@ -41,7 +41,7 @@ function submit(): void {
     <div class="mx-auto max-w-3xl space-y-6">
         <PageHeader :title="title">
             <template #actions>
-                <v-btn :href="templateUrl" color="success" variant="flat" :prepend-icon="mdiDownload">Download Template</v-btn>
+                <v-btn :href="templateUrl" download color="success" variant="flat" :prepend-icon="mdiDownload">Download Template</v-btn>
             </template>
         </PageHeader>
 
@@ -64,7 +64,7 @@ function submit(): void {
         <v-card v-if="results" variant="flat" rounded="xl" border class="space-y-4 p-6! shadow-xs">
             <h2 class="text-lg font-semibold text-gray-900">Hasil</h2>
             <ImportSummaryCards :items="results" />
-            <v-btn v-if="reportUrl" :href="reportUrl" variant="tonal" color="neutral" size="small" :prepend-icon="mdiDownload">Download Report</v-btn>
+            <v-btn v-if="reportUrl" :href="reportUrl" download variant="tonal" color="neutral" size="small" :prepend-icon="mdiDownload">Download Report</v-btn>
         </v-card>
     </div>
 </template>
