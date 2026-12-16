@@ -16,7 +16,7 @@ use Illuminate\Support\Facades\Log;
  */
 class CustomerProgressService
 {
-    /** module_name => [model, key in config('aergas_photos.modules')] */
+    /** module_name => [model, key in config('jars_photos.modules')] */
     private const MODULES = [
         'sk' => [SkData::class, 'SK'],
         'sr' => [SrData::class, 'SR'],
@@ -65,7 +65,7 @@ class CustomerProgressService
         $approved = 0;
 
         foreach (self::MODULES as $module => [$model, $configKey]) {
-            $required = (int) config("aergas_photos.modules.{$configKey}.min_required_slots", 0);
+            $required = (int) config("jars_photos.modules.{$configKey}.min_required_slots", 0);
             $total += $required;
 
             $exists = $model::withoutGlobalScope('project')->where('reff_id_pelanggan', $reffId)->exists();

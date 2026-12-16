@@ -15,7 +15,7 @@ const spk = defineModel<ProjectSpkRow>({ required: true });
 <template>
     <v-card variant="flat" rounded="xl" border class="space-y-3 bg-slate-50/70! p-4!">
         <div class="flex items-center justify-between gap-2">
-            <span class="text-xs font-semibold tracking-wide text-aergas-navy uppercase">
+            <span class="text-xs font-semibold tracking-wide text-jars-navy uppercase">
                 {{ index === 0 ? 'SPK Utama' : `Amandemen #${index}` }}
             </span>
             <v-btn variant="tonal" color="error" size="small" :prepend-icon="mdiDelete" :disabled="!removable" @click="$emit('remove')">Hapus</v-btn>

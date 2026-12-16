@@ -382,7 +382,7 @@
                                                     $imageUrl = $photo->photo_url;
                                                     $isPdf = str_ends_with(Str::lower($imageUrl), '.pdf');
                                                     
-                                                    if (!str_contains($imageUrl, 'http') && !str_starts_with($imageUrl, 'JALUR_LOWERING/') && !str_starts_with($imageUrl, 'aergas/')) {
+                                                    if (!str_contains($imageUrl, 'http') && !str_starts_with($imageUrl, 'JALUR_LOWERING/') && !str_starts_with($imageUrl, 'jars/')) {
                                                         $cleanPath = str_replace('/storage/', '', $imageUrl);
                                                         $cleanPath = ltrim($cleanPath, '/');
                                                         
@@ -392,7 +392,7 @@
                                                             $imageUrl = asset($imageUrl);
                                                         }
                                                     }
-                                                    elseif (str_starts_with($imageUrl, 'JALUR_LOWERING/') || str_starts_with($imageUrl, 'aergas/')) {
+                                                    elseif (str_starts_with($imageUrl, 'JALUR_LOWERING/') || str_starts_with($imageUrl, 'jars/')) {
                                                         $imageUrl = null;
                                                     }
                                                 @endphp

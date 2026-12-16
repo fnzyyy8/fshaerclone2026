@@ -80,7 +80,7 @@ function reload(): void {
             @page="goToPage"
         >
             <template #cell-customer="{ row }">
-                <a :href="row.review_url" class="font-mono font-semibold text-aergas-navy hover:underline">{{ row.reff_id_pelanggan }}</a>
+                <a :href="row.review_url" class="font-mono font-semibold text-jars-navy hover:underline">{{ row.reff_id_pelanggan }}</a>
                 <div class="text-sm text-gray-800">{{ row.nama_pelanggan ?? '-' }}</div>
                 <div v-if="row.alamat" class="max-w-xs truncate text-xs text-gray-500" :title="row.alamat">{{ row.alamat }}</div>
             </template>

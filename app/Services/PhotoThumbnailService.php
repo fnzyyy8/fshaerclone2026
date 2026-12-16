@@ -9,7 +9,7 @@ use Illuminate\Support\Facades\Storage;
 /**
  * Small JPEG copies of the module photos (SK / SR / Gas In), shown as thumbnails on the review
  * pages and forms instead of the full photo from the phone (1-3 MB). The thumbnail sits next to
- * the photo, in a "thumbs" folder: aergas/SK/{reff}__{name}/thumbs/{photo name}.jpg. PDFs, the
+ * the photo, in a "thumbs" folder: jars/SK/{reff}__{name}/thumbs/{photo name}.jpg. PDFs, the
  * Drive export and the downloads keep using the original file.
  */
 class PhotoThumbnailService

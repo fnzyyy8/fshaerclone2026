@@ -11,11 +11,11 @@
                     <i class="fas fa-file-upload"></i>
                     <span>Import MC-0</span>
                 </a>
-                <a href="{{ route('jalur.lowering.import.index') }}" class="inline-flex items-center gap-2 bg-aergas-navy hover:bg-aergas-navy-dark text-white px-4 py-2 text-sm font-medium rounded-lg transition-colors">
+                <a href="{{ route('jalur.lowering.import.index') }}" class="inline-flex items-center gap-2 bg-jars-navy hover:bg-jars-navy-dark text-white px-4 py-2 text-sm font-medium rounded-lg transition-colors">
                     <i class="fas fa-file-import"></i>
                     <span>Import Lowering</span>
                 </a>
-                <a href="{{ route('jalur.lowering.create') }}" class="inline-flex items-center gap-2 bg-aergas-orange hover:bg-aergas-orange-dark text-white px-4 py-2 text-sm font-medium rounded-lg transition-colors">
+                <a href="{{ route('jalur.lowering.create') }}" class="inline-flex items-center gap-2 bg-jars-orange hover:bg-jars-orange-dark text-white px-4 py-2 text-sm font-medium rounded-lg transition-colors">
                     <i class="fas fa-plus"></i>
                     <span>Input Lowering Baru</span>
                 </a>
@@ -24,12 +24,12 @@
             <x-slot:mobileActions>
                 <a href="{{ route('jalur.lowering.create') }}"
                    class="w-full flex items-center gap-3 px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-100" role="menuitem">
-                    <i class="fas fa-plus w-4 text-aergas-orange"></i>
+                    <i class="fas fa-plus w-4 text-jars-orange"></i>
                     <span>Input Lowering Baru</span>
                 </a>
                 <a href="{{ route('jalur.lowering.import.index') }}"
                    class="w-full flex items-center gap-3 px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-100" role="menuitem">
-                    <i class="fas fa-file-import w-4 text-aergas-navy"></i>
+                    <i class="fas fa-file-import w-4 text-jars-navy"></i>
                     <span>Import Lowering</span>
                 </a>
                 <a href="{{ route('jalur.mc0.import.index') }}"

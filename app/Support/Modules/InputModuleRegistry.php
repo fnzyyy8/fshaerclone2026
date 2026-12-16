@@ -31,7 +31,7 @@ final class InputModuleRegistry
     private const MODULES = [
         'sk' => [
             'model' => SkData::class,
-            'photo_key' => 'SK',          // config('aergas_photos.modules.SK')
+            'photo_key' => 'SK',          // config('jars_photos.modules.SK')
             'date_column' => 'tanggal_instalasi',
             'route' => 'sk',              // route names sk.index, sk.show, ...
             'title' => 'Data SK',

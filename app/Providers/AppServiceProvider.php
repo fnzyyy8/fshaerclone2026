@@ -39,7 +39,7 @@ class AppServiceProvider extends ServiceProvider
             \App\Console\Commands\RunHealthChecksCommand::class,
         );
 
-        // Register AERGAS services as singletons
+        // Register JARS services as singletons
         $this->app->singleton(TelegramService::class, function ($app) {
             return new TelegramService;
         });
@@ -87,7 +87,7 @@ class AppServiceProvider extends ServiceProvider
             $model::observe(DriveSyncObserver::class);
         }
 
-        // Custom validation rules for AERGAS
+        // Custom validation rules for JARS
         Validator::extend('reff_id_format', function ($attribute, $value, $parameters, $validator) {
             return preg_match('/^[A-Z]{3}[0-9]{3,}$/', $value);
         });

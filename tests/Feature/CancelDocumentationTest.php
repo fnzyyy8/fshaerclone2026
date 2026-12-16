@@ -72,7 +72,7 @@ class CancelDocumentationTest extends TestCase
         $sk = SkData::create(['reff_id_pelanggan' => self::REFF, 'tanggal_instalasi' => now()->toDateString(), 'status' => 'draft']);
 
         foreach ($sk->getRequiredPhotos() as $slot) {
-            $path = 'aergas/SK/'.self::REFF."__pelanggan_uji/{$slot}.jpg";
+            $path = 'jars/SK/'.self::REFF."__pelanggan_uji/{$slot}.jpg";
             Storage::disk('public')->put($path, 'jpg');
             PhotoApproval::create([
                 'reff_id_pelanggan' => self::REFF,
@@ -144,7 +144,7 @@ class CancelDocumentationTest extends TestCase
         foreach ($paths as $path) {
             Storage::disk('public')->assertMissing($path);
         }
-        Storage::disk('public')->assertMissing('aergas/SK/'.self::REFF.'__pelanggan_uji');
+        Storage::disk('public')->assertMissing('jars/SK/'.self::REFF.'__pelanggan_uji');
 
         // Other modules keep their photos and signatures.
         $this->assertDatabaseHas('photo_approvals', ['reff_id_pelanggan' => self::REFF, 'module_name' => 'sr']);

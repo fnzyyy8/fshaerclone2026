@@ -38,7 +38,7 @@
             {{-- Page Numbers (dynamic) --}}
             <template x-for="page in paginationPages" :key="page">
                 <button @click="goToPage(page)"
-                        :class="page === pagination.current_page ? 'bg-aergas-orange text-white' : 'text-gray-700 hover:bg-gray-100'"
+                        :class="page === pagination.current_page ? 'bg-jars-orange text-white' : 'text-gray-700 hover:bg-gray-100'"
                         class="px-3 py-1 border border-gray-300 rounded-md text-sm font-medium transition-colors">
                     <span x-text="page"></span>
                 </button>

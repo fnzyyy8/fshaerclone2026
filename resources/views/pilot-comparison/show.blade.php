@@ -664,7 +664,7 @@
                 <button x-show="page !== '...'"
                         @click="goToPage(page)"
                         :class="page === currentPage ?
-                          'px-3 py-1 border border-gray-300 rounded-md text-sm font-medium bg-aergas-orange text-white transition-colors' :
+                          'px-3 py-1 border border-gray-300 rounded-md text-sm font-medium bg-jars-orange text-white transition-colors' :
                           'px-3 py-1 border border-gray-300 rounded-md text-sm font-medium text-gray-700 hover:bg-gray-100 transition-colors'"
                         x-text="page">
                 </button>

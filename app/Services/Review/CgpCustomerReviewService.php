@@ -331,7 +331,7 @@ class CgpCustomerReviewService
     private function photoLabel(string $fieldName, string $module): string
     {
         $module = strtoupper($module);
-        $config = config("aergas_photos.modules.{$module}.slots.{$fieldName}");
+        $config = config("jars_photos.modules.{$module}.slots.{$fieldName}");
 
         return $config['label'] ?? ucwords(str_replace('_', ' ', $fieldName));
     }

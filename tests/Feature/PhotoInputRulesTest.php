@@ -98,8 +98,8 @@ class PhotoInputRulesTest extends TestCase
         $draft('isometrik_scan', UploadedFile::fake()->image('iso.jpg'))
             ->assertStatus(422)->assertJsonValidationErrors('file', 'errors');
 
-        $this->assertSame(['application/pdf'], config('aergas_photos.modules.SK.slots.isometrik_scan.accept'));
-        $this->assertSame(['application/pdf'], config('aergas_photos.modules.SR.slots.isometrik_scan.accept'));
+        $this->assertSame(['application/pdf'], config('jars_photos.modules.SK.slots.isometrik_scan.accept'));
+        $this->assertSame(['application/pdf'], config('jars_photos.modules.SR.slots.isometrik_scan.accept'));
     }
 
     public function test_gas_in_photos_refuse_a_pdf(): void

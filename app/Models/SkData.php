@@ -369,7 +369,7 @@ class SkData extends BaseModuleModel
     public function isAllPhotosPassed(): bool
     {
         $module = strtoupper($this->getModuleName());
-        $min = (int) config('aergas_photos.modules.'.$module.'.min_required_slots', 0);
+        $min = (int) config('jars_photos.modules.'.$module.'.min_required_slots', 0);
 
         $passed = $this->photoApprovals()
             ->whereIn('photo_status', ['tracer_pending', 'tracer_approved', 'cgp_pending', 'cgp_approved'])

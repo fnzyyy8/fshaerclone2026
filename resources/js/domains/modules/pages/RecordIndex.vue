@@ -107,7 +107,7 @@ async function destroy(record: ModuleRecord): Promise<void> {
             @per-page="(n) => (filters.per_page = n === 15 ? '' : String(n))"
         >
             <template #cell-reff="{ row }">
-                <a :href="row.show_url" class="font-mono font-semibold text-aergas-navy hover:underline">{{ row.reff_id_pelanggan }}</a>
+                <a :href="row.show_url" class="font-mono font-semibold text-jars-navy hover:underline">{{ row.reff_id_pelanggan }}</a>
             </template>
             <template #cell-customer="{ row }">
                 <div class="font-medium text-gray-900">{{ row.customer_name ?? '-' }}</div>

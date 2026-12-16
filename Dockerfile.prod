@@ -100,7 +100,7 @@ RUN sed -i 's|^listen = .*|listen = 127.0.0.1:9000|g' /etc/php/8.4/fpm/pool.d/ww
     && sed -i 's|^memory_limit = .*|memory_limit = 512M|g' /etc/php/8.4/fpm/php.ini \
     && sed -i 's|^max_execution_time = .*|max_execution_time = 300|g' /etc/php/8.4/fpm/php.ini \
     && printf '%s\n' 'opcache.enable=1' 'opcache.memory_consumption=192' 'opcache.interned_strings_buffer=16' 'opcache.max_accelerated_files=20000' \
-        > /etc/php/8.4/fpm/conf.d/99-aergas-opcache.ini \
+        > /etc/php/8.4/fpm/conf.d/99-jars-opcache.ini \
     && mkdir -p /run/php
 
 # Konfigurasi Nginx & Entrypoint

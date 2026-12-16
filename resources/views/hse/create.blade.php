@@ -246,11 +246,11 @@
         <div class="bg-white rounded-lg shadow-sm">
             <div class="px-6 py-4 border-b border-gray-200 flex items-center justify-between">
                 <h2 class="text-lg font-semibold text-gray-900">
-                    <i class="fas fa-users text-aergas-orange mr-2"></i>
+                    <i class="fas fa-users text-jars-orange mr-2"></i>
                     Tenaga Kerja
                 </h2>
                 <button type="button" @click="addTenagaKerja"
-                        class="px-3 py-1 bg-aergas-orange text-white text-sm rounded-lg hover:bg-aergas-orange-dark transition-colors">
+                        class="px-3 py-1 bg-jars-orange text-white text-sm rounded-lg hover:bg-jars-orange-dark transition-colors">
                     <i class="fas fa-plus mr-1"></i> Tambah Tenaga Kerja
                 </button>
             </div>
@@ -270,7 +270,7 @@
                                 <tr>
                                     <td class="px-4 py-3">
                                         <select :name="'tenaga_kerja[' + index + '][kategori_team]'" x-model="tk.kategori_team" required
-                                                class="w-full rounded-lg border-gray-300 focus:border-aergas-orange focus:ring-3 focus:ring-aergas-orange/50">
+                                                class="w-full rounded-lg border-gray-300 focus:border-jars-orange focus:ring-3 focus:ring-jars-orange/50">
                                             <option value="KSM">KSM</option>
                                             <option value="PGN-CGP">PGN-CGP</option>
                                             <option value="OMM">OMM</option>
@@ -278,12 +278,12 @@
                                     </td>
                                     <td class="px-4 py-3">
                                         <input type="text" :name="'tenaga_kerja[' + index + '][role_name]'" x-model="tk.role_name" required
-                                               class="w-full rounded-lg border-gray-300 focus:border-aergas-orange focus:ring-3 focus:ring-aergas-orange/50"
+                                               class="w-full rounded-lg border-gray-300 focus:border-jars-orange focus:ring-3 focus:ring-jars-orange/50"
                                                placeholder="Contoh: PM, SPV, Teknisi">
                                     </td>
                                     <td class="px-4 py-3">
                                         <input type="number" :name="'tenaga_kerja[' + index + '][jumlah_orang]'" x-model="tk.jumlah_orang" required min="1"
-                                               class="w-full rounded-lg border-gray-300 focus:border-aergas-orange focus:ring-3 focus:ring-aergas-orange/50">
+                                               class="w-full rounded-lg border-gray-300 focus:border-jars-orange focus:ring-3 focus:ring-jars-orange/50">
                                     </td>
                                     <td class="px-4 py-3">
                                         <button type="button" @click="removeTenagaKerja(index)"
@@ -303,7 +303,7 @@
         <div class="bg-white rounded-lg shadow-sm">
             <div class="px-6 py-4 border-b border-gray-200">
                 <h2 class="text-lg font-semibold text-gray-900">
-                    <i class="fas fa-chalkboard-teacher text-aergas-orange mr-2"></i>
+                    <i class="fas fa-chalkboard-teacher text-jars-orange mr-2"></i>
                     Toolbox Meeting (TBM)
                 </h2>
             </div>
@@ -311,24 +311,24 @@
                 <div>
                     <label class="block text-sm font-medium text-gray-700 mb-1">Waktu Pelaksanaan <span class="text-red-500">*</span></label>
                     <input type="time" name="tbm_waktu" value="{{ old('tbm_waktu', '07:00') }}" required
-                           class="w-full rounded-lg border-gray-300 focus:border-aergas-orange focus:ring-3 focus:ring-aergas-orange/50">
+                           class="w-full rounded-lg border-gray-300 focus:border-jars-orange focus:ring-3 focus:ring-jars-orange/50">
                 </div>
                 <div>
                     <label class="block text-sm font-medium text-gray-700 mb-1">Jumlah Peserta <span class="text-red-500">*</span></label>
                     <input type="number" name="tbm_jumlah_peserta" value="{{ old('tbm_jumlah_peserta', 0) }}" required min="0"
-                           class="w-full rounded-lg border-gray-300 focus:border-aergas-orange focus:ring-3 focus:ring-aergas-orange/50">
+                           class="w-full rounded-lg border-gray-300 focus:border-jars-orange focus:ring-3 focus:ring-jars-orange/50">
                 </div>
                 <div class="md:col-span-2">
                     <label class="block text-sm font-medium text-gray-700 mb-2">Materi TBM <span class="text-red-500">*</span></label>
                     <div class="space-y-3">
                         @foreach($defaults['tbm_materi'] as $index => $materi)
                         <div class="flex items-start space-x-3 bg-gray-50 p-3 rounded-lg">
-                            <div class="shrink-0 w-8 h-8 bg-aergas-orange text-white rounded-full flex items-center justify-center font-semibold">
+                            <div class="shrink-0 w-8 h-8 bg-jars-orange text-white rounded-full flex items-center justify-center font-semibold">
                                 {{ $index + 1 }}
                             </div>
                             <div class="flex-1">
                                 <textarea name="tbm_materi[{{ $index }}][materi_pembahasan]" rows="2" required
-                                          class="w-full rounded-lg border-gray-300 focus:border-aergas-orange focus:ring-3 focus:ring-aergas-orange/50"
+                                          class="w-full rounded-lg border-gray-300 focus:border-jars-orange focus:ring-3 focus:ring-jars-orange/50"
                                           placeholder="Masukkan materi TBM #{{ $index + 1 }}">{{ old('tbm_materi.'.$index.'.materi_pembahasan', $materi['materi_pembahasan']) }}</textarea>
                                 <input type="hidden" name="tbm_materi[{{ $index }}][urutan]" value="{{ $index + 1 }}">
                             </div>
@@ -343,11 +343,11 @@
         <div class="bg-white rounded-lg shadow-sm">
             <div class="px-6 py-4 border-b border-gray-200 flex items-center justify-between">
                 <h2 class="text-lg font-semibold text-gray-900">
-                    <i class="fas fa-clipboard-list text-aergas-orange mr-2"></i>
+                    <i class="fas fa-clipboard-list text-jars-orange mr-2"></i>
                     Program HSE Harian
                 </h2>
                 <button type="button" @click="addProgramHse"
-                        class="px-3 py-1 bg-aergas-orange text-white text-sm rounded-lg hover:bg-aergas-orange-dark transition-colors">
+                        class="px-3 py-1 bg-jars-orange text-white text-sm rounded-lg hover:bg-jars-orange-dark transition-colors">
                     <i class="fas fa-plus mr-1"></i> Tambah Program
                 </button>
             </div>
@@ -356,7 +356,7 @@
                     <div class="flex items-start space-x-3 bg-gray-50 p-3 rounded-lg">
                         <div class="flex-1">
                             <input type="text" :name="'program_hse[' + index + '][nama_program]'" x-model="program.nama_program" required
-                                   class="w-full rounded-lg border-gray-300 focus:border-aergas-orange focus:ring-3 focus:ring-aergas-orange/50"
+                                   class="w-full rounded-lg border-gray-300 focus:border-jars-orange focus:ring-3 focus:ring-jars-orange/50"
                                    placeholder="Nama program HSE">
                         </div>
                         <button type="button" @click="removeProgramHse(index)"
@@ -372,7 +372,7 @@
         <div class="bg-white rounded-lg shadow-sm" x-data="photoUploader()">
             <div class="px-6 py-4 border-b border-gray-200">
                 <h2 class="text-lg font-semibold text-gray-900">
-                    <i class="fas fa-camera text-aergas-orange mr-2"></i>
+                    <i class="fas fa-camera text-jars-orange mr-2"></i>
                     Foto Dokumentasi (Opsional)
                 </h2>
                 <p class="text-sm text-gray-500 mt-1">Upload foto untuk dokumentasi laporan HSE</p>
@@ -384,7 +384,7 @@
                         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                             <div>
                                 <label class="block text-sm font-medium text-gray-700 mb-1">Kategori Foto</label>
-                                <select x-model="currentCategory" class="w-full rounded-lg border-gray-300 focus:border-aergas-orange focus:ring-3 focus:ring-aergas-orange/50">
+                                <select x-model="currentCategory" class="w-full rounded-lg border-gray-300 focus:border-jars-orange focus:ring-3 focus:ring-jars-orange/50">
                                     <option value="">-- Pilih Kategori --</option>
                                     <option value="pekerjaan">📋 Pekerjaan</option>
                                     <option value="tbm">👷 Toolbox Meeting</option>
@@ -400,7 +400,7 @@
                                        @change="addPhoto($event)"
                                        accept="image/*"
                                        multiple
-                                       class="w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-semibold file:bg-aergas-orange file:text-white hover:file:bg-aergas-orange-dark">
+                                       class="w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-semibold file:bg-jars-orange file:text-white hover:file:bg-jars-orange-dark">
                             </div>
                         </div>
                         <div>
@@ -408,7 +408,7 @@
                             <input type="text"
                                    x-model="currentKeterangan"
                                    placeholder="Tambahkan keterangan untuk foto..."
-                                   class="w-full rounded-lg border-gray-300 focus:border-aergas-orange focus:ring-3 focus:ring-aergas-orange/50">
+                                   class="w-full rounded-lg border-gray-300 focus:border-jars-orange focus:ring-3 focus:ring-jars-orange/50">
                         </div>
                         <p class="text-xs text-gray-500">
                             <i class="fas fa-info-circle mr-1"></i>

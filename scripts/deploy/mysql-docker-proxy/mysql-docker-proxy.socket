@@ -2,7 +2,7 @@
 # without a bind mount of /var/run/mysqld, which goes stale when MySQL
 # restarts. Listens only on the docker0 address, a private address on this
 # server, not the public one (MySQL itself stays on 127.0.0.1). FreeBind lets
-# it start at boot before Docker has created docker0. Managed by aergas:
+# it start at boot before Docker has created docker0. Managed by jars:
 # scripts/deploy/mysql-docker-proxy/README.md
 [Unit]
 Description=MySQL proxy for Docker containers (socket)

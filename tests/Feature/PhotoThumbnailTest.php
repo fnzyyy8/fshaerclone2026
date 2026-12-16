@@ -110,7 +110,7 @@ class PhotoThumbnailTest extends TestCase
 
     public function test_an_older_photo_without_thumbnail_falls_back_to_the_photo_and_the_command_makes_it(): void
     {
-        $path = 'aergas/SK/'.self::REFF.'__pelanggan_uji/'.self::REFF.'_valve_20250101_080000.jpg';
+        $path = 'jars/SK/'.self::REFF.'__pelanggan_uji/'.self::REFF.'_valve_20250101_080000.jpg';
         Storage::disk('public')->put($path, UploadedFile::fake()->image('old.jpg', 1600, 1200)->getContent());
         $photo = PhotoApproval::create([
             'reff_id_pelanggan' => self::REFF,
@@ -204,7 +204,7 @@ class PhotoThumbnailTest extends TestCase
 
     public function test_an_older_file_row_with_photo_field_name_and_storage_path_is_deleted_too(): void
     {
-        $path = 'aergas/SK/'.self::REFF.'__pelanggan_uji/old_valve.jpg';
+        $path = 'jars/SK/'.self::REFF.'__pelanggan_uji/old_valve.jpg';
         Storage::disk('public')->put($path, 'jpg');
         $row = FileStorage::forceCreate([
             'reff_id_pelanggan' => self::REFF,
@@ -237,7 +237,7 @@ class PhotoThumbnailTest extends TestCase
         app(FolderOrganizationService::class)->organizePhotosAfterCgpApproval(self::REFF, 'sk');
 
         $photo->refresh();
-        $this->assertStringStartsWith('aergas_approved/', $photo->storage_path);
+        $this->assertStringStartsWith('jars_approved/', $photo->storage_path);
         Storage::disk('public')->assertMissing($oldThumb);
         Storage::disk('public')->assertExists(PhotoThumbnailService::pathFor($photo->storage_path));
         $this->assertSame(Storage::disk('public')->url(PhotoThumbnailService::pathFor($photo->storage_path)), app(PhotoThumbnailService::class)->url($photo));

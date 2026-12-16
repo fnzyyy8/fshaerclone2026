@@ -28,7 +28,7 @@ function toggleType(type: DocType): void {
     <div class="fixed inset-x-0 bottom-0 z-40 border-t border-gray-200 bg-white/95 px-4 py-3 shadow-2xl backdrop-blur-sm lg:left-64">
         <div class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3">
             <div class="text-sm leading-tight">
-                <div class="font-semibold text-aergas-navy"><i class="fas fa-file-download mr-1"></i>Mode Pilih Dokumen</div>
+                <div class="font-semibold text-jars-navy"><i class="fas fa-file-download mr-1"></i>Mode Pilih Dokumen</div>
                 <div class="text-gray-600">
                     <strong>{{ ids.length }}</strong> customer dipilih
                     <span v-if="allPages" class="text-xs text-green-700">(semua halaman)</span>

@@ -41,8 +41,8 @@ function onDrop(event: DragEvent): void {
 
 <template>
     <label
-        class="flex h-44 w-full cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed px-4 text-center transition-colors hover:border-aergas-navy hover:bg-aergas-light-blue/40"
-        :class="dragging ? 'border-aergas-navy bg-aergas-light-blue/50' : 'border-gray-300 bg-gray-50/50'"
+        class="flex h-44 w-full cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed px-4 text-center transition-colors hover:border-jars-navy hover:bg-jars-light-blue/40"
+        :class="dragging ? 'border-jars-navy bg-jars-light-blue/50' : 'border-gray-300 bg-gray-50/50'"
         @dragover.prevent="dragging = true"
         @dragleave="dragging = false"
         @drop.prevent="onDrop"
@@ -52,7 +52,7 @@ function onDrop(event: DragEvent): void {
             <span class="max-w-xs truncate text-xs font-medium text-gray-600">{{ file.name }}</span>
         </div>
         <div v-else class="flex flex-col items-center">
-            <i class="fas fa-cloud-upload-alt mb-2 text-3xl text-aergas-navy"></i>
+            <i class="fas fa-cloud-upload-alt mb-2 text-3xl text-jars-navy"></i>
             <p class="text-sm font-medium text-gray-700">Klik untuk pilih file atau seret gambar ke sini</p>
             <p class="mt-1 text-xs text-gray-500">Format PNG, JPG, JPEG, WEBP (Maksimal {{ maxSizeMb }}MB)</p>
         </div>

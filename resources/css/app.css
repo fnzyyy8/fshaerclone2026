@@ -18,11 +18,11 @@
 
   --color-primary: #049bd5;
   --color-secondary: #1bb379;
-  --color-aergas-navy: #049bd5;
-  --color-aergas-navy-dark: #0381b3;
-  --color-aergas-orange: #1bb379;
-  --color-aergas-orange-dark: #159665;
-  --color-aergas-light-blue: #eef8fc;
+  --color-jars-navy: #049bd5;
+  --color-jars-navy-dark: #0381b3;
+  --color-jars-orange: #1bb379;
+  --color-jars-orange-dark: #159665;
+  --color-jars-light-blue: #eef8fc;
 }
 
 /*
@@ -80,7 +80,7 @@
 
 /* Sidebar active state (was an inline @apply in layouts/app that the Play CDN never processed) */
 .sidebar-active {
-    @apply bg-linear-to-r from-aergas-orange/10 to-aergas-orange/5 border-r-2 border-aergas-orange text-aergas-orange font-medium;
+    @apply bg-linear-to-r from-jars-orange/10 to-jars-orange/5 border-r-2 border-jars-orange text-jars-orange font-medium;
 }
 
 /*

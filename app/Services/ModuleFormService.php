@@ -105,7 +105,7 @@ class ModuleFormService
     }
 
     /**
-     * Photo slots of config('aergas_photos'), in config order.
+     * Photo slots of config('jars_photos'), in config order.
      *
      * @return list<array{field: string, label: string, accept: list<string>}>
      */
@@ -114,7 +114,7 @@ class ModuleFormService
         $key = InputModuleRegistry::get($module)['photo_key'];
         $slots = [];
 
-        foreach ((array) config("aergas_photos.modules.{$key}.slots", []) as $field => $rule) {
+        foreach ((array) config("jars_photos.modules.{$key}.slots", []) as $field => $rule) {
             $slots[] = [
                 'field' => (string) $field,
                 'label' => (string) ($rule['label'] ?? $field),

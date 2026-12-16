@@ -129,7 +129,7 @@
             <div class="bg-white rounded-lg shadow-sm">
                 <div class="px-6 py-4 border-b border-gray-200">
                     <h2 class="text-lg font-semibold text-gray-900">
-                        <i class="fas fa-info-circle text-aergas-orange mr-2"></i>
+                        <i class="fas fa-info-circle text-jars-orange mr-2"></i>
                         Informasi Proyek
                     </h2>
                 </div>
@@ -178,7 +178,7 @@
             <div class="bg-white rounded-lg shadow-sm">
                 <div class="px-6 py-4 border-b border-gray-200">
                     <h2 class="text-lg font-semibold text-gray-900">
-                        <i class="fas fa-tasks text-aergas-orange mr-2"></i>
+                        <i class="fas fa-tasks text-jars-orange mr-2"></i>
                         Pekerjaan Harian
                     </h2>
                 </div>
@@ -186,7 +186,7 @@
                     @forelse($report->pekerjaanHarian as $index => $pekerjaan)
                     <div class="border border-gray-200 rounded-lg p-4">
                         <div class="flex items-start space-x-3">
-                            <div class="shrink-0 w-8 h-8 bg-aergas-orange text-white rounded-full flex items-center justify-center font-semibold">
+                            <div class="shrink-0 w-8 h-8 bg-jars-orange text-white rounded-full flex items-center justify-center font-semibold">
                                 {{ $index + 1 }}
                             </div>
                             <div class="flex-1">
@@ -216,7 +216,7 @@
             <div class="bg-white rounded-lg shadow-sm">
                 <div class="px-6 py-4 border-b border-gray-200">
                     <h2 class="text-lg font-semibold text-gray-900">
-                        <i class="fas fa-users text-aergas-orange mr-2"></i>
+                        <i class="fas fa-users text-jars-orange mr-2"></i>
                         Tenaga Kerja
                     </h2>
                 </div>
@@ -263,7 +263,7 @@
             <div class="bg-white rounded-lg shadow-sm">
                 <div class="px-6 py-4 border-b border-gray-200">
                     <h2 class="text-lg font-semibold text-gray-900">
-                        <i class="fas fa-chalkboard-teacher text-aergas-orange mr-2"></i>
+                        <i class="fas fa-chalkboard-teacher text-jars-orange mr-2"></i>
                         Toolbox Meeting (TBM)
                     </h2>
                 </div>
@@ -283,7 +283,7 @@
                         <ol class="space-y-2">
                             @foreach($report->toolboxMeeting->materiList as $materi)
                             <li class="flex items-start space-x-3">
-                                <span class="shrink-0 w-6 h-6 bg-aergas-orange text-white rounded-full flex items-center justify-center text-xs font-semibold">
+                                <span class="shrink-0 w-6 h-6 bg-jars-orange text-white rounded-full flex items-center justify-center text-xs font-semibold">
                                     {{ $materi->urutan }}
                                 </span>
                                 <span class="text-sm text-gray-900">{{ $materi->materi_pembahasan }}</span>
@@ -299,7 +299,7 @@
             <div class="bg-white rounded-lg shadow-sm">
                 <div class="px-6 py-4 border-b border-gray-200">
                     <h2 class="text-lg font-semibold text-gray-900">
-                        <i class="fas fa-clipboard-list text-aergas-orange mr-2"></i>
+                        <i class="fas fa-clipboard-list text-jars-orange mr-2"></i>
                         Program HSE Harian
                     </h2>
                 </div>
@@ -397,7 +397,7 @@
             <div class="bg-white rounded-lg shadow-sm">
                 <div class="px-6 py-4 border-b border-gray-200">
                     <h3 class="text-sm font-medium text-gray-900">
-                        <i class="fas fa-camera text-aergas-orange mr-2"></i>
+                        <i class="fas fa-camera text-jars-orange mr-2"></i>
                         Foto Dokumentasi
                     </h3>
                 </div>
@@ -453,7 +453,7 @@
                             <p class="text-sm text-gray-500">Belum ada foto dokumentasi</p>
                             @if($report->canEdit())
                             <a href="{{ route('hse.daily-reports.edit', $report->id) }}"
-                               class="inline-block mt-3 px-4 py-2 bg-aergas-orange text-white text-sm rounded-lg hover:bg-aergas-orange-dark transition-colors">
+                               class="inline-block mt-3 px-4 py-2 bg-jars-orange text-white text-sm rounded-lg hover:bg-jars-orange-dark transition-colors">
                                 <i class="fas fa-camera mr-2"></i>Upload Foto
                             </a>
                             @endif

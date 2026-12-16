@@ -533,7 +533,7 @@ class PilotComparisonController extends Controller
                 ->map(fn ($items) => $items->pluck('photo_field_name')->toArray())
                 ->toArray();
 
-            // Define required evidence fields for each module (using slot names from config/aergas_photos.php)
+            // Define required evidence fields for each module (using slot names from config/jars_photos.php)
             $skRequiredFields = [
                 'berita_acara' => 'BA Pasang',
                 'pneumatic_start' => 'Pneum Start',

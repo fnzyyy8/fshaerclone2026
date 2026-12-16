@@ -66,7 +66,7 @@ class PhotoApproval extends Model
 
         // The thumbnail follows its photo: it goes with a deleted photo (a mass delete, such as
         // cancelDocumentation, removes it itself) and moves with a replaced or moved one
-        // (FolderOrganizationService moves CGP-approved photos to aergas_approved/).
+        // (FolderOrganizationService moves CGP-approved photos to jars_approved/).
         static::deleted(fn (self $photo) => app(PhotoThumbnailService::class)->delete($photo->storage_path, $photo->storage_disk ?: 'public'));
         static::updated(function (self $photo) {
             if ($photo->wasChanged('storage_path')) {

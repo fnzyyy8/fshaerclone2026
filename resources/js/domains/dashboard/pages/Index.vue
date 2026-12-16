@@ -160,7 +160,7 @@ const percent = (value: number | null | undefined) => `${value ?? 0}%`;
     <div class="space-y-6">
         <PageHeader title="Dashboard JARS">
             <template #subtitle>
-                Selamat datang kembali, <span class="font-semibold text-aergas-navy">{{ user?.name }}</span>
+                Selamat datang kembali, <span class="font-semibold text-jars-navy">{{ user?.name }}</span>
             </template>
             <template #badges>
                 <v-chip v-for="role in user?.roles ?? []" :key="role" size="small" color="primary" variant="tonal">

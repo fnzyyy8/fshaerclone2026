@@ -5,7 +5,7 @@ namespace Tests\Feature;
 use Tests\TestCase;
 
 /**
- * Production runs jobs on the database queue (aergas-prod-queue container).
+ * Production runs jobs on the database queue (jars-prod-queue container).
  * These settings keep jobs from running twice or on unsaved rows.
  */
 class QueueConfigTest extends TestCase
