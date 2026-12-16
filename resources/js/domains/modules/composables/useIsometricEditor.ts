@@ -8,6 +8,7 @@ import type {
     IsoSegment,
     IsoSpecs,
 } from '@/domains/modules/types/form';
+import { pdfTabUrl } from '@/shared/utils/pdf-tab';
 
 // State and drawing logic of the SK / SR isometric editor (components/IsometricEditor.vue).
 // Moved unchanged from the Alpine component components/isometric-editor.blade.php:
@@ -1175,7 +1176,7 @@ export function useIsometricEditor(options: IsometricEditorOptions) {
                 state.hasSavedDrawing = true;
                 options.notify('success', data.message || 'Gambar isometrik berhasil disimpan.');
                 if (openPdfAfter && data.preview_url) {
-                    window.open(data.preview_url, '_blank');
+                    window.open(pdfTabUrl(data.preview_url), '_blank');
                 }
             } else {
                 options.notify('error', data.message || 'Gagal menyimpan gambar isometrik.');

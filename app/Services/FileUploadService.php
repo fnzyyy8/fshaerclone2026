@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\FileStorage;
 use Exception;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Filesystem\FilesystemAdapter;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Log;
@@ -95,6 +96,11 @@ class FileUploadService
         $finalPath = $file->storeAs($folderPath, $targetName, 'public');
         $publicUrl = $this->makePublicUrl($diskAdapter, 'public', $finalPath);
 
+        // Small copy for the review pages and forms (PhotoThumbnailService::url).
+        if (str_starts_with($mime, 'image/')) {
+            app(PhotoThumbnailService::class)->make($finalPath, 'public');
+        }
+
         // ===== 2) Catat ke file_storages (jika tabel/model tersedia) =====
         $fsId = null;
         try {
@@ -167,10 +173,6 @@ class FileUploadService
     }
 
     /**
-     * Hapus semua file untuk kombinasi (reff, module, field).
-     * Menghapus file lokal dan record-nya.
-     */
-    /**
      * Ids of the files stored for a photo slot, taken before a new upload so only these are
      * deleted once the new file is safely stored (see deleteExistingPhoto's $onlyIds).
      *
@@ -178,44 +180,46 @@ class FileUploadService
      */
     public function existingPhotoIds(string $reffId, string $module, string $photoField): array
     {
-        return FileStorage::query()
-            ->where('reff_id_pelanggan', $reffId)
-            ->where('module_name', strtolower($module))
-            ->where('photo_field_name', $photoField)
+        return $this->slotFiles($reffId, $module, $photoField)
             ->pluck('id')
             ->map(fn ($id) => (int) $id)
             ->all();
     }
 
-    /** @param  list<int>|null  $onlyIds  only these files of the slot (null = every file of the slot) */
+    /**
+     * Deletes the stored files of a photo slot (file, its thumbnail and file_storages row). A file
+     * whose path another row still uses (a new upload stored under the same name) is kept.
+     *
+     * @param  list<int>|null  $onlyIds  only these files of the slot (null = every file of the slot)
+     */
     public function deleteExistingPhoto(string $reffId, string $module, string $photoField, ?array $onlyIds = null): void
     {
         try {
-            $moduleLower = strtolower($module);
-
-            $records = FileStorage::query()
-                ->where('reff_id_pelanggan', $reffId)
-                ->where('module_name', $moduleLower)
-                ->where('photo_field_name', $photoField)
+            $records = $this->slotFiles($reffId, $module, $photoField)
                 ->when($onlyIds !== null, fn ($q) => $q->whereIn('id', $onlyIds))
                 ->get();
 
             foreach ($records as $rec) {
                 $recDisk = $rec->storage_disk ?: 'public';
+                // Uploads write file_path; older rows used storage_path.
+                $path = $rec->file_path ?: $rec->storage_path;
+                $stillUsed = $path && FileStorage::query()
+                    ->whereKeyNot($records->modelKeys())
+                    ->where(fn ($q) => $q->where('file_path', $path)->orWhere('storage_path', $path))
+                    ->exists();
 
-                // Hapus file lokal bila ada
-                if ($rec->path && $recDisk !== 'gdrive') {
+                if ($path && $recDisk !== 'gdrive' && ! $stillUsed) {
                     try {
                         $diskAdapter = Storage::disk($recDisk);
-                        if ($diskAdapter->exists($rec->path)) {
-                            $diskAdapter->delete($rec->path);
+                        if ($diskAdapter->exists($path)) {
+                            $diskAdapter->delete($path);
                         }
+                        app(PhotoThumbnailService::class)->delete($path, $recDisk);
                     } catch (\Throwable $e) {
                         Log::warning('delete local file failed (non fatal)', ['err' => $e->getMessage()]);
                     }
                 }
 
-                // Hapus record
                 try {
                     $rec->delete();
                 } catch (\Throwable) {
@@ -224,6 +228,20 @@ class FileUploadService
         } catch (\Throwable $e) {
             Log::warning('deleteExistingPhoto soft-failed', ['err' => $e->getMessage()]);
         }
+    }
+
+    /**
+     * file_storages rows of a photo slot. Uploads write field_name (photo_field_name keeps its
+     * default 'unknown'); older rows used photo_field_name.
+     *
+     * @return Builder<FileStorage>
+     */
+    private function slotFiles(string $reffId, string $module, string $photoField)
+    {
+        return FileStorage::query()
+            ->where('reff_id_pelanggan', $reffId)
+            ->where('module_name', strtolower($module))
+            ->where(fn ($q) => $q->where('field_name', $photoField)->orWhere('photo_field_name', $photoField));
     }
 
     /**

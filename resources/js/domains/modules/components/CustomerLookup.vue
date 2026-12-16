@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { mdiMagnify } from '@mdi/js';
+import { mdiAccount, mdiAlertCircle, mdiCheckCircle, mdiMagnify, mdiPhone } from '@mdi/js';
 import { computed, onMounted, ref } from 'vue';
 import { findCustomer } from '@/domains/modules/services/moduleFormApi';
 import type { ReffCustomer } from '@/domains/modules/types/form';
@@ -12,14 +12,32 @@ const props = defineProps<{
     /** customers.validate-reff URL with "__REFF__" in place of the id. */
     urlTemplate: string;
     moduleLabel: string;
+    /** InputModuleRegistry key (sk, sr, gas_in): warns about this module's missing BA templates. */
+    moduleKey?: string;
 }>();
+
+// The customer signs the module's BA at the end: say up front when its template is missing.
+const missingTemplates = computed(() => (props.moduleKey ? customer.value?.missing_ba_templates?.[props.moduleKey] : undefined) ?? []);
 
 const reff = defineModel<string>('reff', { required: true });
 const customer = defineModel<ReffCustomer | null>('customer', { required: true });
 
 const message = ref('');
 const searching = ref(false);
-const messageClass = computed(() => (!message.value ? 'text-gray-500' : customer.value ? 'text-green-600' : 'text-red-600'));
+const messageClass = computed(() => (customer.value ? 'text-green-700' : 'text-red-600'));
+
+// Location rows of the customer card; '-' for an empty value.
+const details = computed(() => {
+    const c = customer.value;
+    if (!c) return [];
+    const rtRw = [c.rt, c.rw].some((v) => v) ? `${c.rt || '-'} / ${c.rw || '-'}` : '-';
+    return [
+        { label: 'RT / RW', value: rtRw },
+        { label: 'Padukuhan / Desa', value: c.padukuhan || '-' },
+        { label: 'Kelurahan', value: c.kelurahan || '-' },
+        { label: 'Kecamatan', value: c.kecamatan || '-' },
+    ];
+});
 
 async function search(): Promise<void> {
     customer.value = null;
@@ -53,14 +71,25 @@ onMounted(() => {
 </script>
 
 <template>
-    <div class="space-y-3">
-        <div class="flex flex-col gap-3 md:flex-row md:items-start">
-            <v-text-field v-model="reff" label="Reference ID" placeholder="Ketik Reference ID…" class="flex-1" :messages="message || undefined" @keydown.enter.prevent="search">
-                <template #message>
-                    <span :class="messageClass">{{ message }}</span>
-                </template>
-            </v-text-field>
-            <v-btn color="primary" variant="flat" height="48" :prepend-icon="mdiMagnify" :loading="searching" @click="search">Cari</v-btn>
+    <div class="space-y-4">
+        <div>
+            <div class="flex max-w-2xl items-stretch gap-2">
+                <v-text-field
+                    v-model="reff"
+                    label="Reference ID"
+                    placeholder="Ketik Reference ID"
+                    density="comfortable"
+                    hide-details
+                    class="flex-1"
+                    :prepend-inner-icon="mdiMagnify"
+                    @keydown.enter.prevent="search"
+                />
+                <v-btn color="primary" variant="flat" height="auto" min-width="96" :loading="searching" @click="search">Cari</v-btn>
+            </div>
+            <p v-if="message" class="mt-1.5 flex items-center gap-1 text-xs" :class="messageClass">
+                <v-icon :icon="customer ? mdiCheckCircle : mdiAlertCircle" size="14" />
+                {{ message }}
+            </p>
         </div>
 
         <template v-if="customer">
@@ -68,22 +97,39 @@ onMounted(() => {
                 Customer ini memiliki status "batal" dan tidak dapat melanjutkan ke modul {{ moduleLabel }}. Silakan hubungi admin untuk informasi lebih lanjut.
             </v-alert>
 
-            <div class="grid grid-cols-1 gap-4 rounded-sm border bg-gray-50 p-4 md:grid-cols-2">
-                <div>
-                    <div class="text-xs text-gray-500">Nama Pelanggan</div>
-                    <div class="font-medium">{{ customer.nama_pelanggan }}</div>
-                </div>
-                <div>
-                    <div class="text-xs text-gray-500">No. Telepon</div>
-                    <div class="font-medium">{{ customer.no_telepon || '-' }}</div>
-                </div>
-                <div class="md:col-span-2">
-                    <div class="text-xs text-gray-500">Alamat</div>
-                    <div class="font-medium">{{ customer.alamat || '-' }}</div>
-                    <div class="mt-1 text-sm text-gray-600">
-                        <span class="mr-4">Kelurahan: <b>{{ customer.kelurahan || '-' }}</b></span>
-                        <span>Padukuhan: <b>{{ customer.padukuhan || '-' }}</b></span>
+            <v-alert v-for="text in missingTemplates" :key="text" type="warning" variant="tonal" density="compact">
+                {{ text }} Data tetap bisa disimpan, tetapi pelanggan belum bisa menandatangani BA ini.
+            </v-alert>
+
+            <div class="overflow-hidden rounded-lg border border-gray-200">
+                <!-- Who: name, Reff ID, phone and SPK. -->
+                <div class="flex flex-wrap items-center gap-4 bg-gray-50 px-4 py-3">
+                    <v-avatar color="primary" variant="tonal" size="44"><v-icon :icon="mdiAccount" /></v-avatar>
+                    <div class="min-w-0 flex-1">
+                        <div class="truncate text-base font-semibold text-gray-900">{{ customer.nama_pelanggan || '-' }}</div>
+                        <div class="mt-0.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-gray-600">
+                            <span class="font-mono">{{ customer.reff_id_pelanggan }}</span>
+                            <span class="inline-flex items-center gap-1"><v-icon :icon="mdiPhone" size="14" />{{ customer.no_telepon || '-' }}</span>
+                        </div>
                     </div>
+                    <div class="text-right">
+                        <div class="text-xs text-gray-500">SPK</div>
+                        <div class="text-sm font-medium text-gray-800">{{ customer.spk || '-' }}</div>
+                    </div>
+                </div>
+
+                <!-- Where: full address, then its parts. -->
+                <div class="space-y-3 px-4 py-3">
+                    <div>
+                        <div class="text-xs text-gray-500">Alamat</div>
+                        <div class="text-sm font-medium text-gray-900">{{ customer.alamat || '-' }}</div>
+                    </div>
+                    <dl class="grid grid-cols-2 gap-x-6 gap-y-3 md:grid-cols-4">
+                        <div v-for="item in details" :key="item.label">
+                            <dt class="text-xs text-gray-500">{{ item.label }}</dt>
+                            <dd class="text-sm font-medium text-gray-900">{{ item.value }}</dd>
+                        </div>
+                    </dl>
                 </div>
             </div>
         </template>

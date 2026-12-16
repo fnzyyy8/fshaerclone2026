@@ -35,8 +35,8 @@ export function useGeoCamera() {
     const page = usePage();
     const busy = ref(false);
 
-    /** Opens the camera; resolves with a watermarked JPEG, or null if cancelled. */
-    async function capture(title: string, fileBase: string): Promise<File | null> {
+    /** Opens the camera; resolves with a JPEG (watermarked unless stamp is false), or null if cancelled. */
+    async function capture(title: string, fileBase: string, stamp = true): Promise<File | null> {
         if (busy.value) {
             return null;
         }
@@ -45,7 +45,7 @@ export function useGeoCamera() {
             await loadScript();
             const user = page.props.auth.user;
             window.GeoCamera?.configure({ workerName: user?.full_name || user?.name || '' });
-            return (await window.GeoCamera?.capture({ title, fileBase })) ?? null;
+            return (await window.GeoCamera?.capture({ title, fileBase, stamp })) ?? null;
         } finally {
             busy.value = false;
         }

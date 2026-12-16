@@ -20,7 +20,7 @@ class TracerCustomerReviewService
      */
     public function paginate(array $filters, int $perPage = 15): LengthAwarePaginator
     {
-        $query = CalonPelanggan::with(['skData', 'srData', 'gasInData', 'photoApprovals', 'baReviews']);
+        $query = CalonPelanggan::with(['skData', 'srData', 'gasInData', 'photoApprovals', 'baReviews'])->active();
 
         // Filter berdasarkan tanggal lapangan
         $dateFrom = $filters['date_from'];
@@ -34,40 +34,16 @@ class TracerCustomerReviewService
         // Filter berdasarkan status
         $status = $filters['status'];
 
-        if ($status === 'sk_pending') {
-            // Customers with SK photos pending tracer approval OR SK data without photos
-            $query->where(function ($q) {
-                $q->whereHas('photoApprovals', function ($photoQ) {
-                    $photoQ->where('module_name', 'sk')
-                        ->where('photo_status', 'tracer_pending');
-                })->orWhereHas('skData');
-            });
-        } elseif ($status === 'sr_pending') {
-            // SR Pending: SK must be completed (cgp_review or completed) AND SR has pending photos
-            $query->whereHas('skData', function ($skQ) {
-                // SK harus sudah di-approve tracer (minimal cgp_review)
-                $skQ->whereIn('module_status', ['cgp_review', 'completed']);
-            })->where(function ($q) {
-                // DAN SR ada foto pending atau ada data SR
-                $q->whereHas('photoApprovals', function ($photoQ) {
-                    $photoQ->where('module_name', 'sr')
-                        ->where('photo_status', 'tracer_pending');
-                })->orWhereHas('srData');
-            });
-        } elseif ($status === 'gas_in_pending') {
-            // Gas In Pending: SK AND SR must be completed AND Gas In has pending photos
-            $query->whereHas('skData', function ($skQ) {
-                // SK harus sudah di-approve tracer (minimal cgp_review)
-                $skQ->whereIn('module_status', ['cgp_review', 'completed']);
-            })->whereHas('srData', function ($srQ) {
-                // SR harus sudah di-approve tracer (minimal cgp_review)
-                $srQ->whereIn('module_status', ['cgp_review', 'completed']);
-            })->where(function ($q) {
-                // DAN Gas In ada foto pending atau ada data Gas In
-                $q->whereHas('photoApprovals', function ($photoQ) {
-                    $photoQ->where('module_name', 'gas_in')
-                        ->where('photo_status', 'tracer_pending');
-                })->orWhereHas('gasInData');
+        if (in_array($status, ['sk_pending', 'sr_pending', 'gas_in_pending'], true)) {
+            // Only customers with something of that module waiting for the tracer (a photo or a BA):
+            // having module data is not enough, it may be approved already or not submitted yet.
+            $module = substr($status, 0, -strlen('_pending'));
+            $query->where(function ($q) use ($module) {
+                $q->whereHas('photoApprovals', function ($photoQ) use ($module) {
+                    $photoQ->where('module_name', $module)->where('photo_status', 'tracer_pending');
+                })->orWhereHas('baReviews', function ($baQ) use ($module) {
+                    $baQ->where('module_name', $module)->where('review_status', BaReview::STATUS_TRACER_PENDING);
+                });
             });
         } elseif ($status === 'rejected') {
             // Customers with any photos or generated BAs rejected by tracer or cgp
@@ -221,6 +197,9 @@ class TracerCustomerReviewService
             // Priority: rejected > pending > approved
             if ($rejectedCount > 0) {
                 $photoStatus = 'has_rejected';
+            } elseif ($photos->contains('photo_status', 'draft')) {
+                // Not sent by the field team yet: a BA signed meanwhile does not make it reviewable.
+                $photoStatus = null;
             } elseif ($pendingCount > 0) {
                 $photoStatus = 'has_pending';
             } elseif ($approvedCount > 0) {

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Web;
 
 use App\Http\Controllers\Controller;
+use App\Jobs\OrganizeApprovedPhotos;
 use App\Models\BaReview;
 use App\Models\CalonPelanggan;
 use App\Models\GasInData;
@@ -58,7 +59,7 @@ class CgpApprovalController extends Controller implements HasMiddleware
                 'review' => [
                     'reviewer' => 'cgp',
                     'title' => 'CGP Approval Dashboard',
-                    'subtitle' => 'Final approval untuk foto dari SK, SR, Gas In, dan Jalur yang sudah di-review Tracer',
+                    'subtitle' => 'Final approval untuk foto dari SK, SR, dan Gas In yang sudah di-review Tracer',
                     'customers_url' => route('approvals.cgp.customers'),
                     // JALUR DINONAKTIFKAN: route('approvals.cgp.jalur-photos')
                     'jalur_url' => null,
@@ -236,21 +237,8 @@ class CgpApprovalController extends Controller implements HasMiddleware
 
                 // Organize photo into dedicated folder after individual approval
                 if (! in_array($photoApproval->module_name, ['jalur_lowering', 'jalur_joint'])) {
-                    // SK, SR, Gas In organization
-                    try {
-                        $organizationResult = $this->folderOrganizationService->organizePhotosAfterCgpApproval(
-                            $photoApproval->reff_id_pelanggan,
-                            $photoApproval->module_name
-                        );
-                        Log::info('Individual photo organization completed', $organizationResult);
-                    } catch (Exception $e) {
-                        Log::warning('Individual photo organization failed but approval succeeded', [
-                            'photo_id' => $photoApproval->id,
-                            'reff_id' => $photoApproval->reff_id_pelanggan,
-                            'module' => $photoApproval->module_name,
-                            'error' => $e->getMessage(),
-                        ]);
-                    }
+                    // SK, SR, Gas In: moved by the queue worker, the CGP does not wait for it.
+                    OrganizeApprovedPhotos::dispatch($photoApproval->reff_id_pelanggan, $photoApproval->module_name)->afterCommit();
                 } else {
                     // Jalur organization - organize by line/date
                     try {
@@ -448,21 +436,12 @@ class CgpApprovalController extends Controller implements HasMiddleware
 
             DB::commit();
 
-            // Organize photos into dedicated folders after successful approval
-            try {
-                $organizationResult = $this->folderOrganizationService->organizePhotosAfterCgpApproval($reffId, $module);
-                Log::info('Photo organization completed', $organizationResult);
-            } catch (Exception $e) {
-                Log::warning('Photo organization failed but approval succeeded', [
-                    'reff_id' => $reffId,
-                    'module' => $module,
-                    'error' => $e->getMessage(),
-                ]);
-            }
+            // Organize photos into dedicated folders, on the queue worker (the CGP does not wait).
+            OrganizeApprovedPhotos::dispatch($reffId, $module);
 
             return response()->json([
                 'success' => true,
-                'message' => "Module {$module} berhasil di-approve oleh CGP",
+                'message' => 'Modul '.(['sk' => 'SK', 'sr' => 'SR', 'gas_in' => 'Gas In'][$module] ?? strtoupper($module)).' berhasil di-approve oleh CGP',
                 'data' => $result,
             ]);
 

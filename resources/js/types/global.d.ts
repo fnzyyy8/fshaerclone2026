@@ -4,7 +4,8 @@ import type { AxiosStatic } from 'axios';
 // public/js/geo-camera.js (plain script, not bundled); see composables/useGeoCamera.ts.
 interface GeoCameraModule {
     configure(options: { workerName?: string }): void;
-    capture(options: { title?: string; fileBase?: string }): Promise<File | null>;
+    /** stamp: false takes a plain photo (no watermark, no GPS wait). */
+    capture(options: { title?: string; fileBase?: string; stamp?: boolean }): Promise<File | null>;
     isPhotoSlot(label: string): boolean;
 }
 

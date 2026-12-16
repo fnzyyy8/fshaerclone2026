@@ -70,6 +70,8 @@ export interface ModulePhotoSlot {
     required: boolean;
     uploaded_at: string | null;
     url: string | null;
+    /** Small copy for the card; the photo itself when it has none. */
+    thumb_url: string | null;
     status: string | null;
     rejection: ModuleRejection | null;
 }

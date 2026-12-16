@@ -10,6 +10,8 @@ export interface FormModule {
     date_label: string;
     /** Date column sent to store / update, e.g. tanggal_instalasi. */
     date_field: string;
+    /** Latest allowed work date (Y-m-d), BaseModuleModel::latestWorkDate. */
+    max_date: string;
     /** List URL; a record is `${index_url}/${id}`. */
     index_url: string;
     store_url: string;
@@ -32,6 +34,14 @@ export interface MaterialField {
     wide?: boolean;
 }
 
+/** Gas meter readings of the Gas In form ('' when empty); awal_kalibrasi is "YYYY-MM". */
+export interface GasInMeterValues {
+    awal_kalibrasi: string;
+    stand_meter_awal: string;
+    tekanan: string;
+    suhu: string;
+}
+
 /** Material values while editing: what the inputs hold ('' when empty). */
 export type MaterialValues = Record<string, string | number>;
 
@@ -39,6 +49,16 @@ export interface PhotoSlot {
     field: string;
     label: string;
     accept: string[];
+    /** Camera only, plain photo without the GPS / time watermark (isometric source "gambar"). */
+    plainCamera?: boolean;
+}
+
+/** Where the SK / SR isometric comes from (HasIsometricSource on the server). */
+export type IsometricSource = 'aplikasi' | 'gambar' | 'scan';
+
+export interface IsometricSourceOption {
+    value: IsometricSource;
+    title: string;
 }
 
 export interface EditPhotoSlot extends PhotoSlot {
@@ -55,9 +75,18 @@ export interface ReffCustomer {
     nama_pelanggan: string | null;
     alamat: string | null;
     no_telepon: string | null;
+    rt?: string | null;
+    rw?: string | null;
     kelurahan: string | null;
     padukuhan: string | null;
+    kecamatan?: string | null;
+    /** First SPK of the customer's project, "Judul (Nomor)". */
+    spk?: string | null;
     status: string | null;
+    /** Messages of the BA templates the project lacks, by module key (sk, sr, gas_in). */
+    missing_ba_templates?: Record<string, string[]>;
+    /** Accounts of the customer's project a super admin may pick as officer; null for other roles. */
+    officers?: UserOption[] | null;
 }
 
 export interface EditRecord {
@@ -67,6 +96,7 @@ export interface EditRecord {
     /** YYYY-MM-DD, '' when empty. */
     date: string;
     created_by: number | null;
+    created_by_name: string | null;
     /** Materials and the module's other fields (InputModuleRegistry FORMS fields). */
     values: Record<string, string | number | null>;
 }

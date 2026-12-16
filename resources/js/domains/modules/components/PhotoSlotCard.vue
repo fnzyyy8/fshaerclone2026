@@ -5,13 +5,14 @@ import type { ModulePhotoSlot } from '@/domains/modules/types/record';
 import PhotoViewer from '@/shared/components/photo/PhotoViewer.vue';
 import StatusBadge from '@/shared/components/ui/StatusBadge.vue';
 import { photoUrls } from '@/shared/utils/photo-url';
+import { pdfTabUrl } from '@/shared/utils/pdf-tab';
 
 // One photo slot of a record: the photo (zoom viewer) or PDF, or a placeholder when it is
 // not uploaded yet, with the reviewer's rejection in an expandable panel.
 
 const props = defineProps<{ photo: ModulePhotoSlot }>();
 
-const urls = computed(() => (props.photo.url ? photoUrls(props.photo.url) : null));
+const urls = computed(() => (props.photo.url ? photoUrls(props.photo.url, props.photo.thumb_url) : null));
 const viewerOpen = ref(false);
 const failed = ref(false);
 const showRejection = ref(false);
@@ -29,7 +30,7 @@ const showRejection = ref(false);
 
         <div class="relative h-44 bg-gray-50">
             <template v-if="urls && !failed">
-                <a v-if="urls.isPdf" :href="urls.full" target="_blank" rel="noopener" class="flex h-full flex-col items-center justify-center gap-1 text-red-600">
+                <a v-if="urls.isPdf" :href="pdfTabUrl(urls.full)" target="_blank" rel="noopener" class="flex h-full flex-col items-center justify-center gap-1 text-red-600">
                     <v-icon :icon="mdiFilePdfBox" size="48" />
                     <span class="text-xs">Buka PDF</span>
                 </a>
@@ -37,7 +38,7 @@ const showRejection = ref(false);
             </template>
             <div v-else-if="urls" class="flex h-full flex-col items-center justify-center gap-2 text-sm text-gray-500">
                 Foto tidak dapat dimuat
-                <v-btn :href="urls.full" target="_blank" rel="noopener" :append-icon="mdiOpenInNew" size="x-small" variant="tonal">Buka di tab baru</v-btn>
+                <v-btn :href="urls.isPdf ? pdfTabUrl(urls.full) : urls.full" target="_blank" rel="noopener" :append-icon="mdiOpenInNew" size="x-small" variant="tonal">Buka di tab baru</v-btn>
             </div>
             <div v-else class="flex h-full flex-col items-center justify-center gap-1 text-gray-400">
                 <v-icon :icon="mdiCameraOff" size="36" />

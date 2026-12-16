@@ -2,6 +2,8 @@
 
 namespace Tests\Feature;
 
+use App\Jobs\OrganizeApprovedPhotos;
+use App\Models\BaReview;
 use App\Models\CalonPelanggan;
 use App\Models\GasInData;
 use App\Models\PhotoApproval;
@@ -14,6 +16,8 @@ use App\Services\PhotoApprovalService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Queue;
+use Inertia\Testing\AssertableInertia as Assert;
 use Mockery;
 use Tests\TestCase;
 
@@ -192,6 +196,51 @@ class ModuleFlowTest extends TestCase
         app(PhotoApprovalService::class)->approvePhotoByTracer($photo, $this->user('tracer')->id);
     }
 
+    /**
+     * A BA signed by the customer while the photos are still drafts (not sent by the field team)
+     * must not put the module in tracer review: it stays a draft until the photos are submitted.
+     */
+    public function test_a_signed_ba_does_not_send_a_module_with_draft_photos_for_review(): void
+    {
+        $this->customer('950023');
+        $sk = $this->sk('950023');
+        $this->photos('950023', 'sk', $this->slots('SK'), 'draft');
+        BaReview::create(['reff_id_pelanggan' => '950023', 'module_name' => 'sk', 'ba_type' => 'ba_sk', 'review_status' => BaReview::STATUS_TRACER_PENDING]);
+
+        $this->assertSame('draft', $sk->refresh()->syncModuleStatusFromPhotos());
+
+        $this->actingAs($this->user('tracer'))
+            ->withSession(['signature_setup_skipped' => true])
+            ->get('/approvals/tracer/customers')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('customers.data.0.reff_id_pelanggan', '950023')
+                ->where('customers.data.0.modules.0.state', 'none')
+                ->where('customers.data.0.modules.0.text', 'Draft'));
+
+        // Submitted: now the photos and the BA wait for the tracer.
+        PhotoApproval::where('reff_id_pelanggan', '950023')->update(['photo_status' => 'tracer_pending']);
+        $this->assertSame('tracer_review', $sk->refresh()->syncModuleStatusFromPhotos());
+    }
+
+    /** Modules saved in tracer review under the old rule go back to draft when the migration runs. */
+    public function test_the_migration_puts_modules_in_review_with_draft_photos_back_to_draft(): void
+    {
+        $this->customer('950024');
+        $stale = $this->sk('950024', 'tracer_review');
+        $this->photos('950024', 'sk', $this->slots('SK'), 'draft');
+        BaReview::create(['reff_id_pelanggan' => '950024', 'module_name' => 'sk', 'ba_type' => 'ba_sk', 'review_status' => BaReview::STATUS_TRACER_PENDING]);
+
+        $this->customer('950025');
+        $submitted = $this->sk('950025', 'tracer_review');
+        $this->photos('950025', 'sk', $this->slots('SK'), 'tracer_pending');
+
+        (require database_path('migrations/2026_12_18_090000_recalc_modules_in_review_with_draft_photos.php'))->up();
+
+        $this->assertSame('draft', $stale->refresh()->module_status);
+        $this->assertSame('tracer_review', $submitted->refresh()->module_status);
+    }
+
     public function test_a_module_rejected_by_the_tracer_stays_rejected_after_a_recalc(): void
     {
         $this->customer('950021');
@@ -212,6 +261,22 @@ class ModuleFlowTest extends TestCase
 
         $this->expectException(\Exception::class);
         app(PhotoApprovalService::class)->approveByCgp($photo->id, $this->user('admin')->id);
+    }
+
+    public function test_the_cgp_module_approval_leaves_moving_the_photos_to_the_queue(): void
+    {
+        Queue::fake();
+        $this->customer('950023');
+        $this->sk('950023');
+        $this->photos('950023', 'sk', $this->slots('SK'), 'cgp_pending');
+
+        $this->actingAs($this->user('cgp'))
+            ->postJson('/approvals/cgp/modules/approve', ['reff_id' => '950023', 'module' => 'sk'])
+            ->assertOk()
+            ->assertJsonPath('success', true);
+
+        Queue::assertPushed(OrganizeApprovedPhotos::class, fn ($job) => $job->reffId === '950023' && $job->module === 'sk');
+        $this->assertSame(0, PhotoApproval::where('reff_id_pelanggan', '950023')->whereNotNull('organized_at')->count());
     }
 
     // ---------------- Customer progress ----------------

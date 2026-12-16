@@ -74,6 +74,8 @@ export interface ReviewPhoto {
     required: boolean;
     placeholder: boolean;
     url: string | null;
+    /** Small copy for the card; the photo itself when it has none (older photos, PDFs). */
+    thumb_url: string | null;
     is_pdf: boolean;
     status: string | null;
     tracer: PhotoDecision;
@@ -108,6 +110,8 @@ export interface BaReviewItem {
     officer_function_label: string | null;
     officer_signed: boolean;
     officer_signer_name: string | null;
+    /** Set while the customer or the field officer has not signed: the tracer cannot approve yet. */
+    approve_block_reason: string | null;
     tracer_approved_at?: string | null;
     tracer_rejected_at?: string | null;
     tracer_user_name?: string | null;

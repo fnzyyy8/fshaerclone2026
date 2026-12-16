@@ -6,6 +6,7 @@ use App\Events\ModuleDataChanged;
 use App\Services\BaReviewService;
 use App\Services\BaSignatureService;
 use App\Services\CustomerProgressService;
+use App\Services\NotificationService;
 use App\Support\Modules\InputModuleRegistry;
 use App\Support\ProjectScope;
 use App\Support\Realtime;
@@ -14,6 +15,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Facades\Log;
 
 /**
  * Base untuk semua modul lapangan (SK, SR, MGRT, GasIn, JalurPipa, Penyambungan).
@@ -207,6 +209,12 @@ abstract class BaseModuleModel extends Model
             return 'draft';
         }
 
+        // Photos uploaded but not sent by the field team yet: nothing to review, even when the
+        // customer already signed the BA (its review is created at signing, as tracer_pending).
+        if ($statuses->contains('draft')) {
+            return 'draft';
+        }
+
         // All photos AND all generated BAs CGP approved = completed.
         // BA review is optional: with no generated BA, $baStatuses is empty and every() is true.
         $allPhotosCgpApproved = $statuses->every(fn ($s) => $s === 'cgp_approved');
@@ -283,16 +291,50 @@ abstract class BaseModuleModel extends Model
             }
         }
 
+        // Module-level CGP approval once everything is approved, whatever the path (one photo,
+        // one BA or the whole module): DriveSyncObserver sends the module to Google Drive on it.
+        if ($overall === 'completed' && is_null($this->cgp_approved_at)) {
+            $this->tracer_approved_at ??= $this->photoApprovals()->max('tracer_approved_at') ?? now();
+            $latestCgp = $this->photoApprovals()->whereNotNull('cgp_approved_at')->latest('cgp_approved_at')->first(['cgp_approved_at', 'cgp_user_id']);
+            $this->cgp_approved_at = $latestCgp?->cgp_approved_at ?? now();
+            $this->cgp_approved_by ??= $latestCgp?->cgp_user_id;
+        }
+
         if ($save) {
             $this->save();
 
             // Customer progress follows every module status change (approve, reject, re-upload).
             if (in_array($this->getModuleName(), ['sk', 'sr', 'gas_in'], true)) {
                 app(CustomerProgressService::class)->recalc((string) $this->reff_id_pelanggan);
+                $this->notifyStatusChange();
             }
         }
 
         return $this->module_status;
+    }
+
+    /**
+     * Tells the next actor once the module status has just changed, whatever the path (one photo,
+     * one BA or the whole module): in CGP review the CGP of the project, completed the workers of
+     * the next module. Never fails the approval.
+     */
+    private function notifyStatusChange(): void
+    {
+        if (! $this->wasChanged('module_status')) {
+            return;
+        }
+
+        try {
+            $notifications = app(NotificationService::class);
+            $reffId = (string) $this->reff_id_pelanggan;
+            match ($this->module_status) {
+                'cgp_review' => $notifications->notifyAdminCgpReview($reffId, $this->getModuleName()),
+                'completed' => $notifications->notifyModuleCompletion($reffId, $this->getModuleName()),
+                default => null,
+            };
+        } catch (\Throwable $e) {
+            Log::warning('Module status notification failed', ['reff' => $this->reff_id_pelanggan, 'error' => $e->getMessage()]);
+        }
     }
 
     /**
@@ -407,7 +449,7 @@ abstract class BaseModuleModel extends Model
     {
         $moduleUpper = strtoupper($this->getModuleName());
         $configSlots = config("aergas_photos.modules.{$moduleUpper}.slots", []);
-        $requiredSlots = collect($configSlots)->filter(fn ($slot) => $slot['required'] ?? false)->keys();
+        $requiredSlots = collect($configSlots)->filter(fn ($slot, $key) => $this->isSlotRequired($key, $slot))->keys();
 
         $existingSlots = $this->photoApprovals()
             ->pluck('photo_field_name');
@@ -433,7 +475,7 @@ abstract class BaseModuleModel extends Model
 
             $result[$slotKey] = [
                 'label' => $slotConfig['label'],
-                'required' => $slotConfig['required'] ?? false,
+                'required' => $this->isSlotRequired($slotKey, $slotConfig),
                 'uploaded' => ! is_null($photo),
                 'status' => $photo?->photo_status ?? 'missing',
                 'photo_id' => $photo?->id,
@@ -462,7 +504,7 @@ abstract class BaseModuleModel extends Model
     {
         $moduleUpper = strtoupper($this->getModuleName());
         $configSlots = config("aergas_photos.modules.{$moduleUpper}.slots", []);
-        $requiredSlots = collect($configSlots)->filter(fn ($slot) => $slot['required'] ?? false);
+        $requiredSlots = collect($configSlots)->filter(fn ($slot, $key) => $this->isSlotRequired($key, $slot));
         $uploadedSlots = $this->photoApprovals()->count();
         $approvedSlots = $this->photoApprovals()->whereNotNull('cgp_approved_at')->count();
         $missingRequired = $this->getMissingRequiredSlots();
@@ -479,6 +521,23 @@ abstract class BaseModuleModel extends Model
                 ? round((($requiredSlots->count() - count($missingRequired)) / $requiredSlots->count()) * 100, 1)
                 : 100,
         ];
+    }
+
+    /**
+     * Slots required in config('aergas_photos') that this record does not need
+     * (e.g. the isometric scan when the isometric is drawn in the editor).
+     *
+     * @return list<string>
+     */
+    protected function optionalSlots(): array
+    {
+        return [];
+    }
+
+    /** @param  array<string, mixed>  $slot  the slot's config('aergas_photos') entry */
+    public function isSlotRequired(string $key, array $slot): bool
+    {
+        return ($slot['required'] ?? false) && ! in_array($key, $this->optionalSlots(), true);
     }
 
     // Kontrak yang wajib diimplement oleh child:

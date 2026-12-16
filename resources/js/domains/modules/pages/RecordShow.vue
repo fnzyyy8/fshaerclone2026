@@ -7,7 +7,6 @@ import ModuleCustomerCard from '@/domains/modules/components/ModuleCustomerCard.
 import ModuleDocumentButtons from '@/domains/modules/components/ModuleDocumentButtons.vue';
 import ModuleInfoCard from '@/domains/modules/components/ModuleInfoCard.vue';
 import PhotoSlotCard from '@/domains/modules/components/PhotoSlotCard.vue';
-import WorkflowActions from '@/domains/modules/components/WorkflowActions.vue';
 import type { ModuleRecordDetail } from '@/domains/modules/types/record';
 import { listBackUrl } from '@/domains/modules/utils/module-form';
 import BaSignatureCard from '@/shared/components/ba-signature/BaSignatureCard.vue';
@@ -58,7 +57,6 @@ function backUrl(): string {
 
         <MaterialCard v-if="record.materials" :title="`Material ${module.label}`" :materials="record.materials" />
 
-        <WorkflowActions :label="module.label" :workflow="record.workflow" />
 
         <SectionCard title="Dokumentasi Foto" icon="camera">
             <div v-if="record.photos.length" class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">

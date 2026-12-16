@@ -2,13 +2,13 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\HasIsometricSource;
 use App\Services\BaSignatureService;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
-use Illuminate\Support\Facades\Schema;
 
 /**
  * Class SkData
@@ -57,6 +57,7 @@ use Illuminate\Support\Facades\Schema;
  */
 class SkData extends BaseModuleModel
 {
+    use HasIsometricSource;
     use SoftDeletes;
 
     protected static function booted(): void
@@ -108,6 +109,7 @@ class SkData extends BaseModuleModel
         'cgp_notes',
         'created_by',
         'updated_by',
+        'isometric_source',
         'panjang_pipa_gl_medium_m',
         'qty_elbow_1_2_galvanis',
         'qty_sockdraft_galvanis_1_2',
@@ -131,7 +133,7 @@ class SkData extends BaseModuleModel
 
     public function getRequiredPhotos(): array
     {
-        return ['pneumatic_start', 'pneumatic_finish', 'valve', 'isometrik_scan'];
+        return $this->withoutOptionalSlots(['pneumatic_start', 'pneumatic_finish', 'valve', 'isometrik_scan']);
     }
 
     public function getCasts(): array
@@ -185,19 +187,11 @@ class SkData extends BaseModuleModel
 
     public function files(): HasMany
     {
-        if (Schema::hasColumn('file_storages', 'sk_data_id')) {
-            return $this->hasMany(FileStorage::class, 'sk_data_id');
-        }
-
         return $this->hasMany(FileStorage::class, 'reff_id_pelanggan', 'reff_id_pelanggan');
     }
 
     public function photoApprovals(): HasMany
     {
-        if (Schema::hasColumn('photo_approvals', 'sk_data_id')) {
-            return $this->hasMany(PhotoApproval::class, 'sk_data_id');
-        }
-
         return $this->hasMany(PhotoApproval::class, 'reff_id_pelanggan', 'reff_id_pelanggan')
             ->where('module_name', 'sk');
     }

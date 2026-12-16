@@ -54,7 +54,7 @@ return [
 
                 'isometrik_scan' => [
                     'label' => 'Scan Isometrik SK (TTD Lengkap)',
-                    'accept' => ['image/*', 'application/pdf'],
+                    'accept' => ['application/pdf'],
                     'required' => true,
                 ],
 
@@ -109,7 +109,7 @@ return [
 
                 'isometrik_scan' => [
                     'label' => 'Scan Isometrik SR (TTD Lengkap)',
-                    'accept' => ['image/*', 'application/pdf'],
+                    'accept' => ['application/pdf'],
                     'required' => true,
                 ],
 

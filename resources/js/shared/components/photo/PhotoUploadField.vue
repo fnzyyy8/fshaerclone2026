@@ -8,7 +8,8 @@ import { formatFileSize } from '@/shared/utils/format';
 import { renderPdfThumbnail } from '@/shared/utils/pdf-thumbnail';
 
 // One photo slot of an upload form: click or drag-drop a file, or take a photo
-// with GeoCamera ("Foto ..." slots only). Shows an image / PDF thumbnail preview.
+// with GeoCamera ("Foto ..." slots only). With cameraOnly the slot takes camera photos
+// only (no file picker, no drop); without clearable the picked file has no "Hapus" button. Shows an image / PDF thumbnail preview.
 // v-model holds the picked File (null when empty). Same rules as the
 // photo slots of sk/sr/gas-in create & edit. Also used for non-photo uploads
 // (broadcast image, SPK file, Excel imports): other files show an icon, no preview.
@@ -30,6 +31,12 @@ const props = withDefaults(
         errorMessages?: string | string[];
         /** Smaller drop zone for forms where 250px is too tall. */
         compact?: boolean;
+        /** Documentation photo: GeoCamera only, no file picker or drag & drop. */
+        cameraOnly?: boolean;
+        /** Show "Hapus" on the picked file. */
+        clearable?: boolean;
+        /** false: the camera takes a plain photo (no GPS / time / worker watermark). */
+        stamp?: boolean;
     }>(),
     {
         accept: () => ['image/*'],
@@ -37,6 +44,9 @@ const props = withDefaults(
         disabled: false,
         disabledMessage: 'Isi Reference ID terlebih dahulu',
         compact: false,
+        cameraOnly: false,
+        clearable: true,
+        stamp: true,
     },
 );
 
@@ -52,7 +62,7 @@ const acceptString = computed(() => props.accept.join(','));
 const isPdf = computed(() => file.value?.type === 'application/pdf');
 const isImage = computed(() => !!file.value?.type.startsWith('image/'));
 const errors = computed(() => [props.errorMessages ?? []].flat().filter((m) => !!m));
-const showCamera = computed(() => isCameraSlot(props.label));
+const showCamera = computed(() => props.cameraOnly || isCameraSlot(props.label));
 
 let objectUrl: string | null = null;
 
@@ -125,6 +135,9 @@ function onChange(event: Event): void {
 
 function onDrop(event: DragEvent): void {
     dragging.value = false;
+    if (props.cameraOnly) {
+        return;
+    }
     const dropped = event.dataTransfer?.files[0];
     if (dropped) {
         take(dropped);
@@ -132,7 +145,7 @@ function onDrop(event: DragEvent): void {
 }
 
 function openDialog(): void {
-    if (!props.disabled) {
+    if (!props.disabled && !props.cameraOnly) {
         input.value?.click();
     }
 }
@@ -170,24 +183,23 @@ function openPreview(): void {
                           : 'cursor-pointer border-gray-300 bg-gray-50 hover:border-gray-400 hover:bg-gray-100',
             ]"
             @click="openDialog"
-            @dragover.prevent="dragging = !disabled"
+            @dragover.prevent="dragging = !disabled && !cameraOnly"
             @dragleave.prevent="dragging = false"
             @drop.prevent="onDrop"
         >
-            <input ref="input" type="file" class="hidden" :accept="acceptString" :disabled="disabled" @change="onChange" />
+            <input v-if="!cameraOnly" ref="input" type="file" class="hidden" :accept="acceptString" :disabled="disabled" @change="onChange" />
 
             <div class="mb-3">
                 <h4 class="font-semibold text-gray-800">{{ label }}</h4>
-                <p class="text-xs text-gray-500">Accept: {{ acceptString }}</p>
+                <p class="text-xs text-gray-500">{{ cameraOnly ? 'Ambil foto dengan kamera' : `Accept: ${acceptString}` }}</p>
                 <p v-if="hint" class="text-xs text-gray-500">{{ hint }}</p>
-                <GeoCameraButton
-                    v-if="showCamera"
-                    class="mt-2"
-                    :title="label"
-                    :file-base="field"
-                    :disabled="disabled"
-                    @captured="take"
-                />
+                <!-- Photo slots: take a photo or upload an image (cameraOnly: the camera only). -->
+                <div v-if="showCamera" class="mt-2 flex flex-wrap gap-2">
+                    <GeoCameraButton :title="label" :file-base="field" :disabled="disabled" :stamp="stamp" @captured="take" />
+                    <v-btn v-if="!cameraOnly" :disabled="disabled" size="small" color="primary" variant="tonal" @click.stop="openDialog">
+                        <i class="fas fa-image mr-2"></i>Upload Foto
+                    </v-btn>
+                </div>
             </div>
 
             <div v-if="file">
@@ -215,22 +227,29 @@ function openPreview(): void {
                         <i class="fas fa-file-pdf mr-1"></i>PDF
                     </span>
                     <v-btn v-if="isPdf || isImage" title="Lihat" icon color="primary" variant="flat" size="x-small" class="absolute! top-2 right-2" @click.stop="openPreview"><i class="fas fa-eye"></i></v-btn>
-                    <v-btn title="Hapus" icon color="error" variant="flat" size="x-small" class="absolute! top-2 left-2" @click.stop="clear"><i class="fas fa-trash"></i></v-btn>
+                    <v-btn v-if="clearable" title="Hapus" icon color="error" variant="flat" size="x-small" class="absolute! top-2 left-2" @click.stop="clear"><i class="fas fa-trash"></i></v-btn>
                 </div>
                 <p class="mt-2 truncate text-xs text-gray-500">{{ file.name }} · {{ formatFileSize(file.size) }}</p>
             </div>
 
             <div v-else class="flex flex-col items-center justify-center text-center" :class="compact ? 'py-4' : 'py-8'">
-                <i
-                    class="fas fa-cloud-upload-alt mb-3 text-3xl"
-                    :class="dragging ? 'animate-bounce text-blue-500' : 'text-gray-400'"
-                ></i>
-                <p class="font-medium" :class="dragging ? 'text-blue-600' : 'text-gray-600'">
-                    {{ dragging ? 'Lepaskan file di sini' : 'Klik untuk upload' }}
-                </p>
-                <p class="mt-1 text-xs" :class="dragging ? 'text-blue-400' : 'text-gray-400'">
-                    {{ dragging ? 'File siap di-upload' : 'Drag & drop juga didukung' }}
-                </p>
+                <template v-if="cameraOnly">
+                    <i class="fas fa-camera mb-3 text-3xl text-gray-400"></i>
+                    <p class="font-medium text-gray-600">Belum ada foto</p>
+                    <p class="mt-1 text-xs text-gray-400">Gunakan tombol kamera di atas</p>
+                </template>
+                <template v-else>
+                    <i
+                        class="fas fa-cloud-upload-alt mb-3 text-3xl"
+                        :class="dragging ? 'animate-bounce text-blue-500' : 'text-gray-400'"
+                    ></i>
+                    <p class="font-medium" :class="dragging ? 'text-blue-600' : 'text-gray-600'">
+                        {{ dragging ? 'Lepaskan file di sini' : 'Klik untuk upload' }}
+                    </p>
+                    <p class="mt-1 text-xs" :class="dragging ? 'text-blue-400' : 'text-gray-400'">
+                        {{ dragging ? 'File siap di-upload' : 'Drag & drop juga didukung' }}
+                    </p>
+                </template>
                 <p v-if="disabled && disabledMessage" class="mt-3 text-xs text-red-500">{{ disabledMessage }}</p>
             </div>
 

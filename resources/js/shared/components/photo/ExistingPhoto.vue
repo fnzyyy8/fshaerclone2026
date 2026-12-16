@@ -4,12 +4,15 @@ import PhotoViewer from '@/shared/components/photo/PhotoViewer.vue';
 import { formatDateTime } from '@/shared/utils/format';
 import { photoUrls } from '@/shared/utils/photo-url';
 import { statusStyle } from '@/shared/utils/status';
+import { pdfTabUrl } from '@/shared/utils/pdf-tab';
 
 // The already-uploaded photo of a slot, with its approval status and date.
 // Vue version of components/existing-photo.blade.php.
 
 export interface StoredPhoto {
     photo_url: string | null;
+    /** Small copy for the card; the photo itself when it has none. */
+    thumb_url?: string | null;
     photo_status: string | null;
     created_at: string | null;
 }
@@ -22,13 +25,13 @@ const props = defineProps<{
 const viewerOpen = ref(false);
 const thumbFailed = ref(false);
 
-const urls = computed(() => (props.photo?.photo_url ? photoUrls(props.photo.photo_url) : null));
+const urls = computed(() => (props.photo?.photo_url ? photoUrls(props.photo.photo_url, props.photo.thumb_url) : null));
 const status = computed(() => statusStyle(props.photo?.photo_status));
 </script>
 
 <template>
     <div v-if="urls" class="relative">
-        <a v-if="urls.isPdf" :href="urls.full" target="_blank" rel="noopener" class="block" title="Buka PDF">
+        <a v-if="urls.isPdf" :href="pdfTabUrl(urls.full)" target="_blank" rel="noopener" class="block" title="Buka PDF">
             <img
                 v-if="!thumbFailed"
                 :src="urls.thumb"

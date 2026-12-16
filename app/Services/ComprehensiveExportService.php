@@ -6,13 +6,14 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Log;
 use PhpOffice\PhpSpreadsheet\Cell\Coordinate;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
-use PhpOffice\PhpSpreadsheet\Style\Alignment;
 use PhpOffice\PhpSpreadsheet\Style\Border;
 use PhpOffice\PhpSpreadsheet\Style\Fill;
 use PhpOffice\PhpSpreadsheet\Style\Font;
 
 class ComprehensiveExportService
 {
+    public function __construct(private ExcelService $excel) {}
+
     /**
      * Generate spreadsheet from customer collection
      *
@@ -31,6 +32,27 @@ class ComprehensiveExportService
         return $spreadsheet;
     }
 
+    /**
+     * The report as plain values (Drive spreadsheet of DriveSyncService). Without photo links
+     * the "... - Foto ..." columns are left out.
+     *
+     * @return array{headings: list<string>, rows: list<list<string>>}
+     */
+    public function table($customers, bool $photoLinks = true): array
+    {
+        $headers = $this->getExportHeaders();
+        $keep = array_keys(array_filter($headers, fn (string $h) => $photoLinks || ! str_contains($h, ' - Foto ')));
+
+        return [
+            'headings' => array_values(array_intersect_key($headers, array_flip($keep))),
+            'rows' => $customers->map(function ($customer) use ($keep) {
+                $data = $this->mapCustomerData($customer, photos: false);
+
+                return array_map(fn (int $i) => (string) ($data[$i] ?? ''), $keep);
+            })->values()->all(),
+        ];
+    }
+
     private function setHeaders($sheet, array $headers): void
     {
         $col = 'A';
@@ -39,28 +61,7 @@ class ComprehensiveExportService
             $col++;
         }
 
-        $lastCol = Coordinate::stringFromColumnIndex(count($headers));
-        $headerStyle = [
-            'font' => ['bold' => true, 'color' => ['rgb' => 'FFFFFF'], 'size' => 11],
-            'fill' => [
-                'fillType' => Fill::FILL_SOLID,
-                'startColor' => ['rgb' => '1E3A8A'],
-            ],
-            'alignment' => [
-                'horizontal' => Alignment::HORIZONTAL_CENTER,
-                'vertical' => Alignment::VERTICAL_CENTER,
-                'wrapText' => true,
-            ],
-            'borders' => [
-                'allBorders' => [
-                    'borderStyle' => Border::BORDER_THIN,
-                    'color' => ['rgb' => 'FFFFFF'],
-                ],
-            ],
-        ];
-
-        $sheet->getStyle('A1:'.$lastCol.'1')->applyFromArray($headerStyle);
-        $sheet->getRowDimension(1)->setRowHeight(35);
+        $this->excel->styleHeader($sheet, count($headers));
     }
 
     private function fillData($sheet, $customers): void
@@ -240,8 +241,10 @@ class ComprehensiveExportService
         ];
     }
 
-    private function mapCustomerData($customer): array
+    private function mapCustomerData($customer, bool $photos = true): array
     {
+        // Without photos (table()) the photo columns are dropped: do not load the photos.
+        $photo = $photos ? fn ($module, string $field) => $this->getPhotoUrl($module, $field) : fn () => '';
         $sk = $customer->skData;
         $sr = $customer->srData;
         $gasIn = $customer->gasInData;
@@ -283,11 +286,11 @@ class ComprehensiveExportService
             $sk?->cgp_approved_at?->format('Y-m-d H:i'),
 
             // SK Photos
-            $this->getPhotoUrl($sk, 'pneumatic_start'),
-            $this->getPhotoUrl($sk, 'pneumatic_finish'),
-            $this->getPhotoUrl($sk, 'valve'),
-            $this->getPhotoUrl($sk, 'isometrik_scan'),
-            $this->getPhotoUrl($sk, 'berita_acara'),
+            $photo($sk, 'pneumatic_start'),
+            $photo($sk, 'pneumatic_finish'),
+            $photo($sk, 'valve'),
+            $photo($sk, 'isometrik_scan'),
+            $photo($sk, 'berita_acara'),
 
             // SR Data
             $sr?->tanggal_pemasangan?->format('Y-m-d'),
@@ -316,12 +319,12 @@ class ComprehensiveExportService
             $sr?->cgp_approved_at?->format('Y-m-d H:i'),
 
             // SR Photos
-            $this->getPhotoUrl($sr, 'pneumatic_start'),
-            $this->getPhotoUrl($sr, 'pneumatic_finish'),
-            $this->getPhotoUrl($sr, 'jenis_tapping'),
-            $this->getPhotoUrl($sr, 'mgrt'),
-            $this->getPhotoUrl($sr, 'pondasi'),
-            $this->getPhotoUrl($sr, 'isometrik_scan'),
+            $photo($sr, 'pneumatic_start'),
+            $photo($sr, 'pneumatic_finish'),
+            $photo($sr, 'jenis_tapping'),
+            $photo($sr, 'mgrt'),
+            $photo($sr, 'pondasi'),
+            $photo($sr, 'isometrik_scan'),
 
             // GasIn Data
             $gasIn?->tanggal_gas_in?->format('Y-m-d'),
@@ -329,10 +332,10 @@ class ComprehensiveExportService
             $gasIn?->cgp_approved_at?->format('Y-m-d H:i'),
 
             // GasIn Photos
-            $this->getPhotoUrl($gasIn, 'ba_gas_in'),
-            $this->getPhotoUrl($gasIn, 'foto_bubble_test'),
-            $this->getPhotoUrl($gasIn, 'foto_regulator'),
-            $this->getPhotoUrl($gasIn, 'foto_kompor_menyala'),
+            $photo($gasIn, 'ba_gas_in'),
+            $photo($gasIn, 'foto_bubble_test'),
+            $photo($gasIn, 'foto_regulator'),
+            $photo($gasIn, 'foto_kompor_menyala'),
         ];
     }
 
