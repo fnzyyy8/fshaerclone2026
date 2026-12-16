@@ -5,7 +5,7 @@ import { dashboardApi } from '@/domains/dashboard/services/dashboardApi';
 import type { TrendModule, TrendPeriod } from '@/domains/dashboard/types/dashboard';
 import BarChart from '@/shared/components/chart/BarChart.vue';
 import { MODULE_COLORS } from '@/domains/dashboard/utils/colors';
-import type { ChartSeries } from '@/shared/components/chart/echarts';
+import type { ChartSeries } from '@/shared/components/chart/colors';
 import FilterSelect from '@/shared/components/ui/FilterSelect.vue';
 import SectionCard from '@/shared/components/ui/SectionCard.vue';
 import SegmentedTabs, { type SegmentedTab } from '@/shared/components/ui/SegmentedTabs.vue';

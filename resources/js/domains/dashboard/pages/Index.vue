@@ -15,17 +15,13 @@ import {
     mdiTimerAlertOutline,
 } from '@mdi/js';
 import { Head, setLayoutProps, usePage } from '@inertiajs/vue3';
-import { computed, onMounted, reactive, ref, watch } from 'vue';
+import { computed, defineAsyncComponent, onMounted, reactive, ref, watch } from 'vue';
 import ChartCard from '@/domains/dashboard/components/ChartCard.vue';
-import CustomerMapCard from '@/domains/dashboard/components/CustomerMapCard.vue';
-import InstallationTrendCard from '@/domains/dashboard/components/InstallationTrendCard.vue';
 import PipeStatsCard from '@/domains/dashboard/components/PipeStatsCard.vue';
 import { dashboardApi } from '@/domains/dashboard/services/dashboardApi';
 import type { DashboardData, DashboardFilters } from '@/domains/dashboard/types/dashboard';
 import { MODULE_COLORS, NEUTRAL_COLOR, PROGRESS_STEPS } from '@/domains/dashboard/utils/colors';
-import BarChart from '@/shared/components/chart/BarChart.vue';
-import { SERIES_COLORS, STATUS_COLORS, type ChartSlice } from '@/shared/components/chart/echarts';
-import PieChart from '@/shared/components/chart/PieChart.vue';
+import { SERIES_COLORS, STATUS_COLORS, type ChartSlice } from '@/shared/components/chart/colors';
 import DatePickerField from '@/shared/components/form/DatePickerField.vue';
 import FilterSelect, { type FilterOption } from '@/shared/components/ui/FilterSelect.vue';
 import PageHeader from '@/shared/components/ui/PageHeader.vue';
@@ -36,6 +32,13 @@ import { useToast } from '@/shared/composables/useToast';
 // /dashboard — was resources/views/dashboard.blade.php (+ components/maps-view).
 // The page loads its numbers from the JSON endpoints of DashboardController; the
 // filters below apply to the customer numbers, the map and the progress charts.
+
+// The charts (ECharts) and the map (Leaflet) load in their own chunks after the page shows,
+// so the dashboard's numbers appear first.
+const BarChart = defineAsyncComponent(() => import('@/shared/components/chart/BarChart.vue'));
+const PieChart = defineAsyncComponent(() => import('@/shared/components/chart/PieChart.vue'));
+const CustomerMapCard = defineAsyncComponent(() => import('@/domains/dashboard/components/CustomerMapCard.vue'));
+const InstallationTrendCard = defineAsyncComponent(() => import('@/domains/dashboard/components/InstallationTrendCard.vue'));
 
 const props = defineProps<{
     projects: FilterOption[];

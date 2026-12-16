@@ -356,10 +356,10 @@ class DashboardController extends Controller implements HasMiddleware
 
     private function getPhotoStats(): array
     {
-        $total = PhotoApproval::count();
-        $pendingTracer = PhotoApproval::where('photo_status', 'tracer_pending')->count();
-        $pendingCgp = PhotoApproval::where('photo_status', 'cgp_pending')->count();
-        $approved = PhotoApproval::where('photo_status', 'cgp_approved')->count();
+        $total = PhotoApproval::forActiveCustomers()->count();
+        $pendingTracer = PhotoApproval::forActiveCustomers()->where('photo_status', 'tracer_pending')->count();
+        $pendingCgp = PhotoApproval::forActiveCustomers()->where('photo_status', 'cgp_pending')->count();
+        $approved = PhotoApproval::forActiveCustomers()->where('photo_status', 'cgp_approved')->count();
 
         return [
             'total_photos' => $total,
@@ -391,15 +391,17 @@ class DashboardController extends Controller implements HasMiddleware
 
     private function calculateSlaCompliance(): array
     {
-        $tracerViolations = PhotoApproval::where('photo_status', 'tracer_pending')
+        $tracerViolations = PhotoApproval::forActiveCustomers()
+            ->where('photo_status', 'tracer_pending')
             ->where('created_at', '<', now()->subHours(24))
             ->count();
 
-        $cgpViolations = PhotoApproval::where('photo_status', 'cgp_pending')
+        $cgpViolations = PhotoApproval::forActiveCustomers()
+            ->where('photo_status', 'cgp_pending')
             ->where('created_at', '<', now()->subHours(48))
             ->count();
 
-        $totalPending = PhotoApproval::whereIn('photo_status', ['tracer_pending', 'cgp_pending'])->count();
+        $totalPending = PhotoApproval::forActiveCustomers()->whereIn('photo_status', ['tracer_pending', 'cgp_pending'])->count();
         $violations = $tracerViolations + $cgpViolations;
         $compliance = $totalPending > 0 ? round((($totalPending - $violations) / $totalPending) * 100, 1) : 100;
 

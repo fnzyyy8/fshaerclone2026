@@ -1,4 +1,4 @@
-import { SERIES_COLORS, STATUS_COLORS } from '@/shared/components/chart/echarts';
+import { SERIES_COLORS, STATUS_COLORS } from '@/shared/components/chart/colors';
 
 // One colour per thing on every dashboard chart: SK is the same blue in the trend,
 // the module charts and on the map.

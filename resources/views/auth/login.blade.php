@@ -578,9 +578,8 @@
                 if (result.success) {
                     showSuccess('Login successful! Redirecting...');
 
-                    setTimeout(() => {
-                        window.location.href = result.redirect || '/dashboard';
-                    }, 1500);
+                    // Go straight on: the message stays visible while the next page loads.
+                    window.location.href = result.redirect || '/dashboard';
                 } else {
                     showError(result.message || 'Login failed. Please try again.');
                 }
