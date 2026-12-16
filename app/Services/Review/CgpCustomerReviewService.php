@@ -31,10 +31,11 @@ class CgpCustomerReviewService
         if (in_array($status, ['sk_ready', 'sr_ready', 'gas_in_ready'], true)) {
             // Only customers with something of that module waiting for the CGP (a photo or a BA
             // the tracer approved), not those already approved or still with the tracer.
+            // Same photo statuses as the module's "ready" state below (tracer_approved or cgp_pending).
             $module = substr($status, 0, -strlen('_ready'));
             $query->where(function ($outer) use ($module) {
                 $outer->whereHas('photoApprovals', function ($q) use ($module) {
-                    $q->where('module_name', $module)->where('photo_status', 'cgp_pending');
+                    $q->where('module_name', $module)->whereIn('photo_status', ['tracer_approved', 'cgp_pending']);
                 })->orWhereHas('baReviews', function ($q) use ($module) {
                     $q->where('module_name', $module)->where('review_status', BaReview::STATUS_CGP_PENDING);
                 });

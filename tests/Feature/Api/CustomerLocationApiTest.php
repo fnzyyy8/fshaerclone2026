@@ -74,8 +74,10 @@ class CustomerLocationApiTest extends TestCase
     {
         CalonPelanggan::withoutGlobalScopes()->where('reff_id_pelanggan', '330101')
             ->update(['latitude' => -7.7956, 'longitude' => 110.3695]);
+        // Admins are notified for the customers of their own projects (NotificationService::getUsersByRoles).
         $admin = User::factory()->create(['is_active' => true]);
         $admin->assignRole('admin');
+        $admin->projects()->attach(Project::where('kode_proyek', 'A-01')->value('id'));
         $this->officer->syncRoles(['customer_inputer']);
         Sanctum::actingAs($this->officer);
 
