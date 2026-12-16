@@ -97,5 +97,20 @@ if [ "${APP_ENV:-}" = "local" ] && [ "${REVERB_DEV_SERVER:-false}" = "true" ]; t
     php artisan reverb:start --host=0.0.0.0 --port=8080 &
 fi
 
+if [ "${APP_ENV:-}" = "local" ] && [ "${QUEUE_DEV_WORKER:-false}" = "true" ]; then
+    # Background jobs (Drive sending, spreadsheet). queue:listen reloads the code for every job,
+    # so edits apply without a restart. Production runs queue:work in its own container.
+    # queue:listen exits for good when one job outlives --timeout (ProcessTimedOutException),
+    # which left Drive and spreadsheet jobs waiting forever: restart it whenever it stops.
+    echo "==> Starting queue worker (queue:listen, restarted when it stops):"
+    (
+        while true; do
+            php artisan queue:listen --tries=3 --timeout=600 || true
+            echo "==> Queue worker stopped; restarting in 5 seconds."
+            sleep 5
+        done
+    ) &
+fi
+
 echo "==> Starting Laravel:"
 exec "$@"

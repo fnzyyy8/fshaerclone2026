@@ -19,12 +19,20 @@ RUN mkdir -p /etc/apt/keyrings \
     && apt-get update && apt-get install -y --no-install-recommends nodejs \
     && rm -rf /var/lib/apt/lists/*
 
+# artisan serve runs on the PHP CLI, where OPcache is off by default: every request would
+# compile the whole framework again from the bind mount. Timestamps are still checked
+# (every 2 s), so code edits show up without a restart.
+RUN printf '%s\n' 'opcache.enable_cli=1' 'opcache.memory_consumption=192' 'opcache.interned_strings_buffer=16' 'opcache.max_accelerated_files=20000' \
+       > /usr/local/etc/php/conf.d/zz-jars-opcache.ini
+
 COPY --from=composer:2 /usr/bin/composer /usr/local/bin/composer
 
 WORKDIR /var/www/html
 
 COPY docker/entrypoint.sh /usr/local/bin/jars-entrypoint
-RUN chmod +x /usr/local/bin/jars-entrypoint
+# Strip Windows line endings: a CRLF checkout makes the shebang "/bin/sh\r" and the
+# container fails with "exec /usr/local/bin/jars-entrypoint: no such file or directory".
+RUN sed -i 's/\r$//' /usr/local/bin/jars-entrypoint && chmod +x /usr/local/bin/jars-entrypoint
 
 EXPOSE 8000
 

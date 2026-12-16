@@ -19,6 +19,13 @@ function open(event: MouseEvent | KeyboardEvent): void {
     event.preventDefault();
     router.visit(props.item.href);
 }
+
+// Hovering (or tabbing to) a link loads its page in the background, so the click
+// shows it at once. Kept 30 s; the current page is not fetched again.
+function prefetch(): void {
+    if (!props.item.inertia || !props.item.href || props.item.disabled || props.item.active) return;
+    router.prefetch(props.item.href, { method: 'get' }, { cacheFor: '30s' });
+}
 </script>
 
 <template>
@@ -32,6 +39,8 @@ function open(event: MouseEvent | KeyboardEvent): void {
         base-color="neutral"
         rounded="lg"
         @click="open"
+        @mouseenter="prefetch"
+        @focus="prefetch"
     >
         <template #prepend>
             <i class="fas mr-3 w-5 text-center" :class="[`fa-${item.icon}`, nested ? 'text-xs' : 'text-sm', { 'text-gray-400': !item.active }]"></i>

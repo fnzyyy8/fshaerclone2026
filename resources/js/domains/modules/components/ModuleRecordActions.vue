@@ -5,14 +5,15 @@ import type { ModuleRecord } from '@/domains/modules/types/record';
 // "⋮" menu of a module row (SK / SR / Gas In), same look as CustomerRowMenu: Vuetify
 // VMenu rendered in <body>, so the table does not clip it. Detail and Edit are still
 // Blade pages (plain links); Edit and Hapus only show when allowed.
+// disabled: the list is loading (usePageLoading), so the menu cannot open.
 
-defineProps<{ record: ModuleRecord }>();
+defineProps<{ record: ModuleRecord; disabled?: boolean }>();
 
 const emit = defineEmits<{ delete: [] }>();
 </script>
 
 <template>
-    <v-menu location="bottom end" scroll-strategy="close">
+    <v-menu location="bottom end" scroll-strategy="close" :disabled="disabled">
         <template #activator="{ props: activator }">
             <v-btn
                 v-bind="activator"
@@ -22,6 +23,7 @@ const emit = defineEmits<{ delete: [] }>();
                 density="comfortable"
                 aria-label="Menu Aksi"
                 class="text-gray-500"
+                :disabled="disabled"
             />
         </template>
 

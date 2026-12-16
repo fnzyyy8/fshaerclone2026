@@ -14,7 +14,8 @@ import type { Paginator } from '@/shared/types/pagination';
 //   </DataTable>
 // Each cell shows row[column.key] unless a `cell-<key>` slot is given; a `head-<key>`
 // slot replaces a column's header text.
-// Without `perPageOptions` the rows-per-page select is hidden.
+// Without `perPageOptions` the rows-per-page select is hidden; `hideFooter` hides the whole
+// footer, for a short list that is not paged (pass all rows as one page).
 
 export interface DataTableColumn {
     key: string;
@@ -49,8 +50,9 @@ const props = withDefaults(
         loading?: boolean;
         emptyTitle?: string;
         emptyDescription?: string;
+        hideFooter?: boolean;
     }>(),
-    { sort: undefined, perPageOptions: undefined, loading: false, emptyTitle: 'Belum ada data', emptyDescription: '' },
+    { sort: undefined, perPageOptions: undefined, loading: false, emptyTitle: 'Belum ada data', emptyDescription: '', hideFooter: false },
 );
 
 const emit = defineEmits<{
@@ -123,6 +125,7 @@ function onOptions(options: TableOptions): void {
             :sort-by="sortBy"
             :item-value="rowKey"
             :loading="loading"
+            :hide-default-footer="hideFooter"
             :class="{ 'hide-per-page': !perPageOptions }"
             loading-text="Memuat data..."
             items-per-page-text="Baris per halaman:"

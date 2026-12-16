@@ -1,3 +1,4 @@
+import { readdirSync } from 'node:fs';
 import { defineConfig } from 'vite';
 import laravel from 'laravel-vite-plugin';
 import tailwindcss from '@tailwindcss/vite';
@@ -7,6 +8,14 @@ import vuetify from 'vite-plugin-vuetify';
 // Set by docker-compose.yml when the Vite dev server runs inside the
 // jars-app container. Only affects `vite` (dev); `vite build` ignores it.
 const inDocker = process.env.VITE_DOCKER_DEV === 'true';
+
+// Dev server only. Laravel has no index.html, so Vite found dependencies one page at a time and,
+// each time, re-bundled them and reloaded the whole page: the white screen on changing pages.
+// Scan every source file up front, and pre-bundle every Vuetify component (vite-plugin-vuetify
+// adds those imports while transforming, so the scan cannot see them).
+const vuetifyComponents = readdirSync('node_modules/vuetify/lib/components', { withFileTypes: true })
+    .filter((entry) => entry.isDirectory())
+    .map((entry) => `vuetify/components/${entry.name}`);
 
 export default defineConfig({
     plugins: [
@@ -28,6 +37,10 @@ export default defineConfig({
         }),
         tailwindcss(),
     ],
+    optimizeDeps: {
+        entries: ['resources/js/**/*.{ts,vue}'],
+        include: ['vuetify', 'vuetify/directives', ...vuetifyComponents],
+    },
     server: inDocker
         ? {
               host: '0.0.0.0',

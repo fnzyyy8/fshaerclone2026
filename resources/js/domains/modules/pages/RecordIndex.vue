@@ -13,6 +13,7 @@ import FilterSelect from '@/shared/components/ui/FilterSelect.vue';
 import PageHeader from '@/shared/components/ui/PageHeader.vue';
 import StatusBadge from '@/shared/components/ui/StatusBadge.vue';
 import { useConfirm } from '@/shared/composables/useConfirm';
+import { usePageLoading } from '@/shared/composables/usePageLoading';
 import { useListFilters } from '@/shared/composables/useListFilters';
 import type { Paginator } from '@/shared/types/pagination';
 
@@ -35,6 +36,8 @@ const { filters, goToPage, reset } = useListFilters<ModuleRecordFilters>(
     props.filters,
 );
 const { confirm } = useConfirm();
+// Menus wait while the list loads or a delete runs (usePageLoading).
+const { loading } = usePageLoading();
 
 const columns: DataTableColumn[] = [
     { key: 'reff', label: 'Reff ID', class: 'whitespace-nowrap' },
@@ -97,6 +100,7 @@ async function destroy(record: ModuleRecord): Promise<void> {
             :paginator="records"
             :per-page-options="[15, 25, 50, 100]"
             row-key="id"
+            :loading="loading"
             :empty-title="`Belum ada ${module.title}`"
             empty-description="Ubah filter atau buat data baru."
             @page="goToPage"
@@ -115,7 +119,7 @@ async function destroy(record: ModuleRecord): Promise<void> {
                 <div v-if="row.rejected_photos_count" class="mt-1 text-xs text-red-600">{{ row.rejected_photos_count }} foto ditolak</div>
             </template>
             <template #cell-photos="{ row }"><PhotoStatusList :photos="row.photo_statuses" /></template>
-            <template #cell-aksi="{ row }"><ModuleRecordActions :record="row" @delete="destroy(row)" /></template>
+            <template #cell-aksi="{ row }"><ModuleRecordActions :record="row" :disabled="loading" @delete="destroy(row)" /></template>
         </DataTable>
     </div>
 </template>

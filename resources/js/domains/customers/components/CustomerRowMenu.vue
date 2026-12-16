@@ -7,13 +7,14 @@ import { moduleUrl } from '@/domains/customers/utils/customer-format';
 // not clip it; it flips upwards near the bottom of the screen and closes on an
 // outside click, Esc or picking an item). Icons are MDI SVG paths (@mdi/js).
 // Groups: SK, SR, Gas In | Detail, Edit, Hapus | Salin Pesan WA | Validate.
+// disabled: the list is loading (usePageLoading), so the menu cannot open.
 
-defineProps<{ customer: CustomerListItem; can: CustomerPermissions }>();
+defineProps<{ customer: CustomerListItem; can: CustomerPermissions; disabled?: boolean }>();
 const emit = defineEmits<{ validate: []; delete: []; copyWhatsapp: [] }>();
 </script>
 
 <template>
-    <v-menu location="bottom end" scroll-strategy="close">
+    <v-menu location="bottom end" scroll-strategy="close" :disabled="disabled">
         <template #activator="{ props: activator }">
             <v-btn
                 v-bind="activator"
@@ -23,6 +24,7 @@ const emit = defineEmits<{ validate: []; delete: []; copyWhatsapp: [] }>();
                 density="comfortable"
                 aria-label="Menu Aksi"
                 class="text-gray-500"
+                :disabled="disabled"
             />
         </template>
 
