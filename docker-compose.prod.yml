@@ -24,7 +24,10 @@ x-app-base: &app-base
     DB_SOCKET: ""
     DB_SSL: "true"
   volumes:
-    - ./storage/app/public:/var/www/html/storage/app/public
+    # All of storage/app, not only public/: BA templates (ba-templates/) and the BA archive
+    # (private/) are written by one container and read by another (upload in app, render in
+    # queue), and must survive a deploy, which recreates every container.
+    - ./storage/app:/var/www/html/storage/app
     - ./storage/logs:/var/www/html/storage/logs
     - ./.env:/var/www/html/.env:ro
   extra_hosts:
