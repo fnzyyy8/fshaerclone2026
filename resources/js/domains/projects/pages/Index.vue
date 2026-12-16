@@ -11,6 +11,7 @@ import PageHeader from '@/shared/components/ui/PageHeader.vue';
 import { useConfirm } from '@/shared/composables/useConfirm';
 import { useListFilters } from '@/shared/composables/useListFilters';
 import type { Paginator } from '@/shared/types/pagination';
+import { pdfTabUrl } from '@/shared/utils/pdf-tab';
 
 // /projects — was resources/views/projects/index.blade.php.
 
@@ -110,7 +111,7 @@ async function destroy(project: ProjectListItem): Promise<void> {
                 <div class="text-sm text-gray-800">{{ spkNumber(row) }}</div>
                 <v-btn
                     v-if="row.first_spk_url"
-                    :href="row.first_spk_url"
+                    :href="pdfTabUrl(row.first_spk_url)"
                     target="_blank"
                     rel="noopener"
                     :icon="mdiFileDocumentOutline"

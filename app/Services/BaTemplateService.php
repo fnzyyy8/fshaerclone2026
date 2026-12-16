@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Jobs\BuildBaTemplateFieldsJob;
 use App\Models\BaSignature;
 use App\Models\BaTemplate;
 use App\Models\CalonPelanggan;
@@ -14,6 +15,8 @@ use App\Models\User;
 use App\Support\BaTemplates\BaPlaceholders;
 use App\Support\BaTemplates\DocxImage;
 use App\Support\BaTemplates\DocxPlaceholderDocument;
+use App\Support\BaTemplates\PdfFieldLocator;
+use Carbon\CarbonInterface;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -29,6 +32,13 @@ use ZipArchive;
 class BaTemplateService
 {
     private const DIR = 'ba-templates';
+
+    /** Placeholders filled with a signature picture, and the signer role of each. */
+    private const SIGNATURE_IMAGES = [
+        'ttd.pelanggan' => BaSignature::ROLE_PELANGGAN,
+        'ttd.petugas' => BaSignature::ROLE_PETUGAS,
+        'ttd.cgp' => BaSignature::ROLE_CGP,
+    ];
 
     public function __construct(private readonly GotenbergService $gotenberg) {}
 
@@ -88,28 +98,90 @@ class BaTemplateService
         });
 
         $old?->deleteFiles();
+        // On the queue: a slow or fatal second conversion must not fail the upload.
+        BuildBaTemplateFieldsJob::dispatch($template->id);
 
         return $template;
     }
 
-    /** Absolute path of the template filled with sample data (made once, then reused). */
+    /**
+     * Makes the base PDF of the offline preview on the phone (placeholders as white markers,
+     * so the layout stays) and records where each placeholder sits (ba_templates.fields).
+     * A failure is reported and leaves fields empty: the template itself stays usable.
+     */
+    public function buildFields(BaTemplate $template): bool
+    {
+        $markersDocx = tempnam(sys_get_temp_dir(), 'bam').'.docx';
+        $basePath = preg_replace('/\.pdf$/', '_base.pdf', $template->pdf_path);
+        try {
+            $markers = DocxPlaceholderDocument::fillMarkers(storage_path('app/'.$template->docx_path), $markersDocx);
+            $pdf = $this->gotenberg->docxToPdf($markersDocx);
+            $fields = PdfFieldLocator::locate($pdf, $markers);
+            if ($markers !== [] && $fields === []) {
+                throw new RuntimeException('Posisi penanda tidak ditemukan di PDF.');
+            }
+
+            $this->ensureDir($basePath);
+            file_put_contents(storage_path('app/'.$basePath), $pdf);
+            $template->forceFill(['base_pdf_path' => $basePath, 'fields' => $fields])->save();
+
+            return true;
+        } catch (Throwable $e) {
+            report($e);
+            $template->forceFill(['base_pdf_path' => null, 'fields' => null])->save();
+
+            return false;
+        } finally {
+            @unlink($markersDocx);
+        }
+    }
+
+    /**
+     * The template as PDF bytes, filled with sample customer data but the project's own data
+     * ({{projects.*}}, e.g. area and the first SPK's number). Made on each request, so a
+     * change on the project page shows at once.
+     */
     public function previewPdf(BaTemplate $template): string
     {
-        $preview = storage_path('app/'.$template->previewPath());
-        if (is_file($preview)) {
-            return $preview;
-        }
+        $project = $template->spk()->with('project')->first()?->project;
 
-        $filled = storage_path('app/'.preg_replace('/\.docx$/', '_preview.docx', $template->docx_path));
-        DocxPlaceholderDocument::fill(storage_path('app/'.$template->docx_path), $filled, fn (string $p) => BaPlaceholders::sample($p));
-
+        $filled = tempnam(sys_get_temp_dir(), 'ba').'.docx';
         try {
-            file_put_contents($preview, $this->gotenberg->docxToPdf($filled));
+            DocxPlaceholderDocument::fill(
+                storage_path('app/'.$template->docx_path),
+                $filled,
+                function (string $placeholder) use ($project) {
+                    if (! str_starts_with($placeholder, 'projects.')) {
+                        return BaPlaceholders::sample($placeholder);
+                    }
+                    [$key, $format] = array_pad(explode('|', $placeholder, 2), 2, null);
+
+                    return BaPlaceholders::format($this->projectValue($project, substr($key, 9)), $format) ?: '-';
+                },
+            );
+
+            return $this->gotenberg->docxToPdf($filled);
         } finally {
             @unlink($filled);
         }
+    }
 
-        return $preview;
+    /**
+     * A project column as printed on a BA. nomor_spk is always the first SPK's number (the
+     * BA carries the first SPK), falling back to the number on the project itself.
+     */
+    private function projectValue(?Project $project, string $column): mixed
+    {
+        if ($project === null) {
+            return null;
+        }
+        if ($column === 'nomor_spk') {
+            $first = ProjectSpk::where('project_id', $project->id)->orderBy('urutan')->orderBy('id')->value('nomor_spk');
+
+            return $first ?: $project->nomor_spk;
+        }
+
+        return $project->getAttribute($column);
     }
 
     /**
@@ -164,14 +236,7 @@ class BaTemplateService
     public function render(BaTemplate $template, CalonPelanggan $customer, ?array &$empty = null): string
     {
         $empty = [];
-        $customer->loadMissing(['project', 'skData.createdBy', 'srData.createdBy', 'gasInData.createdBy']);
-        $module = BaSignature::registry()[$template->ba_type]['module'] ?? null;
-        $record = match ($module) {
-            'sk' => $customer->skData,
-            'sr' => $customer->srData,
-            'gas_in' => $customer->gasInData,
-            default => null,
-        };
+        $record = $this->recordFor($template, $customer);
 
         $filled = tempnam(sys_get_temp_dir(), 'ba').'.docx';
         try {
@@ -197,28 +262,93 @@ class BaTemplateService
         }
     }
 
+    /**
+     * The values of the template's placeholders for this customer, unformatted (dates as
+     * Y-m-d, missing as ''), keyed without the format: what the phone needs to fill the
+     * offline preview the same way render() does. The signature pictures are left out.
+     *
+     * @return array<string, string>
+     */
+    public function rawValues(BaTemplate $template, CalonPelanggan $customer): array
+    {
+        $record = $this->recordFor($template, $customer);
+        $values = [];
+        foreach ($template->placeholders ?? [] as $placeholder) {
+            $key = explode('|', $placeholder, 2)[0];
+            if (isset(self::SIGNATURE_IMAGES[$key]) || array_key_exists($key, $values)) {
+                continue;
+            }
+            $value = $this->sourceValue($key, $customer, $template->ba_type, $record);
+            $values[$key] = match (true) {
+                $value instanceof CarbonInterface => $value->format('Y-m-d'),
+                $value === null => '',
+                default => (string) $value,
+            };
+        }
+
+        return $values;
+    }
+
+    /**
+     * Whether the customer's BA template asks for the CGP signature ({{ttd.cgp}}): then the
+     * CGP reviewer's profile signature is put on the BA when they approve it (BaReviewService).
+     */
+    public function needsCgpSignature(CalonPelanggan $customer, string $baType): bool
+    {
+        $placeholders = $this->templateFor($customer, $baType)?->placeholders ?? [];
+
+        return collect($placeholders)->contains(fn (string $p) => explode('|', $p, 2)[0] === 'ttd.cgp');
+    }
+
+    /** The SK / SR / Gas In record of the template's module, with the relations used. */
+    private function recordFor(BaTemplate $template, CalonPelanggan $customer): ?object
+    {
+        $customer->loadMissing(['project', 'skData.createdBy', 'srData.createdBy', 'gasInData.createdBy']);
+
+        return match (BaSignature::registry()[$template->ba_type]['module'] ?? null) {
+            'sk' => $customer->skData,
+            'sr' => $customer->srData,
+            'gas_in' => $customer->gasInData,
+            default => null,
+        };
+    }
+
     /** The value of one placeholder for this customer; see BaPlaceholders for the names. */
     private function valueFor(string $placeholder, CalonPelanggan $customer, string $baType, ?object $record): string|DocxImage
     {
         [$key, $format] = array_pad(explode('|', $placeholder, 2), 2, null);
-        [$table, $column] = explode('.', $key, 2);
 
-        if ($table === 'ttd') {
-            $role = $column === 'petugas' ? BaSignature::ROLE_PETUGAS : BaSignature::ROLE_PELANGGAN;
-            $signature = BaSignature::where('reff_id_pelanggan', $customer->reff_id_pelanggan)
-                ->where('ba_type', $baType)
-                ->where('signer_role', $role)
-                ->first();
-            if ($column === 'nama_pelanggan') {
-                return (string) ($signature?->signer_name ?: $customer->nama_pelanggan);
-            }
+        if (isset(self::SIGNATURE_IMAGES[$key])) {
+            $signature = $this->signature($customer, $baType, self::SIGNATURE_IMAGES[$key]);
 
             return $signature?->fileExists() ? new DocxImage($signature->getAbsolutePath()) : '';
+        }
+        $value = $this->sourceValue($key, $customer, $baType, $record);
+
+        return str_starts_with($key, 'ttd.nama_') ? (string) $value : BaPlaceholders::format($value, $format);
+    }
+
+    /**
+     * The stored value behind a placeholder key (no format, no signature pictures): a column
+     * of the customer, its module data, the project or the officer of the BA's module.
+     */
+    private function sourceValue(string $key, CalonPelanggan $customer, string $baType, ?object $record): mixed
+    {
+        [$table, $column] = explode('.', $key, 2);
+
+        if ($key === 'ttd.nama_pelanggan') {
+            return $this->signature($customer, $baType, BaSignature::ROLE_PELANGGAN)?->signer_name ?: $customer->nama_pelanggan;
+        }
+        if ($key === 'ttd.nama_cgp') {
+            // Empty until the CGP approves the BA.
+            return $this->signature($customer, $baType, BaSignature::ROLE_CGP)?->signer_name;
+        }
+        if ($table === 'projects') {
+            return $this->projectValue($customer->project, $column);
         }
 
         $source = match ($table) {
             'calon_pelanggan' => $customer,
-            'projects' => $customer->project,
             'sk_data' => $customer->skData,
             'sr_data' => $customer->srData,
             'gas_in_data' => $customer->gasInData,
@@ -227,7 +357,15 @@ class BaTemplateService
             default => null,
         };
 
-        return BaPlaceholders::format($source?->getAttribute($column), $format);
+        return $source?->getAttribute($column);
+    }
+
+    private function signature(CalonPelanggan $customer, string $baType, string $role): ?BaSignature
+    {
+        return BaSignature::where('reff_id_pelanggan', $customer->reff_id_pelanggan)
+            ->where('ba_type', $baType)
+            ->where('signer_role', $role)
+            ->first();
     }
 
     /** Removes the template with its files. */

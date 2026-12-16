@@ -15,10 +15,15 @@
 
 use App\Http\Controllers\Api\ModuleController;
 use App\Http\Controllers\Api\V1\AuthController;
+use App\Http\Controllers\Api\V1\BaTemplateController;
 use App\Http\Controllers\Api\V1\BroadcastController;
 use App\Http\Controllers\Api\V1\ClientErrorController;
+use App\Http\Controllers\Api\V1\CustomerLocationController;
+use App\Http\Controllers\Api\V1\ProfileSignatureController;
 use App\Http\Controllers\Api\V1\ProjectController;
 use App\Http\Controllers\Api\V1\PushTokenController;
+use App\Http\Controllers\Api\V1\TaskController;
+use App\Http\Controllers\Web\BaSignatureController;
 use App\Http\Controllers\Web\CalonPelangganController;
 use App\Http\Controllers\Web\GasInDataController;
 use App\Http\Controllers\Web\SkDataController;
@@ -56,6 +61,41 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
                 ->whereNumber('broadcast')->name('image');
         });
 
+        // The account's own signature (My Profile), used to sign Tugas Anda documents
+        Route::prefix('profile/signature')->name('profile.signature.')->group(function () {
+            Route::get('/', [ProfileSignatureController::class, 'show'])->name('show');
+            Route::post('/', [ProfileSignatureController::class, 'store'])->name('store');
+            Route::delete('/', [ProfileSignatureController::class, 'destroy'])->name('destroy');
+        });
+
+        // Tugas Anda: BA documents the user signs as "Dibuat oleh" / "Pelaksana Tugas"
+        Route::prefix('tasks')->name('tasks.')->middleware('officer.tasks')->group(function () {
+            Route::get('/', [TaskController::class, 'index'])->name('index');
+            Route::post('/sign', [TaskController::class, 'sign'])->name('sign');
+            Route::get('/{customer}/{baType}/preview', [TaskController::class, 'preview'])
+                ->where('baType', '[a-z_]+')
+                ->name('preview');
+        });
+
+        // BA templates kept on the phone for the offline preview (base PDF + placeholder positions)
+        Route::prefix('ba-templates')->name('ba-templates.')->group(function () {
+            Route::get('/', [BaTemplateController::class, 'index'])->name('index');
+            Route::get('/{template}/base', [BaTemplateController::class, 'base'])->whereNumber('template')->name('base');
+            Route::get('/{template}/fields', [BaTemplateController::class, 'fields'])->whereNumber('template')->name('fields');
+        });
+
+        // BA signatures of a customer: same controller and rules as the web (/signatures).
+        // Who may sign which BA follows the user's document types (authorizeBaType); cancelling stays web-only.
+        Route::prefix('signatures')->name('signatures.')->group(function () {
+            Route::get('/{customer}', [BaSignatureController::class, 'index'])->name('index');
+            // Values for the offline BA preview on the phone (BaTemplateController).
+            Route::get('/{customer}/ba-data', [BaTemplateController::class, 'customerData'])->name('ba-data');
+            Route::post('/{customer}/{baType}', [BaSignatureController::class, 'store'])
+                ->where('baType', '[a-z_]+')->name('store');
+            Route::get('/{customer}/{baType}/preview', [BaSignatureController::class, 'preview'])
+                ->where('baType', '[a-z_]+')->name('preview');
+        });
+
         // Projects: list and region tree for everyone, changes for super admins
         Route::get('/projects', [ProjectController::class, 'index'])->name('projects.index');
         Route::get('/projects/{project}/regions', [ProjectController::class, 'regions'])
@@ -91,6 +131,12 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
             Route::post('/', [CalonPelangganController::class, 'store'])
                 ->middleware('role:admin,tracer,super_admin,customer_inputer')
                 ->name('store');
+
+            // GPS position from the SK / SR / Gas In form (CustomerLocationController).
+            Route::put('/{reffId}/location', [CustomerLocationController::class, 'update'])
+                ->middleware('role:sk,sr,gas_in,cgp,admin,super_admin,tracer,customer_inputer')
+                ->where('reffId', '[A-Za-z0-9\-]+')
+                ->name('location');
 
             // Same roles as the web: edit + validate/reject for admin, tracer and super admin.
             Route::middleware('role:admin,tracer,super_admin')->group(function () {
@@ -146,14 +192,15 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
                     // App edit pages: header, materials and uploaded photos in the app's shape.
                     Route::get("/{{$param}}/detail", [ModuleController::class, 'detail'])->whereNumber($param)->name('detail');
                     Route::put("/{{$param}}", [$controller, 'update'])->whereNumber($param)->name('update');
-                    // Admin and super admin only, like deleting a customer; also removes the photo folders on disk.
+                    // Super admin only, once the documentation is cancelled; also removes the photo folders on disk.
                     Route::delete("/{{$param}}", [$controller, 'destroy'])->whereNumber($param)
-                        ->middleware('role:admin,super_admin')->name('destroy');
+                        ->middleware('role:super_admin')->name('destroy');
                     Route::post("/{{$param}}/photos", [$controller, 'uploadAndValidate'])
                         ->whereNumber($param)->name('photos.upload');
-                    // Remove one uploaded photo (app edit pages).
+                    // Remove one uploaded photo (app edit pages): super admin only.
                     Route::delete("/{{$param}}/photos/{slot}", [ModuleController::class, 'deletePhoto'])
-                        ->whereNumber($param)->where('slot', '[A-Za-z0-9_]+')->name('photos.delete');
+                        ->whereNumber($param)->where('slot', '[A-Za-z0-9_]+')
+                        ->middleware('role:super_admin')->name('photos.delete');
                     Route::post("/{{$param}}/photos/draft", [$controller, 'uploadDraft'])
                         ->whereNumber($param)->name('photos.draft');
                     // Send the draft photos for review once every required photo is there (app edit pages).

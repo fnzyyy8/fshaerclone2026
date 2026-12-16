@@ -2,10 +2,18 @@
 
 namespace App\Services;
 
+use App\Models\AuditLog;
 use App\Models\BaSignature;
 use App\Models\CalonPelanggan;
+use App\Models\GasInData;
 use App\Models\IsometricDrawing;
+use App\Models\PhotoApproval;
+use App\Models\SkData;
+use App\Models\SrData;
 use App\Models\User;
+use App\Support\Signature\SvgSignatureRasterizer;
+use Carbon\CarbonInterface;
+use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
@@ -152,8 +160,14 @@ class BaSignatureService
             if (! $hasMaterial) {
                 return ['ready' => false, 'reason' => 'Detail material SK belum diisi. Lengkapi material SK terlebih dahulu.'];
             }
+            if ($missing = $this->missingPhotos($customer->reff_id_pelanggan, 'sk', $sk->getRequiredPhotos())) {
+                return ['ready' => false, 'reason' => $missing];
+            }
 
             if ($baType === BaSignature::ISO_SK) {
+                if ($sk->usesIsometricUpload()) {
+                    return ['ready' => false, 'reason' => 'Isometrik SK memakai gambar / scan upload, tidak perlu tanda tangan digital.'];
+                }
                 $hasIso = IsometricDrawing::where('reff_id_pelanggan', $customer->reff_id_pelanggan)
                     ->where('module_name', 'sk')
                     ->exists();
@@ -202,8 +216,14 @@ class BaSignatureService
             if (! $hasMaterial) {
                 return ['ready' => false, 'reason' => 'Detail material SR belum diisi. Lengkapi material SR terlebih dahulu.'];
             }
+            if ($missing = $this->missingPhotos($customer->reff_id_pelanggan, 'sr', $sr->getRequiredPhotos())) {
+                return ['ready' => false, 'reason' => $missing];
+            }
 
             if ($baType === BaSignature::ISO_SR) {
+                if ($sr->usesIsometricUpload()) {
+                    return ['ready' => false, 'reason' => 'Isometrik SR memakai gambar / scan upload, tidak perlu tanda tangan digital.'];
+                }
                 $hasIso = IsometricDrawing::where('reff_id_pelanggan', $customer->reff_id_pelanggan)
                     ->where('module_name', 'sr')
                     ->exists();
@@ -223,6 +243,9 @@ class BaSignatureService
             if (! $gasIn->tanggal_gas_in) {
                 return ['ready' => false, 'reason' => 'Detail tanggal Gas In belum diisi. Lengkapi data Gas In terlebih dahulu.'];
             }
+            if ($missing = $this->missingPhotos($customer->reff_id_pelanggan, 'gas_in', $gasIn->getRequiredPhotos())) {
+                return ['ready' => false, 'reason' => $missing];
+            }
 
             return ['ready' => true, 'reason' => null];
         }
@@ -236,6 +259,83 @@ class BaSignatureService
      * @param  array<int, string>|null  $onlyTypes
      * @return array<string, array<string, mixed>>
      */
+    /**
+     * A BA is signed only after the module's photos are taken (Dokumentasi): every required slot
+     * uploaded, a draft counts, a rejected one does not. The isometric scan is not required: it
+     * replaces the Isometrik BA (withoutScannedIsometrics). Returns the "not ready" reason, or null.
+     *
+     * @param  array<int, string>  $slots  the module's required photos (getRequiredPhotos)
+     */
+    private function missingPhotos(string $reffId, string $module, array $slots): ?string
+    {
+        $slots = array_values(array_diff($slots, ['isometrik_scan']));
+        $taken = PhotoApproval::where('reff_id_pelanggan', $reffId)
+            ->where('module_name', $module)
+            ->whereIn('photo_field_name', $slots)
+            ->whereNotIn('photo_status', ['tracer_rejected', 'cgp_rejected'])
+            ->where('photo_url', '!=', '')
+            ->pluck('photo_field_name')
+            ->all();
+        $missing = array_values(array_diff($slots, $taken));
+        if ($missing === []) {
+            return null;
+        }
+
+        $configKey = strtoupper($module);
+        $labels = array_map(
+            fn (string $slot) => config("aergas_photos.modules.{$configKey}.slots.{$slot}.label", $slot),
+            $missing,
+        );
+        $moduleLabel = ['sk' => 'SK', 'sr' => 'SR', 'gas_in' => 'Gas In'][$module];
+
+        return implode(', ', $labels).' belum diambil. Lengkapi Dokumentasi '.$moduleLabel.' terlebih dahulu.';
+    }
+
+    /**
+     * Leaves out the Isometrik SK / SR of a customer whose isometric sheet was scanned (photo slot
+     * isometrik_scan, signed on paper) and not rejected: there is nothing left to sign digitally.
+     * With an isometric source chosen on the SK / SR form, the source decides instead:
+     * "aplikasi" keeps the signature, "gambar" / "scan" leave it out.
+     * For the signature lists (web, app); reviews keep using every type.
+     *
+     * @param  array<int, string>  $types
+     * @return array<int, string>
+     */
+    public function withoutScannedIsometrics(string $reffId, array $types): array
+    {
+        $isoModules = [BaSignature::ISO_SK => 'sk', BaSignature::ISO_SR => 'sr'];
+        $asked = array_intersect_key($isoModules, array_flip($types));
+        if ($asked === []) {
+            return $types;
+        }
+
+        $scanned = PhotoApproval::where('reff_id_pelanggan', $reffId)
+            ->whereIn('module_name', array_values($asked))
+            ->where('photo_field_name', 'isometrik_scan')
+            ->whereNotIn('photo_status', ['tracer_rejected', 'cgp_rejected'])
+            ->where('photo_url', '!=', '')
+            ->pluck('module_name')
+            ->all();
+
+        // Source chosen on the SK / SR form (HasIsometricSource); null = before the choice.
+        $models = ['sk' => SkData::class, 'sr' => SrData::class];
+        $sources = [];
+        foreach (array_unique(array_values($asked)) as $module) {
+            $sources[$module] = $models[$module]::where('reff_id_pelanggan', $reffId)->value('isometric_source');
+        }
+
+        $hidden = fn (string $module): bool => match ($sources[$module] ?? null) {
+            SkData::ISO_SOURCE_APP => false,
+            SkData::ISO_SOURCE_IMAGE, SkData::ISO_SOURCE_SCAN => true,
+            default => in_array($module, $scanned, true),
+        };
+
+        return array_values(array_filter(
+            $types,
+            fn (string $type) => ! isset($asked[$type]) || ! $hidden($asked[$type]),
+        ));
+    }
+
     public function getStatusForCustomer(
         string $reffId,
         ?array $onlyTypes = null,
@@ -290,6 +390,8 @@ class BaSignatureService
                 'signer_name' => $signed ? $sig->signer_name : null,
                 'signed_at' => $signed && $sig->signed_at ? $sig->signed_at->toIso8601String() : null,
                 'signed_at_formatted' => $signed && $sig->signed_at ? $sig->signed_at->format('d/m/Y H:i') : null,
+                // The customer read the offline preview on the phone, not the official BA.
+                'signed_on_preview' => $signed && $sig->signed_on_preview,
                 'signed_by' => $signed ? ($sig->signedBy?->full_name ?: $sig->signedBy?->name) : null,
                 'image_url' => $signed
                     ? route('signatures.image', ['customer' => $reffId, 'baType' => $type, 'v' => $sig->updated_at?->timestamp ?? time()])
@@ -309,6 +411,7 @@ class BaSignatureService
 
     /**
      * Simpan tanda tangan PNG (data URI base64) untuk BA spesifik.
+     * $signedAt: when the customer really signed (the app signs offline and sends later); default now.
      */
     public function saveSignature(
         string $reffId,
@@ -318,7 +421,9 @@ class BaSignatureService
         string $signerRole = BaSignature::ROLE_PELANGGAN,
         ?int $userId = null,
         ?string $ipAddress = null,
-        ?string $userAgent = null
+        ?string $userAgent = null,
+        ?CarbonInterface $signedAt = null,
+        bool $onPreview = false,
     ): BaSignature {
         if (! BaSignature::isValidType($baType)) {
             throw ValidationException::withMessages([
@@ -365,7 +470,8 @@ class BaSignatureService
             [
                 'signer_name' => $resolvedName,
                 'signature_path' => $relativePath,
-                'signed_at' => now(),
+                'signed_at' => $signedAt ?? now(),
+                'signed_on_preview' => $onPreview,
                 'signed_by_user_id' => $userId,
                 'ip_address' => $ipAddress,
                 'user_agent' => $userAgent ? mb_substr($userAgent, 0, 500) : null,
@@ -387,7 +493,74 @@ class BaSignatureService
             resetIfReviewed: true
         );
 
+        $this->freezeAfterResponse($reffId, $baType);
+        $this->submitModuleWhenFullySigned($reffId, $baType, $userId);
+
         return $signature;
+    }
+
+    /**
+     * Sends the module's draft photos to the tracer once its documentation is complete: every
+     * required photo uploaded and every BA of the module signed by the customer and, where the
+     * BA has one, by the officer. An isometric BA replaced by an uploaded drawing does not count
+     * (withoutScannedIsometrics). Never fails the signature: a refusal is only logged.
+     *
+     * @return int photos sent (0 when something is still missing)
+     */
+    public function submitModuleWhenFullySigned(string $reffId, string $baType, ?int $userId): int
+    {
+        $module = BaSignature::registry()[$baType]['module'] ?? null;
+        $models = ['sk' => SkData::class, 'sr' => SrData::class, 'gas_in' => GasInData::class];
+        if ($userId === null || ! isset($models[$module])) {
+            return 0;
+        }
+
+        try {
+            $record = $models[$module]::where('reff_id_pelanggan', $reffId)->first();
+            $hasDrafts = PhotoApproval::where('reff_id_pelanggan', $reffId)
+                ->where('module_name', $module)
+                ->where('photo_status', 'draft')
+                ->exists();
+            if (! $record || ! $hasDrafts || $record->getMissingRequiredSlots() !== []) {
+                return 0;
+            }
+
+            $types = array_keys(array_filter(BaSignature::registry(), fn (array $meta) => $meta['module'] === $module));
+            foreach ($this->withoutScannedIsometrics($reffId, $types) as $type) {
+                if (! $this->hasSignature($reffId, $type, BaSignature::ROLE_PELANGGAN)) {
+                    return 0;
+                }
+                if (BaSignature::isOfficerSignable($type) && ! $this->hasSignature($reffId, $type, BaSignature::ROLE_PETUGAS)) {
+                    return 0;
+                }
+            }
+
+            $sent = app(PhotoApprovalService::class)->submitDrafts($record, $userId);
+            Log::info('Module sent for review after its BA were signed', [
+                'reff_id_pelanggan' => $reffId,
+                'module' => $module,
+                'photos' => $sent,
+            ]);
+
+            return $sent;
+        } catch (\Throwable $e) {
+            Log::warning('Module not sent for review after signing', [
+                'reff_id_pelanggan' => $reffId,
+                'module' => $module,
+                'error' => $e->getMessage(),
+            ]);
+
+            return 0;
+        }
+    }
+
+    /**
+     * Freezes the document's PDF once all its signatures are in (CustomerDocumentService),
+     * after the response is sent so signing does not wait for the PDF.
+     */
+    protected function freezeAfterResponse(string $reffId, string $baType): void
+    {
+        dispatch(fn () => app(CustomerDocumentService::class)->freezeIfSigned($reffId, $baType))->afterResponse();
     }
 
     /**
@@ -446,6 +619,9 @@ class BaSignatureService
         $this->cleanupEmptyCustomerSignatureDir($reffId);
 
         if ($deleted) {
+            // A cancelled signature unfreezes the document: it is made again from the template.
+            app(CustomerDocumentService::class)->unfreeze($reffId, [$baType]);
+
             if ($signerRole === BaSignature::ROLE_PELANGGAN) {
                 app(BaReviewService::class)->removeReview($reffId, $baType);
             } else {
@@ -466,6 +642,8 @@ class BaSignatureService
      */
     public function deleteAllForCustomer(string $reffId, ?array $baTypes = null): int
     {
+        app(CustomerDocumentService::class)->unfreeze($reffId, $baTypes ?: null);
+
         $query = BaSignature::where('reff_id_pelanggan', $reffId);
         if (is_array($baTypes) && count($baTypes) > 0) {
             $query->whereIn('ba_type', $baTypes);
@@ -523,6 +701,46 @@ class BaSignatureService
     }
 
     /**
+     * Limits customer signatures to a user's officer tasks: the ones the user collected, and the
+     * ones whose module (SK / SR / Gas In) names the user as officer (created_by, "Nama Petugas").
+     *
+     * @param  Builder|\Illuminate\Database\Eloquent\Builder<BaSignature>  $query
+     * @param  string  $prefix  table alias with dot ('cs.') or ''
+     */
+    private function whereOfficerTask($query, int $userId, string $prefix = ''): void
+    {
+        $modules = ['sk' => SkData::class, 'sr' => SrData::class, 'gas_in' => GasInData::class];
+        $typesByModule = [];
+        foreach (BaSignature::officerSignableTypes() as $type) {
+            $typesByModule[BaSignature::registry()[$type]['module'] ?? ''][] = $type;
+        }
+
+        $query->where(function ($q) use ($userId, $prefix, $modules, $typesByModule) {
+            $q->where($prefix.'signed_by_user_id', $userId);
+            foreach ($typesByModule as $module => $types) {
+                if (! isset($modules[$module])) {
+                    continue;
+                }
+                $table = (new $modules[$module])->getTable();
+                $q->orWhere(fn ($m) => $m->whereIn($prefix.'ba_type', $types)
+                    ->whereIn($prefix.'reff_id_pelanggan', DB::table($table)->select('reff_id_pelanggan')->where('created_by', $userId)->whereNull('deleted_at')));
+            }
+        });
+    }
+
+    /** Whether the BA of a customer is one of the user's officer tasks (whereOfficerTask). */
+    public function isOfficerTaskOf(User $user, string $reffId, string $baType): bool
+    {
+        $query = BaSignature::query()
+            ->where('reff_id_pelanggan', $reffId)
+            ->where('ba_type', $baType)
+            ->where('signer_role', BaSignature::ROLE_PELANGGAN);
+        $this->whereOfficerTask($query, (int) $user->id);
+
+        return $query->exists();
+    }
+
+    /**
      * Hitung jumlah dokumen BA (fungsi "Dibuat oleh" & "Pelaksana Tugas")
      * yang diajukan user ini kepada pelanggan namun belum ditandatangani oleh user ini.
      */
@@ -535,8 +753,8 @@ class BaSignatureService
 
         return DB::table('ba_signatures as cs')
             ->where('cs.signer_role', BaSignature::ROLE_PELANGGAN)
-            ->where('cs.signed_by_user_id', $userId)
             ->whereIn('cs.ba_type', $types)
+            ->tap(fn ($q) => $this->whereOfficerTask($q, $userId, 'cs.'))
             ->whereNotExists(function ($query) {
                 $query->select(DB::raw(1))
                     ->from('ba_signatures as os')
@@ -559,8 +777,8 @@ class BaSignatureService
 
         $customerSignatures = BaSignature::query()
             ->where('signer_role', BaSignature::ROLE_PELANGGAN)
-            ->where('signed_by_user_id', $user->id)
             ->whereIn('ba_type', $types)
+            ->tap(fn ($q) => $this->whereOfficerTask($q, (int) $user->id))
             ->with(['calonPelanggan:reff_id_pelanggan,nama_pelanggan,alamat,kelurahan,padukuhan,no_telepon'])
             ->orderByDesc('signed_at')
             ->get();
@@ -603,6 +821,11 @@ class BaSignatureService
                 'ba_label' => $meta['label'] ?? BaSignature::labelFor($custSig->ba_type),
                 'ba_short_label' => $meta['short_label'] ?? BaSignature::shortLabelFor($custSig->ba_type),
                 'function_label' => BaSignature::officerFunctionLabel($custSig->ba_type),
+                'module' => $meta['module'] ?? null,
+                // Whose signature goes on the document: the officer of the module (officerFor).
+                'officer_id' => ($officer = $this->officerFor($custSig->reff_id_pelanggan, $custSig->ba_type) ?? $user)->id,
+                'officer_name' => $this->userLabel($officer),
+                'officer_has_signature' => $officer->hasSignature(),
                 'customer_signer_name' => $custSig->signer_name,
                 'customer_signed_at' => $custSig->signed_at?->toIso8601String(),
                 'customer_signed_at_formatted' => $custSig->signed_at?->format('d/m/Y H:i'),
@@ -621,32 +844,125 @@ class BaSignatureService
     }
 
     /**
-     * Tandatangani satu atau banyak dokumen BA sebagai petugas ("Dibuat oleh" / "Pelaksana Tugas")
-     * menggunakan tanda tangan yang tersimpan di My Profile user.
+     * The officer whose signature goes on a BA ("Dibuat oleh" / "Pelaksana Tugas"): the account
+     * that made the module of the BA (created_by, "Nama Petugas"); null when unknown.
+     */
+    public function officerFor(string $reffId, string $baType): ?User
+    {
+        $models = ['sk' => SkData::class, 'sr' => SrData::class, 'gas_in' => GasInData::class];
+        $class = $models[BaSignature::registry()[$baType]['module'] ?? ''] ?? null;
+        $officerId = $class ? $class::where('reff_id_pelanggan', $reffId)->value('created_by') : null;
+
+        return $officerId ? User::find($officerId) : null;
+    }
+
+    /**
+     * The officers of these tasks with their profile signature (data URI, null when none),
+     * for the "Tanda Tangan Petugas" card of Tugas Anda.
+     *
+     * @param  array<int, array<string, mixed>>  $tasks  from getOfficerTasksForUser()
+     * @return list<array{id: int, name: string, signature: string|null}>
+     */
+    public function officerSignatures(array $tasks): array
+    {
+        $ids = array_values(array_unique(array_column($tasks, 'officer_id')));
+
+        return User::whereIn('id', $ids)->get()
+            ->map(fn (User $u) => ['id' => $u->id, 'name' => $this->userLabel($u), 'signature' => $u->getSignatureDataUri()])
+            ->values()->all();
+    }
+
+    /**
+     * Officers a super admin can choose to sign the Tugas Anda documents with: the super admin
+     * first ("Saya sendiri"), then every active account with a field role (SK / SR / Gas In)
+     * and a profile signature. Empty for any other account: they sign with the module officer.
+     *
+     * @return list<array{id: int, name: string, signature: string|null, modules: list<string>, is_self: bool}>
+     */
+    public function officerOptions(User $user): array
+    {
+        if (! $user->isSuperAdmin()) {
+            return [];
+        }
+
+        $self = ['id' => $user->id, 'name' => $this->userLabel($user), 'signature' => $user->getSignatureDataUri(), 'modules' => self::OFFICER_MODULES, 'is_self' => true];
+        $others = User::query()
+            ->where('is_active', true)
+            ->whereKeyNot($user->id)
+            ->whereHas('userRoles', fn ($q) => $q->whereIn('role', self::OFFICER_MODULES))
+            ->with('userRoles')
+            ->get()
+            ->filter(fn (User $u) => $u->hasSignature())
+            ->sortBy(fn (User $u) => mb_strtolower($this->userLabel($u)))
+            ->map(fn (User $u) => [
+                'id' => $u->id,
+                'name' => $this->userLabel($u),
+                'signature' => $u->getSignatureDataUri(),
+                'modules' => array_values(array_intersect(self::OFFICER_MODULES, $u->userRoles->pluck('role')->all())),
+                'is_self' => false,
+            ]);
+
+        return [$self, ...$others->values()->all()];
+    }
+
+    /** Field roles that may sign a BA as officer, named like the BA module (BaSignature::registry). */
+    private const OFFICER_MODULES = ['sk', 'sr', 'gas_in'];
+
+    /**
+     * The officer a super admin chose for these documents (officerOptions), checked; null when
+     * none was chosen or $user is not a super admin (the module officer signs then).
+     *
+     * @throws ValidationException when the chosen account cannot sign
+     */
+    private function chosenOfficer(User $user, ?int $officerId): ?User
+    {
+        if ($officerId === null || ! $user->isSuperAdmin()) {
+            return null;
+        }
+        if ($officerId === $user->id) {
+            return $user;
+        }
+
+        $officer = User::with('userRoles')->where('is_active', true)->find($officerId);
+        if (! $officer || $officer->userRoles->pluck('role')->intersect(self::OFFICER_MODULES)->isEmpty()) {
+            throw ValidationException::withMessages([
+                'officer_id' => ['Petugas yang dipilih tidak aktif atau bukan petugas SK / SR / Gas In.'],
+            ]);
+        }
+
+        return $officer;
+    }
+
+    private function userLabel(User $user): string
+    {
+        return trim((string) ($user->full_name ?: $user->name));
+    }
+
+    /**
+     * Tandatangani satu atau banyak dokumen BA sebagai petugas ("Dibuat oleh" / "Pelaksana Tugas").
+     * Tanda tangan yang dibubuhkan adalah tanda tangan My Profile PETUGAS modulnya (officerFor),
+     * bukan tanda tangan akun yang menekan tombol. Super admin boleh memilih petugasnya sendiri
+     * ($officerId, dari officerOptions), termasuk dirinya; petugas pilihan yang tidak memegang
+     * role modul BA itu dilewati (kecuali super admin itu sendiri). Dokumen yang petugasnya
+     * belum punya tanda tangan dilewati dan dilaporkan di missing_signatures.
      * HANYA dokumen yang TTD pelanggannya diajukan oleh $user sendiri yang boleh ditandatangani.
      *
      * @param  array<int, int>  $customerSignatureIds
-     * @return array{signed_count: int, skipped_count: int, signed_ids: array<int, int>}
+     * @param  int|null  $officerId  petugas pilihan super admin; diabaikan untuk akun lain
+     * @return array{signed_count: int, skipped_count: int, signed_ids: array<int, int>, missing_signatures: array<int, string>, wrong_module: list<string>}
      */
     public function signOfficerTasksForUser(
         User $user,
         array $customerSignatureIds,
         ?string $ipAddress = null,
-        ?string $userAgent = null
+        ?string $userAgent = null,
+        ?int $officerId = null,
     ): array {
         $user = $user->fresh() ?? $user;
-
-        if (! $user->hasSignature()) {
-            throw ValidationException::withMessages([
-                'signature' => ['Anda belum mengatur tanda tangan di My Profile. Silakan buat atau upload tanda tangan terlebih dahulu.'],
-            ]);
-        }
-
-        $sourcePath = $user->getSignatureAbsolutePath();
-        $signatureBytes = @file_get_contents($sourcePath);
-        if ($signatureBytes === false || strlen($signatureBytes) < 100) {
-            throw new \RuntimeException('File tanda tangan profil tidak dapat dibaca.');
-        }
+        $chosen = $this->chosenOfficer($user, $officerId);
+        $chosenModules = $chosen && $chosen->id !== $user->id
+            ? $chosen->userRoles->pluck('role')->intersect(self::OFFICER_MODULES)->values()->all()
+            : self::OFFICER_MODULES;
 
         $ids = array_values(array_unique(array_filter(array_map('intval', $customerSignatureIds))));
         if (empty($ids)) {
@@ -661,13 +977,18 @@ class BaSignatureService
         $eligible = BaSignature::query()
             ->whereIn('id', $ids)
             ->where('signer_role', BaSignature::ROLE_PELANGGAN)
-            ->where('signed_by_user_id', $user->id)
             ->whereIn('ba_type', $types)
+            ->tap(fn ($q) => $this->whereOfficerTask($q, (int) $user->id))
             ->get();
 
-        $signerName = trim((string) ($user->full_name ?: $user->name));
         $signedIds = [];
         $skipped = count($ids) - $eligible->count();
+        /** @var array<int, string> $missing officer id => name, officers without a profile signature */
+        $missing = [];
+        /** @var array<int, string> $bytes officer id => profile signature PNG */
+        $bytes = [];
+        /** @var list<string> $wrongModule BA labels the chosen officer has no role for */
+        $wrongModule = [];
 
         foreach ($eligible as $custSig) {
             if (! $custSig->fileExists()) {
@@ -682,6 +1003,26 @@ class BaSignatureService
 
                 continue;
             }
+
+            // The module's officer signs, with their own profile signature.
+            if ($chosen && ! in_array(BaSignature::registry()[$custSig->ba_type]['module'] ?? '', $chosenModules, true)) {
+                $wrongModule[] = BaSignature::shortLabelFor($custSig->ba_type);
+                $skipped++;
+
+                continue;
+            }
+            $officer = $chosen ?? $this->officerFor($custSig->reff_id_pelanggan, $custSig->ba_type) ?? $user;
+            if (! isset($bytes[$officer->id])) {
+                $read = $officer->hasSignature() ? @file_get_contents($officer->getSignatureAbsolutePath()) : false;
+                if ($read === false || strlen($read) < 100) {
+                    $missing[$officer->id] = $this->userLabel($officer);
+                    $skipped++;
+
+                    continue;
+                }
+                $bytes[$officer->id] = $read;
+            }
+            $signatureBytes = $bytes[$officer->id];
 
             $safeReffId = preg_replace('/[^A-Za-z0-9_\-]/', '_', $custSig->reff_id_pelanggan);
             $relativeDir = "signatures/{$safeReffId}";
@@ -706,10 +1047,10 @@ class BaSignatureService
                     'signer_role' => BaSignature::ROLE_PETUGAS,
                 ],
                 [
-                    'signer_name' => $signerName,
+                    'signer_name' => $this->userLabel($officer),
                     'signature_path' => $relativePath,
                     'signed_at' => now(),
-                    'signed_by_user_id' => $user->id,
+                    'signed_by_user_id' => $officer->id,
                     'ip_address' => $ipAddress,
                     'user_agent' => $userAgent ? mb_substr($userAgent, 0, 500) : null,
                 ]
@@ -725,10 +1066,42 @@ class BaSignatureService
                 resetIfReviewed: true
             );
 
+            $this->freezeAfterResponse($custSig->reff_id_pelanggan, $custSig->ba_type);
+
             Log::info('Officer BA signature applied from user profile', [
                 'reff_id_pelanggan' => $custSig->reff_id_pelanggan,
                 'ba_type' => $custSig->ba_type,
-                'user_id' => $user->id,
+                'officer_id' => $officer->id,
+                'acting_user_id' => $user->id,
+            ]);
+            if ($officer->id !== $user->id) {
+                // Signed on someone else's behalf: keep who pressed the button.
+                AuditLog::create([
+                    'user_id' => $user->id,
+                    'action' => 'ba_officer_signed_on_behalf',
+                    'model_type' => BaSignature::class,
+                    'model_id' => $custSig->id,
+                    'reff_id_pelanggan' => $custSig->reff_id_pelanggan,
+                    'new_values' => ['ba_type' => $custSig->ba_type, 'officer_id' => $officer->id, 'officer_name' => $this->userLabel($officer), 'chosen' => $chosen !== null],
+                    'ip_address' => $ipAddress,
+                    'user_agent' => $userAgent ? mb_substr($userAgent, 0, 500) : null,
+                    'description' => 'TTD '.BaSignature::shortLabelFor($custSig->ba_type).' atas nama '.$this->userLabel($officer),
+                ]);
+            }
+
+            $this->submitModuleWhenFullySigned($custSig->reff_id_pelanggan, $custSig->ba_type, $user->id);
+        }
+
+        if ($signedIds === [] && $wrongModule !== [] && $missing === []) {
+            throw ValidationException::withMessages([
+                'officer_id' => [$this->userLabel($chosen).' bukan petugas untuk '.implode(', ', array_unique($wrongModule)).'. Pilih petugas lain.'],
+            ]);
+        }
+
+        // Nothing signed only because officers have no signature: say who, so it can be fixed.
+        if ($signedIds === [] && $missing !== []) {
+            throw ValidationException::withMessages([
+                'signature' => [self::missingSignatureMessage($missing, $user)],
             ]);
         }
 
@@ -736,7 +1109,91 @@ class BaSignatureService
             'signed_count' => count($signedIds),
             'skipped_count' => $skipped,
             'signed_ids' => $signedIds,
+            'missing_signatures' => $missing,
+            'wrong_module' => array_values(array_unique($wrongModule)),
         ];
+    }
+
+    /** @param  array<int, string>  $missing  officer id => name, officers without a profile signature */
+    public static function missingSignatureMessage(array $missing, User $actor): string
+    {
+        return array_keys($missing) === [$actor->id]
+            ? 'Anda belum mengatur tanda tangan di My Profile. Silakan buat atau upload tanda tangan terlebih dahulu.'
+            : 'Petugas belum punya tanda tangan: '.implode(', ', $missing).'. Minta petugas mendaftarkan tanda tangan di My Profile (web) atau Tanda Tangan Saya (aplikasi).';
+    }
+
+    /**
+     * Why the CGP reviewer cannot approve this BA yet, or null: when the BA template has
+     * {{ttd.cgp}} the reviewer needs a signature in My Profile.
+     */
+    public function cgpSignatureBlockReason(User $reviewer, string $reffId, string $baType): ?string
+    {
+        $customer = CalonPelanggan::find($reffId);
+        if (! $customer || ! app(BaTemplateService::class)->needsCgpSignature($customer, $baType)) {
+            return null;
+        }
+
+        return $reviewer->hasSignature()
+            ? null
+            : BaSignature::shortLabelFor($baType).' membutuhkan tanda tangan CGP. Atur tanda tangan Anda di My Profile terlebih dahulu, lalu approve lagi.';
+    }
+
+    /**
+     * Puts the CGP reviewer's profile signature on the BA ({{ttd.cgp}}) at its CGP approval.
+     * Does nothing when the template has no {{ttd.cgp}}. The frozen copy is made again, so the
+     * BA sent to Drive and downloaded carries the CGP signature.
+     */
+    public function signAsCgp(User $reviewer, string $reffId, string $baType): bool
+    {
+        $customer = CalonPelanggan::find($reffId);
+        if (! $customer || ! app(BaTemplateService::class)->needsCgpSignature($customer, $baType)) {
+            return false;
+        }
+        $bytes = $reviewer->hasSignature() ? @file_get_contents($reviewer->getSignatureAbsolutePath()) : false;
+        if ($bytes === false || strlen($bytes) < 100) {
+            throw new \RuntimeException((string) $this->cgpSignatureBlockReason($reviewer, $reffId, $baType));
+        }
+
+        $safeReffId = preg_replace('/[^A-Za-z0-9_\-]/', '_', $reffId);
+        $relativePath = "signatures/{$safeReffId}/{$baType}_".BaSignature::ROLE_CGP.'.png';
+        $absolutePath = storage_path('app/'.$relativePath);
+        if (! is_dir(dirname($absolutePath)) && ! mkdir(dirname($absolutePath), 0755, true) && ! is_dir(dirname($absolutePath))) {
+            throw new \RuntimeException('Gagal membuat direktori penyimpanan tanda tangan.');
+        }
+        if (file_put_contents($absolutePath, $bytes) === false) {
+            throw new \RuntimeException('Gagal menyimpan salinan tanda tangan CGP.');
+        }
+
+        BaSignature::updateOrCreate(
+            ['reff_id_pelanggan' => $reffId, 'ba_type' => $baType, 'signer_role' => BaSignature::ROLE_CGP],
+            [
+                'signer_name' => $this->userLabel($reviewer),
+                'signature_path' => $relativePath,
+                'signed_at' => now(),
+                'signed_by_user_id' => $reviewer->id,
+            ]
+        );
+
+        $documents = app(CustomerDocumentService::class);
+        $documents->unfreeze($reffId, [$baType]);
+        $this->freezeAfterResponse($reffId, $baType);
+
+        return true;
+    }
+
+    /** Takes the CGP signature off the BA again (its CGP approval was reverted). */
+    public function removeCgpSignature(string $reffId, string $baType): void
+    {
+        $signature = BaSignature::where('reff_id_pelanggan', $reffId)->where('ba_type', $baType)
+            ->where('signer_role', BaSignature::ROLE_CGP)->first();
+        if (! $signature) {
+            return;
+        }
+        @unlink(storage_path('app/'.$signature->signature_path));
+        $signature->delete();
+
+        app(CustomerDocumentService::class)->unfreeze($reffId, [$baType]);
+        $this->freezeAfterResponse($reffId, $baType);
     }
 
     /**
@@ -744,6 +1201,17 @@ class BaSignatureService
      */
     protected function decodeSignaturePng(string $base64Data): string
     {
+        // The mobile app sends its pad as SVG strokes; they become the same PNG as the web pad.
+        if (preg_match('/^data:image\/svg\+xml;base64,(.+)$/s', trim($base64Data), $svg)) {
+            $decoded = base64_decode($svg[1], true);
+            if ($decoded === false) {
+                throw ValidationException::withMessages([
+                    'signature' => ['Data tanda tangan kosong atau rusak. Silakan tanda tangan ulang.'],
+                ]);
+            }
+            $base64Data = 'data:image/png;base64,'.base64_encode(SvgSignatureRasterizer::toPng($decoded));
+        }
+
         if (! preg_match('/^data:image\/png;base64,(.+)$/s', trim($base64Data), $matches)) {
             throw ValidationException::withMessages([
                 'signature' => ['Format tanda tangan harus berupa gambar PNG yang valid.'],

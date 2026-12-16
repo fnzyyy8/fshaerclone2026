@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import { mdiDelete, mdiDownload, mdiEye, mdiFileWordBox, mdiUpload } from '@mdi/js';
+import { mdiDelete, mdiDotsVertical, mdiDownload, mdiEye, mdiFileWordBox, mdiUpload } from '@mdi/js';
 import { router } from '@inertiajs/vue3';
 import { computed, ref } from 'vue';
 import type { BaTemplateInfo, BaTypeOption, ProjectDetailSpk } from '@/domains/projects/types/project';
 import PdfPreviewModal from '@/shared/components/pdf/PdfPreviewModal.vue';
+import DataTable, { type DataTableColumn } from '@/shared/components/ui/DataTable.vue';
 import EmptyState from '@/shared/components/ui/EmptyState.vue';
 import SectionCard from '@/shared/components/ui/SectionCard.vue';
 import { useConfirm } from '@/shared/composables/useConfirm';
@@ -40,12 +41,42 @@ const previewOpen = computed({
 
 const templateOf = (spk: ProjectDetailSpk, baType: string): BaTemplateInfo | undefined => spk.ba_templates[baType];
 
+interface TemplateRow {
+    key: string;
+    type: BaTypeOption;
+    template: BaTemplateInfo | undefined;
+}
+
+const columns: DataTableColumn[] = [
+    { key: 'type', label: 'Jenis BA', class: 'w-64' },
+    { key: 'file', label: 'Template' },
+    { key: 'actions', label: 'Aksi', class: 'w-16 text-right' },
+];
+
+// One row per BA type of the SPK, shown as a single page.
+const rowsOf = (spk: ProjectDetailSpk): TemplateRow[] => props.baTypes.map((type) => ({ key: type.key, type, template: templateOf(spk, type.key) }));
+const pageOf = (rows: TemplateRow[]) => ({ data: rows, current_page: 1, per_page: Math.max(rows.length, 1), total: rows.length });
+
 const doneCount = (spk: ProjectDetailSpk) => props.baTypes.filter((type) => templateOf(spk, type.key)).length;
 
 const formatSize = (bytes: number) => (bytes < 1024 * 1024 ? `${Math.max(1, Math.round(bytes / 1024))} KB` : `${(bytes / 1024 / 1024).toFixed(1)} MB`);
 
 const formatDate = (iso: string | null) =>
     iso ? new Date(iso).toLocaleString('id-ID', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '-';
+
+const fileInput = ref<HTMLInputElement | null>(null);
+/** Row whose "Upload / Ganti Word" opened the file picker. */
+let picking: { spk: ProjectDetailSpk; type: BaTypeOption } | null = null;
+
+function pickFile(spk: ProjectDetailSpk, type: BaTypeOption): void {
+    picking = { spk, type };
+    fileInput.value?.click();
+}
+
+function onFile(event: Event): void {
+    if (picking) void upload(picking.spk, picking.type, event);
+    picking = null;
+}
 
 async function upload(spk: ProjectDetailSpk, baType: BaTypeOption, event: Event): Promise<void> {
     const input = event.target as HTMLInputElement;
@@ -149,91 +180,84 @@ async function remove(spk: ProjectDetailSpk, baType: BaTypeOption, template: BaT
                         No SPK: <span class="font-medium text-gray-800">{{ spk.nomor_spk || '-' }}</span>
                     </p>
 
-                    <ul class="divide-y divide-gray-100 rounded-lg border border-gray-200">
-                        <li v-for="type in baTypes" :key="type.key" class="p-3">
-                            <div class="flex flex-col gap-2 lg:flex-row lg:items-center">
-                                <div class="min-w-0 flex-1">
-                                    <div class="font-medium text-gray-900">{{ type.short_label }}</div>
-                                    <div class="text-xs text-gray-500">{{ type.label }}</div>
+                    <DataTable :columns="columns" :paginator="pageOf(rowsOf(spk))" row-key="key" hide-footer>
+                        <template #cell-type="{ row }">
+                            <div class="font-medium text-gray-900">{{ row.type.short_label }}</div>
+                            <div class="text-xs text-gray-500">{{ row.type.label }}</div>
+                        </template>
+
+                        <template #cell-file="{ row }">
+                            <div v-if="row.template" class="min-w-0 text-sm text-gray-700">
+                                <div class="flex items-center gap-2">
+                                    <v-icon :icon="mdiFileWordBox" color="primary" size="20" />
+                                    <span class="truncate" :title="row.template.original_name">{{ row.template.original_name }}</span>
                                 </div>
-
-                                <template v-if="templateOf(spk, type.key)">
-                                    <div class="min-w-0 text-sm text-gray-700 lg:w-72">
-                                        <div class="flex items-center gap-2">
-                                            <v-icon :icon="mdiFileWordBox" color="primary" size="20" />
-                                            <span class="truncate" :title="templateOf(spk, type.key)!.original_name">{{ templateOf(spk, type.key)!.original_name }}</span>
-                                        </div>
-                                        <div class="mt-0.5 text-xs text-gray-500">
-                                            {{ formatSize(templateOf(spk, type.key)!.size) }} · {{ formatDate(templateOf(spk, type.key)!.uploaded_at) }}
-                                            <span v-if="templateOf(spk, type.key)!.uploaded_by"> · {{ templateOf(spk, type.key)!.uploaded_by }}</span>
-                                        </div>
+                                <div class="mt-0.5 text-xs text-gray-500">
+                                    {{ formatSize(row.template.size) }} · {{ formatDate(row.template.uploaded_at) }}
+                                    <span v-if="row.template.uploaded_by"> · {{ row.template.uploaded_by }}</span>
+                                </div>
+                                <details v-if="row.template.placeholders.length" class="mt-1 text-xs text-gray-600">
+                                    <summary class="cursor-pointer select-none">{{ row.template.placeholders.length }} penanda ditemukan</summary>
+                                    <div class="mt-1.5 flex flex-wrap gap-1">
+                                        <code v-for="p in row.template.placeholders" :key="p" class="rounded bg-gray-100 px-1.5 py-0.5">{{ p }}</code>
                                     </div>
-                                    <div class="flex flex-wrap gap-1">
-                                        <v-btn
-                                            size="small"
-                                            variant="tonal"
-                                            :prepend-icon="mdiEye"
-                                            @click="openPreview(spk, type, templateOf(spk, type.key)!)"
-                                        >
-                                            Contoh
-                                        </v-btn>
-                                        <v-btn size="small" variant="tonal" :prepend-icon="mdiDownload" :href="templateOf(spk, type.key)!.download_url">Unduh</v-btn>
-                                        <v-tooltip :disabled="deletable[type.key]" text="Tidak bisa dihapus: pekerjaan modul ini sudah dimulai." location="top">
-                                            <template #activator="{ props: tip }">
-                                                <span v-bind="tip">
-                                                    <v-btn
-                                                        size="small"
-                                                        variant="text"
-                                                        color="error"
-                                                        :icon="mdiDelete"
-                                                        :disabled="!deletable[type.key]"
-                                                        :aria-label="`Hapus template ${type.short_label}`"
-                                                        @click="remove(spk, type, templateOf(spk, type.key)!)"
-                                                    />
-                                                </span>
-                                            </template>
-                                        </v-tooltip>
-                                    </div>
-                                </template>
-                                <v-chip v-else size="small" color="warning" variant="tonal" class="self-start lg:self-center">Belum ada</v-chip>
-
-                                <v-btn
-                                    size="small"
-                                    color="primary"
-                                    variant="flat"
-                                    :prepend-icon="mdiUpload"
-                                    tag="label"
-                                    class="cursor-pointer self-start lg:self-center"
-                                    :loading="uploading?.key === `${spk.id}:${type.key}`"
-                                    :disabled="uploading !== null"
-                                >
-                                    {{ templateOf(spk, type.key) ? 'Ganti' : 'Upload Word' }}
-                                    <input
-                                        type="file"
-                                        :accept="`.docx,${DOCX_MIME}`"
-                                        class="hidden"
-                                        :disabled="uploading !== null"
-                                        @change="upload(spk, type, $event)"
-                                    />
-                                </v-btn>
+                                </details>
                             </div>
-
-                            <div v-if="uploading?.key === `${spk.id}:${type.key}`" class="mt-2">
+                            <v-chip v-else size="small" color="warning" variant="tonal">Belum ada</v-chip>
+                            <div v-if="uploading?.key === `${spk.id}:${row.type.key}`" class="mt-2">
                                 <v-progress-linear :model-value="uploading.percent" color="primary" rounded height="4" />
                                 <p class="mt-1 text-xs text-gray-500">Mengupload dan mengubah ke PDF...</p>
                             </div>
+                        </template>
 
-                            <details v-if="templateOf(spk, type.key)?.placeholders.length" class="mt-2 text-xs text-gray-600">
-                                <summary class="cursor-pointer select-none">{{ templateOf(spk, type.key)!.placeholders.length }} penanda ditemukan</summary>
-                                <div class="mt-1.5 flex flex-wrap gap-1">
-                                    <code v-for="p in templateOf(spk, type.key)!.placeholders" :key="p" class="rounded bg-gray-100 px-1.5 py-0.5">{{ p }}</code>
-                                </div>
-                            </details>
-                        </li>
-                    </ul>
+                        <template #cell-actions="{ row }">
+                            <div class="flex justify-end">
+                                <v-progress-circular v-if="uploading?.key === `${spk.id}:${row.type.key}`" indeterminate size="20" width="2" color="primary" class="m-2" />
+                                <v-menu v-else location="bottom end" scroll-strategy="close">
+                                    <template #activator="{ props: activator }">
+                                        <v-btn
+                                            v-bind="activator"
+                                            :icon="mdiDotsVertical"
+                                            variant="text"
+                                            size="small"
+                                            density="comfortable"
+                                            :aria-label="`Menu template ${row.type.short_label}`"
+                                            class="text-gray-500"
+                                        />
+                                    </template>
+
+                                    <!-- Each item sets one base-color, so its icon and text share it. -->
+                                    <v-list density="compact" min-width="200" class="row-menu">
+                                        <template v-if="row.template">
+                                            <v-list-item title="Contoh" :prepend-icon="mdiEye" base-color="info" @click="openPreview(spk, row.type, row.template)" />
+                                            <v-list-item title="Unduh Word" :prepend-icon="mdiDownload" base-color="secondary" :href="row.template.download_url" download />
+                                        </template>
+                                        <v-list-item
+                                            :title="row.template ? 'Ganti Word' : 'Upload Word'"
+                                            :prepend-icon="mdiUpload"
+                                            base-color="primary"
+                                            :disabled="uploading !== null"
+                                            @click="pickFile(spk, row.type)"
+                                        />
+                                        <v-list-item
+                                            v-if="row.template"
+                                            :title="deletable[row.type.key] ? 'Hapus' : 'Hapus (pekerjaan sudah dimulai)'"
+                                            :prepend-icon="mdiDelete"
+                                            base-color="error"
+                                            :disabled="!deletable[row.type.key]"
+                                            @click="remove(spk, row.type, row.template)"
+                                        />
+                                    </v-list>
+                                </v-menu>
+                            </div>
+                        </template>
+                    </DataTable>
                 </div>
             </template>
         </template>
+
+        <!-- One file input for every row: the menu closes (and unmounts) before a file is chosen. -->
+        <input ref="fileInput" type="file" :accept="`.docx,${DOCX_MIME}`" class="hidden" @change="onFile" />
 
         <PdfPreviewModal
             v-model:open="previewOpen"
@@ -245,3 +269,10 @@ async function remove(spk: ProjectDetailSpk, baType: BaTypeOption, template: BaT
         />
     </SectionCard>
 </template>
+
+<style scoped>
+/* Vuetify dims list icons (medium emphasis); keep them as strong as the text. */
+.row-menu :deep(.v-list-item__prepend > .v-icon) {
+    opacity: 1;
+}
+</style>

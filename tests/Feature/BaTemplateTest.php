@@ -2,20 +2,26 @@
 
 namespace Tests\Feature;
 
+use App\Models\BaArchive;
 use App\Models\BaSignature;
 use App\Models\BaTemplate;
 use App\Models\CalonPelanggan;
+use App\Models\PhotoApproval;
 use App\Models\Project;
 use App\Models\ProjectSpk;
 use App\Models\SkData;
+use App\Models\SrData;
 use App\Models\User;
+use App\Services\BaSignatureService;
 use App\Services\BaTemplateService;
+use App\Services\CustomerDocumentService;
 use App\Support\BaTemplates\BaPlaceholders;
 use App\Support\BaTemplates\DocxImage;
 use App\Support\BaTemplates\DocxPlaceholderDocument;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Storage;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 use ZipArchive;
@@ -99,6 +105,13 @@ class BaTemplateTest extends TestCase
             'tanggal_registrasi' => now(),
         ]);
         SkData::create(['reff_id_pelanggan' => '330101', 'status' => 'draft', 'panjang_pipa_gl_medium_m' => 12]);
+        // Dokumentasi SK taken: a BA is signed only after its photos.
+        foreach (['pneumatic_start', 'pneumatic_finish', 'valve'] as $slot) {
+            PhotoApproval::create([
+                'reff_id_pelanggan' => '330101', 'module_name' => 'sk', 'photo_field_name' => $slot,
+                'photo_url' => "https://example.test/{$slot}.jpg", 'photo_status' => 'draft',
+            ]);
+        }
 
         return $customer;
     }
@@ -127,7 +140,7 @@ class BaTemplateTest extends TestCase
             ->get('/signatures/330101/ba_sk/preview?download=1')
             ->assertOk()
             ->assertHeader('Content-Type', 'application/pdf')
-            ->assertHeader('Content-Disposition', 'attachment; filename="BA_SK_330101.pdf"')
+            ->assertHeader('Content-Disposition', 'attachment; filename="BA_SK_Budi_330101.pdf"')
             // the test customer has no email; an unsigned signature is not listed
             ->assertHeader('X-Document-Empty-Fields', rawurlencode(json_encode(['calon_pelanggan.email'])));
 
@@ -144,6 +157,132 @@ class BaTemplateTest extends TestCase
         $this->assertStringContainsString('Proyek A', $xml);
         $this->assertStringContainsString('Email: - ', $xml); // no data prints "-"
         $this->assertStringNotContainsString('SALAH', $xml);
+    }
+
+    public function test_tugas_anda_shows_the_template_ba_not_the_old_one(): void
+    {
+        $this->customerWithSk();
+        $officer = User::factory()->create();
+        $officer->assignRole('sk');
+        $this->project->users()->attach($officer);
+        BaSignature::create([
+            'reff_id_pelanggan' => '330101', 'ba_type' => 'ba_sk', 'signer_role' => BaSignature::ROLE_PELANGGAN,
+            'signature_path' => 'signatures/330101/ba_sk.png', 'signed_at' => now(), 'signed_by_user_id' => $officer->id,
+        ]);
+        // getSignature() ignores a signature whose file is gone.
+        @mkdir(storage_path('app/signatures/330101'), 0755, true);
+        file_put_contents(storage_path('app/signatures/330101/ba_sk.png'), 'png');
+
+        $this->actingAs($officer)->getJson('/tugas-anda/preview/330101/ba_sk')
+            ->assertStatus(409)->assertJson(['missing_template' => true]);
+
+        $this->upload([['Tugas {{calon_pelanggan.nama_pelanggan}}']]);
+        $this->actingAs($officer)->get('/tugas-anda/preview/330101/ba_sk')
+            ->assertOk()->assertHeader('Content-Type', 'application/pdf');
+        $this->assertStringContainsString('Tugas Budi', strip_tags($this->sentDocumentXml()));
+        @unlink(storage_path('app/signatures/330101/ba_sk.png'));
+        @rmdir(storage_path('app/signatures/330101'));
+    }
+
+    public function test_customer_document_routes_and_bulk_download_use_the_template(): void
+    {
+        $this->customerWithSk();
+        $admin = $this->superAdmin();
+
+        $this->actingAs($admin)->getJson('/customers/330101/ba-sk/preview')->assertStatus(409);
+        $this->actingAs($admin)->postJson('/customers/documents/bulk-download', ['ids' => ['330101'], 'doc_types' => ['ba_sk']])
+            ->assertStatus(422);
+
+        $this->upload([['Daftar {{calon_pelanggan.nama_pelanggan}}']]);
+        $this->actingAs($admin)->get('/customers/330101/ba-sk')
+            ->assertOk()->assertHeader('Content-Disposition', 'attachment; filename="BA_SK_Budi_330101.pdf"');
+
+        // Bulk download only once the SK is approved by Tracer then CGP.
+        $this->actingAs($admin)->postJson('/customers/documents/bulk-download', ['ids' => ['330101'], 'doc_types' => ['ba_sk']])
+            ->assertStatus(422);
+        SkData::where('reff_id_pelanggan', '330101')->first()->forceFill(['tracer_approved_at' => now(), 'cgp_approved_at' => now()])->saveQuietly();
+
+        $zip = $this->actingAs($admin)->post('/customers/documents/bulk-download', ['ids' => ['330101'], 'doc_types' => ['ba_sk']]);
+        $zip->assertOk();
+        $archive = new ZipArchive;
+        $archive->open($zip->baseResponse->getFile()->getPathname());
+        $this->assertSame('%PDF-1.4 fake', $archive->getFromName('ba_sk/BA_SK_Budi_330101.pdf'));
+        $archive->close();
+    }
+
+    /** Customer and officer signatures of the test customer's BA SK, with their files. */
+    private function signBaSkFully(): void
+    {
+        @mkdir(storage_path('app/signatures/330101'), 0755, true);
+        foreach ([BaSignature::ROLE_PELANGGAN, BaSignature::ROLE_PETUGAS] as $role) {
+            $path = "signatures/330101/ba_sk_{$role}.png";
+            file_put_contents(storage_path('app/'.$path), 'png');
+            BaSignature::create(['reff_id_pelanggan' => '330101', 'ba_type' => 'ba_sk', 'signer_role' => $role, 'signature_path' => $path, 'signed_at' => now()]);
+        }
+    }
+
+    public function test_a_fully_signed_ba_is_frozen_and_no_longer_follows_the_template(): void
+    {
+        $this->customerWithSk();
+        $this->upload([['Versi satu']]);
+        $this->signBaSkFully();
+
+        app(CustomerDocumentService::class)->freezeIfSigned('330101', 'ba_sk');
+        $archive = BaArchive::where('reff_id_pelanggan', '330101')->where('ba_type', 'ba_sk')->firstOrFail();
+        $this->assertTrue(Storage::disk('local')->exists($archive->path));
+        $this->assertStringContainsString('Versi satu', strip_tags($this->sentDocumentXml()));
+
+        // A new template is not rendered: the frozen copy is served.
+        $this->upload([['Versi dua']]);
+        $rendered = count(Http::recorded());
+        $this->actingAs($this->superAdmin())->get('/signatures/330101/ba_sk/preview')
+            ->assertOk()
+            ->assertHeader('X-Document-Frozen-At');
+        $this->assertCount($rendered, Http::recorded());
+
+        // Cancelling a signature unfreezes it.
+        app(BaSignatureService::class)->deleteSignature('330101', 'ba_sk', BaSignature::ROLE_PETUGAS);
+        $this->assertDatabaseMissing('ba_archives', ['reff_id_pelanggan' => '330101']);
+        $this->assertFalse(Storage::disk('local')->exists($archive->path));
+        $this->actingAs($this->superAdmin())->get('/signatures/330101/ba_sk/preview')
+            ->assertOk()
+            ->assertHeaderMissing('X-Document-Frozen-At');
+        $this->assertStringContainsString('Versi dua', strip_tags($this->sentDocumentXml()));
+
+        app(BaSignatureService::class)->deleteAllForCustomer('330101');
+        @rmdir(storage_path('app/signatures/330101'));
+    }
+
+    public function test_a_ba_waiting_for_the_officer_is_not_frozen(): void
+    {
+        $this->customerWithSk();
+        $this->upload([['Isi']]);
+        @mkdir(storage_path('app/signatures/330101'), 0755, true);
+        file_put_contents(storage_path('app/signatures/330101/ba_sk_pelanggan.png'), 'png');
+        BaSignature::create(['reff_id_pelanggan' => '330101', 'ba_type' => 'ba_sk', 'signer_role' => BaSignature::ROLE_PELANGGAN, 'signature_path' => 'signatures/330101/ba_sk_pelanggan.png', 'signed_at' => now()]);
+
+        $this->actingAs($this->superAdmin())->get('/signatures/330101/ba_sk/preview')->assertOk()->assertHeaderMissing('X-Document-Frozen-At');
+        $this->assertDatabaseCount('ba_archives', 0);
+
+        app(BaSignatureService::class)->deleteAllForCustomer('330101');
+        @rmdir(storage_path('app/signatures/330101'));
+    }
+
+    public function test_sr_and_mgrt_take_the_sr_record_and_its_officer(): void
+    {
+        $customer = $this->customerWithSk();
+        $officer = User::factory()->create(['full_name' => 'Petugas SR']);
+        SrData::create([
+            'reff_id_pelanggan' => '330101', 'status' => 'draft', 'tanggal_pemasangan' => '2026-12-11',
+            'no_seri_mgrt' => 'MG-001', 'nama_operator' => 'Slamet', 'created_by' => $officer->id,
+        ]);
+        $this->project->update(['area' => 'Pekanbaru']);
+        $this->upload([['{{sr_data.no_seri_mgrt}} {{sr_data.nama_operator}} {{sr_data.tanggal_pemasangan|hari}} {{users.full_name}} {{projects.area}} {{projects.nomor_spk}}']], 'ba_mgrt');
+        Http::fake(['*/forms/libreoffice/convert' => Http::response('%PDF-1.4 fake', 200)]);
+
+        app(BaTemplateService::class)->render(BaTemplate::sole(), $customer->refresh());
+
+        $this->assertStringContainsString('MG-001 Slamet Jumat Petugas SR Pekanbaru 001/SPK', $this->sentDocumentXml());
     }
 
     public function test_signature_placeholders_become_pictures(): void
@@ -202,8 +341,7 @@ class BaTemplateTest extends TestCase
     {
         $this->upload([['{{calon_pelanggan.nama_pelanggan}}']]);
         $old = BaTemplate::sole();
-        $this->actingAs($this->superAdmin())->get("/projects/{$this->project->id}/ba-templates/{$old->id}/preview");
-        $oldFiles = [$old->docx_path, $old->pdf_path, $old->previewPath()];
+        $oldFiles = [$old->docx_path, $old->pdf_path];
         foreach ($oldFiles as $file) {
             $this->assertFileExists(storage_path('app/'.$file));
         }
@@ -290,9 +428,33 @@ class BaTemplateTest extends TestCase
             ->assertDownload('BA_SK.docx');
     }
 
-    public function test_preview_fills_sample_data_and_returns_a_pdf(): void
+    /**
+     * The .docx Gotenberg received in the last request, as the text of word/document.xml. The
+     * base PDF of the offline preview (white markers, built after the upload response) is skipped.
+     */
+    private function sentDocumentXml(): string
     {
-        $this->upload([['{{calon_', 'pelanggan.nama_pelanggan}}']]);
+        foreach (Http::recorded()->reverse() as [$request]) {
+            preg_match('/PK\x03\x04.*\z/s', $request->body(), $zipBytes);
+            $docx = tempnam(sys_get_temp_dir(), 'sent');
+            file_put_contents($docx, $zipBytes[0]);
+            $zip = new ZipArchive;
+            $zip->open($docx);
+            $xml = $zip->getFromName('word/document.xml');
+            $zip->close();
+            @unlink($docx);
+            if (! preg_match(DocxPlaceholderDocument::MARKER_PATTERN, $xml)) {
+                return $xml;
+            }
+        }
+
+        return '';
+    }
+
+    public function test_preview_fills_sample_customer_data_and_the_projects_own_data(): void
+    {
+        $this->project->update(['area' => 'Pekanbaru', 'nomor_spk' => 'LAMA/SPK']);
+        $this->upload([['{{calon_', 'pelanggan.nama_pelanggan}} {{projects.area}} {{projects.nomor_spk}} {{projects.tanggal_mulai}}']]);
         $template = BaTemplate::sole();
 
         $this->actingAs($this->superAdmin())
@@ -300,7 +462,8 @@ class BaTemplateTest extends TestCase
             ->assertOk()
             ->assertHeader('Content-Type', 'application/pdf');
 
-        $this->assertFileExists(storage_path('app/'.$template->previewPath()));
+        // Sample customer, real area, the first SPK's number (not the project's), "-" when empty.
+        $this->assertStringContainsString('Budi Santoso Pekanbaru 001/SPK -', strip_tags($this->sentDocumentXml()));
     }
 
     public function test_delete_removes_the_template_and_its_files_while_no_work_has_started(): void

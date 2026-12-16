@@ -2,6 +2,7 @@
 import { mdiDelete } from '@mdi/js';
 import type { ProjectSpkRow } from '@/domains/projects/types/project';
 import PhotoUploadField from '@/shared/components/photo/PhotoUploadField.vue';
+import { pdfTabUrl } from '@/shared/utils/pdf-tab';
 
 // One SPK / amendment block of the project form.
 
@@ -52,7 +53,7 @@ const spk = defineModel<ProjectSpkRow>({ required: true });
                     :error-messages="errors[`spks.${index}.file`]"
                 />
                 <div v-if="spk.has_file && spk.preview_url" class="mt-1.5 flex items-center justify-between gap-2 rounded-lg border border-gray-200 bg-white px-2.5 py-1 text-xs">
-                    <v-btn :href="spk.preview_url" target="_blank" rel="noopener" variant="text" size="small" color="primary" class="min-w-0 px-1!">
+                    <v-btn :href="pdfTabUrl(spk.preview_url)" target="_blank" rel="noopener" variant="text" size="small" color="primary" class="min-w-0 px-1!">
                         <i class="fas fa-file-pdf mr-1 text-red-500"></i><span class="truncate">{{ spk.original_name || 'Lihat File SPK' }}</span>
                     </v-btn>
                     <v-checkbox v-model="spk.remove_file" label="Hapus file" color="error" base-color="error" density="compact" hide-details class="flex-none text-red-600" />

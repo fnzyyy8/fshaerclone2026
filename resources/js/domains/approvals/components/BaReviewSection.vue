@@ -2,6 +2,7 @@
 import { mdiFilePdfBox, mdiLock } from '@mdi/js';
 import { computed } from 'vue';
 import type { BaReviewItem, Reviewer } from '@/domains/approvals/types/photo-review';
+import { pdfTabUrl } from '@/shared/utils/pdf-tab';
 
 // Generated Berita Acara of one module on the review page (was components/ba-review-section):
 // signature state, tracer / CGP decisions, PDF preview, and approve / reject (/ revert for CGP).
@@ -84,6 +85,7 @@ function waitingText(ba: BaReviewItem): string | null {
                         {{ ba.officer_function_label ?? 'Petugas' }}: {{ ba.officer_signed ? (ba.officer_signer_name ?? 'Sudah TTD') : 'Belum TTD' }}
                     </v-chip>
                 </div>
+                <p v-if="reviewer === 'tracer' && canReview(ba) && ba.approve_block_reason" class="text-xs text-amber-700">{{ ba.approve_block_reason }}</p>
 
                 <div v-if="isGenerated(ba)" class="space-y-1.5 text-xs">
                     <div v-if="ba.tracer_approved_at" class="rounded-sm border border-green-100 bg-green-50 p-2 text-green-800">
@@ -111,7 +113,7 @@ function waitingText(ba: BaReviewItem): string | null {
                 <div class="flex flex-wrap items-center justify-between gap-2 border-t border-gray-100 pt-2">
                     <v-btn
                         v-if="isGenerated(ba) || ba.can_preview_and_sign"
-                        :href="ba.preview_url"
+                        :href="pdfTabUrl(ba.preview_url)"
                         target="_blank"
                         rel="noopener"
                         size="small"
@@ -127,8 +129,29 @@ function waitingText(ba: BaReviewItem): string | null {
 
                     <div v-if="isGenerated(ba)" class="flex items-center gap-2">
                         <template v-if="canReview(ba)">
-                            <v-btn size="small" color="success" variant="flat" @click="emit('review', ba, 'approve')">✅ Approve BA</v-btn>
-                            <v-btn size="small" color="error" variant="flat" @click="emit('review', ba, 'reject')">❌ Reject BA</v-btn>
+                            <!-- Tracer approves or rejects only once the customer and the field officer have signed. -->
+                            <v-btn
+                                v-if="reviewer === 'tracer' && ba.approve_block_reason"
+                                size="small"
+                                variant="tonal"
+                                disabled
+                                :prepend-icon="mdiLock"
+                                :title="ba.approve_block_reason"
+                            >
+                                Approve BA
+                            </v-btn>
+                            <v-btn v-else size="small" color="success" variant="flat" @click="emit('review', ba, 'approve')">✅ Approve BA</v-btn>
+                            <v-btn
+                                v-if="reviewer === 'tracer' && ba.approve_block_reason"
+                                size="small"
+                                variant="tonal"
+                                disabled
+                                :prepend-icon="mdiLock"
+                                :title="ba.approve_block_reason"
+                            >
+                                Reject BA
+                            </v-btn>
+                            <v-btn v-else size="small" color="error" variant="flat" @click="emit('review', ba, 'reject')">❌ Reject BA</v-btn>
                         </template>
                         <v-btn v-else-if="reviewer === 'cgp' && ba.review_status === 'cgp_approved'" size="small" color="warning" variant="tonal" @click="emit('revert', ba)">
                             ↩️ Revert

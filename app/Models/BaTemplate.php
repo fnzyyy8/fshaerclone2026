@@ -16,6 +16,7 @@ class BaTemplate extends Model
         'ba_type',
         'docx_path',
         'pdf_path',
+        'base_pdf_path',
         'original_name',
         'size',
         'sha256',
@@ -38,10 +39,10 @@ class BaTemplate extends Model
         static::deleted(fn (BaTemplate $template) => $template->deleteFiles());
     }
 
-    /** The docx, its PDF and the sample preview, from disk. */
+    /** The docx, its PDF, the base PDF of the offline preview and the sample preview, from disk. */
     public function deleteFiles(): void
     {
-        foreach ([$this->docx_path, $this->pdf_path, $this->previewPath()] as $path) {
+        foreach (array_filter([$this->docx_path, $this->pdf_path, $this->base_pdf_path, $this->previewPath()]) as $path) {
             $absolute = storage_path('app/'.$path);
             if (is_file($absolute)) {
                 @unlink($absolute);
@@ -59,7 +60,7 @@ class BaTemplate extends Model
         return $this->belongsTo(User::class, 'uploaded_by');
     }
 
-    /** PDF filled with sample data, made on the first preview. */
+    /** Sample preview cached by earlier versions; still removed with the template. */
     public function previewPath(): string
     {
         return preg_replace('/\.pdf$/', '_preview.pdf', $this->pdf_path);

@@ -3,9 +3,11 @@ import { mdiFilePdfBox, mdiPencil } from '@mdi/js';
 import { Head, router, setLayoutProps } from '@inertiajs/vue3';
 import BaTemplateSetup from '@/domains/projects/components/BaTemplateSetup.vue';
 import type { BaTypeOption, ProjectDetail, ProjectDetailRegion, ProjectDetailSpk } from '@/domains/projects/types/project';
+import DataTable, { type DataTableColumn } from '@/shared/components/ui/DataTable.vue';
 import EmptyState from '@/shared/components/ui/EmptyState.vue';
 import PageHeader from '@/shared/components/ui/PageHeader.vue';
 import SectionCard from '@/shared/components/ui/SectionCard.vue';
+import { pdfTabUrl } from '@/shared/utils/pdf-tab';
 
 // Project detail (ProjectController::show): info, regions, SPKs and the BA templates per SPK.
 
@@ -33,6 +35,14 @@ const info = [
     { label: 'Tanggal Selesai', value: formatDate(props.project.tanggal_selesai) },
     { label: 'Calon Pelanggan', value: props.project.customers_count.toLocaleString('id-ID') },
     { label: 'Pengguna', value: props.project.users_count.toLocaleString('id-ID') },
+];
+
+const spkColumns: DataTableColumn[] = [
+    { key: 'index', label: 'No', class: 'w-12' },
+    { key: 'judul_spk', label: 'Judul SPK' },
+    { key: 'nomor_spk', label: 'Nomor SPK' },
+    { key: 'keterangan', label: 'Keterangan' },
+    { key: 'file', label: 'Dokumen', class: 'w-36 text-right' },
 ];
 </script>
 
@@ -69,21 +79,26 @@ const info = [
             </SectionCard>
         </div>
 
-        <SectionCard title="Dokumen SPK" icon="file-contract">
-            <ul v-if="spks.length" class="divide-y divide-gray-100 rounded-lg border border-gray-200">
-                <li v-for="spk in spks" :key="spk.id" class="flex items-center gap-3 p-3">
-                    <div class="min-w-0 flex-1">
-                        <div class="font-medium text-gray-900">{{ spk.judul_spk }}</div>
-                        <div class="text-xs text-gray-500">
-                            No: {{ spk.nomor_spk || '-' }}<span v-if="spk.keterangan"> · {{ spk.keterangan }}</span>
-                        </div>
-                    </div>
-                    <v-btn v-if="spk.file_url" :href="spk.file_url" target="_blank" rel="noopener" size="small" variant="tonal" :prepend-icon="mdiFilePdfBox">
+        <SectionCard title="Dokumen SPK" icon="file-contract" :description="`${spks.length} SPK`">
+            <DataTable
+                :columns="spkColumns"
+                :paginator="{ data: spks, current_page: 1, per_page: Math.max(spks.length, 1), total: spks.length }"
+                row-key="id"
+                hide-footer
+                empty-title="Belum ada SPK"
+                empty-description="Tambahkan SPK lewat tombol Edit."
+            >
+                <template #cell-index="{ index }">{{ index + 1 }}</template>
+                <template #cell-judul_spk="{ row }"><span class="font-medium text-gray-900">{{ row.judul_spk }}</span></template>
+                <template #cell-nomor_spk="{ row }">{{ row.nomor_spk || '-' }}</template>
+                <template #cell-keterangan="{ row }"><span class="text-gray-600">{{ row.keterangan || '-' }}</span></template>
+                <template #cell-file="{ row }">
+                    <v-btn v-if="row.file_url" :href="pdfTabUrl(row.file_url, row.judul_spk)" target="_blank" rel="noopener" size="small" variant="tonal" :prepend-icon="mdiFilePdfBox">
                         Lihat SPK
                     </v-btn>
-                </li>
-            </ul>
-            <EmptyState v-else icon="file-contract" title="Belum ada SPK" />
+                    <span v-else class="text-gray-400">-</span>
+                </template>
+            </DataTable>
         </SectionCard>
 
         <BaTemplateSetup :project-id="project.id" :spks="spks" :ba-types="baTypes" :deletable="baTemplateDeletable" />

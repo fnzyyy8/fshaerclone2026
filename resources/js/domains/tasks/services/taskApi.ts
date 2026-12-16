@@ -3,8 +3,9 @@ import { api } from '@/shared/utils/api';
 
 // JSON endpoints of UserTaskController.
 
-export function signTasks(ids: number[]) {
-    return api<TaskListResponse>({ method: 'post', url: '/tugas-anda/sign', data: { items: ids } });
+/** officerId: the officer a super admin chose; null signs with each module's officer. */
+export function signTasks(ids: number[], officerId: number | null = null) {
+    return api<TaskListResponse>({ method: 'post', url: '/tugas-anda/sign', data: { items: ids, officer_id: officerId } });
 }
 
 export function revokeTask(task: OfficerTask) {

@@ -13,7 +13,8 @@ use Illuminate\Support\Facades\Schema;
  *
  * - Data tables (TABLES): any column except ids, user ids and timestamps of the system.
  * - users.full_name / users.name: the officer who did the module of the BA.
- * - ttd.*: filled when signing in the field (signature images and the signer's name).
+ * - ttd.*: signature images and signer names: the customer and the officer sign in the field,
+ *   the CGP reviewer at the CGP approval of the BA (only when the template has {{ttd.cgp}}).
  */
 class BaPlaceholders
 {
@@ -26,6 +27,8 @@ class BaPlaceholders
         'pelanggan' => 'Tanda tangan pelanggan',
         'petugas' => 'Tanda tangan petugas',
         'nama_pelanggan' => 'Nama penanda tangan (pelanggan)',
+        'cgp' => 'Tanda tangan CGP',
+        'nama_cgp' => 'Nama penanda tangan (CGP)',
     ];
 
     public const FORMATS = [
@@ -68,6 +71,7 @@ class BaPlaceholders
         'users.full_name' => 'Andi Pratama',
         'users.name' => 'andi',
         'ttd.nama_pelanggan' => 'Budi Santoso',
+        'ttd.nama_cgp' => 'Rina Wulandari',
     ];
 
     private const SAMPLE_DATE = '2026-12-15';
@@ -131,7 +135,7 @@ class BaPlaceholders
     {
         [$key, $format] = array_pad(explode('|', $placeholder, 2), 2, null);
 
-        if (str_starts_with($key, 'ttd.') && $key !== 'ttd.nama_pelanggan') {
+        if (str_starts_with($key, 'ttd.') && ! str_starts_with($key, 'ttd.nama_')) {
             return '['.self::SIGNATURE_KEYS[substr($key, 4)].']';
         }
         if ($format !== null || str_contains($key, 'tanggal')) {
@@ -146,6 +150,10 @@ class BaPlaceholders
     {
         if ($value === null || $value === '') {
             return '';
+        }
+        // A month and year column (gas_in_data.awal_kalibrasi): "Desember 2026" without a format.
+        if ($format === null && is_string($value) && preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', $value)) {
+            return self::MONTHS[(int) substr($value, 5)].' '.substr($value, 0, 4);
         }
         $date = $value instanceof CarbonInterface ? $value : null;
         if ($date === null && ($format !== null || preg_match('/^\d{4}-\d{2}-\d{2}/', (string) $value))) {

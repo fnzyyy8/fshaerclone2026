@@ -22,7 +22,7 @@ class TaskPageTest extends TestCase
             ->assertInertia(fn (Assert $page) => $page
                 ->component('tasks/Index', false)
                 ->where('tasks', [])
-                ->where('hasSignature', false)
+                ->where('officerSignatures', [])
                 ->where('canCancelSignature', false)
             );
     }
@@ -37,5 +37,16 @@ class TaskPageTest extends TestCase
             ->assertOk()
             ->assertJsonPath('success', true)
             ->assertJsonPath('pending_count', 0);
+    }
+
+    public function test_a_cgp_account_has_no_tugas_anda(): void
+    {
+        $cgp = User::factory()->create();
+        $cgp->assignRole('cgp');
+
+        $this->actingAs($cgp)->get('/tugas-anda')->assertForbidden();
+        $this->actingAs($cgp)->getJson('/api/v1/tasks')->assertForbidden();
+        $this->actingAs($cgp)->get('/me')->assertInertia(fn (Assert $page) => $page
+            ->where('layout.footerNavigation', fn ($items) => collect($items)->pluck('label')->doesntContain('Tugas Anda')));
     }
 }

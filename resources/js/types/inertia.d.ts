@@ -9,6 +9,8 @@ export interface AuthUser {
     full_name: string;
     role: string | null;
     roles: string[];
+    /** Signer role (sk, sr, gas_in, cgp) without a signature in My Profile yet. */
+    needs_signature: boolean;
 }
 
 declare module '@inertiajs/core' {

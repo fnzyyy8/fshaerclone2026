@@ -130,6 +130,7 @@
                              signer_name: null,
                              signed_at: null,
                              signed_at_formatted: null,
+                             signed_on_preview: false,
                              signed_by: null,
                              image_url: null,
                              officer_signed: false,
@@ -190,6 +191,9 @@
                             <span><i class="fas fa-user mr-1"></i><span x-text="item.signer_name || customerName"></span></span>
                             <span><i class="fas fa-calendar-check mr-1"></i><span x-text="item.signed_at_formatted"></span></span>
                         </div>
+                        <p x-show="item.signed_on_preview" class="mt-1.5 w-full text-center text-[11px] text-amber-700">
+                            <i class="fas fa-mobile-screen mr-1"></i>Ditandatangani atas pratinjau offline
+                        </p>
                     </div>
                 </template>
 

@@ -5,6 +5,7 @@ import { useConfirm } from '@/shared/composables/useConfirm';
 import { useToast } from '@/shared/composables/useToast';
 import { removeSignature } from '@/shared/services/baSignatureApi';
 import type { BaSignatureStatus, BaSignatureStatusMap, BaSignerRole } from '@/shared/types/ba-signature';
+import { pdfTabUrl } from '@/shared/utils/pdf-tab';
 
 // Customer signature status of each Berita Acara, with preview / sign / cancel
 // buttons (Vue version of components/ba-signature-card.blade.php).
@@ -125,6 +126,9 @@ async function remove(type: string, role: BaSignerRole): Promise<void> {
                         <span><i class="fas fa-user mr-1"></i>{{ item.signer_name || customerName }}</span>
                         <span><i class="fas fa-calendar-check mr-1"></i>{{ item.signed_at_formatted }}</span>
                     </div>
+                    <p v-if="item.signed_on_preview" class="mt-1.5 w-full text-center text-[11px] text-amber-700">
+                        <i class="fas fa-mobile-screen mr-1"></i>Ditandatangani atas pratinjau offline
+                    </p>
                 </v-card>
                 <div v-else-if="item.can_preview_and_sign" class="rounded-lg border border-dashed border-amber-300 bg-white/80 px-3 py-4 text-center text-xs text-amber-800">
                     Belum ada tanda tangan pelanggan untuk <strong>{{ item.short_label }}</strong>.
@@ -143,19 +147,24 @@ async function remove(type: string, role: BaSignerRole): Promise<void> {
                         <strong>{{ officerLabel(item) }}</strong>:
                         {{ item.officer_signed ? `${item.officer_signer_name} (${item.officer_signed_at_formatted || '-'})` : 'Menunggu TTD petugas' }}
                     </span>
+                    <!-- The officer signs in Tugas Anda (one page for all their documents): link there instead of a dead end. -->
+                    <v-btn v-if="!item.officer_signed && item.can_preview_and_sign" href="/tugas-anda" size="small" color="primary" variant="tonal" class="shrink-0">
+                        <i class="fas fa-signature mr-1"></i>TTD di Tugas Anda
+                    </v-btn>
                     <v-btn v-if="canCancel && item.officer_signed" :disabled="busy[`${type}:petugas`]" @click="remove(type, 'petugas')" size="small" color="error" variant="outlined" class="shrink-0">
                         <i class="fas fa-ban"></i>Batalkan TTD Pembuat
                     </v-btn>
                 </div>
 
-                <div v-if="item.signed && item.review" class="rounded-lg border px-3 py-2 text-xs" :class="reviewClass[item.review.review_status]">
+                <!-- Review starts only once the officer signed too (BaSignatureService::submitModuleWhenFullySigned). -->
+                <div v-if="item.signed && item.review && (!item.is_officer_signable || item.officer_signed)" class="rounded-lg border px-3 py-2 text-xs" :class="reviewClass[item.review.review_status]">
                     <span class="font-semibold">Review BA: {{ item.review.status_label }}</span>
                     <div v-if="item.review.review_status === 'tracer_rejected' && item.review.tracer_notes" class="mt-1 text-[11px] text-red-700">Alasan Tracer: {{ item.review.tracer_notes }}</div>
                     <div v-if="item.review.review_status === 'cgp_rejected' && item.review.cgp_notes" class="mt-1 text-[11px] text-red-700">Alasan CGP: {{ item.review.cgp_notes }}</div>
                 </div>
 
                 <div class="flex flex-wrap items-center justify-end gap-2">
-                    <v-btn v-if="item.can_preview_and_sign || item.signed" :href="item.preview_url" target="_blank" rel="noopener" size="small" color="primary" variant="outlined">
+                    <v-btn v-if="item.can_preview_and_sign || item.signed" :href="pdfTabUrl(item.preview_url)" target="_blank" rel="noopener" size="small" color="primary" variant="outlined">
                         <i class="fas fa-eye"></i>Preview BA
                     </v-btn>
                     <v-btn v-if="canCancel && item.signed" :disabled="busy[`${type}:pelanggan`] || item.officer_signed" :title="item.officer_signed ? `Batalkan TTD ${officerLabel(item)} terlebih dahulu` : 'Batalkan Tanda Tangan Pelanggan'" @click="remove(type, 'pelanggan')" size="small" color="error" variant="outlined">

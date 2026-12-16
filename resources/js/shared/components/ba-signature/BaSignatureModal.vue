@@ -6,6 +6,7 @@ import BaseModal from '@/shared/components/ui/BaseModal.vue';
 import { useBaSignature } from '@/shared/composables/useBaSignature';
 import { useToast } from '@/shared/composables/useToast';
 import { defaultPreviewUrl, saveSignature } from '@/shared/services/baSignatureApi';
+import { pdfTabUrl } from '@/shared/utils/pdf-tab';
 
 // Two steps: 1) the customer reads the BA (PDF preview), 2) the customer signs.
 // Opened through useBaSignature().open(); mounted once in AppLayout.
@@ -94,7 +95,7 @@ const pillColor = (active: boolean, done: boolean) => (active ? 'primary' : done
                 <v-chip size="small" :color="pillColor(step === 1, step === 2)" :variant="step === 1 ? 'flat' : 'tonal'" @click="step = 1">1 · Preview Dokumen</v-chip>
                 <i class="fas fa-chevron-right text-gray-400"></i>
                 <v-chip size="small" :color="pillColor(step === 2, false)" :variant="step === 2 ? 'flat' : 'tonal'" @click="goToSign">2 · Tanda Tangan</v-chip>
-                <a v-if="previewUrl" :href="previewUrl" target="_blank" rel="noopener" class="ml-auto inline-flex items-center gap-1.5 text-aergas-navy hover:underline">
+                <a v-if="previewUrl" :href="pdfTabUrl(previewUrl, label)" target="_blank" rel="noopener" class="ml-auto inline-flex items-center gap-1.5 text-aergas-navy hover:underline">
                     <i class="fas fa-external-link-alt"></i><span class="hidden sm:inline">Buka di Tab Baru</span>
                 </a>
             </div>

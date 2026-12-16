@@ -108,7 +108,8 @@ Route::middleware(['auth', 'user.active'])->group(function () {
     });
 
     // Tugas Anda Module (Officer Signing: Dibuat oleh & Pelaksana Tugas)
-    Route::prefix('tugas-anda')->name('tasks.')->group(function () {
+    // Not for CGP reviewers (User::hasOfficerTasks); the sidebar hides it for them too.
+    Route::prefix('tugas-anda')->name('tasks.')->middleware('officer.tasks')->group(function () {
         Route::get('/', [UserTaskController::class, 'index'])->name('index');
         Route::post('/sign', [UserTaskController::class, 'sign'])->name('sign');
         Route::get('/preview/{customer}/{baType}', [UserTaskController::class, 'preview'])->name('preview');

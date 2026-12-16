@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Models\CalonPelanggan;
 use App\Models\IsometricDrawing;
 use App\Models\SrData;
+use App\Services\ModuleOfficerService;
 use App\Services\ModuleRecordService;
 use App\Services\PhotoApprovalService;
 use Illuminate\Http\Request;
@@ -112,7 +113,7 @@ class SrDataController extends Controller
         return view('sr.show', compact('sr', 'isometricDrawing'));
     }
 
-    public function store(Request $r)
+    public function store(Request $r, ModuleOfficerService $officers)
     {
         // Use smart lookup to find the actual ID in DB (e.g. "308" instead of forcing "00000308")
         // This matches frontend validateReff logic
@@ -151,6 +152,7 @@ class SrDataController extends Controller
             ],
             'tanggal_pemasangan' => ['required', 'date', 'before_or_equal:'.SrData::latestWorkDate()],
             'notes' => ['nullable', 'string'],
+            'isometric_source' => ['nullable', Rule::in(array_keys(SrData::ISO_SOURCES))],
         ], $materialRules), [
             'reff_id_pelanggan.unique' => 'SR untuk reff_id ini sudah ada. Tidak boleh membuat SR duplikat.',
             'nama_operator.required' => 'Nama operator wajib diisi.',
@@ -174,8 +176,15 @@ class SrDataController extends Controller
         }
 
         $data = $v->validated();
+
+        // The creator is the officer; only a super admin may name another account of the project.
+        $officer = $officers->resolve($r->user(), (string) $data['reff_id_pelanggan'], $r->input('created_by'));
+        if (is_string($officer)) {
+            return response()->json(['success' => false, 'message' => $officer, 'errors' => ['created_by' => [$officer]]], 422);
+        }
+
         $data['status'] = SrData::STATUS_DRAFT;
-        $data['created_by'] = Auth::id();
+        $data['created_by'] = $officer;
         $data['updated_by'] = Auth::id();
 
         $sr = SrData::create($data);
@@ -184,7 +193,7 @@ class SrDataController extends Controller
         return response()->json(['success' => true, 'data' => $sr], 201);
     }
 
-    public function update(Request $r, SrData $sr)
+    public function update(Request $r, SrData $sr, ModuleOfficerService $officers)
     {
         // Status and signed BA (BaseModuleModel::editBlockReason).
         if ($reason = $sr->editBlockReason()) {
@@ -200,15 +209,22 @@ class SrDataController extends Controller
         $v = Validator::make($r->all(), array_merge([
             'tanggal_pemasangan' => ['required', 'date', 'before_or_equal:'.SrData::latestWorkDate()],
             'notes' => ['nullable', 'string'],
-            'created_by' => ['nullable', 'integer', 'exists:users,id'],
+            'isometric_source' => ['sometimes', 'nullable', Rule::in(array_keys(SrData::ISO_SOURCES))],
         ], $materialRules), ['nama_operator.required' => 'Nama operator wajib diisi.']);
 
         if ($v->fails()) {
             return response()->json(['success' => false, 'errors' => $v->errors()], 422);
         }
 
+        // Kept as is unless a super admin picks another account of the customer's project.
+        $officer = $officers->resolve($r->user(), $sr->reff_id_pelanggan, $r->input('created_by'), $sr->created_by);
+        if (is_string($officer)) {
+            return response()->json(['success' => false, 'message' => $officer, 'errors' => ['created_by' => [$officer]]], 422);
+        }
+
         $old = $sr->getOriginal();
         $sr->fill($v->validated());
+        $sr->created_by = $officer;
         $sr->updated_by = Auth::id();
         $sr->save();
 
@@ -219,6 +235,10 @@ class SrDataController extends Controller
 
     public function destroy(SrData $sr, ModuleRecordService $records)
     {
+        if ($reason = $records->deleteBlockReason($sr)) {
+            return response()->json(['success' => false, 'message' => $reason], 422);
+        }
+
         try {
             $deletedFolders = $records->delete($sr);
 
@@ -280,7 +300,7 @@ class SrDataController extends Controller
         }
 
         $v = Validator::make($r->all(), [
-            'file' => ['required', 'file', 'mimes:jpg,jpeg,png,webp,pdf', 'max:35840'],
+            'file' => ['required', 'file', 'mimes:'.$sr->uploadMimes((string) $r->input('slot_type')), 'max:35840'],
             'slot_type' => ['required', 'string', 'max:100'],
         ]);
 
@@ -326,7 +346,7 @@ class SrDataController extends Controller
         }
 
         $v = Validator::make($r->all(), [
-            'file' => ['required', 'file', 'mimes:jpg,jpeg,png,webp,pdf', 'max:35840'],
+            'file' => ['required', 'file', 'mimes:'.$sr->uploadMimes((string) $r->input('slot_type')), 'max:35840'],
             'slot_type' => ['required', 'string', 'max:100'],
         ]);
         if ($v->fails()) {

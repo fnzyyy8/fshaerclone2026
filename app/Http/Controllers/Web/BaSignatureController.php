@@ -5,12 +5,9 @@ namespace App\Http\Controllers\Web;
 use App\Http\Controllers\Controller;
 use App\Models\BaSignature;
 use App\Models\CalonPelanggan;
-use App\Models\GasInData;
-use App\Models\SrData;
 use App\Services\BaSignatureService;
-use App\Services\BaTemplateService;
-use App\Services\BeritaAcaraService;
-use App\Services\PdfTemplateService;
+use App\Services\CustomerDocumentService;
+use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
@@ -37,7 +34,7 @@ class BaSignatureController extends Controller
 
         $statuses = $this->signatureService->getStatusForCustomer(
             $customer->reff_id_pelanggan,
-            $allowedBaTypes
+            $this->signatureService->withoutScannedIsometrics($customer->reff_id_pelanggan, $allowedBaTypes)
         );
 
         return response()->json([
@@ -87,9 +84,19 @@ class BaSignatureController extends Controller
             'signature' => ['required', 'string'],
             'signer_name' => ['nullable', 'string', 'max:150'],
             'signer_role' => ['nullable', 'string', 'in:pelanggan,petugas,instalatur'],
+            // Sent by the app when the signature was made offline and is uploaded later.
+            'signed_at' => ['nullable', 'date'],
+            // Sent by the app when the customer read the offline preview, not the official BA.
+            'signed_on_preview' => ['nullable', 'boolean'],
         ], [
             'signature.required' => 'Tanda tangan wajib diisi.',
         ]);
+
+        // Trust the phone's time only within the last 30 days (a wrong clock falls back to now).
+        $signedAt = isset($validated['signed_at']) ? Carbon::parse($validated['signed_at']) : null;
+        if ($signedAt && ($signedAt->isFuture() || $signedAt->lt(now()->subDays(30)))) {
+            $signedAt = null;
+        }
 
         $signerRole = $validated['signer_role'] ?? BaSignature::ROLE_PELANGGAN;
 
@@ -126,7 +133,9 @@ class BaSignatureController extends Controller
                 signerRole: $signerRole,
                 userId: $request->user()?->id,
                 ipAddress: $request->ip(),
-                userAgent: $request->userAgent()
+                userAgent: $request->userAgent(),
+                signedAt: $signedAt,
+                onPreview: (bool) ($validated['signed_on_preview'] ?? false),
             );
 
             $statuses = $this->signatureService->getStatusForCustomer(
@@ -234,9 +243,7 @@ class BaSignatureController extends Controller
         Request $request,
         CalonPelanggan $customer,
         string $baType,
-        BeritaAcaraService $beritaAcaraService,
-        PdfTemplateService $pdfTemplateService,
-        BaTemplateService $baTemplates,
+        CustomerDocumentService $documents,
     ) {
         $this->authorizeBaType($request, $baType);
 
@@ -255,110 +262,9 @@ class BaSignatureController extends Controller
                 ->with('error', $reason);
         }
 
-        // Berita Acara come from the Word template uploaded on the project page; isometric
-        // drawings are still generated below. ?download=1 sends the PDF as a file.
-        if (! in_array($baType, [BaSignature::ISO_SK, BaSignature::ISO_SR], true)) {
-            $template = $baTemplates->templateFor($customer, $baType);
-            if (! $template) {
-                $message = $baTemplates->missingMessage($customer, $baType);
-
-                return $request->expectsJson()
-                    ? response()->json(['success' => false, 'missing_template' => true, 'message' => $message], 409)
-                    : back()->with('error', $message);
-            }
-
-            try {
-                $pdf = $baTemplates->render($template, $customer, $empty);
-            } catch (\Throwable $e) {
-                report($e);
-                $message = 'Berita Acara gagal dibuat dari template. Coba lagi beberapa saat.';
-
-                return $request->expectsJson()
-                    ? response()->json(['success' => false, 'message' => $message], 503)
-                    : back()->with('error', $message);
-            }
-
-            $filename = sprintf('%s_%s.pdf', BaSignature::shortLabelFor($baType), $customer->reff_id_pelanggan);
-
-            return response($pdf, 200, [
-                'Content-Type' => 'application/pdf',
-                'Content-Disposition' => ($request->boolean('download') ? 'attachment' : 'inline').'; filename="'.str_replace(' ', '_', $filename).'"',
-                'Cache-Control' => 'no-store, no-cache, must-revalidate, max-age=0',
-                // Placeholders without data, shown as a reminder by PdfPagesViewer.
-                'X-Document-Empty-Fields' => rawurlencode(json_encode($empty)),
-            ]);
-        }
-
-        if ($baType === BaSignature::BA_SK) {
-            $sk = $customer->skData;
-            if ($sk) {
-                $result = $beritaAcaraService->generateSkBeritaAcara($sk, false);
-                if ($result['success']) {
-                    return $result['pdf']->stream($result['filename']);
-                }
-            }
-
-            $result = $pdfTemplateService->generateBaSk($customer, false);
-            if (! $result['success']) {
-                abort(422, $result['message'] ?? 'Gagal memuat preview BA SK.');
-            }
-
-            return response()->file($result['path'], [
-                'Content-Type' => 'application/pdf',
-                'Content-Disposition' => 'inline; filename="'.$result['filename'].'"',
-                'Cache-Control' => 'no-store, no-cache, must-revalidate, max-age=0',
-            ])->deleteFileAfterSend(true);
-        }
-
-        if ($baType === BaSignature::BA_MGRT) {
-            $result = $pdfTemplateService->generateBaMgrt($customer, false);
-            if (! $result['success']) {
-                abort(422, $result['message'] ?? 'Gagal memuat preview BA MGRT.');
-            }
-
-            return response()->file($result['path'], [
-                'Content-Type' => 'application/pdf',
-                'Content-Disposition' => 'inline; filename="'.$result['filename'].'"',
-                'Cache-Control' => 'no-store, no-cache, must-revalidate, max-age=0',
-            ])->deleteFileAfterSend(true);
-        }
-
-        if ($baType === BaSignature::BA_SR) {
-            $sr = $customer->srData ?? tap(new SrData([
-                'reff_id_pelanggan' => $customer->reff_id_pelanggan,
-                'tanggal_pemasangan' => now(),
-            ]), fn (SrData $m) => $m->setRelation('calonPelanggan', $customer));
-
-            $result = $beritaAcaraService->generateSrBeritaAcara($sr, false);
-            if (! $result['success']) {
-                abort(422, $result['message'] ?? 'Gagal memuat preview BA SR.');
-            }
-
-            return $result['pdf']->stream($result['filename']);
-        }
-
-        if ($baType === BaSignature::BA_GAS_IN) {
-            $gasIn = $customer->gasInData ?? tap(new GasInData([
-                'reff_id_pelanggan' => $customer->reff_id_pelanggan,
-                'tanggal_gas_in' => now(),
-                'status' => 'draft',
-            ]), fn (GasInData $m) => $m->setRelation('calonPelanggan', $customer));
-
-            $result = $beritaAcaraService->generateGasInBeritaAcara($gasIn, false);
-            if (! $result['success']) {
-                abort(422, $result['message'] ?? 'Gagal memuat preview BA Gas In.');
-            }
-
-            return $result['pdf']->stream($result['filename']);
-        }
-
-        if (in_array($baType, [BaSignature::ISO_SK, BaSignature::ISO_SR], true)) {
-            $isoModule = $baType === BaSignature::ISO_SK ? 'sk' : 'sr';
-
-            return app(IsometricDrawingController::class)->pdf($request, $customer->reff_id_pelanggan, $isoModule);
-        }
-
-        abort(404, 'Preview untuk jenis Berita Acara ini belum tersedia.');
+        // Berita Acara come from the project's Word template, isometric sheets from the drawing.
+        // ?download=1 sends the PDF as a file.
+        return $documents->response($request, $customer, $baType);
     }
 
     protected function authorizeBaType(Request $request, string $baType): void

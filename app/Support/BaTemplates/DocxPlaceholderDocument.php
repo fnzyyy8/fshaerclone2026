@@ -25,6 +25,11 @@ class DocxPlaceholderDocument
     /** Stands in the text for the n-th image until the run is split around it. */
     private const IMAGE_MARK = '/\x{E000}(\d+)\x{E001}/u';
 
+    /** Stands in for a placeholder in the base PDF of the offline preview (fillMarkers). */
+    public const MARKER_FORMAT = 'QZ%04dQZ';
+
+    public const MARKER_PATTERN = '/QZ\d{4}QZ/';
+
     private const REL_IMAGE = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships/image';
 
     /**
@@ -74,6 +79,91 @@ class DocxPlaceholderDocument
 
             return $changed;
         });
+    }
+
+    /**
+     * Copies the docx to $targetPath with every placeholder occurrence replaced by a unique
+     * marker (QZ0001QZ, QZ0002QZ, ... in document order) in white: invisible in the PDF but
+     * taking room and readable by PdfFieldLocator, so the base PDF of the offline preview
+     * keeps the layout and the positions of the placeholders are known.
+     *
+     * @return array<string, string> marker => normalised placeholder
+     */
+    public static function fillMarkers(string $docxPath, string $targetPath): array
+    {
+        $markers = [];
+        self::fill($docxPath, $targetPath, function (string $placeholder) use (&$markers) {
+            $marker = sprintf(self::MARKER_FORMAT, count($markers) + 1);
+            $markers[$marker] = $placeholder;
+
+            return $marker;
+        });
+
+        self::eachPart($targetPath, true, function (DOMDocument $dom) {
+            $xpath = new DOMXPath($dom);
+            $xpath->registerNamespace('w', self::W);
+            $changed = false;
+            foreach (iterator_to_array($xpath->query('//w:t')) as $t) {
+                while (preg_match(self::MARKER_PATTERN, $t->textContent, $match, PREG_OFFSET_CAPTURE)) {
+                    $t = self::splitWhite($dom, $xpath, $t, $match[0][1], strlen($match[0][0]));
+                    $changed = true;
+                }
+            }
+
+            return $changed;
+        });
+
+        return $markers;
+    }
+
+    /**
+     * Splits the run of $t around bytes [$at, $at + $length): before stays, the marker gets a
+     * run of its own in white, the rest goes to a third run. Returns the w:t of the rest.
+     */
+    private static function splitWhite(DOMDocument $dom, DOMXPath $xpath, DOMElement $t, int $at, int $length): DOMElement
+    {
+        $run = $t->parentNode;
+        $text = $t->textContent;
+        $t->textContent = substr($text, 0, $at);
+        $properties = $xpath->query('w:rPr', $run)->item(0);
+
+        $newRun = function (string $content, bool $white) use ($dom, $properties): array {
+            $r = $dom->createElementNS(self::W, 'w:r');
+            $rPr = $properties ? $properties->cloneNode(true) : $dom->createElementNS(self::W, 'w:rPr');
+            if ($white) {
+                foreach (iterator_to_array($rPr->childNodes) as $child) {
+                    if ($child instanceof DOMElement && in_array($child->localName, ['color', 'highlight', 'shd'], true)) {
+                        $rPr->removeChild($child);
+                    }
+                }
+                $color = $dom->createElementNS(self::W, 'w:color');
+                $color->setAttributeNS(self::W, 'w:val', 'FFFFFF');
+                $rPr->appendChild($color);
+            }
+            if ($rPr->hasChildNodes()) {
+                $r->appendChild($rPr);
+            }
+            $wt = $r->appendChild($dom->createElementNS(self::W, 'w:t'));
+            $wt->textContent = $content;
+            $wt->setAttributeNS('http://www.w3.org/XML/1998/namespace', 'xml:space', 'preserve');
+
+            return [$r, $wt];
+        };
+
+        [$markerRun] = $newRun(substr($text, $at, $length), true);
+        [$restRun, $restText] = $newRun(substr($text, $at + $length), false);
+        // What followed the text in its run (a tab, a break, more text) goes after the marker.
+        $following = [];
+        for ($node = $t->nextSibling; $node; $node = $node->nextSibling) {
+            $following[] = $node;
+        }
+        foreach ($following as $node) {
+            $restRun->appendChild($node);
+        }
+        $run->parentNode->insertBefore($restRun, $run->nextSibling);
+        $run->parentNode->insertBefore($markerRun, $restRun);
+
+        return $restText;
     }
 
     /**

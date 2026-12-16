@@ -4,10 +4,12 @@ namespace App\Http\Controllers\Web;
 
 use App\Helpers\ReffIdHelper;
 use App\Http\Controllers\Controller;
+use App\Models\BaSignature;
 use App\Models\CalonPelanggan;
 use App\Models\IsometricDrawing;
 use App\Models\SkData;
-use App\Services\BeritaAcaraService;
+use App\Services\CustomerDocumentService;
+use App\Services\ModuleOfficerService;
 use App\Services\ModuleRecordService;
 use App\Services\PhotoApprovalService;
 use Illuminate\Http\Request;
@@ -126,7 +128,7 @@ class SkDataController extends Controller
         return view('sk.show', compact('sk', 'isometricDrawing'));
     }
 
-    public function store(Request $r)
+    public function store(Request $r, ModuleOfficerService $officers)
     {
         // Use smart lookup to find the actual ID in DB (e.g. "308" instead of forcing "00000308")
         // This matches frontend validateReff logic
@@ -161,6 +163,7 @@ class SkDataController extends Controller
             ],
             'tanggal_instalasi' => ['required', 'date', 'before_or_equal:'.SkData::latestWorkDate()],
             'notes' => ['nullable', 'string'],
+            'isometric_source' => ['nullable', Rule::in(array_keys(SkData::ISO_SOURCES))],
         ], $materialRules), [
             'reff_id_pelanggan.unique' => 'SK untuk reff_id ini sudah ada. Tidak boleh membuat SK duplikat.',
         ]);
@@ -183,8 +186,15 @@ class SkDataController extends Controller
         }
 
         $data = $v->validated();
+
+        // The creator is the officer; only a super admin may name another account of the project.
+        $officer = $officers->resolve($r->user(), (string) $data['reff_id_pelanggan'], $r->input('created_by'));
+        if (is_string($officer)) {
+            return response()->json(['success' => false, 'message' => $officer, 'errors' => ['created_by' => [$officer]]], 422);
+        }
+
         $data['status'] = SkData::STATUS_DRAFT;
-        $data['created_by'] = Auth::id();
+        $data['created_by'] = $officer;
         $data['updated_by'] = Auth::id();
 
         $sk = SkData::create($data);
@@ -193,7 +203,7 @@ class SkDataController extends Controller
         return response()->json(['success' => true, 'data' => $sk], 201);
     }
 
-    public function update(Request $r, SkData $sk)
+    public function update(Request $r, SkData $sk, ModuleOfficerService $officers)
     {
         // Status and signed BA (BaseModuleModel::editBlockReason).
         if ($reason = $sk->editBlockReason()) {
@@ -205,15 +215,22 @@ class SkDataController extends Controller
         $v = Validator::make($r->all(), array_merge([
             'tanggal_instalasi' => ['required', 'date', 'before_or_equal:'.SkData::latestWorkDate()],
             'notes' => ['nullable', 'string'],
-            'created_by' => ['nullable', 'integer', 'exists:users,id'],
+            'isometric_source' => ['sometimes', 'nullable', Rule::in(array_keys(SkData::ISO_SOURCES))],
         ], $materialRules));
 
         if ($v->fails()) {
             return response()->json(['success' => false, 'errors' => $v->errors()], 422);
         }
 
+        // Kept as is unless a super admin picks another account of the customer's project.
+        $officer = $officers->resolve($r->user(), $sk->reff_id_pelanggan, $r->input('created_by'), $sk->created_by);
+        if (is_string($officer)) {
+            return response()->json(['success' => false, 'message' => $officer, 'errors' => ['created_by' => [$officer]]], 422);
+        }
+
         $old = $sk->getOriginal();
         $sk->fill($v->validated());
+        $sk->created_by = $officer;
         $sk->updated_by = Auth::id();
         $sk->save();
 
@@ -224,6 +241,10 @@ class SkDataController extends Controller
 
     public function destroy(SkData $sk, ModuleRecordService $records)
     {
+        if ($reason = $records->deleteBlockReason($sk)) {
+            return response()->json(['success' => false, 'message' => $reason], 422);
+        }
+
         try {
             $deletedFolders = $records->delete($sk);
 
@@ -285,7 +306,7 @@ class SkDataController extends Controller
         }
 
         $v = Validator::make($r->all(), [
-            'file' => ['required', 'file', 'mimes:jpg,jpeg,png,webp,pdf', 'max:35840'],
+            'file' => ['required', 'file', 'mimes:'.$sk->uploadMimes((string) $r->input('slot_type')), 'max:35840'],
             'slot_type' => ['required', 'string', 'max:100'],
         ]);
         if ($v->fails()) {
@@ -350,7 +371,7 @@ class SkDataController extends Controller
         ]);
 
         $v = Validator::make($r->all(), [
-            'file' => ['required', 'file', 'mimes:jpg,jpeg,png,webp,pdf', 'max:35840'],
+            'file' => ['required', 'file', 'mimes:'.$sk->uploadMimes((string) $r->input('slot_type')), 'max:35840'],
             'slot_type' => ['required', 'string', 'max:100'],
         ]);
 
@@ -571,33 +592,6 @@ class SkDataController extends Controller
         return response()->json(['success' => true, 'data' => $sk]);
     }
 
-    public function generateBeritaAcara(SkData $sk, BeritaAcaraService $beritaAcaraService)
-    {
-        try {
-            $result = $beritaAcaraService->generateSkBeritaAcara($sk);
-
-            if (! $result['success']) {
-                return response()->json([
-                    'success' => false,
-                    'message' => $result['message'],
-                ], 422);
-            }
-
-            return $result['pdf']->download($result['filename']);
-
-        } catch (\Exception $e) {
-            Log::error('Generate SK Berita Acara failed', [
-                'sk_id' => $sk->id,
-                'error' => $e->getMessage(),
-            ]);
-
-            return response()->json([
-                'success' => false,
-                'message' => 'Gagal generate Berita Acara: '.$e->getMessage(),
-            ], 500);
-        }
-    }
-
     private function recalcSkStatus(SkData $sk): void
     {
         try {
@@ -714,7 +708,7 @@ class SkDataController extends Controller
 
             // Check each slot - missing photos + corrupt photos
             foreach ($cfgSlots as $slotKey => $slotConfig) {
-                $isRequired = $slotConfig['required'] ?? false;
+                $isRequired = $sk->isSlotRequired($slotKey, (array) $slotConfig);
                 $label = $slotConfig['label'] ?? $slotKey;
                 $photo = $uploadedPhotos->get($slotKey);
 
@@ -851,5 +845,13 @@ class SkDataController extends Controller
         ];
 
         return $labels[$fieldName] ?? ucwords(str_replace('_', ' ', $fieldName));
+    }
+
+    /** BA SK of the record, from the project's Word template (CustomerDocumentService). */
+    public function generateBeritaAcara(Request $request, SkData $sk, CustomerDocumentService $documents)
+    {
+        $request->query->set('download', '1');
+
+        return $documents->response($request, $sk->calonPelanggan, BaSignature::BA_SK);
     }
 }

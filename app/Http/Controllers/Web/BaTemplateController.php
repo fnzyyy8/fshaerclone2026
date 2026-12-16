@@ -10,6 +10,7 @@ use App\Models\Project;
 use App\Models\ProjectSpk;
 use App\Services\BaTemplateService;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Response;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Throwable;
 
@@ -40,7 +41,7 @@ class BaTemplateController extends Controller
     }
 
     /** The template filled with sample data, as PDF in the browser. */
-    public function preview(Project $project, BaTemplate $template): BinaryFileResponse|RedirectResponse
+    public function preview(Project $project, BaTemplate $template): Response|RedirectResponse
     {
         $this->assertBelongs($project, $template);
 
@@ -52,9 +53,10 @@ class BaTemplateController extends Controller
             return back()->with('error', 'Pratinjau gagal dibuat. Coba lagi beberapa saat lagi.');
         }
 
-        return response()->file($pdf, [
+        return response($pdf, 200, [
             'Content-Type' => 'application/pdf',
             'Content-Disposition' => 'inline; filename="Contoh '.$template->original_name.'.pdf"',
+            'Cache-Control' => 'no-store, no-cache, must-revalidate, max-age=0',
         ]);
     }
 

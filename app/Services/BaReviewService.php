@@ -87,6 +87,9 @@ class BaReviewService
                 'generated_by' => $uid ?? $review->generated_by,
             ]);
 
+            // Reviewed again from the start: the CGP signs again at the new CGP approval.
+            app(BaSignatureService::class)->removeCgpSignature($reffId, $baType);
+
             $this->clearModuleApprovals($reffId, $module);
             $this->recalcModule($reffId, $module);
         } elseif (! $review->generated_at) {
@@ -112,6 +115,7 @@ class BaReviewService
         $deleted = BaReview::where('reff_id_pelanggan', $reffId)
             ->where('ba_type', $baType)
             ->delete();
+        app(BaSignatureService::class)->removeCgpSignature($reffId, $baType);
 
         if ($deleted && $module) {
             $this->recalcModule($reffId, $module);
@@ -158,6 +162,10 @@ class BaReviewService
 
             if (! in_array($review->review_status, [BaReview::STATUS_TRACER_PENDING, BaReview::STATUS_TRACER_REJECTED, BaReview::STATUS_CGP_REJECTED], true)) {
                 throw new Exception("Berita Acara tidak dalam status menunggu review Tracer. Status saat ini: {$review->review_status}");
+            }
+
+            if ($reason = $this->signatureBlockReason($review->reff_id_pelanggan, $review->ba_type)) {
+                throw new Exception($reason);
             }
 
             $oldStatus = $review->review_status;
@@ -207,6 +215,11 @@ class BaReviewService
 
             if (! $user->isTracer() && ! $user->isAdminLike()) {
                 throw new Exception('Unauthorized: Hanya Tracer atau Admin yang dapat menolak Berita Acara.');
+            }
+
+            // Like approving: only a complete document (signed by the customer and the field officer) is reviewed.
+            if ($reason = $this->signatureBlockReason($review->reff_id_pelanggan, $review->ba_type)) {
+                throw new Exception($reason);
             }
 
             $oldStatus = $review->review_status;
@@ -261,6 +274,12 @@ class BaReviewService
                 throw new Exception("Berita Acara belum siap untuk review CGP (harus disetujui Tracer terlebih dahulu). Status saat ini: {$review->review_status}");
             }
 
+            // A template with {{ttd.cgp}} needs the reviewer's signature: stop here without one.
+            $signatures = app(BaSignatureService::class);
+            if ($reason = $signatures->cgpSignatureBlockReason($user, $review->reff_id_pelanggan, $review->ba_type)) {
+                throw new Exception($reason);
+            }
+
             $oldStatus = $review->review_status;
             $review->update([
                 'review_status' => BaReview::STATUS_CGP_APPROVED,
@@ -269,6 +288,9 @@ class BaReviewService
                 'cgp_rejected_at' => null,
                 'cgp_notes' => $notes,
             ]);
+
+            // The CGP signature goes on the BA before the module counts as CGP approved (and is sent).
+            $signatures->signAsCgp($user, $review->reff_id_pelanggan, $review->ba_type);
 
             $this->createAuditLog($userId, 'ba_cgp_approved', BaReview::class, $review->id, $review->reff_id_pelanggan, [
                 'ba_type' => $review->ba_type,
@@ -365,6 +387,8 @@ class BaReviewService
                 'cgp_notes' => 'Reverted: '.$reason,
             ]);
 
+            app(BaSignatureService::class)->removeCgpSignature($review->reff_id_pelanggan, $review->ba_type);
+
             $this->createAuditLog($userId, 'ba_cgp_reverted', BaReview::class, $review->id, $review->reff_id_pelanggan, [
                 'ba_type' => $review->ba_type,
                 'module' => $review->module_name,
@@ -403,11 +427,35 @@ class BaReviewService
 
         $approvedIds = [];
         foreach ($pending as $review) {
+            // Not signed by the customer and the field officer yet: it stays waiting for the tracer.
+            if ($this->signatureBlockReason($review->reff_id_pelanggan, $review->ba_type)) {
+                continue;
+            }
             $this->approveByTracer($review->id, $userId, $notes);
             $approvedIds[] = $review->id;
         }
 
         return $approvedIds;
+    }
+
+    /**
+     * Why the tracer cannot approve the BA yet: the customer and, when the document has one,
+     * the field officer (BaSignature::OFFICER_SIGNABLE_TYPES) must both have signed.
+     */
+    public function signatureBlockReason(string $reffId, string $baType): ?string
+    {
+        $signatures = app(BaSignatureService::class);
+        $missing = [];
+        if (! $signatures->hasSignature($reffId, $baType, BaSignature::ROLE_PELANGGAN)) {
+            $missing[] = 'pelanggan';
+        }
+        if (BaSignature::isOfficerSignable($baType) && ! $signatures->hasSignature($reffId, $baType, BaSignature::ROLE_PETUGAS)) {
+            $missing[] = 'petugas lapangan ('.BaSignature::officerFunctionLabel($baType).')';
+        }
+
+        return $missing === []
+            ? null
+            : BaSignature::shortLabelFor($baType).' belum bisa di-approve atau ditolak: menunggu tanda tangan '.implode(' dan ', $missing).'.';
     }
 
     /**
@@ -508,6 +556,10 @@ class BaReviewService
                 ->keyBy('ba_type')
             : collect();
 
+        // Isometric BA replaced by an uploaded drawing / scan: no digital signature, nothing to review.
+        $isoTypes = [BaSignature::ISO_SK, BaSignature::ISO_SR];
+        $replacedIso = array_diff($isoTypes, $sigService->withoutScannedIsometrics($reffId, $isoTypes));
+
         foreach (BaSignature::registry() as $baType => $meta) {
             $module = $meta['module'];
             if (! isset($result[$module])) {
@@ -529,7 +581,7 @@ class BaReviewService
                 'can_preview_and_sign' => (bool) ($sigInfo['can_preview_and_sign'] ?? false),
                 'blocked_reason' => $sigInfo['blocked_reason'] ?? null,
                 'review_status' => $review?->review_status ?? 'not_generated',
-                'status_label' => $review ? $review->statusLabel() : 'Belum Di-generate / Belum TTD',
+                'status_label' => $review ? $review->statusLabel() : (in_array($baType, $replacedIso, true) ? 'Diganti gambar / scan upload' : 'Belum Di-generate / Belum TTD'),
                 'preview_url' => route('signatures.preview', ['customer' => $reffId, 'baType' => $baType]),
                 'customer_signed' => (bool) ($sigInfo['signed'] ?? false),
                 'customer_signer_name' => $sigInfo['signer_name'] ?? null,
@@ -539,6 +591,7 @@ class BaReviewService
                 'officer_signed' => (bool) ($sigInfo['officer_signed'] ?? false),
                 'officer_signer_name' => $sigInfo['officer_signer_name'] ?? null,
                 'officer_signed_at' => $sigInfo['officer_signed_at_formatted'] ?? null,
+                'approve_block_reason' => $review ? $this->signatureBlockReason($reffId, $baType) : null,
                 'generated_at' => $review?->generated_at?->format('d/m/Y H:i'),
                 'generated_by' => $review?->generatedBy?->full_name ?: $review?->generatedBy?->name,
                 'tracer_user_name' => $review?->tracerUser?->full_name ?: $review?->tracerUser?->name,

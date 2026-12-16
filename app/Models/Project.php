@@ -20,7 +20,7 @@ class Project extends Model
     protected $fillable = [
         'nama_proyek',
         'kode_proyek',
-        // Printed on the customers' BA / isometric PDFs (PdfTemplateService).
+        // Printed on the customers' BA ({{projects.*}} placeholders) and isometric PDFs.
         'area',
         'nomor_spk',
         'spk_file_path',
@@ -167,6 +167,23 @@ class Project extends Model
      * Validasi apakah kombinasi wilayah (provinsi, kota_kabupaten, kecamatan, kelurahan, padukuhan)
      * termasuk dalam cakupan wilayah proyek ini.
      */
+    /**
+     * The coverage row a customer's region falls in (Excel import): kota/kabupaten, kecamatan
+     * and kelurahan must match, provinsi only when it is given, padukuhan as in allowsRegion.
+     * Null when it is outside the coverage (or the project has none).
+     */
+    public function regionFor(?string $provinsi, ?string $kotaKabupaten, ?string $kecamatan, ?string $kelurahan, ?string $padukuhan = null): ?ProjectRegion
+    {
+        $regions = $this->relationLoaded('regions') ? $this->regions : $this->regions()->get();
+        $norm = static fn (?string $v) => mb_strtolower(trim((string) $v));
+
+        return $regions->first(fn (ProjectRegion $r) => ($norm($provinsi) === '' || $norm($r->provinsi) === $norm($provinsi))
+            && $norm($r->kota_kabupaten) === $norm($kotaKabupaten)
+            && $norm($r->kecamatan) === $norm($kecamatan)
+            && $norm($r->kelurahan) === $norm($kelurahan)
+            && (! $this->has_padukuhan_detail || $norm($r->padukuhan) === '' || $norm($r->padukuhan) === $norm($padukuhan)));
+    }
+
     public function allowsRegion(
         ?string $provinsi,
         ?string $kotaKabupaten,

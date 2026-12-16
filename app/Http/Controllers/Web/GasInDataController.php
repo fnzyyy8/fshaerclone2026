@@ -5,10 +5,12 @@ namespace App\Http\Controllers\Web;
 use App\Exports\GasInExport;
 use App\Helpers\ReffIdHelper;
 use App\Http\Controllers\Controller;
+use App\Models\BaSignature;
 use App\Models\CalonPelanggan;
 use App\Models\GasInData;
 use App\Models\PhotoApproval;
-use App\Services\BeritaAcaraService;
+use App\Services\CustomerDocumentService;
+use App\Services\ModuleOfficerService;
 use App\Services\ModuleRecordService;
 use App\Services\PhotoApprovalService;
 use Carbon\Carbon;
@@ -114,7 +116,7 @@ class GasInDataController extends Controller
         return view('gas-in.show', compact('gasIn'));
     }
 
-    public function store(Request $r)
+    public function store(Request $r, ModuleOfficerService $officers)
     {
         // Use smart lookup to find the actual ID in DB (e.g. "308" instead of forcing "00000308")
         // This matches frontend validateReff logic
@@ -147,8 +149,10 @@ class GasInDataController extends Controller
             ],
             'tanggal_gas_in' => ['required', 'date', 'before_or_equal:'.GasInData::latestWorkDate()],
             'notes' => ['nullable', 'string'],
+            ...GasInData::meterRules(),
         ], [
             'reff_id_pelanggan.unique' => 'Gas In untuk reff_id ini sudah ada. Tidak boleh membuat Gas In duplikat.',
+            ...GasInData::meterMessages(),
         ]);
 
         if ($v->fails()) {
@@ -169,8 +173,15 @@ class GasInDataController extends Controller
         }
 
         $data = $v->validated();
+
+        // The creator is the officer; only a super admin may name another account of the project.
+        $officer = $officers->resolve($r->user(), (string) $data['reff_id_pelanggan'], $r->input('created_by'));
+        if (is_string($officer)) {
+            return response()->json(['success' => false, 'message' => $officer, 'errors' => ['created_by' => [$officer]]], 422);
+        }
+
         $data['status'] = GasInData::STATUS_DRAFT;
-        $data['created_by'] = Auth::id();
+        $data['created_by'] = $officer;
         $data['updated_by'] = Auth::id();
 
         $gasIn = GasInData::create($data);
@@ -179,7 +190,7 @@ class GasInDataController extends Controller
         return response()->json(['success' => true, 'data' => $gasIn], 201);
     }
 
-    public function update(Request $r, GasInData $gasIn)
+    public function update(Request $r, GasInData $gasIn, ModuleOfficerService $officers)
     {
         // Status and signed BA (BaseModuleModel::editBlockReason).
         if ($reason = $gasIn->editBlockReason()) {
@@ -189,15 +200,22 @@ class GasInDataController extends Controller
         $v = Validator::make($r->all(), [
             'tanggal_gas_in' => ['required', 'date', 'before_or_equal:'.GasInData::latestWorkDate()],
             'notes' => ['nullable', 'string'],
-            'created_by' => ['nullable', 'integer', 'exists:users,id'],
-        ]);
+            ...GasInData::meterRules(),
+        ], GasInData::meterMessages());
 
         if ($v->fails()) {
             return response()->json(['success' => false, 'errors' => $v->errors()], 422);
         }
 
+        // Kept as is unless a super admin picks another account of the customer's project.
+        $officer = $officers->resolve($r->user(), $gasIn->reff_id_pelanggan, $r->input('created_by'), $gasIn->created_by);
+        if (is_string($officer)) {
+            return response()->json(['success' => false, 'message' => $officer, 'errors' => ['created_by' => [$officer]]], 422);
+        }
+
         $old = $gasIn->getOriginal();
         $gasIn->fill($v->validated());
+        $gasIn->created_by = $officer;
         $gasIn->updated_by = Auth::id();
         $gasIn->save();
 
@@ -208,6 +226,10 @@ class GasInDataController extends Controller
 
     public function destroy(GasInData $gasIn, ModuleRecordService $records)
     {
+        if ($reason = $records->deleteBlockReason($gasIn)) {
+            return response()->json(['success' => false, 'message' => $reason], 422);
+        }
+
         try {
             $deletedFolders = $records->delete($gasIn);
 
@@ -269,7 +291,7 @@ class GasInDataController extends Controller
         }
 
         $v = Validator::make($r->all(), [
-            'file' => ['required', 'file', 'mimes:jpg,jpeg,png,webp,pdf', 'max:35840'],
+            'file' => ['required', 'file', 'mimes:jpg,jpeg,png,webp', 'max:35840'],
             'slot_type' => ['required', 'string', 'max:100'],
         ]);
         if ($v->fails()) {
@@ -424,7 +446,7 @@ class GasInDataController extends Controller
         }
 
         $v = Validator::make($r->all(), [
-            'file' => ['required', 'file', 'mimes:jpg,jpeg,png,webp,pdf', 'max:35840'],
+            'file' => ['required', 'file', 'mimes:jpg,jpeg,png,webp', 'max:35840'],
             'slot_type' => ['required', 'string', 'max:100'],
         ]);
 
@@ -774,181 +796,6 @@ class GasInDataController extends Controller
             }
         } catch (\Throwable $e) {
             Log::error('audit-failed: '.$e->getMessage());
-        }
-    }
-
-    public function previewBeritaAcara(GasInData $gasIn, BeritaAcaraService $beritaAcaraService)
-    {
-        try {
-            $result = $beritaAcaraService->generateGasInBeritaAcara($gasIn, false);
-
-            if (! $result['success']) {
-                return response()->json([
-                    'success' => false,
-                    'message' => $result['message'],
-                ], 422);
-            }
-
-            // Stream PDF to browser instead of download
-            return $result['pdf']->stream($result['filename']);
-
-        } catch (\Exception $e) {
-            Log::error('Preview Gas In Berita Acara failed', [
-                'gas_in_id' => $gasIn->id,
-                'error' => $e->getMessage(),
-            ]);
-
-            return response()->json([
-                'success' => false,
-                'message' => 'Gagal preview Berita Acara: '.$e->getMessage(),
-            ], 500);
-        }
-    }
-
-    public function generateBeritaAcara(GasInData $gasIn, BeritaAcaraService $beritaAcaraService)
-    {
-        try {
-            $result = $beritaAcaraService->generateGasInBeritaAcara($gasIn);
-
-            if (! $result['success']) {
-                return response()->json([
-                    'success' => false,
-                    'message' => $result['message'],
-                ], 422);
-            }
-
-            return $result['pdf']->download($result['filename']);
-
-        } catch (\Exception $e) {
-            Log::error('Generate Gas In Berita Acara failed', [
-                'gas_in_id' => $gasIn->id,
-                'error' => $e->getMessage(),
-            ]);
-
-            return response()->json([
-                'success' => false,
-                'message' => 'Gagal generate Berita Acara: '.$e->getMessage(),
-            ], 500);
-        }
-    }
-
-    /**
-     * Download multiple Berita Acara as ZIP
-     */
-    public function downloadBulkBeritaAcara(Request $r, BeritaAcaraService $beritaAcaraService)
-    {
-        try {
-            // Validate request
-            $ids = $r->input('ids', []);
-
-            if (empty($ids) || ! is_array($ids)) {
-                return response()->json([
-                    'success' => false,
-                    'message' => 'Tidak ada ID yang dipilih',
-                ], 422);
-            }
-
-            // Limit to prevent timeout (max 100 files)
-            if (count($ids) > 100) {
-                return response()->json([
-                    'success' => false,
-                    'message' => 'Maksimal 100 BA dapat di-download sekaligus',
-                ], 422);
-            }
-
-            // Fetch Gas In data
-            $gasInItems = GasInData::with('calonPelanggan')
-                ->whereIn('id', $ids)
-                ->get();
-
-            if ($gasInItems->isEmpty()) {
-                return response()->json([
-                    'success' => false,
-                    'message' => 'Data tidak ditemukan',
-                ], 404);
-            }
-
-            // Create temporary directory for PDFs
-            $tempDir = storage_path('app/temp/ba_bulk_'.uniqid());
-            if (! file_exists($tempDir)) {
-                mkdir($tempDir, 0755, true);
-            }
-
-            $generatedFiles = [];
-            $errors = [];
-
-            // Generate each PDF
-            foreach ($gasInItems as $gasIn) {
-                try {
-                    $result = $beritaAcaraService->generateGasInBeritaAcara($gasIn);
-
-                    if ($result['success']) {
-                        $filename = $result['filename'];
-                        $filePath = $tempDir.'/'.$filename;
-
-                        // Save PDF to temp directory
-                        $result['pdf']->save($filePath);
-                        $generatedFiles[] = $filePath;
-                    } else {
-                        $errors[] = "BA untuk {$gasIn->reff_id_pelanggan}: {$result['message']}";
-                    }
-                } catch (\Exception $e) {
-                    $errors[] = "BA untuk {$gasIn->reff_id_pelanggan}: {$e->getMessage()}";
-                    Log::error('Failed to generate BA in bulk', [
-                        'gas_in_id' => $gasIn->id,
-                        'error' => $e->getMessage(),
-                    ]);
-                }
-            }
-
-            if (empty($generatedFiles)) {
-                // Clean up temp directory
-                $this->deleteDirectory($tempDir);
-
-                return response()->json([
-                    'success' => false,
-                    'message' => 'Tidak ada BA yang berhasil di-generate',
-                    'errors' => $errors,
-                ], 500);
-            }
-
-            // Create ZIP file
-            $zipFilename = 'Berita_Acara_Gas_In_'.date('Ymd_His').'.zip';
-            $zipPath = storage_path('app/temp/'.$zipFilename);
-
-            $zip = new \ZipArchive;
-            if ($zip->open($zipPath, \ZipArchive::CREATE | \ZipArchive::OVERWRITE) !== true) {
-                $this->deleteDirectory($tempDir);
-
-                return response()->json([
-                    'success' => false,
-                    'message' => 'Gagal membuat file ZIP',
-                ], 500);
-            }
-
-            // Add files to ZIP
-            foreach ($generatedFiles as $file) {
-                $zip->addFile($file, basename($file));
-            }
-
-            $zip->close();
-
-            // Clean up temp directory with PDFs
-            $this->deleteDirectory($tempDir);
-
-            // Return ZIP file for download
-            return response()->download($zipPath, $zipFilename)->deleteFileAfterSend(true);
-
-        } catch (\Exception $e) {
-            Log::error('Bulk BA Download failed', [
-                'error' => $e->getMessage(),
-                'trace' => $e->getTraceAsString(),
-            ]);
-
-            return response()->json([
-                'success' => false,
-                'message' => 'Terjadi kesalahan: '.$e->getMessage(),
-            ], 500);
         }
     }
 
@@ -1320,5 +1167,42 @@ class GasInDataController extends Controller
         return response($fileContent)
             ->header('Content-Type', 'image/'.$ext)
             ->header('Content-Disposition', 'attachment; filename="'.$fileName.'"');
+    }
+
+    /** BA Gas In of the record, from the project's Word template (CustomerDocumentService). */
+    public function previewBeritaAcara(Request $request, GasInData $gasIn, CustomerDocumentService $documents)
+    {
+        return $documents->response($request, $gasIn->calonPelanggan, BaSignature::BA_GAS_IN);
+    }
+
+    public function generateBeritaAcara(Request $request, GasInData $gasIn, CustomerDocumentService $documents)
+    {
+        $request->query->set('download', '1');
+
+        return $documents->response($request, $gasIn->calonPelanggan, BaSignature::BA_GAS_IN);
+    }
+
+    /** BA Gas In of up to 100 records (ids of gas_in_data) in one ZIP. */
+    public function downloadBulkBeritaAcara(Request $r, CustomerDocumentService $documents)
+    {
+        $ids = $r->input('ids', []);
+        if (! $ids || ! is_array($ids)) {
+            return response()->json(['success' => false, 'message' => 'Tidak ada ID yang dipilih'], 422);
+        }
+        if (count($ids) > 100) {
+            return response()->json(['success' => false, 'message' => 'Maksimal 100 BA dapat di-download sekaligus'], 422);
+        }
+
+        $customers = GasInData::with('calonPelanggan')->whereIn('id', $ids)->get()
+            ->pluck('calonPelanggan')->filter()->values();
+        $file = $customers->isEmpty() ? null : $documents->zip($customers, ['gas_in']);
+        if (! $file) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Tidak ada BA yang berhasil dibuat. Pastikan template BA Gas In proyeknya sudah diupload.',
+            ], 422);
+        }
+
+        return response()->download($file['path'], $file['filename'])->deleteFileAfterSend(true);
     }
 }
