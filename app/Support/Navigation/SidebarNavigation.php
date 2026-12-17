@@ -89,7 +89,7 @@ class SidebarNavigation
             $this->link('My Profile', 'user', 'auth.me', $this->is('auth.me')),
             $this->user->hasOfficerTasks()
                 ? $this->link('Tugas Anda', 'file-signature', 'tasks.index', $this->is('tasks.*'),
-                    $pendingOfficerTasks > 0 ? ['dot' => true, 'title' => "{$pendingOfficerTasks} dokumen belum ditandatangani"] : [])
+                $pendingOfficerTasks > 0 ? ['dot' => true, 'title' => "{$pendingOfficerTasks} dokumen belum ditandatangani"] : [])
                 : null,
         ]));
     }
@@ -97,7 +97,7 @@ class SidebarNavigation
     /**
      * Same semantics as User::hasAnyRole(): a super admin always passes.
      *
-     * @param  list<string>  $roles
+     * @param list<string> $roles
      */
     private function any(array $roles): bool
     {
@@ -126,7 +126,7 @@ class SidebarNavigation
     }
 
     /**
-     * @param  list<array<string, mixed>>  $children
+     * @param list<array<string, mixed>> $children
      * @return array<string, mixed>
      */
     private function group(string $label, string $icon, array $children, array $extra = []): array
@@ -157,18 +157,18 @@ class SidebarNavigation
     private function top(): array
     {
         return [
-            $this->any(['customer_inputer', 'sk', 'sr', 'gas_in' /* , 'jalur' JALUR DINONAKTIFKAN */]) && ! $this->any(['admin', 'super_admin', 'tracer', 'cgp'])
+            $this->any(['customer_inputer', 'sk', 'sr', 'gas_in' /* , 'jalur' JALUR DINONAKTIFKAN */]) && !$this->any(['admin', 'super_admin', 'tracer', 'cgp'])
                 ? $this->link('Pilih Modul', 'th-large', 'module.selector', $this->is('module.selector'))
                 : null,
 
             $this->any(['admin', 'cgp', 'tracer', 'super_admin', 'jalur'])
                 ? $this->group('Dashboard', 'chart-pie', [
-                    $this->link('Dashboard Utama', 'tachometer-alt', 'dashboard', $this->is('dashboard')),
-                    // JALUR DINONAKTIFKAN: menu Jalur disembunyikan sementara (route-nya dikomentari di routes/web.php).
-                    // $this->any(['admin', 'super_admin', 'jalur'])
-                    //     ? $this->link('Dashboard Jalur', 'chart-line', 'jalur.dashboard', $this->is('jalur.dashboard'))
-                    //     : null,
-                ])
+                $this->link('Dashboard Utama', 'tachometer-alt', 'dashboard', $this->is('dashboard')),
+                // JALUR DINONAKTIFKAN: menu Jalur disembunyikan sementara (route-nya dikomentari di routes/web.php).
+                // $this->any(['admin', 'super_admin', 'jalur'])
+                //     ? $this->link('Dashboard Jalur', 'chart-line', 'jalur.dashboard', $this->is('jalur.dashboard'))
+                //     : null,
+            ])
                 : null,
 
             $this->any(['admin', 'sk', 'sr', 'gas_in', 'cgp', 'tracer', 'super_admin', 'customer_inputer'])
@@ -275,13 +275,13 @@ class SidebarNavigation
      */
     private function management(): array
     {
-        if (! $this->any(['admin', 'super_admin'])) {
+        if (!$this->any(['admin', 'super_admin'])) {
             return [];
         }
 
         return [
             $this->heading('MANAGEMENT'),
-            $this->isSuperAdmin ? $this->link('Proyek', 'project-diagram', 'projects.index', $this->is('projects.*')) : null,
+            $this->link('Proyek', 'project-diagram', 'projects.index', $this->is('projects.*')),
             $this->group('Import Excel', 'file-excel', [
                 $this->link('Calon Pelanggan', 'users', 'imports.calon-pelanggan.form', $this->is('imports.calon-pelanggan.*')),
                 $this->link('Koordinat Calon Pelanggan', 'map-marker-alt', 'imports.coordinates.form', $this->is('imports.coordinates.*')),
@@ -297,7 +297,7 @@ class SidebarNavigation
      */
     private function system(): array
     {
-        if (! $this->any(['super_admin', 'admin'])) {
+        if (!$this->any(['super_admin', 'admin'])) {
             return [];
         }
 
@@ -312,7 +312,7 @@ class SidebarNavigation
     /**
      * Pending photo approvals, split into customer modules and jalur modules.
      *
-     * @param  list<string>  $statuses
+     * @param list<string> $statuses
      * @return array{0: int, 1: int}
      */
     private function pendingCounts(array $statuses): array
@@ -324,7 +324,7 @@ class SidebarNavigation
             ->groupBy('is_jalur')
             ->pluck('total', 'is_jalur');
 
-        return [(int) ($counts[0] ?? 0), (int) ($counts[1] ?? 0)];
+        return [(int)($counts[0] ?? 0), (int)($counts[1] ?? 0)];
     }
 
     /**

@@ -19,9 +19,9 @@ class ProjectService extends BaseService
 {
     public function __construct(private readonly ProjectRepository $projects) {}
 
-    public function paginateForAdmin(array $filters, int $perPage = 5): LengthAwarePaginator
+    public function paginateForAdmin(array $filters, int $perPage = 5, ?User $user = null): LengthAwarePaginator
     {
-        return $this->projects->paginateForAdmin($filters, $perPage);
+        return $this->projects->paginateForAdmin($filters, $perPage, $user);
     }
 
     /** @return Collection<int, Project> */

@@ -18,7 +18,7 @@ class ProjectRepository extends BaseRepository
     }
 
     /** Projects page: SPK rows, regions and counters, newest first, $perPage per page. */
-    public function paginateForAdmin(array $filters, int $perPage = 5): LengthAwarePaginator
+    public function paginateForAdmin(array $filters, int $perPage = 5, ?User $user = null): LengthAwarePaginator
     {
         $query = $this->query()
             ->select('projects.*')
@@ -27,6 +27,10 @@ class ProjectRepository extends BaseRepository
                 ->whereColumn('project_id', 'projects.id')])
             ->with(['spks', 'storageUsage'])
             ->withCount(['customers', 'users', 'jalurClusters', 'hseDailyReports']);
+
+        if ($user && ! $user->isSuperAdmin()) {
+            $query->whereIn('projects.id', $user->getProjectIds());
+        }
 
         $this->applySort($query, $filters);
 
