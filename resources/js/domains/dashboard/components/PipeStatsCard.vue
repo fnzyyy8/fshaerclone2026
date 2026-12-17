@@ -77,7 +77,7 @@ async function showExceeding(): Promise<void> {
                 <tbody>
                     <tr v-for="row in rows" :key="row.id">
                         <td>
-                            <a :href="`/sk/${row.id}`" class="font-mono font-semibold text-aergas-navy hover:underline">{{ row.reff_id }}</a>
+                            <a :href="`/sk/${row.id}`" class="font-mono font-semibold text-jars-navy hover:underline">{{ row.reff_id }}</a>
                         </td>
                         <td>
                             <div>{{ row.nama_pelanggan }}</div>

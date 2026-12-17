@@ -25,7 +25,7 @@ const place = props.task.alamat + (props.task.kelurahan && props.task.kelurahan 
                 v-model="selected"
                 type="checkbox"
                 :value="task.id"
-                class="h-4 w-4 cursor-pointer rounded border-gray-300 accent-aergas-navy"
+                class="h-4 w-4 cursor-pointer rounded border-gray-300 accent-jars-navy"
                 :aria-label="`Pilih ${task.ba_short_label} ${task.nama_pelanggan}`"
             />
             <div v-else-if="task.officer_signed" class="flex h-6 w-6 items-center justify-center rounded-full bg-emerald-100 text-emerald-600">
@@ -37,7 +37,7 @@ const place = props.task.alamat + (props.task.kelurahan && props.task.kelurahan 
         <!-- Dokumen -->
         <div class="min-w-0">
             <div class="flex flex-wrap items-center gap-1.5">
-                <span class="inline-flex items-center rounded-md bg-aergas-navy/10 px-2 py-0.5 text-xs font-bold text-aergas-navy">{{ task.ba_short_label }}</span>
+                <span class="inline-flex items-center rounded-md bg-jars-navy/10 px-2 py-0.5 text-xs font-bold text-jars-navy">{{ task.ba_short_label }}</span>
                 <span
                     class="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-semibold"
                     :class="task.function_label === 'Dibuat oleh' ? 'bg-purple-100 text-purple-800' : 'bg-teal-100 text-teal-800'"

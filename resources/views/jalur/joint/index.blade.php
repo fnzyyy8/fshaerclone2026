@@ -8,7 +8,7 @@
             <x-page-header title="Data Joint/Sambungan" subtitle="Kelola data joint/sambungan jalur pipa">
                 <x-slot:actions>
                     <a href="{{ route('jalur.joint.import.index') }}"
-                        class="inline-flex items-center gap-2 bg-aergas-navy hover:bg-aergas-navy-dark text-white px-4 py-2 text-sm font-medium rounded-lg transition-colors">
+                        class="inline-flex items-center gap-2 bg-jars-navy hover:bg-jars-navy-dark text-white px-4 py-2 text-sm font-medium rounded-lg transition-colors">
                         <i class="fas fa-file-import"></i>
                         <span>Import Excel</span>
                     </a>
@@ -27,7 +27,7 @@
                     </a>
                     <a href="{{ route('jalur.joint.import.index') }}"
                         class="w-full flex items-center gap-3 px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-100" role="menuitem">
-                        <i class="fas fa-file-import w-4 text-aergas-navy"></i>
+                        <i class="fas fa-file-import w-4 text-jars-navy"></i>
                         <span>Import Excel</span>
                     </a>
                 </x-slot:mobileActions>

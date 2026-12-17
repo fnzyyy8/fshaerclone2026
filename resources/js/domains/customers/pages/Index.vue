@@ -204,7 +204,7 @@ function exportData(): void {
                                 @update:model-value="selection.toggle(row)"/>
             </template>
             <template #cell-reff="{ row }">
-                <div class="font-mono text-sm font-semibold text-aergas-navy">{{
+                <div class="font-mono text-sm font-semibold text-jars-navy">{{
                         formatReffId(row.reff_id_pelanggan)
                     }}
                 </div>
@@ -215,7 +215,7 @@ function exportData(): void {
             <template #cell-customer="{ row }">
                 <div class="flex items-center gap-3">
                     <div
-                        class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-linear-to-br from-aergas-navy to-aergas-orange text-sm font-medium text-white">
+                        class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-linear-to-br from-jars-navy to-jars-orange text-sm font-medium text-white">
                         {{ (row.nama_pelanggan || 'U').charAt(0).toUpperCase() }}
                     </div>
                     <div>

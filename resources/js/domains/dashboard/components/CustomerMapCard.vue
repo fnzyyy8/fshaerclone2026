@@ -99,7 +99,7 @@ async function openDetail(point: StreetMapPoint): Promise<void> {
             <dl v-else-if="detail" class="grid grid-cols-3 gap-x-4 gap-y-2 text-sm">
                 <dt class="text-gray-500">Reff ID</dt>
                 <dd class="col-span-2">
-                    <a :href="`/customers/${detail.reff_id}`" class="font-mono font-semibold text-aergas-navy hover:underline">{{
+                    <a :href="`/customers/${detail.reff_id}`" class="font-mono font-semibold text-jars-navy hover:underline">{{
                         detail.reff_id
                     }}</a>
                 </dd>
@@ -127,7 +127,7 @@ async function openDetail(point: StreetMapPoint): Promise<void> {
                         :href="`https://www.google.com/maps?q=${detail.coordinates.lat},${detail.coordinates.lng}`"
                         target="_blank"
                         rel="noopener"
-                        class="ml-2 text-aergas-navy hover:underline"
+                        class="ml-2 text-jars-navy hover:underline"
                         >Buka di Google Maps</a
                     >
                 </dd>

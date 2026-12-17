@@ -8,7 +8,7 @@
 <div {{ $attributes->merge(['class' => 'relative w-full max-w-lg max-h-[90vh] flex flex-col bg-white rounded-2xl shadow-2xl overflow-hidden']) }}>
     <div class="flex items-center justify-between gap-3 px-5 py-3 bg-gray-900 text-white">
         <div class="flex items-center gap-2 min-w-0">
-            <span class="w-8 h-8 rounded-full bg-aergas-orange/15 text-aergas-orange inline-flex items-center justify-center shrink-0">
+            <span class="w-8 h-8 rounded-full bg-jars-orange/15 text-jars-orange inline-flex items-center justify-center shrink-0">
                 <i class="fas fa-bullhorn text-sm"></i>
             </span>
             <h2 class="font-semibold truncate" x-text="{{ $item }}.title || 'Pengumuman'"></h2>

@@ -16,7 +16,7 @@ class FileUploadService
     /**
      * Upload foto ke disk lokal (public).
      *
-     * Folder: aergas/{MODULE}/{reff}__{slug-nama}/
+     * Folder: jars/{MODULE}/{reff}__{slug-nama}/
      *
      * @param  string  $module  'SK' | 'SR'
      * @param  string  $fieldName  nama slot/field di modul
@@ -70,8 +70,8 @@ class FileUploadService
             }
         } else {
             // 🔧 PRIORITAS 2: pola default dari config (opsional), else fallback standar
-            // config('aergas_photos.naming.pattern'): 'reff_slot_ts' | 'reff_slot' | 'ts_reff_slot_orig'
-            $pattern = (string) data_get(config('aergas_photos'), 'naming.pattern', 'reff_slot_ts');
+            // config('jars_photos.naming.pattern'): 'reff_slot_ts' | 'reff_slot' | 'ts_reff_slot_orig'
+            $pattern = (string) data_get(config('jars_photos'), 'naming.pattern', 'reff_slot_ts');
             switch ($pattern) {
                 case 'reff_slot':            // tanpa timestamp (rawan tabrakan kalau tidak hapus yang lama)
                     $targetName = "{$reffId}_{$slotSlug}.{$ext}";
@@ -251,19 +251,19 @@ class FileUploadService
      */
     private function validateFile(UploadedFile $file): void
     {
-        // Ambil dari aergas_photos.limits dulu; fallback ke services; terakhir ke ENV/default
-        $cfgAergas = config('aergas_photos');   // pasti array/null
+        // Ambil dari jars_photos.limits dulu; fallback ke services; terakhir ke ENV/default
+        $cfgJars = config('jars_photos');   // pasti array/null
         $cfgSvc = config('services');        // pasti array/null
 
         $maxBytes = (int) (
-            data_get($cfgAergas, 'limits.max_bytes') ?:
+            data_get($cfgJars, 'limits.max_bytes') ?:
             data_get($cfgSvc, 'photo_max_size_bytes') ?:
             // Default 10MB (env() tidak dibaca di sini agar aman dengan config:cache)
             10 * 1024 * 1024
         );
 
         $allowedMimes = (array) (
-            data_get($cfgAergas, 'limits.allowed_mime_types') ?:
+            data_get($cfgJars, 'limits.allowed_mime_types') ?:
             data_get($cfgSvc, 'allowed_mime_types') ?:
             // Default aman
             ['image/jpeg', 'image/png', 'image/jpg', 'image/webp', 'application/pdf']
@@ -277,14 +277,14 @@ class FileUploadService
         }
     }
 
-    /** aergas/{MODULE}/{reff}__{slug-nama} */
+    /** jars/{MODULE}/{reff}__{slug-nama} */
     private function buildFolder(string $module, string $reffId, ?string $customerName = null): string
     {
         $module = strtoupper($module); // SK / SR
         $slug = $customerName ? Str::slug($customerName, '_') : null;
         $leaf = $slug ? "{$reffId}__{$slug}" : $reffId;
 
-        return "aergas/{$module}/{$leaf}";
+        return "jars/{$module}/{$leaf}";
     }
 
     /**

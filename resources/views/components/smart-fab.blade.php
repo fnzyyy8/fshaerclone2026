@@ -199,7 +199,7 @@
     <!-- Quick Action Button (Collapsed by default, expands on hover) -->
     <div @mouseenter="isExpanded = true"
          @mouseleave="isExpanded = false"
-         class="bg-linear-to-br from-aergas-navy to-aergas-orange shadow-lg hover:shadow-xl transition-all duration-300 rounded-l-lg cursor-pointer overflow-hidden"
+         class="bg-linear-to-br from-jars-navy to-jars-orange shadow-lg hover:shadow-xl transition-all duration-300 rounded-l-lg cursor-pointer overflow-hidden"
          @click="quickActionsOpen = !quickActionsOpen"
          :style="'width: ' + (isExpanded ? '2.5rem' : '0.5rem') + '; transition: width 0.3s ease;'">
 

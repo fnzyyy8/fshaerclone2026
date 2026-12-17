@@ -27,6 +27,10 @@ chmod -R 775 /var/www/html/storage /var/www/html/bootstrap/cache || true
 # group www-data, and config/logging.php creates them 0664.
 chgrp www-data /var/www/html/storage/logs && chmod g+s /var/www/html/storage/logs || true
 
+# storage/app is a host bind mount shared by every container. setgid keeps new files
+# there in group www-data, so the deployer user (member of www-data) can still run git.
+find /var/www/html/storage/app -type d -exec chmod g+s {} + || true
+
 if [ $# -gt 0 ]; then
     exec "$@"
 fi

@@ -7,7 +7,7 @@
     use Illuminate\Support\Str;
 
     $gasIn->loadMissing(['calonPelanggan', 'photoApprovals']);
-    $cfgSlots = (array) (config('aergas_photos.modules.GAS_IN.slots') ?? []);
+    $cfgSlots = (array) (config('jars_photos.modules.GAS_IN.slots') ?? []);
     $slotLabels = [];
     foreach ($cfgSlots as $k => $r) {
       $slotLabels[$k] = $r['label'] ?? $k;
@@ -46,7 +46,7 @@
               actionUrl: @js(route('gas-in.berita-acara', $gasIn->id)),
               openInNewTab: true
             })"
-            class="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium bg-aergas-orange text-white rounded-lg hover:bg-aergas-orange-dark transition-colors">
+            class="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium bg-jars-orange text-white rounded-lg hover:bg-jars-orange-dark transition-colors">
             <i class="fas fa-file-pdf"></i>
             <span>Generate Berita Acara</span>
           </button>
@@ -73,7 +73,7 @@
               openInNewTab: true
             })"
             class="w-full flex items-center gap-3 px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-100 text-left" role="menuitem">
-            <i class="fas fa-file-pdf w-4 text-aergas-orange"></i>
+            <i class="fas fa-file-pdf w-4 text-jars-orange"></i>
             <span>Generate Berita Acara</span>
           </button>
         @endif

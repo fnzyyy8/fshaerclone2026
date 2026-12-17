@@ -16,7 +16,7 @@
                @if($backOnclick) onclick="{{ $backOnclick }}" @endif
                title="{{ $backLabel }}"
                aria-label="{{ $backLabel }}"
-               class="mt-0.5 sm:mt-0 w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-white border border-gray-200 text-gray-600 hover:text-aergas-navy hover:border-aergas-navy/40 hover:bg-aergas-light-blue/60 inline-flex items-center justify-center shrink-0 shadow-xs transition-colors">
+               class="mt-0.5 sm:mt-0 w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-white border border-gray-200 text-gray-600 hover:text-jars-navy hover:border-jars-navy/40 hover:bg-jars-light-blue/60 inline-flex items-center justify-center shrink-0 shadow-xs transition-colors">
                 <i class="fas fa-arrow-left text-sm sm:text-base"></i>
             </a>
         @endif
@@ -62,7 +62,7 @@
                         :aria-expanded="menuOpen"
                         aria-haspopup="true"
                         class="inline-flex items-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-medium bg-white border border-gray-300 text-gray-700 rounded-xl shadow-xs hover:bg-gray-50 transition-colors">
-                    <i class="fas fa-ellipsis-v text-aergas-navy"></i>
+                    <i class="fas fa-ellipsis-v text-jars-navy"></i>
                     <span>{{ $menuLabel }}</span>
                     <i class="fas fa-chevron-down text-[10px] text-gray-400 transition-transform" :class="menuOpen ? 'rotate-180' : ''"></i>
                 </button>

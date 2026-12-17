@@ -69,8 +69,8 @@ chmod +x "$BIN"/*
 
 cat > "$WORK/.env" <<'EOF'
 APP_NAME=x
-DB_DATABASE=aergas_prod
-DB_USERNAME=aergas
+DB_DATABASE=jars_prod
+DB_USERNAME=jars
 DB_PASSWORD="p@ss w0rd"
 MONITORING_TELEGRAM_BOT_TOKEN="123:s3cret-token"
 MONITORING_TELEGRAM_CHAT_ID=555
@@ -152,9 +152,9 @@ reset
 sed -i '/^DB_DATABASE=/d' "$ENV_FILE"
 run
 check "missing DB settings: exit 1, alert" '[ "$(rc)" -eq 1 ] && grep -q "DB_DATABASE/DB_USERNAME" "$SENT"'
-echo 'DB_DATABASE=aergas_prod' >> "$ENV_FILE"
+echo 'DB_DATABASE=jars_prod' >> "$ENV_FILE"
 
-# --- another app's database, Telegram from the aergas .env ---------------
+# --- another app's database, Telegram from the jars .env ---------------
 # The other .env has its own (business) Telegram chat: it must not be used.
 cat > "$WORK/jargas.env" <<'EOF'
 DB_DATABASE=jargas_database

@@ -113,7 +113,7 @@ const isSuperAdmin = computed(() => usePage().props.auth.user?.roles.includes('s
                       class="font-semibold text-gray-900 hover:text-aergas-navy hover:underline">{{ row.nama_proyek }}
                 </Link>
                 <div class="mt-0.5 text-xs text-gray-500">
-                    <span class="font-mono font-medium text-aergas-navy">{{ row.kode_proyek }}</span>
+                    <span class="font-mono font-medium text-jars-navy">{{ row.kode_proyek }}</span>
                     <span v-if="row.area"> - {{ row.area }}</span>
                 </div>
             </template>

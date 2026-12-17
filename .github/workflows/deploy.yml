@@ -32,7 +32,7 @@ jobs:
         image: mysql:8.4
         env:
           MYSQL_ROOT_PASSWORD: root
-          MYSQL_DATABASE: aergas_testing
+          MYSQL_DATABASE: jars_testing
         ports:
           - 3306:3306
         options: >-
@@ -247,7 +247,7 @@ jobs:
           command_timeout: 15m
           script: |
             set -e
-            cd /var/www/aergas
+            cd /var/www/jars
             git config core.fileMode false
             git fetch --quiet origin main
             git reset --hard "$DEPLOY_SHA"

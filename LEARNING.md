@@ -1,4 +1,4 @@
-# Catatan Belajar — aergas + jars-mobile
+# Catatan Belajar — jars + jars-mobile
 
 Roadmap dan progres belajar. Dibaca Claude setiap awal sesi (lihat [CLAUDE.md](CLAUDE.md)).
 Status: ⬜ belum · 🟡 sedang · ✅ selesai
@@ -67,7 +67,7 @@ Dicari dengan: nama class yang tidak dirujuk file lain (`grep -rlw`), view Blade
 | D4 | Bukti: `view:cache`, `route:list`, full test, Pint | ✅ | 204 test lolos, Pint PASS 418 file. Dikerjakan Claude (mode kerja) |
 | D5 | Commit + PR | ✅ | PR #40, di-merge 2026-12-11 |
 
-### 3.3 BA per SPK (aergas + jars-mobile, dimulai 2026-12-10)
+### 3.3 BA per SPK (jars + jars-mobile, dimulai 2026-12-10)
 
 **Rancangan (disepakati):** template dibuat online, dokumen dirender offline di HP.
 1. Admin upload Word klien di web (Vue). Gotenberg mengubahnya **sekali** jadi `base.pdf`.
@@ -96,7 +96,7 @@ Dicari dengan: nama class yang tidak dirujuk file lain (`grep -rlw`), view Blade
 
 Bahan yang sudah ada: `app/Models/ProjectSpk.php` (relasi `Project::spks()`), `app/Services/GotenbergService.php`,
 `app/Models/BaSignature.php` (`signer_name`), `app/Services/PdfTemplateService.php` (BA lama: FPDI di koordinat tetap).
-Gotenberg: container `aergas-prod-gotenberg` (tanpa port publik, `mem_limit 768m`), lokal `jars-gotenberg`.
+Gotenberg: container `jars-prod-gotenberg` (tanpa port publik, `mem_limit 768m`), lokal `jars-gotenberg`.
 
 ### Antrean berikutnya (urut)
 
@@ -136,7 +136,7 @@ Gotenberg: container `aergas-prod-gotenberg` (tanpa port publik, `mem_limit 768m
 
 ### Contekan CLI generator (Laravel 13)
 
-`make:*` dan Pint dijalankan di laptop dari folder aergas. Perintah yang butuh database diawali
+`make:*` dan Pint dijalankan di laptop dari folder jars. Perintah yang butuh database diawali
 `docker compose exec jars-app`.
 
 | Membuat | Perintah | Hasil |
@@ -167,7 +167,7 @@ Bantuan: tambahkan `--help`. Dokumentasi: https://laravel.com/docs/13.x/artisan
 
 ## Catatan teknis yang masih berlaku
 
-**Backend aergas**
+**Backend jars**
 - Test di laptop: `php artisan test ...` (pakai `.env.testing`, `127.0.0.1:3308`). `.env` tetap `jars-db:3306` untuk container.
 - Pint selalu dengan nama file atau `--dirty`; tanpa argumen merapikan seluruh proyek.
 - Pola lapisan baru: Repository → Service → Controller + Form Request + Resource + `ApiResponse`
@@ -202,7 +202,7 @@ Bantuan: tambahkan `--help`. Dokumentasi: https://laravel.com/docs/13.x/artisan
 
 | Fase | Isi | Bukti |
 |---|---|---|
-| 1.1 | Peta folder aergas, menjalankan di Docker | — |
+| 1.1 | Peta folder jars, menjalankan di Docker | — |
 | V, T | Fondasi Vue 3 + Inertia + TypeScript, komponen global, Grup 0–4 migrasi Vue (layout, notifications, projects/tasks/profile/modules, admin/imports, customers) | FRONTEND_MIGRATION.md |
 | R | Realtime Reverb web + mobile, produksi | PR #21, #22 |
 | Refactor 0–2 | Fondasi lapisan, Broadcast, Auth API + Projects | PR #29, #30 |
@@ -231,21 +231,21 @@ Bantuan: tambahkan `--help`. Dokumentasi: https://laravel.com/docs/13.x/artisan
 - Bug lama: `HseDailyReportController` memanggil `route('hse.index')` yang tidak ada.
 - **VPS dan monitoring (2026-12-12):** kerapian Docker, audit keamanan P1–P3, dan backup database jargas selesai
   (PR #46, #47; konfigurasi server dicatat di catatan lokal `LEARNING.local.md`, tidak di-commit). Cache aset
-  `/build/assets/` (aergas #50, jargas #7). Error monitoring Sentry untuk aergas, jargas, jars-mobile (aergas #48,
+  `/build/assets/` (jars #50, jargas #7). Error monitoring Sentry untuk jars, jargas, jars-mobile (jars #48,
   jargas #5, mobile #18/#19/#21); uptime lewat UptimeRobot.
-- **Satu login untuk aergas + dashboard-jargas (SSO)** (ditanya 2026-12-12). Keduanya Laravel 13, di VPS yang sama:
-  `aer.jargas-pgas.my.id` (aergas) dan `app.jargas-pgas.my.id` (jargas-app = repo dashboard-jargas), tabel user
+- **Satu login untuk jars + dashboard-jargas (SSO)** (ditanya 2026-12-12). Keduanya Laravel 13, di VPS yang sama:
+  `aer.jargas-pgas.my.id` (jars) dan `app.jargas-pgas.my.id` (jargas-app = repo dashboard-jargas), tabel user
   masing-masing. Usulan: satu aplikasi jadi pusat login (Laravel Passport, OAuth2), aplikasi lain jadi client
   (Laravel Socialite, driver custom). Akun dicocokkan lewat email; role tetap di masing-masing aplikasi. Alternatif
   ringan tapi rapuh: cookie session bersama (`SESSION_DOMAIN=.jargas-pgas.my.id`, APP_KEY + DB session + tabel user
   sama). Alternatif berat: Keycloak/Authentik di Docker. Sebelum mulai: putuskan aplikasi pusat dan sumber data user.
   **Keputusan pengguna (2026-12-12): pusat login = aplikasi baru sendiri.** Usulan: repo Laravel 13 baru + Passport
   di `auth.jargas-pgas.my.id`, DB sendiri, deploy pola sama (Docker + GHCR + nginx). Isi: tabel user induk, login,
-  kelola user, daftar client. aergas/jargas: Socialite, cocokkan lewat kolom `sso_id` (awal: email), role tetap lokal.
-  Urutan: buat app → gabung user kedua app (per email) → sambungkan jargas → aergas → login lama dimatikan terakhir.
-  Mobile (Sanctum ke aergas) perlu OAuth + PKCE (`expo-auth-session`) atau tetap login lewat aergas; putuskan nanti.
+  kelola user, daftar client. jars/jargas: Socialite, cocokkan lewat kolom `sso_id` (awal: email), role tetap lokal.
+  Urutan: buat app → gabung user kedua app (per email) → sambungkan jargas → jars → login lama dimatikan terakhir.
+  Mobile (Sanctum ke jars) perlu OAuth + PKCE (`expo-auth-session`) atau tetap login lewat jars; putuskan nanti.
   Varian lebih kecil (ditanya 2026-12-12): SSO **hanya untuk super_admin**; user lain tetap login lokal. Kedua app
-  sudah punya role `super_admin` (aergas: tabel `user_roles`; jargas: kolom `users.role` enum, `app/Models/Auth/User.php`).
+  sudah punya role `super_admin` (jars: tabel `user_roles`; jargas: kolom `users.role` enum, `app/Models/Auth/User.php`).
   Callback SSO di tiap app: cari user lokal per email, tolak bila tidak aktif atau bukan `super_admin`.
   **Dipilih (2026-12-12): aplikasi auth SSO khusus super_admin**, folder `Fullstack Project/jargas-auth`
   (starter kit Vue + Fortify, lalu Passport). Progres: langkah 1 (`laravel new`) diberikan.
