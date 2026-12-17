@@ -11,6 +11,7 @@ use App\Models\ProjectSpk;
 use App\Services\BaTemplateService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Response;
+use Illuminate\Support\Facades\Auth;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Throwable;
 
@@ -21,8 +22,8 @@ class BaTemplateController extends Controller
 
     public function store(StoreBaTemplateRequest $request, Project $project, ProjectSpk $spk): RedirectResponse
     {
-        abort_unless($spk->project_id === $project->id, 404);
-
+        abort_unless($request->user()->canAccessProject($project->id), 403);
+        abort_if((int) $spk->project_id !== (int) $project->id, 404);
         $template = $this->templates->upload($spk, $request->validated('ba_type'), $request->file('file'), $request->user());
 
         return back()->with('success', sprintf(
@@ -43,6 +44,7 @@ class BaTemplateController extends Controller
     /** The template filled with sample data, as PDF in the browser. */
     public function preview(Project $project, BaTemplate $template): Response|RedirectResponse
     {
+
         $this->assertBelongs($project, $template);
 
         try {
@@ -76,6 +78,7 @@ class BaTemplateController extends Controller
 
     private function assertBelongs(Project $project, BaTemplate $template): void
     {
+        abort_unless(Auth::user()->canAccessProject($project->id), 403);
         abort_unless($template->spk?->project_id === $project->id, 404);
     }
 }

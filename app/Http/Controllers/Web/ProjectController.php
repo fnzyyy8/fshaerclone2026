@@ -39,8 +39,8 @@ class ProjectController extends Controller
         // 5 rows by default, like every list table; at most 50.
         $perPage = min(max((int) $request->input('per_page', 5), 5), 50);
 
-        $projects = $this->projects->paginateForAdmin($filters, $perPage)
-            ->through(fn (Project $project) => (new ProjectIndexResource($project))->resolve());
+        $projects = $this->projects->paginateForAdmin($filters, $perPage, $request->user())
+            ->through(fn (Project $project) => (new ProjectIndexResource($project))->resolve($request));
 
         return Inertia::render('projects/Index', [
             'projects' => $projects,
@@ -71,8 +71,10 @@ class ProjectController extends Controller
     /**
      * Project detail: info, regions and SPKs, with the BA templates per SPK.
      */
-    public function show(Project $project, BaTemplateService $baTemplates): Response
+    public function show(Request $request, Project $project, BaTemplateService $baTemplates): Response
     {
+        abort_unless($request->user()->canAccessProject($project->id), 403);
+
         $project->load([
             'regions',
             'spks.baTemplates.uploader:id,full_name,name',

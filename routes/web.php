@@ -127,22 +127,24 @@ Route::middleware(['auth', 'user.active'])->group(function () {
     // Proyek Management (Super Admin only for CRUD; authorized users for SPK preview & regions JSON)
     Route::prefix('projects')->name('projects.')->group(function () {
         Route::middleware('role:super_admin')->group(function () {
-            Route::get('/', [ProjectController::class, 'index'])->name('index');
             Route::get('/create', [ProjectController::class, 'create'])->name('create');
             Route::post('/', [ProjectController::class, 'store'])->name('store');
             Route::post('/storage/refresh', [ProjectController::class, 'refreshStorage'])->name('storage.refresh');
-            Route::get('/{project}', [ProjectController::class, 'show'])->whereNumber('project')->name('show');
             Route::get('/{project}/edit', [ProjectController::class, 'edit'])->name('edit');
 
             // BA templates (Word) per SPK, on the project detail page.
-            Route::post('/{project}/spks/{spk}/ba-templates', [BaTemplateController::class, 'store'])->name('ba-templates.store');
-            Route::get('/{project}/ba-templates/{template}/download', [BaTemplateController::class, 'download'])->name('ba-templates.download');
-            Route::get('/{project}/ba-templates/{template}/preview', [BaTemplateController::class, 'preview'])->name('ba-templates.preview');
-            Route::delete('/{project}/ba-templates/{template}', [BaTemplateController::class, 'destroy'])->name('ba-templates.destroy');
             Route::put('/{project}', [ProjectController::class, 'update'])->name('update');
             Route::delete('/{project}', [ProjectController::class, 'destroy'])->name('destroy');
         });
 
+        Route::middleware('role:super_admin,admin')->group(function () {
+            Route::get('/', [ProjectController::class, 'index'])->name('index');
+            Route::get('/{project}', [ProjectController::class, 'show'])->whereNumber('project')->name('show');
+            Route::post('/{project}/spks/{spk}/ba-templates', [BaTemplateController::class, 'store'])->name('ba-templates.store');
+            Route::get('/{project}/ba-templates/{template}/download', [BaTemplateController::class, 'download'])->name('ba-templates.download');
+            Route::get('/{project}/ba-templates/{template}/preview', [BaTemplateController::class, 'preview'])->name('ba-templates.preview');
+            Route::delete('/{project}/ba-templates/{template}', [BaTemplateController::class, 'destroy'])->name('ba-templates.destroy');
+        });
         Route::get('/{project}/spk', [ProjectController::class, 'spkFile'])->name('spk');
         Route::get('/{project}/spk/{spk}', [ProjectController::class, 'spkItem'])->name('spk.item');
         Route::get('/{project}/regions', [ProjectController::class, 'regionsJson'])->name('regions');

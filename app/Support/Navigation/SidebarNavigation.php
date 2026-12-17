@@ -281,7 +281,7 @@ class SidebarNavigation
 
         return [
             $this->heading('MANAGEMENT'),
-            $this->isSuperAdmin ? $this->link('Proyek', 'project-diagram', 'projects.index', $this->is('projects.*')) : null,
+            $this->link('Proyek', 'project-diagram', 'projects.index', $this->is('projects.*')),
             $this->group('Import Excel', 'file-excel', [
                 $this->link('Calon Pelanggan', 'users', 'imports.calon-pelanggan.form', $this->is('imports.calon-pelanggan.*')),
                 $this->link('Koordinat Calon Pelanggan', 'map-marker-alt', 'imports.coordinates.form', $this->is('imports.coordinates.*')),
