@@ -119,15 +119,24 @@ class ProjectPageTest extends TestCase
             );
     }
 
-    public function test_show_is_only_for_super_admin(): void
+    public function test_show_is_restricted_to_super_admin_and_assigned_admin(): void
     {
         $this->actingAs($this->superAdmin())->post('/projects', $this->payload());
         $project = Project::firstOrFail();
-        $admin = User::factory()->create();
-        $admin->assignRole('admin');
 
+        $unassignedAdmin = User::factory()->create();
+        $unassignedAdmin->assignRole('admin');
+        $this->actingAs($unassignedAdmin)->get("/projects/{$project->id}")->assertForbidden();
+
+        $assignedAdmin = User::factory()->create();
+        $assignedAdmin->assignRole('admin');
+        $assignedAdmin->projects()->attach($project->id);
+        $this->actingAs($assignedAdmin)->get("/projects/{$project->id}")->assertOk();
+
+        $tracer = User::factory()->create();
+        $tracer->assignRole('tracer');
         // The role middleware sends other roles away instead of showing the page.
-        $this->actingAs($admin)->get("/projects/{$project->id}")->assertRedirect();
+        $this->actingAs($tracer)->get("/projects/{$project->id}")->assertRedirect();
     }
 
     public function test_validation_errors_come_back_to_the_form(): void

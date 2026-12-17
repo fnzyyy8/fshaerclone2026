@@ -407,10 +407,17 @@ class BaTemplateTest extends TestCase
 
     public function test_other_roles_cannot_upload(): void
     {
-        $admin = User::factory()->create();
-        $admin->assignRole('admin');
+        $unassignedAdmin = User::factory()->create();
+        $unassignedAdmin->assignRole('admin');
 
-        $this->actingAs($admin)
+        $this->actingAs($unassignedAdmin)
+            ->post("/projects/{$this->project->id}/spks/{$this->spk->id}/ba-templates", ['ba_type' => 'ba_sk', 'file' => $this->docx([['x']])])
+            ->assertForbidden();
+
+        $tracer = User::factory()->create();
+        $tracer->assignRole('tracer');
+
+        $this->actingAs($tracer)
             ->post("/projects/{$this->project->id}/spks/{$this->spk->id}/ba-templates", ['ba_type' => 'ba_sk', 'file' => $this->docx([['x']])])
             ->assertRedirect();
 
