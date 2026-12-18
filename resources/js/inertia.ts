@@ -1,9 +1,9 @@
-import { createInertiaApp } from '@inertiajs/vue3';
-import { configureEcho } from '@laravel/echo-vue';
-import { createApp, h, type DefineComponent } from 'vue';
+import {createInertiaApp} from '@inertiajs/vue3';
+import {configureEcho} from '@laravel/echo-vue';
+import {createApp, h, type DefineComponent} from 'vue';
 import AppLayout from '@/shared/layouts/AppLayout.vue';
-import { interceptInternalLinks } from '@/shared/navigation/interceptLinks';
-import { vuetify } from '@/shared/plugins/vuetify';
+import {interceptInternalLinks} from '@/shared/navigation/interceptLinks';
+import {vuetify} from '@/shared/plugins/vuetify';
 import './bootstrap';
 
 // Entry for Inertia (Vue) pages, loaded by resources/views/app.blade.php.
@@ -41,10 +41,12 @@ createInertiaApp({
         }
         return (await page()).default;
     },
+
     // Every page gets AppLayout unless it sets its own `layout`.
-    layout: () => AppLayout,
-    setup({ el, App, props, plugin }) {
-        createApp({ render: () => h(App, props) })
+    // Pages in domains/auth are for guests: no sidebar or header
+    layout: (name) => (name.startsWith('auth/') ? null : AppLayout),
+    setup({el, App, props, plugin}) {
+        createApp({render: () => h(App, props)})
             .use(plugin)
             .use(vuetify)
             .mount(el);

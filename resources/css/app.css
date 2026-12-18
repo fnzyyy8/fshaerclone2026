@@ -1,4 +1,3 @@
-
 @import 'tailwindcss';
 
 /* Class names also live in PHP (status/colour maps in controllers and models). */
@@ -13,16 +12,27 @@
 @source inline('{hover:,}{bg,text,border,ring}-{green,red,yellow,blue,purple}-{50,100,200,500,600,700}');
 
 @theme {
-  /* Tailwind v3 default for a bare `ring` (used by 2 elements without a ring colour). */
-  --default-ring-color: rgb(59 130 246 / 0.5);
+    /* Tailwind v3 default for a bare `ring` (used by 2 elements without a ring colour). */
+    --default-ring-color: rgb(59 130 246 / 0.5);
 
-  --color-primary: #049bd5;
-  --color-secondary: #1bb379;
-  --color-jars-navy: #049bd5;
-  --color-jars-navy-dark: #0381b3;
-  --color-jars-orange: #1bb379;
-  --color-jars-orange-dark: #159665;
-  --color-jars-light-blue: #eef8fc;
+    --color-primary: #049bd5;
+    --color-secondary: #1bb379;
+    --color-primary-deep: #072a40;
+    --color-secondary-deep: #0d5c46;
+    --color-jars-navy: #049bd5;
+    --color-jars-navy-dark: #0381b3;
+    --color-jars-orange: #1bb379;
+    --color-jars-orange-dark: #159665;
+    --color-jars-light-blue: #eef8fc;
+
+    --animate-card-in: card-in 0.45s ease-out;
+
+    @keyframes card-in {
+        from {
+            opacity: 0;
+            transform: translateY(14px);
+        }
+    }
 }
 
 /*
@@ -34,24 +44,24 @@
   color utility to any element that depends on these defaults.
 */
 @layer base {
-  *,
-  ::after,
-  ::before,
-  ::backdrop,
-  ::file-selector-button {
-    border-color: var(--color-gray-200, currentcolor);
-  }
+    *,
+    ::after,
+    ::before,
+    ::backdrop,
+    ::file-selector-button {
+        border-color: var(--color-gray-200, currentcolor);
+    }
 
-  /* Tailwind v3 defaults that v4 changed: placeholder colour and pointer cursor on buttons. */
-  input::placeholder,
-  textarea::placeholder {
-    color: var(--color-gray-400);
-  }
+    /* Tailwind v3 defaults that v4 changed: placeholder colour and pointer cursor on buttons. */
+    input::placeholder,
+    textarea::placeholder {
+        color: var(--color-gray-400);
+    }
 
-  button:not(:disabled),
-  [role='button']:not(:disabled) {
-    cursor: pointer;
-  }
+    button:not(:disabled),
+    [role='button']:not(:disabled) {
+        cursor: pointer;
+    }
 }
 
 /* Sidebar specific scrollbar */
@@ -101,9 +111,11 @@
 .v-field--variant-outlined .v-field__outline {
     --v-field-border-opacity: 0.22;
 }
+
 .v-field--variant-outlined:hover .v-field__outline {
     --v-field-border-opacity: 0.5;
 }
+
 .v-field--variant-outlined.v-field--focused .v-field__outline,
 .v-input--error .v-field--variant-outlined .v-field__outline,
 .v-field--variant-outlined.v-field--error .v-field__outline {

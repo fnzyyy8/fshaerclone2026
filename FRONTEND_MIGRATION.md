@@ -19,7 +19,7 @@ Status: ✅ selesai · 🚧 sedang dikerjakan · ⬜ belum
 | 6 | dashboard (+ maps-view), hse, reports, pilot-comparison | ⬜ | |
 | 7 | approvals (tracer, cgp) | 🚧 | `domains/approvals`: dashboard (`ReviewDashboard`), daftar pelanggan (`ReviewCustomers`), dan review foto SK/SR/Gas In + BA (`PhotoReview`, props dari `Review/PhotoReviewPageService`) untuk tracer & CGP. Sisa: halaman `jalur-photos` dan `jalur/*` |
 | 8 | jalur (+ jalur-maps-view) | ⬜ | `isometric-editor` sudah pindah ke Vue di grup 5 |
-| 9 | auth (login, guest layout) | ⬜ | Terakhir: halaman tanpa `AppLayout` |
+| 9 | auth (login, guest layout) | 🚧 | `domains/auth`: login (`Login.vue`, tanpa `AppLayout`). Sisa: `auth/signature-setup` |
 | — | Pembersihan | ⬜ | Hapus layout Blade, komponen Blade yang tak terpakai, Alpine.js, dan `info/phpinfo.blade.php` |
 
 Perbarui tabel ini di commit yang sama dengan pekerjaan grupnya.

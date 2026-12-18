@@ -11,9 +11,9 @@
         :class="{ '-translate-x-full': !sidebarOpen, 'translate-x-0': sidebarOpen }" x-cloak>
 
         <!-- Logo -->
-        <div class="flex items-center justify-between h-[4.8rem] px-6 bg-white border-b border-gray-200 shrink-0">
+        <div class="flex items-center justify-between h-18 px-6 bg-white border-b border-gray-200 shrink-0">
             <div class="flex items-center justify-center flex-1">
-                <img src="{{ asset('assets/JARS_ICON_SIDEBAR.png') }}" alt="JARS Logo" class="h-12 w-auto">
+                <img src="{{ asset('assets/Jarvis-rs-long-text.svg') }}" alt="JARS Logo" class="h-10 w-auto">
             </div>
 
             <!-- Tombol Tutup (untuk mobile) -->

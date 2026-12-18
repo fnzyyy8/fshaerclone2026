@@ -461,8 +461,8 @@
         <!-- Main Content -->
         <div class="flex-1 flex flex-col overflow-hidden">
             <!-- Top Navigation -->
-            <header class="bg-white shadow-xs border-b border-gray-200">
-                <div class="flex items-center justify-between px-6 py-4">
+            <header class="h-18 shrink-0 bg-white shadow-xs border-b border-gray-200">
+                <div class="flex h-full items-center justify-between px-6">
                     <div class="flex items-center space-x-4">
                         <!-- Mobile menu button -->
                         <button @click="sidebarOpen = !sidebarOpen"
