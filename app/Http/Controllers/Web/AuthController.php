@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers\Web;
 
-use App\Http\Controllers\Controller;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -14,7 +13,7 @@ use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 use Inertia\Inertia;
 
-class AuthController extends Controller
+class AuthController extends WebController
 {
     public const MODULE_SELECTOR_ROLES = [
         'customer_inputer',
@@ -287,7 +286,7 @@ class AuthController extends Controller
         ]);
     }
 
-    public function showLoginForm()
+    public function showLoginForm(Request $request)
     {
         if (Auth::check()) {
             $user = Auth::user();
@@ -296,9 +295,10 @@ class AuthController extends Controller
             return redirect($redirect);
         }
 
-        return response()
-            ->view('auth.login')
-            ->header('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0');
+        $response = $this->render('auth/Login')->toResponse($request);
+        $response->headers->set('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0');
+
+        return $response;
     }
 
     /**

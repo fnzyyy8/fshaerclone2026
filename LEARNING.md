@@ -7,6 +7,7 @@ Dirangkum 2026-12-10: fokus ke yang akan dikerjakan. Catatan lengkap sebelumnya 
 
 ## Posisi sekarang
 
+- **Sedang dikerjakan (sejak 2026-12-18): halaman login Blade → Vue** (Grup 9, atas permintaan pengguna mendahului Grup 5), branch `feat/vue-login`. Sesudah itu kembali ke daftar di bawah.
 - **Sedang dikerjakan: helper controller web (Inertia) di samping `ApiController`**, branch `refactor/web-controller`. Sesudah itu Fase 3.3 BA per SPK. Kode mati backend sudah dihapus (PR #40).
 - Baru selesai 2026-12-15 (mode kerja): pilihan sumber isometrik SK/SR di form web: `aplikasi` (editor web, TTD digital),
   `gambar` (upload gambar), `scan` (scan/foto gambar, juga PDF). Kolom `isometric_source` di `sk_data`/`sr_data`, trait
@@ -36,6 +37,23 @@ Dirangkum 2026-12-10: fokus ke yang akan dikerjakan. Catatan lengkap sebelumnya 
   `photos/[module]` (`react-native-pdf-thumbnail`, butuh dev build). Kodenya sudah masuk PR #13; pastikan sudah dicek di HP.
 
 ## Yang akan dilakukan
+
+### Login Blade → Vue (dimulai 2026-12-18)
+
+Tampilan semirip mungkin dan perilaku sama dengan `resources/views/auth/login.blade.php`. `POST /login` (JSON) tidak berubah;
+yang pindah hanya tampilannya, ke `resources/js/domains/auth/pages/Login.vue`.
+
+| # | Langkah | Status | Catatan |
+|---|---|---|---|
+| L1 | Branch + halaman `auth/*` tanpa `AppLayout` (`inertia.ts`) | ✅ | `layout: (name) => ...`; `layout: null` di halaman tidak cukup. |
+| L2 | `Login.vue`: latar video, kartu, judul, footer | ✅ | Vuetify + Tailwind (permintaan pengguna 2026-12-18), tanpa `<style>`. Warna tema baru `primary-deep`, `secondary-deep`. |
+| L3 | Form: username, password, ikon mata, "Remember me" | ✅ | `v-text-field`, `v-checkbox`, `v-btn` |
+| L4 | `showLoginForm()` merender `auth/Login` + test | ✅ | Didahulukan sebelum L3 supaya desain terlihat. `tests/Feature/Auth/AuthenticationTest.php` |
+| L5 | Detail tampilan: animasi, layar kecil, hover | ✅ | Dicocokkan dengan versi Blade |
+| L6 | Sambungan ke `POST /login` + token CSRF kedaluwarsa | ✅ | `domains/auth/services/authApi.ts`, pakai `shared/utils/api.ts`; `/csrf-token` dipanggil sebelum login |
+| L7 | Pesan error/sukses, loading, redirect | ✅ | Error lewat toast (`useToast` + `ToastContainer`) |
+| L8 | Cek sesi aktif, fokus otomatis, Ctrl+Enter | ✅ | Cek sesi tidak perlu di Vue: server sudah mengalihkan pengguna yang login |
+| L9 | Hapus Blade lama, full test, perbarui `FRONTEND_MIGRATION.md`, commit + PR | ✅ | Pint merapikan PHP. Format ulang PhpStorm di `app.css` dan `inertia.ts` dibiarkan (keputusan pengguna); matikan Actions on Save → Reformat code. Sisa Grup 9: `auth/signature-setup` |
 
 ### Rapikan backend: helper controller web + API (dimulai 2026-12-11)
 
@@ -253,6 +271,10 @@ Bantuan: tambahkan `--help`. Dokumentasi: https://laravel.com/docs/13.x/artisan
   flush paksa (85 → 59 dtk), test pindah ke `jars-db-test` (data di RAM, port 3308) lewat `.env.testing`. Laravel
   membaca `.env.testing` sebagai **pengganti** `.env` saat `APP_ENV=testing`; kalau `.env` dapat key baru, salin juga.
   CI tidak terpengaruh (`.env.testing` tidak di-commit). Setelah laptop restart, `jars-db-test` butuh ~20 dtk siap.
+- **Test gagal `Access denied ... to database 'jars_testing'` (2026-12-18):** container `jars-db-test` masih dibuat dari compose lama
+  (`aergas_testing`); datanya di RAM, jadi setiap restart kembali ke nama lama. Buat ulang sekali:
+  `docker compose -p aergas up -d --no-deps jars-db-test`. Semua container lokal memakai nama proyek compose `aergas`:
+  selalu tulis `-p aergas`, supaya volume database dev yang dipakai tetap sama.
 - **`DatabaseOutageAlertTest` di Windows:** socket unix palsu diabaikan, PDO coba TCP `localhost:3306`, tiap
   penolakan ~4 dtk → test 100–200 dtk. 5 test yang memutus DB di-skip di Windows; CI (Linux) tetap menjalankan.
 - `npm run type-check` crash `ERR_PACKAGE_PATH_NOT_EXPORTED` (versi `vue-tsc` vs `typescript` tidak cocok).
