@@ -56,7 +56,7 @@ function roleLabel(role: string): string {
         >
             <div class="flex h-[4.8rem] shrink-0 items-center justify-between border-b border-gray-200 bg-white px-6">
                 <div class="flex flex-1 items-center justify-center">
-                    <img src="/assets/JARS_ICON_SIDEBAR.png" alt="JARS Logo" class="h-12 w-auto" />
+                    <img src="/assets/Jarvis-rs-long-text.svg" alt="JARS Logo" class="h-10 w-auto" />
                 </div>
                 <v-btn :icon="mdiClose" variant="text" size="small" color="neutral" class="lg:hidden!" aria-label="Tutup menu" @click="open = false" />
             </div>
