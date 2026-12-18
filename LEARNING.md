@@ -54,6 +54,7 @@ yang pindah hanya tampilannya, ke `resources/js/domains/auth/pages/Login.vue`.
 | L7 | Pesan error/sukses, loading, redirect | ✅ | Error lewat toast (`useToast` + `ToastContainer`) |
 | L8 | Cek sesi aktif, fokus otomatis, Ctrl+Enter | ✅ | Cek sesi tidak perlu di Vue: server sudah mengalihkan pengguna yang login |
 | L9 | Hapus Blade lama, full test, perbarui `FRONTEND_MIGRATION.md`, commit + PR | ✅ | Pint merapikan PHP. Format ulang PhpStorm di `app.css` dan `inertia.ts` dibiarkan (keputusan pengguna); matikan Actions on Save → Reformat code. Sisa Grup 9: `auth/signature-setup` |
+| L10 | Logo Jarvis di sidebar Vue + Blade; tinggi kotak logo dan navbar disamakan (`h-18`) | ✅ | Penyamaan tinggi: mode kerja. Sisa: ikon tab di `layouts/app.blade.php` dan `pdf-view.blade.php` masih JARS |
 
 ### Rapikan backend: helper controller web + API (dimulai 2026-12-11)
 

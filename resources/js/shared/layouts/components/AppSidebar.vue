@@ -54,7 +54,7 @@ function roleLabel(role: string): string {
             class="fixed inset-y-0 left-0 z-50 flex w-64 transform flex-col border-r border-gray-200 bg-white shadow-lg transition-transform duration-300 ease-in-out lg:static lg:inset-0 lg:translate-x-0"
             :class="open ? 'translate-x-0' : '-translate-x-full'"
         >
-            <div class="flex h-[4.8rem] shrink-0 items-center justify-between border-b border-gray-200 bg-white px-6">
+            <div class="flex h-18 shrink-0 items-center justify-between border-b border-gray-200 bg-white px-6">
                 <div class="flex flex-1 items-center justify-center">
                     <img src="/assets/Jarvis-rs-long-text.svg" alt="JARS Logo" class="h-10 w-auto" />
                 </div>

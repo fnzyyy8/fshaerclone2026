@@ -35,8 +35,8 @@ onBeforeUnmount(stopListening);
         <AppSidebar v-model:open="sidebarOpen" />
 
         <div class="flex flex-1 flex-col overflow-hidden">
-            <header class="border-b border-gray-200 bg-white shadow-xs">
-                <div class="flex items-center justify-between px-6 py-3">
+            <header class="h-18 shrink-0 border-b border-gray-200 bg-white shadow-xs">
+                <div class="flex h-full items-center justify-between px-6">
                     <div class="flex items-center space-x-4">
                         <v-btn
                             :icon="mdiMenu"
