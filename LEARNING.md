@@ -301,7 +301,8 @@ Bantuan: tambahkan `--help`. Dokumentasi: https://laravel.com/docs/13.x/artisan
   (`localhost:8180` → `host.docker.internal:8180`). `feat/app-version` dijeda di langkah 7.
   S1-S4 selesai (2026-12-20), login sungguhan terbukti (user uji `sso_uji`, role `sk` tersalin). S5a tombol di `Login.vue` selesai
   (wajib `data-native`, kalau tidak `interceptLinks.ts` memakai Inertia dan diblokir CORS). S5b logout selesai, terbukti di browser.
-  Sebelum merge ke `main`: S6 sembunyikan tombol kalau Keycloak belum dikonfigurasi (produksi belum punya Keycloak).
+  S6 selesai: tombol hanya tampil kalau `KEYCLOAK_CLIENT_ID` terisi (produksi belum punya Keycloak, jadi tersembunyi).
+  Perubahan `.env` lokal baru terbaca setelah `docker restart jars-app`.
 - **Celah: `POST /login` web jars tanpa throttle** (ditemukan 2026-12-20, `routes/web.php:77`); `throttle:10,1` hanya di
   `GET /login`. Perbaiki di branch sendiri.
 - **Test lambat (~60 dtk, hampir semuanya 118 migration).** Diatasi di `chore/faster-local-mysql`: MySQL dev tanpa
