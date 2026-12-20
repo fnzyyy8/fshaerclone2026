@@ -7,20 +7,13 @@ Dirangkum 2026-12-10: fokus ke yang akan dikerjakan. Catatan lengkap sebelumnya 
 
 ## Posisi sekarang
 
-- **Sedang dikerjakan (sejak 2026-12-20): pengingat versi APK**, branch `feat/app-version` (belum ada commit).
-  Alur: build APK → GitHub Release `apk-preview-<versi>` → scheduler jars-app tiap 10 menit mengunduh APK ke
-  `storage/app/public/mobile-app/`, cek SHA-256, simpan 2 APK terbaru → `GET /api/v1/app-version` → dialog di HP.
-  - Selesai: config `services.mobile_app` (`repo`, `token`, `notes`), route publik, `AppVersionController`.
-  - **Posisi: langkah 7**, `app/Services/MobileAppVersionService.php`. Baru ada awal `latestRelease()` (baris
-    `$this->github()` belum selesai, file masih error sintaks). Sisa: import + `extends BaseService`, isi `latestRelease()`,
-    method `github()` (token opsional, untuk repo private), method `parseRelease()` (versi dari tag, baris
-    `Min version: x.y.z` di isi release, asset `url` API, `digest`), lalu uji lewat tinker.
-  - Berikutnya: (8) unduh langsung ke disk (`Accept: application/octet-stream`) + cek checksum; versi baru diumumkan setelah
-    file siap; (9) command `mobile-app:sync` + jadwal 10 menit `withoutOverlapping()`, dilewati jika `repo` kosong;
-    (10) controller membaca hasil sinkronisasi (sekarang masih mengirim isi config, **termasuk `token`**: wajib diganti sebelum
-    rilis); (11) Claude menyesuaikan `AppVersionApiTest` dan `docs/API-MOBILE.md`; (12) commit, PR, deploy;
-    (13) isian `min_version` di `eas-build.yml` jars-mobile.
-  - Sesudah itu: dialog pengingat di jars-mobile lewat OTA selagi versi masih 1.4.2, baru logo Jarvis + APK 1.5.0.
+- **Sedang dikerjakan (sejak 2026-12-20): pengingat versi APK**, branch `feat/app-version`.
+  Alur: build APK → GitHub Release `apk-preview-<versi>` → `mobile-app:sync` tiap 10 menit mengunduh APK ke
+  `storage/app/public/mobile-app/JarsByJargas-v<versi>.apk`, cek SHA-256, simpan 2 APK → `GET /api/v1/app-version`.
+  - Backend selesai (`MobileAppVersionService`, `SyncMobileApp`, `AppVersionController`, `MobileAppSyncTest`,
+    `AppVersionApiTest`). Sisa: PR, deploy, isi `MOBILE_APP_REPO` (dan token jika repo private) di `.env` server.
+  - Berikutnya di jars-mobile: dialog pengingat lewat OTA selagi versi masih 1.4.2 + isian `min_version` di
+    `eas-build.yml`, baru logo Jarvis + APK 1.5.0.
 - **Sedang dikerjakan (sejak 2026-12-18): halaman login Blade → Vue** (Grup 9, atas permintaan pengguna mendahului Grup 5), branch `feat/vue-login`. Sesudah itu kembali ke daftar di bawah.
 - **Sedang dikerjakan: helper controller web (Inertia) di samping `ApiController`**, branch `refactor/web-controller`. Sesudah itu Fase 3.3 BA per SPK. Kode mati backend sudah dihapus (PR #40).
 - Baru selesai 2026-12-15 (mode kerja): pilihan sumber isometrik SK/SR di form web: `aplikasi` (editor web, TTD digital),
@@ -395,3 +388,4 @@ Bantuan: tambahkan `--help`. Dokumentasi: https://laravel.com/docs/13.x/artisan
 | 2026-12-16 (2) | Mode kerja: **layar putih saat pindah halaman** diukur di browser lokal. Penyebab: (1) `dashboard` belum masuk `SidebarNavigation::INERTIA_ROUTES`, jadi menu Dashboard me-reload halaman penuh (juga di produksi); (2) Vite dev tidak punya `index.html` sehingga dependensi ditemukan per halaman lalu `optimized dependencies changed. reloading` (reload penuh), diperbaiki `optimizeDeps.entries` + semua `vuetify/components/V*` di `vite.config.ts`; (3) `entrypoint.sh` ber-CRLF membuat container gagal start (`no such file or directory`), Dockerfile kini membuang `\r`. Hasil: pindah halaman Inertia 0,5–0,7 dtk tanpa reload; load awal hangat DOM siap 0,8 dtk; load pertama setelah Vite restart tetap ~10 dtk (transform di bind mount Windows, khusus dev) |
 | 2026-12-16 (3) | Mode kerja: **uji alur penuh & profil kecepatan** (pelanggan → SK → SR → Gas In, approval Tracer/CGP, pembatalan, tanda tangan, Drive, export, import, semua GET web & API). Perbaikan: (1) link `<a href>`/`v-btn href` di halaman Vue memicu reload penuh; sekarang `shared/navigation/interceptLinks.ts` mengubah klik link internal jadi kunjungan Inertia, dan `HandleInertiaRequests::handle` membalas `Inertia::location` bila tujuannya halaman Blade/file (link unduhan diberi atribut `download`); (2) `User` menyimpan daftar role per instance (`roleList()`, `forgetRoles()`): 39–63 query `user_roles` per halaman jadi 1; (3) cek `Schema::hasColumn` mati di relasi `files()`/`photoApprovals()` SK/SR/Gas In dihapus; (4) login: `Auth::login` setelah `Hash::check` (bcrypt tidak dua kali) dan jeda redirect 1,5 dtk dihapus; (5) PDF isometrik 2,8 → 0,6 dtk dengan logo 600 px di `public/assets/pdf/`. Hasil: halaman 0,3–0,6 dtk (warm), API GET 90–160 ms, approve 0,4–0,5 dtk, import dry-run 2000 baris 2,8 dtk (3 query). Test baru `InertiaLinkFallbackTest`. Istilah: *memoize* = simpan hasil perhitungan supaya tidak diulang. Terbuka: thumbnail foto di halaman review masih ukuran penuh; BA Gas In proyek lokal belum punya template. |
 | 2026-12-20 | Endpoint versi APK (Mode Belajar) | Controller satu method (`__invoke`, `make:controller --invokable`). `env()` hanya di `config/`, di controller pakai `config()`. `throttle:60,1,app-version`: nilai ketiga memberi hitungan sendiri; tanpa itu tamu dari IP yang sama berbagi batas login 10x/menit. `php -l` hanya memeriksa sintaks. |
+| 2026-12-20 (2) | Sinkronisasi APK dari GitHub Release (Mode Belajar) | `Http::sink()` menulis unduhan langsung ke disk; file sementara `.part` lalu `move`; `hash_file` untuk checksum; letak kurung `!==` menentukan hasil. Generator Laravel 13 memberi `#[Signature]` yang mengalahkan `$signature`. Konflik merge: simpan kedua sisi, hapus penandanya. cURL error 60 di laptop: isi `curl.cainfo` di php.ini. |

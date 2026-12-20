@@ -2,19 +2,32 @@
 
 namespace Tests\Feature\Api;
 
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
-/** GET /api/v1/app-version tells the mobile app which APK is the newest. */
+/** GET /api/v1/app-version tells the mobile app which APK is the newest (see MobileAppSyncTest). */
 class AppVersionApiTest extends TestCase
 {
-    public function test_returns_the_configured_version_without_login(): void
+    protected function setUp(): void
     {
-        config(['services.mobile_app' => [
-            'latest_version' => '1.5.0',
+        parent::setUp();
+
+        Storage::fake('public');
+        Storage::fake('local');
+        config(['services.mobile_app' => ['repo' => 'owner/mobile', 'token' => 'secret-token', 'notes' => '']]);
+    }
+
+    /** The exact JSON also proves that the GitHub token is never sent. */
+    public function test_returns_the_synced_version_without_login(): void
+    {
+        config(['services.mobile_app.notes' => 'Logo baru']);
+        Storage::disk('local')->put('mobile-app/latest.json', json_encode([
+            'version' => '1.5.0',
             'min_version' => '1.4.2',
-            'download_url' => 'https://example.com/app-1.5.0.apk',
-            'notes' => 'Logo baru',
-        ]]);
+            'url' => 'https://api.github.com/repos/owner/mobile/releases/assets/1',
+            'digest' => 'sha256:abc',
+            'file' => 'mobile-app/JarsByJargas-v1.5.0.apk',
+        ]));
 
         $this->getJson('/api/v1/app-version')
             ->assertOk()
@@ -24,28 +37,25 @@ class AppVersionApiTest extends TestCase
                 'data' => [
                     'latest_version' => '1.5.0',
                     'min_version' => '1.4.2',
-                    'download_url' => 'https://example.com/app-1.5.0.apk',
+                    'download_url' => Storage::disk('public')->url('mobile-app/JarsByJargas-v1.5.0.apk'),
                     'notes' => 'Logo baru',
                 ],
             ]);
     }
 
-    public function test_empty_settings_are_returned_as_null(): void
+    public function test_everything_is_null_before_the_first_sync(): void
     {
-        config(['services.mobile_app' => [
-            'latest_version' => '',
-            'min_version' => null,
-            'download_url' => '',
-            'notes' => null,
-        ]]);
-
         $this->getJson('/api/v1/app-version')
             ->assertOk()
-            ->assertJsonPath('data', [
-                'latest_version' => null,
-                'min_version' => null,
-                'download_url' => null,
-                'notes' => null,
+            ->assertExactJson([
+                'success' => true,
+                'message' => null,
+                'data' => [
+                    'latest_version' => null,
+                    'min_version' => null,
+                    'download_url' => null,
+                    'notes' => null,
+                ],
             ]);
     }
 

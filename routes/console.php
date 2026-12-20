@@ -61,3 +61,5 @@ Schedule::command(ScheduleCheckHeartbeatCommand::class)->everyMinute()->doNotMon
 Schedule::command('model:prune', [
     '--model' => [HealthCheckResultHistoryItem::class, MonitoredScheduledTaskLogItem::class],
 ])->daily()->at('02:30');
+
+Schedule::command('mobile-app:sync')->everyTenMinutes()->withoutOverlapping(30);

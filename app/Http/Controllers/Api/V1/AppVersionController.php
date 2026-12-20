@@ -3,19 +3,21 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Api\ApiController;
+use App\Services\MobileAppVersionService;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 
 class AppVersionController extends ApiController
 {
-    /**
-     * Handle the incoming request.
-     */
-    public function __invoke(): JsonResponse
+    public function __invoke(MobileAppVersionService $version): JsonResponse
     {
-        return $this->ok(array_map(
-            fn (?string $value) => $value ?: null,
-            config('services.mobile_app')
-        ));
+        $latest = $version->current();
+
+        return $this->ok([
+            'latest_version' => $latest['version'] ?? null,
+            'min_version' => $latest['min_version'] ?? null,
+            'download_url' => $latest ? Storage::disk('public')->url($latest['file']) : null,
+            'notes' => config('services.mobile_app.notes') ?: null,
+        ]);
     }
 }
