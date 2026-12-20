@@ -2,10 +2,12 @@
 
 namespace Tests\Feature;
 
+use App\Jobs\SendAppUpdatePush;
 use App\Services\MobileAppVersionService;
 use Illuminate\Http\Client\Factory;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
 use RuntimeException;
 use Tests\TestCase;
@@ -22,6 +24,7 @@ class MobileAppSyncTest extends TestCase
         Storage::fake('public');
         Storage::fake('local');
         Http::preventStrayRequests();
+        Queue::fake();
         config(['services.mobile_app' => ['repo' => 'owner/mobile', 'token' => null, 'notes' => null]]);
     }
 
@@ -114,6 +117,49 @@ class MobileAppSyncTest extends TestCase
             'mobile-app/JarsByJargas-v1.9.0.apk',
             'mobile-app/JarsByJargas-v1.10.0.apk',
         ], Storage::disk('public')->files('mobile-app'));
+    }
+
+    public function test_a_higher_version_notifies_the_phones_once(): void
+    {
+        $this->fakeGitHub(['old' => $this->release('apk-preview-1.4.2', 'old')]);
+        $this->sync();
+        Queue::assertNothingPushed();
+
+        $this->fakeGitHub(['new' => $this->release('apk-preview-1.5.0', 'new')]);
+        $this->sync();
+        $this->sync();
+
+        Queue::assertPushedTimes(SendAppUpdatePush::class, 1);
+        Queue::assertPushed(SendAppUpdatePush::class, fn (SendAppUpdatePush $job) => $job->version === '1.5.0');
+    }
+
+    public function test_the_reminder_starts_again_only_for_another_version(): void
+    {
+        $this->freezeSecond();
+        $start = now()->toIso8601String();
+        $this->fakeGitHub(['first' => $this->release('apk-preview-1.5.0', 'first')]);
+        $this->sync();
+
+        $this->travel(5)->hours();
+        $this->fakeGitHub(['rebuild' => $this->release('apk-preview-1.5.0-20', 'rebuild')]);
+        $this->assertSame($start, $this->sync()['available_at']);
+
+        $this->fakeGitHub(['next' => $this->release('apk-preview-1.6.0', 'next')]);
+        $this->assertSame(now()->toIso8601String(), $this->sync()['available_at']);
+    }
+
+    public function test_a_rebuild_or_a_failed_download_does_not_notify(): void
+    {
+        $this->fakeGitHub(['first' => $this->release('apk-preview-1.5.0', 'first')]);
+        $this->sync();
+
+        $this->fakeGitHub(['rebuild' => $this->release('apk-preview-1.5.0-20', 'rebuild')]);
+        $this->sync();
+
+        $this->fakeGitHub(['bad' => $this->release('apk-preview-1.6.0', 'bad', digest: 'sha256:wrong')]);
+        $this->assertThrows(fn () => $this->sync(), RuntimeException::class);
+
+        Queue::assertNothingPushed();
     }
 
     public function test_sends_the_token_for_a_private_repo(): void

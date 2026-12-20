@@ -2,16 +2,39 @@
 
 namespace App\Services;
 
+use App\Jobs\SendAppUpdatePush;
 use Illuminate\Http\Client\PendingRequest;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
 use RuntimeException;
 
 class MobileAppVersionService extends BaseService
 {
+    /** Days the optional update reminder (dialog and push) lasts after a version became available. */
+    public const REMINDER_DAYS = 1;
+
     public function current(): ?array
     {
         return Storage::disk('local')->json('mobile-app/latest.json');
+    }
+
+    /**
+     * Version the app should remind about. Once the reminder has ended only min_version is left:
+     * older apps still have to update, the others see nothing.
+     */
+    public function announcedVersion(): ?string
+    {
+        $latest = $this->current();
+
+        if (! $latest) {
+            return null;
+        }
+
+        $since = $latest['available_at'] ?? null;
+        $ended = $since && Carbon::parse($since)->addDays(self::REMINDER_DAYS)->isPast();
+
+        return $ended ? $latest['min_version'] : $latest['version'];
     }
 
     public function sync(): ?array
@@ -23,15 +46,25 @@ class MobileAppVersionService extends BaseService
         }
 
         $file = "mobile-app/JarsByJargas-v{$release['version']}.apk";
-        $sameApk = ($this->current()['digest'] ?? null) === $release['digest'];
+        $previous = $this->current();
+        $sameApk = ($previous['digest'] ?? null) === $release['digest'];
 
         if (! $sameApk || ! Storage::disk('public')->exists($file)) {
             $this->download($release, $file);
         }
 
-        $latest = [...$release, 'file' => $file];
+        // The same version built again does not restart the reminder.
+        $sameVersion = ($previous['version'] ?? null) === $release['version'];
+        $availableAt = ($sameVersion ? $previous['available_at'] ?? null : null) ?? now()->toIso8601String();
+
+        $latest = [...$release, 'file' => $file, 'available_at' => $availableAt];
         Storage::disk('local')->put('mobile-app/latest.json', json_encode($latest));
         $this->prune($file);
+
+        // Only a higher version: not on the first sync, nor when the same version is built again.
+        if ($previous && version_compare($release['version'], $previous['version'], '>')) {
+            SendAppUpdatePush::dispatch($release['version']);
+        }
 
         return $latest;
     }
