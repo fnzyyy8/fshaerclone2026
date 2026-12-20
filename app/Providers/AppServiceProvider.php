@@ -22,6 +22,8 @@ use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\ServiceProvider;
 use Opcodes\LogViewer\Facades\LogViewer;
+use SocialiteProviders\Keycloak\Provider as KeycloakProvider;
+use SocialiteProviders\Manager\SocialiteWasCalled;
 use Spatie\Health\Checks\Checks;
 use Spatie\Health\Commands\RunHealthChecksCommand;
 use Spatie\Health\Facades\Health;
@@ -75,6 +77,10 @@ class AppServiceProvider extends ServiceProvider
         // stayed 200 during the 2026-12-04 outage while every page returned 500.
         Event::listen(DiagnosingHealth::class, function (): void {
             DB::select('select 1');
+        });
+
+        Event::listen(function (SocialiteWasCalled $event): void {
+            $event->extendSocialite('keycloak', KeycloakProvider::class);
         });
 
         $this->registerHealthChecks();
