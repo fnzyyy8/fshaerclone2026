@@ -95,4 +95,15 @@ return [
         'timeout' => env('GOTENBERG_TIMEOUT', 60),
     ],
 
+    'keycloak' => [
+        'client_id' => env('KEYCLOAK_CLIENT_ID'),
+        'client_secret' => env('KEYCLOAK_CLIENT_SECRET'),
+        'redirect' => env('KEYCLOAK_REDIRECT_URI'),
+        'base_url' => env('KEYCLOAK_BASE_URL'),
+        'realms' => env('KEYCLOAK_REALM'),
+
+        'guzzle' => env('KEYCLOAK_CONNECT_TO') ?
+            ['curl' => [CURLOPT_CONNECT_TO => [env('KEYCLOAK_CONNECT_TO')]]] : [],
+    ],
+
 ];

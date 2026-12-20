@@ -12,6 +12,7 @@ use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 use Inertia\Inertia;
+use Laravel\Socialite\Socialite;
 
 class AuthController extends WebController
 {
@@ -227,21 +228,25 @@ class AuthController extends WebController
             }
 
             // Logout user
+            $idToken = $request->session()->get('sso_id_token');
             Auth::logout();
             $request->session()->invalidate();
             $request->session()->regenerateToken();
+
+            $redirect = $idToken ? Socialite::driver('keycloak')
+                ->getLogoutUrl(route('login'), config('services.keycloak.client_id'), $idToken) : '/login';
 
             // Check if AJAX request
             if ($request->expectsJson()) {
                 return response()->json([
                     'success' => true,
                     'message' => 'Logout berhasil',
-                    'redirect' => '/login',
+                    'redirect' => $redirect,
                 ]);
             }
 
             // Direct redirect for non-AJAX
-            return redirect('/login')->with('success', 'Logout berhasil');
+            return redirect($redirect)->with('success', 'Logout berhasil');
 
         } catch (\Exception $e) {
             Log::error('Logout error', [
@@ -295,7 +300,9 @@ class AuthController extends WebController
             return redirect($redirect);
         }
 
-        $response = $this->render('auth/Login')->toResponse($request);
+        $response = $this->render('auth/Login', [
+            'ssoEnabled' => filled(config('services.keycloak.client_id')),
+        ])->toResponse($request);
         $response->headers->set('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0');
 
         return $response;

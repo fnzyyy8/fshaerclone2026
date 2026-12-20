@@ -19,6 +19,7 @@ use Laravel\Sanctum\HasApiTokens;
  * @property string $name
  * @property string $full_name
  * @property string $email
+ * @property string|null $sso_id
  * @property Carbon|null $email_verified_at
  * @property string $password
  * @property string $role
