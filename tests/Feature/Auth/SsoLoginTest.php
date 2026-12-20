@@ -4,6 +4,7 @@ namespace Tests\Feature\Auth;
 
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Inertia\Testing\AssertableInertia as Assert;
 use Laravel\Socialite\Facades\Socialite;
 use RuntimeException;
 use SocialiteProviders\Manager\OAuth2\User as SsoUser;
@@ -52,6 +53,15 @@ class SsoLoginTest extends TestCase
             ->assertSessionHas('error');
 
         $this->assertGuest();
+    }
+
+    public function test_login_page_offers_sso_only_when_keycloak_is_configured(): void
+    {
+        $this->get('/login')->assertInertia(fn (Assert $page) => $page->where('ssoEnabled', true));
+
+        config(['services.keycloak.client_id' => null]);
+
+        $this->get('/login')->assertInertia(fn (Assert $page) => $page->where('ssoEnabled', false));
     }
 
     public function test_sso_button_goes_to_keycloak_with_pkce_and_state(): void

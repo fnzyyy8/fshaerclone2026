@@ -300,7 +300,9 @@ class AuthController extends WebController
             return redirect($redirect);
         }
 
-        $response = $this->render('auth/Login')->toResponse($request);
+        $response = $this->render('auth/Login', [
+            'ssoEnabled' => filled(config('services.keycloak.client_id')),
+        ])->toResponse($request);
         $response->headers->set('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0');
 
         return $response;

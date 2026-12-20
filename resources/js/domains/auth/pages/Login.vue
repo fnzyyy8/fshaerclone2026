@@ -6,6 +6,10 @@ import {useToast} from "@/shared/composables/useToast";
 import {authApi} from "@/domains/auth/services/authApi";
 import ToastContainer from "@/shared/components/ui/ToastContainer.vue";
 
+defineProps<{
+    ssoEnabled: boolean
+}>()
+
 const form = reactive({
     username: "",
     password: "",
@@ -111,19 +115,21 @@ async function submit(): Promise<void> {
                             class="flex-none text-slate-600"
                         />
                     </form>
-                    <div class="my-4 flex items-center gap-3 text-xs text-slate-500">
-                        <span class="h-px flex-1 bg-slate-300"></span>
-                        atau
-                        <span class="h-px flex-1 bg-slate-300"></span>
-                    </div>
-                    <v-btn
-                        href="/auth/sso/redirect" data-native block size="large" variant="outlined"
-                        class="rounded-xl!"
-                        :prepend-icon="mdiShieldAccount"
-                        :disabled="loading"
-                    >
-                        Masuk dengan SSO
-                    </v-btn>
+                    <template v-if="ssoEnabled">
+                        <div class="my-4 flex items-center gap-3 text-xs text-slate-500">
+                            <span class="h-px flex-1 bg-slate-300"></span>
+                            atau
+                            <span class="h-px flex-1 bg-slate-300"></span>
+                        </div>
+                        <v-btn
+                            href="/auth/sso/redirect" data-native block size="large" variant="outlined"
+                            class="rounded-xl!"
+                            :prepend-icon="mdiShieldAccount"
+                            :disabled="loading"
+                        >
+                            Masuk dengan SSO
+                        </v-btn>
+                    </template>
                     <p
                         class="mt-6 text-center text-xs text-slate-500">
                         &copy; 2026 FSHMIRAVM

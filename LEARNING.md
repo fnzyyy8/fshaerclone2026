@@ -300,7 +300,7 @@ Bantuan: tambahkan `--help`. Dokumentasi: https://laravel.com/docs/13.x/artisan
   → S5 tombol di `Login.vue` dan logout). Container `jars-app` mencapai Keycloak lewat `CURLOPT_CONNECT_TO`
   (`localhost:8180` → `host.docker.internal:8180`). `feat/app-version` dijeda di langkah 7.
   S1-S4 selesai (2026-12-20), login sungguhan terbukti (user uji `sso_uji`, role `sk` tersalin). S5a tombol di `Login.vue` selesai
-  (wajib `data-native`, kalau tidak `interceptLinks.ts` memakai Inertia dan diblokir CORS). S5b logout: kode selesai, uji browser belum.
+  (wajib `data-native`, kalau tidak `interceptLinks.ts` memakai Inertia dan diblokir CORS). S5b logout selesai, terbukti di browser.
   Sebelum merge ke `main`: S6 sembunyikan tombol kalau Keycloak belum dikonfigurasi (produksi belum punya Keycloak).
 - **Celah: `POST /login` web jars tanpa throttle** (ditemukan 2026-12-20, `routes/web.php:77`); `throttle:10,1` hanya di
   `GET /login`. Perbaiki di branch sendiri.
