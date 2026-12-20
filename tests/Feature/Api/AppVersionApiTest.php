@@ -43,6 +43,40 @@ class AppVersionApiTest extends TestCase
             ]);
     }
 
+    public function test_the_reminder_ends_after_one_day(): void
+    {
+        $this->freezeSecond();
+        $this->storeLatest(minVersion: null);
+
+        $this->travel(23)->hours();
+        $this->getJson('/api/v1/app-version')->assertJsonPath('data.latest_version', '1.5.0');
+
+        $this->travel(2)->hours();
+        $this->getJson('/api/v1/app-version')->assertJsonPath('data.latest_version', null);
+    }
+
+    public function test_a_required_update_stays_after_the_reminder_ended(): void
+    {
+        $this->storeLatest(minVersion: '1.4.2');
+        $this->travel(2)->days();
+
+        // Below 1.4.2: still required. 1.4.2 itself: nothing to show.
+        $this->getJson('/api/v1/app-version')
+            ->assertJsonPath('data.latest_version', '1.4.2')
+            ->assertJsonPath('data.min_version', '1.4.2')
+            ->assertJsonPath('data.download_url', Storage::disk('public')->url('mobile-app/JarsByJargas-v1.5.0.apk'));
+    }
+
+    private function storeLatest(?string $minVersion): void
+    {
+        Storage::disk('local')->put('mobile-app/latest.json', json_encode([
+            'version' => '1.5.0',
+            'min_version' => $minVersion,
+            'file' => 'mobile-app/JarsByJargas-v1.5.0.apk',
+            'available_at' => now()->toIso8601String(),
+        ]));
+    }
+
     public function test_everything_is_null_before_the_first_sync(): void
     {
         $this->getJson('/api/v1/app-version')

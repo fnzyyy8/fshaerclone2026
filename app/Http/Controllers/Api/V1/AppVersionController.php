@@ -14,7 +14,7 @@ class AppVersionController extends ApiController
         $latest = $version->current();
 
         return $this->ok([
-            'latest_version' => $latest['version'] ?? null,
+            'latest_version' => $version->announcedVersion(),
             'min_version' => $latest['min_version'] ?? null,
             'download_url' => $latest ? Storage::disk('public')->url($latest['file']) : null,
             'notes' => config('services.mobile_app.notes') ?: null,
