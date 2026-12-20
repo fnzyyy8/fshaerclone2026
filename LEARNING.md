@@ -7,6 +7,20 @@ Dirangkum 2026-12-10: fokus ke yang akan dikerjakan. Catatan lengkap sebelumnya 
 
 ## Posisi sekarang
 
+- **Sedang dikerjakan (sejak 2026-12-20): pengingat versi APK**, branch `feat/app-version` (belum ada commit).
+  Alur: build APK → GitHub Release `apk-preview-<versi>` → scheduler jars-app tiap 10 menit mengunduh APK ke
+  `storage/app/public/mobile-app/`, cek SHA-256, simpan 2 APK terbaru → `GET /api/v1/app-version` → dialog di HP.
+  - Selesai: config `services.mobile_app` (`repo`, `token`, `notes`), route publik, `AppVersionController`.
+  - **Posisi: langkah 7**, `app/Services/MobileAppVersionService.php`. Baru ada awal `latestRelease()` (baris
+    `$this->github()` belum selesai, file masih error sintaks). Sisa: import + `extends BaseService`, isi `latestRelease()`,
+    method `github()` (token opsional, untuk repo private), method `parseRelease()` (versi dari tag, baris
+    `Min version: x.y.z` di isi release, asset `url` API, `digest`), lalu uji lewat tinker.
+  - Berikutnya: (8) unduh langsung ke disk (`Accept: application/octet-stream`) + cek checksum; versi baru diumumkan setelah
+    file siap; (9) command `mobile-app:sync` + jadwal 10 menit `withoutOverlapping()`, dilewati jika `repo` kosong;
+    (10) controller membaca hasil sinkronisasi (sekarang masih mengirim isi config, **termasuk `token`**: wajib diganti sebelum
+    rilis); (11) Claude menyesuaikan `AppVersionApiTest` dan `docs/API-MOBILE.md`; (12) commit, PR, deploy;
+    (13) isian `min_version` di `eas-build.yml` jars-mobile.
+  - Sesudah itu: dialog pengingat di jars-mobile lewat OTA selagi versi masih 1.4.2, baru logo Jarvis + APK 1.5.0.
 - **Sedang dikerjakan (sejak 2026-12-18): halaman login Blade → Vue** (Grup 9, atas permintaan pengguna mendahului Grup 5), branch `feat/vue-login`. Sesudah itu kembali ke daftar di bawah.
 - **Sedang dikerjakan: helper controller web (Inertia) di samping `ApiController`**, branch `refactor/web-controller`. Sesudah itu Fase 3.3 BA per SPK. Kode mati backend sudah dihapus (PR #40).
 - Baru selesai 2026-12-15 (mode kerja): pilihan sumber isometrik SK/SR di form web: `aplikasi` (editor web, TTD digital),
@@ -231,6 +245,9 @@ Bantuan: tambahkan `--help`. Dokumentasi: https://laravel.com/docs/13.x/artisan
 
 ## Parkir (topik di luar jalur, dibahas nanti)
 
+- **Landing page Jarvis dengan Nuxt** (dibahas 2026-12-19): portal berisi form/prosedur, kartu aplikasi, dan halaman status.
+  Desain: https://claude.ai/artifact/VPjx2JT4RK5CTKyASdW6Nz. Rancangan: isi di `app/data`, diakses lewat composable,
+  komponen hanya menerima props. Belum diputuskan: proyek Nuxt terpisah atau halaman Inertia di repo ini.
 - **Refactor backend Fase 3–8** (Customers, SK/SR/Gas In, Approvals, Jalur, sisanya, pembersihan):
   rencana di [BACKEND_MIGRATION.md](BACKEND_MIGRATION.md) bagian 7. Fase 4 dikerjakan sebelum Vue Grup 5.
 - `app/Repository/Domain/SkDataRepository.php` (belum dipakai) dipindah ke `app/Repositories` saat Fase 4.
@@ -268,6 +285,22 @@ Bantuan: tambahkan `--help`. Dokumentasi: https://laravel.com/docs/13.x/artisan
   Callback SSO di tiap app: cari user lokal per email, tolak bila tidak aktif atau bukan `super_admin`.
   **Dipilih (2026-12-12): aplikasi auth SSO khusus super_admin**, folder `Fullstack Project/jargas-auth`
   (starter kit Vue + Fortify, lalu Passport). Progres: langkah 1 (`laravel new`) diberikan.
+  Pengembangan (ditanya 2026-12-19): sampai 5 aplikasi, super admin menentukan user boleh masuk aplikasi mana.
+  **Keputusan pengguna (2026-12-19): SSO tetap hanya untuk super_admin.** User lain login lokal di tiap aplikasi; aksesnya
+  dibatasi lewat akun lokal (tidak punya akun atau `is_active = false` = tidak bisa masuk), dikelola super_admin di aplikasi itu.
+  Pivot `application_user` di jargas-auth tidak dibuat dulu; baru perlu bila antar super_admin aksesnya dibedakan.
+  **Keputusan pengguna (2026-12-20), menggantikan keputusan SSO di atas: pakai Keycloak untuk semua user**, bukan Passport dan
+  bukan khusus super_admin. Folder `Fullstack Project/00. Jargas/jargas-auth` berisi Docker Compose (Keycloak 26.8.3 + PostgreSQL 17).
+  Rancangan: akun, password, MFA, status aktif, dan role per aplikasi (client role `jars`, `jargas`) di Keycloak; role disalin
+  ke DB lokal saat login. Proyek dan tanda tangan tetap di jars; `division`, `position`, Casbin tetap di jargas.
+  Urutan: Keycloak di laptop → jars web → jargas → jars-mobile (PKCE) → login lokal dimatikan terakhir.
+  Perlu diselesaikan: password bcrypt lama (reset atau ekstensi), penggabungan akun ganda, RAM VPS, akun darurat lokal.
+  Progres: Keycloak + realm `jargas` (client `jars`, `jargas`, `jars-mobile`, dan role) jalan di laptop, role terbukti masuk token.
+  Sekarang: jars web, branch `feat/sso-login` (S1 pasang package → S2 config → S3 kolom `sso_id` → S4 route + controller + test
+  → S5 tombol di `Login.vue` dan logout). Container `jars-app` mencapai Keycloak lewat `CURLOPT_CONNECT_TO`
+  (`localhost:8180` → `host.docker.internal:8180`). `feat/app-version` dijeda di langkah 7.
+- **Celah: `POST /login` web jars tanpa throttle** (ditemukan 2026-12-20, `routes/web.php:77`); `throttle:10,1` hanya di
+  `GET /login`. Perbaiki di branch sendiri.
 - **Test lambat (~60 dtk, hampir semuanya 118 migration).** Diatasi di `chore/faster-local-mysql`: MySQL dev tanpa
   flush paksa (85 → 59 dtk), test pindah ke `jars-db-test` (data di RAM, port 3308) lewat `.env.testing`. Laravel
   membaca `.env.testing` sebagai **pengganti** `.env` saat `APP_ENV=testing`; kalau `.env` dapat key baru, salin juga.
@@ -357,3 +390,4 @@ Bantuan: tambahkan `--help`. Dokumentasi: https://laravel.com/docs/13.x/artisan
 | 2026-12-16 | Mode kerja (`feat/web-enhancements`), perbaikan dari laporan pengguna. (1) **Tugas Anda**: super admin memilih petugas yang TTD-nya dibubuhkan (`officer_id`, `BaSignatureService::officerOptions`/`chosenOfficer`), boleh dirinya sendiri; petugas pilihan harus aktif dan ber-role sk/sr/gas_in, BA modul lain dilewati; TTD atas nama orang lain dicatat `audit_logs` `ba_officer_signed_on_behalf`. Test `TaskOfficerChoiceTest`. (2) **BA SR** tidak pernah ikut Drive/unduhan: jenis dokumen `ba_sr` ditambahkan (`DOC_TYPES`, `DOC_MODULES`, `allowedDocumentTypes`, route `ba-sr`, `DocType`); BA MGRT gagal dikirim bila template Word belum diupload di SPK pertama proyek (lihat error di log koneksi Drive, lalu Kirim Ulang Gagal). (3) **Approval CGP**: pemindahan foto ke folder rapi jadi job `OrganizeApprovedPhotos`; notifikasi satu `insert` massal. Upload Drive sudah lewat queue sejak awal. (4) **Loading**: gzip di `docker/nginx/prod.conf`, `php8.4-opcache` eksplisit di `Dockerfile.prod`; chart (ECharts) dan peta dashboard dimuat async (warna chart pindah ke `chart/colors.ts`); sidebar prefetch saat hover. Lokal lambat/blank: `artisan serve` satu proses + OPcache CLI mati, diperbaiki `PHP_CLI_SERVER_WORKERS=4` dan `opcache.enable_cli` (perlu rebuild `jars-app`). Diagnosis VPS ditunda (server down). `CancelDocumentationTest` notifikasi gagal 4≠5 sejak sebelum perubahan ini |
 | 2026-12-16 (2) | Mode kerja: **layar putih saat pindah halaman** diukur di browser lokal. Penyebab: (1) `dashboard` belum masuk `SidebarNavigation::INERTIA_ROUTES`, jadi menu Dashboard me-reload halaman penuh (juga di produksi); (2) Vite dev tidak punya `index.html` sehingga dependensi ditemukan per halaman lalu `optimized dependencies changed. reloading` (reload penuh), diperbaiki `optimizeDeps.entries` + semua `vuetify/components/V*` di `vite.config.ts`; (3) `entrypoint.sh` ber-CRLF membuat container gagal start (`no such file or directory`), Dockerfile kini membuang `\r`. Hasil: pindah halaman Inertia 0,5–0,7 dtk tanpa reload; load awal hangat DOM siap 0,8 dtk; load pertama setelah Vite restart tetap ~10 dtk (transform di bind mount Windows, khusus dev) |
 | 2026-12-16 (3) | Mode kerja: **uji alur penuh & profil kecepatan** (pelanggan → SK → SR → Gas In, approval Tracer/CGP, pembatalan, tanda tangan, Drive, export, import, semua GET web & API). Perbaikan: (1) link `<a href>`/`v-btn href` di halaman Vue memicu reload penuh; sekarang `shared/navigation/interceptLinks.ts` mengubah klik link internal jadi kunjungan Inertia, dan `HandleInertiaRequests::handle` membalas `Inertia::location` bila tujuannya halaman Blade/file (link unduhan diberi atribut `download`); (2) `User` menyimpan daftar role per instance (`roleList()`, `forgetRoles()`): 39–63 query `user_roles` per halaman jadi 1; (3) cek `Schema::hasColumn` mati di relasi `files()`/`photoApprovals()` SK/SR/Gas In dihapus; (4) login: `Auth::login` setelah `Hash::check` (bcrypt tidak dua kali) dan jeda redirect 1,5 dtk dihapus; (5) PDF isometrik 2,8 → 0,6 dtk dengan logo 600 px di `public/assets/pdf/`. Hasil: halaman 0,3–0,6 dtk (warm), API GET 90–160 ms, approve 0,4–0,5 dtk, import dry-run 2000 baris 2,8 dtk (3 query). Test baru `InertiaLinkFallbackTest`. Istilah: *memoize* = simpan hasil perhitungan supaya tidak diulang. Terbuka: thumbnail foto di halaman review masih ukuran penuh; BA Gas In proyek lokal belum punya template. |
+| 2026-12-20 | Endpoint versi APK (Mode Belajar) | Controller satu method (`__invoke`, `make:controller --invokable`). `env()` hanya di `config/`, di controller pakai `config()`. `throttle:60,1,app-version`: nilai ketiga memberi hitungan sendiri; tanpa itu tamu dari IP yang sama berbagi batas login 10x/menit. `php -l` hanya memeriksa sintaks. |

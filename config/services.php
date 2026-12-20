@@ -65,6 +65,14 @@ return [
         'timeout' => env('EXPO_PUSH_TIMEOUT', 15),
     ],
 
+    // Newest mobile APK, read by the app to remind users to update (AppVersionController).
+    // Empty latest_version = no reminder.
+    'mobile_app' => [
+        'repo' => env('MOBILE_APP_REPO'),
+        'token' => env('MOBILE_APP_GITHUB_TOKEN'),
+        'notes' => env('MOBILE_APP_NOTES'),
+    ],
+
     'jars' => [
         'photo_max_size' => env('MAX_FILE_SIZE', 20971520), // 20MB
         'allowed_mime_types' => [

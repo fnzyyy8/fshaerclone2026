@@ -14,6 +14,7 @@
 */
 
 use App\Http\Controllers\Api\ModuleController;
+use App\Http\Controllers\Api\V1\AppVersionController;
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\BaTemplateController;
 use App\Http\Controllers\Api\V1\BroadcastController;
@@ -42,6 +43,10 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
     Route::post('/client-errors', [ClientErrorController::class, 'store'])
         ->middleware('throttle:20,1')
         ->name('client-errors.store');
+
+    Route::get('/app-version', AppVersionController::class)
+        ->middleware('throttle:60,1,app-version')
+        ->name('app-version');
 
     Route::middleware(['auth:sanctum', 'api.active', 'throttle:120,1', HandleIdempotencyKey::class])->group(function () {
 
