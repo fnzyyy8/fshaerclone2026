@@ -42,6 +42,7 @@ use App\Http\Controllers\Web\SkController;
 use App\Http\Controllers\Web\SkDataController;
 use App\Http\Controllers\Web\SrController;
 use App\Http\Controllers\Web\SrDataController;
+use App\Http\Controllers\Web\SsoController;
 use App\Http\Controllers\Web\TracerApprovalController;
 // use App\Http\Controllers\Web\TracerJalurApprovalController;
 use App\Http\Controllers\Web\TracerReviewController;
@@ -75,6 +76,11 @@ Route::get('/csrf-token', function () {
 Route::middleware('guest')->group(function () {
     Route::get('/login', [AuthController::class, 'showLoginForm'])->name('login')->middleware('throttle:10,1');
     Route::post('/login', [AuthController::class, 'login'])->name('login.post');
+
+    Route::middleware('throttle:30,1,sso')->prefix('auth/sso')->name('sso.')->group(function () {
+        Route::get('/redirect', [SsoController::class, 'redirect'])->name('redirect');
+        Route::get('/callback', [SsoController::class, 'callback'])->name('callback');
+    });
 });
 
 Route::middleware(['auth', 'user.active'])->group(function () {
