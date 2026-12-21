@@ -8,8 +8,9 @@ import IsometricEditor from '@/domains/modules/components/IsometricEditor.vue';
 import IsometricSourcePicker from '@/domains/modules/components/IsometricSourcePicker.vue';
 import GasInMeterFields from '@/domains/modules/components/GasInMeterFields.vue';
 import MaterialFields from '@/domains/modules/components/MaterialFields.vue';
+import PneumaticFields from '@/domains/modules/components/PneumaticFields.vue';
 import { storeRecord, uploadDraftPhoto } from '@/domains/modules/services/moduleFormApi';
-import type { ConversionValues, FormModule, GasInMeterValues, IsometricSettings, IsometricSource, IsometricSourceOption, MaterialField, PhotoSlot, ReffCustomer } from '@/domains/modules/types/form';
+import type { ConversionValues, FormModule, GasInMeterValues, IsometricSettings, IsometricSource, IsometricSourceOption, MaterialField, PhotoSlot, PneumaticValues, ReffCustomer } from '@/domains/modules/types/form';
 import { applyBom, canRemovePhotos, conversionPayload, conversionValues, errorLines, isCameraOnlySlot, isMaterialComplete, ISOMETRIC_SLOT, listBackUrl, materialValues, slotForSource } from '@/domains/modules/utils/module-form';
 import DatePickerField from '@/shared/components/form/DatePickerField.vue';
 import PhotoUploadField from '@/shared/components/photo/PhotoUploadField.vue';
@@ -54,6 +55,8 @@ const notes = ref('');
 const values = reactive(materialValues(props.materials));
 const sr = reactive({ jenis_tapping: '', no_seri_mgrt: '', merk_brand_mgrt: '', nama_operator: '' });
 const meter = ref<GasInMeterValues>({ awal_kalibrasi: '', stand_meter_awal: '', tekanan: '', suhu: '' });
+const pneumatic = ref<PneumaticValues>({ tekanan_uji: '', holding_time: '' });
+const pneumaticComplete = computed(() => isGasIn || (pneumatic.value.tekanan_uji !== '' && pneumatic.value.holding_time !== ''));
 const files = reactive<Record<string, File | null>>(Object.fromEntries(props.photo_slots.map((s) => [s.field, null])));
 const uploadStatus = reactive<Record<string, string>>({});
 // SK: conversion appliances of the customer's project (from validate-reff), empty for another customer.
@@ -78,7 +81,7 @@ const hasCustomer = computed(() => !!customer.value && !!reff.value);
 const cancelled = computed(() => customer.value?.status === 'batal');
 const materialComplete = computed(() => isMaterialComplete(props.materials, values));
 const canSubmit = computed(
-    () => !submitting.value && hasCustomer.value && !!date.value && materialComplete.value && !cancelled.value && (!isSr || (!!sr.no_seri_mgrt.trim() && !!sr.nama_operator.trim())),
+    () => !submitting.value && hasCustomer.value && !!date.value && materialComplete.value && pneumaticComplete.value && !cancelled.value && (!isSr || (!!sr.no_seri_mgrt.trim() && !!sr.nama_operator.trim())),
 );
 
 function onBom(totals: Record<string, number>): void {
@@ -101,6 +104,8 @@ function payload(): Record<string, unknown> {
         for (const [field, value] of Object.entries(meter.value)) {
             if (value !== '' && value !== null) data[field] = value;
         }
+    } else {
+        Object.assign(data, pneumatic.value);
     }
     if (customer.value?.officers && createdBy.value) data.created_by = createdBy.value;
     if (conversionItems.value.length) data.konversi = conversionPayload(conversionItems.value, konversi.value);
@@ -184,6 +189,7 @@ async function submit(): Promise<void> {
                     </template>
 
                     <GasInMeterFields v-if="isGasIn" v-model="meter" />
+                    <PneumaticFields v-else v-model="pneumatic" />
 
                     <v-textarea
                         v-model="notes"

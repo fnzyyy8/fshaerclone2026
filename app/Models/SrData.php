@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Models\Concerns\HasIsometricSource;
+use App\Models\Concerns\HasPneumaticTest;
 use App\Services\BaSignatureService;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Collection;
@@ -65,7 +66,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  */
 class SrData extends BaseModuleModel
 {
-    use HasIsometricSource;
+    use HasIsometricSource, HasPneumaticTest;
     use SoftDeletes;
 
     protected static function booted(): void
@@ -122,6 +123,9 @@ class SrData extends BaseModuleModel
         'created_by',
         'updated_by',
         'isometric_source',
+        'tekanan_uji',
+        'holding_time',
+        'pneumatic_start_at',
         'jenis_tapping',
         'qty_tapping_saddle',
         'qty_coupler_20mm',
@@ -161,6 +165,9 @@ class SrData extends BaseModuleModel
     public function getCasts(): array
     {
         return array_merge(parent::getCasts(), [
+            'tekanan_uji' => 'float',
+            'holding_time' => 'integer',
+            'pneumatic_start_at' => 'datetime',
             'tanggal_pemasangan' => 'date',
             'panjang_pipa_pe_20mm_m' => 'decimal:2',
             'panjang_pondasi_tiang_sr_m' => 'decimal:2',

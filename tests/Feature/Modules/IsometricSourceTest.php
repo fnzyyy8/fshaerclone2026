@@ -97,6 +97,8 @@ class IsometricSourceTest extends TestCase
             'qty_klem_pipa_1_2' => 1,
             'qty_double_nipple_1_2' => 1,
             'qty_seal_tape' => 1,
+            'tekanan_uji' => 2.5,
+            'holding_time' => 15,
         ];
     }
 
