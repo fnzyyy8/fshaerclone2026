@@ -7,6 +7,9 @@ Dirangkum 2026-12-10: fokus ke yang akan dikerjakan. Catatan lengkap sebelumnya 
 
 ## Posisi sekarang
 
+- **Sedang dikerjakan (sejak 2026-12-21): alat konversi tambahan per proyek** (kompor, water heater, dll.),
+  branch `feat/project-conversion-items`. Kode + test selesai (Mode Kerja). Sisa: `migrate` (container), full test,
+  Pint, commit, PR, deploy + `php artisan migrate` di server.
 - **Sedang dikerjakan (sejak 2026-12-21): link Drive di spreadsheet stakeholder**, branch `feat/drive-sheet-links`.
   Tab `Laporan` di `04. Excel Calon Pelanggan`: setelah kolom `Tgl CGP Approval` tiap pekerjaan (SK, SR, Gas In) disisipkan
   kolom link foto dokumentasi di Drive stakeholder itu (daftar manual `DriveSyncService::DOC_COLUMNS`, hanya gambar, tanpa
@@ -48,6 +51,30 @@ Dirangkum 2026-12-10: fokus ke yang akan dikerjakan. Catatan lengkap sebelumnya 
   `photos/[module]` (`react-native-pdf-thumbnail`, butuh dev build). Kodenya sudah masuk PR #13; pastikan sudah dicek di HP.
 
 ## Yang akan dilakukan
+
+### Alat konversi tambahan per proyek (dimulai 2026-12-21)
+
+Tiap proyek punya daftar alat konversi sendiri (`kode` → `nama`, mis. `water_heater` → Water Heater). Jumlah tiap alat
+diisi **hanya di web** (form SK buat/edit); mobile tidak diubah dan tidak mengirim `konversi`, jadi nilainya tetap. Tabel di BA SK ditulis manual oleh admin; nilainya lewat penanda `{{konversi.<kode>}}`,
+dicek terhadap daftar alat proyek saat template diunggah (template terikat ke SPK → proyek).
+
+- Tabel `project_conversion_items` (`project_id`, `kode`, `nama`, `satuan`, `urutan`, `is_active`; unik `project_id`+`kode`)
+  dan `sk_conversion_values` (`sk_data_id`, `project_conversion_item_id`, `jumlah`; unik pasangan keduanya).
+- `kode`: huruf kecil, angka, `_`. Item yang sudah dipakai SK tidak bisa dihapus, hanya dinonaktifkan.
+- Nilai terkunci setelah BA SK ditandatangani (seperti `material_lock`).
+- Penanda BA memakai **kode**, bukan nama: `water_heater` → `{{konversi.water_heater}}` (daftar di detail proyek).
+
+| # | Langkah | Status | Catatan |
+|---|---|---|---|
+| K1 | Branch + 2 migration | ✅ | |
+| K2 | Model + relasi (`ProjectConversionItem`, `SkConversionValue`) | ✅ | |
+| K3 | Kelola daftar alat di form + detail proyek | ✅ | `ProjectService::syncConversionItems`; test `tests/Feature/Projects/ProjectConversionItemTest.php` |
+| K4 | Isian di form SK web, simpan, kunci setelah TTD | ✅ | `SkConversionService`; daftar alat ikut `validate-reff`; test `tests/Feature/Modules/SkConversionTest.php` |
+| K5 | Penanda BA `konversi.*` | ✅ | Kosong tercetak `-` dan tidak dihitung data kosong; test di `BaTemplateTest` |
+| K6 | Tampil di detail SK | ✅ | Kartu "Alat Konversi" (`MaterialCard`) |
+| K7 | Kolom export Excel SK | ✅ | `ComprehensiveExportService`: kolom `SK Konversi - Nama (satuan)` di **ujung** tabel (indeks kolom lama tetap) |
+| K8 | Sembunyikan isian lama "Jumlah Tungku" (web + mobile) | ✅ | Kompor dihitung lewat alat konversi (`{{konversi.kompor}}`). Kolom `sk_data.jumlah_tungku`, nilai lama, rule validasi (untuk APK lama) dan `{{sk_data.jumlah_tungku}}` tetap. Mobile: branch `feat/hide-jumlah-tungku` di worktree `../jars-mobile-tungku` (dari `origin/master`), butuh OTA |
+| K9 | Full test, Pint, commit, PR | ⬜ | Isian konversi di mobile tidak dibuat (permintaan pengguna 2026-12-21) |
 
 ### Login Blade → Vue (dimulai 2026-12-18)
 
@@ -243,6 +270,9 @@ Bantuan: tambahkan `--help`. Dokumentasi: https://laravel.com/docs/13.x/artisan
 
 ## Parkir (topik di luar jalur, dibahas nanti)
 
+- **Alat konversi di jars-mobile** (2026-12-21): input cukup di web. Jika nanti perlu di HP: kirim `konversi[kode]`
+  ke `PUT /api/v1/sk/{id}` (sudah diterima server) dan ambil daftar dari `validate-reff` (`conversion_items`).
+
 - **Landing page Jarvis dengan Nuxt** (dibahas 2026-12-19): portal berisi form/prosedur, kartu aplikasi, dan halaman status.
   Desain: https://claude.ai/artifact/VPjx2JT4RK5CTKyASdW6Nz. Rancangan: isi di `app/data`, diakses lewat composable,
   komponen hanya menerima props. Belum diputuskan: proyek Nuxt terpisah atau halaman Inertia di repo ini.
@@ -319,6 +349,8 @@ Bantuan: tambahkan `--help`. Dokumentasi: https://laravel.com/docs/13.x/artisan
 
 | Istilah | Arti singkat |
 |---|---|
+| Relasi one-to-many | Satu baris punya banyak baris anak, mis. satu SK punya banyak `sk_conversion_values` (`hasMany`). |
+| Array union `+` (PHP) | `$a + $b` memakai kunci `$a` bila sama; isi default ditaruh di kanan: `$data + ['x' => []]`. |
 | Framework | Kerangka kode siap pakai; kita tinggal mengisi bagian khusus aplikasi kita (Laravel, Expo) |
 | MVC | Model (data) – View (tampilan) – Controller (pengatur alur) |
 | Route | Aturan "alamat URL ini ditangani oleh fungsi ini" |
@@ -399,3 +431,4 @@ Bantuan: tambahkan `--help`. Dokumentasi: https://laravel.com/docs/13.x/artisan
 | 2026-12-20 | Endpoint versi APK (Mode Belajar) | Controller satu method (`__invoke`, `make:controller --invokable`). `env()` hanya di `config/`, di controller pakai `config()`. `throttle:60,1,app-version`: nilai ketiga memberi hitungan sendiri; tanpa itu tamu dari IP yang sama berbagi batas login 10x/menit. `php -l` hanya memeriksa sintaks. |
 | 2026-12-20 (2) | Sinkronisasi APK dari GitHub Release (Mode Belajar) | `Http::sink()` menulis unduhan langsung ke disk; file sementara `.part` lalu `move`; `hash_file` untuk checksum; letak kurung `!==` menentukan hasil. Generator Laravel 13 memberi `#[Signature]` yang mengalahkan `$signature`. Konflik merge: simpan kedua sisi, hapus penandanya. cURL error 60 di laptop: isi `curl.cainfo` di php.ini. |
 | 2026-12-21 | Link foto Drive di spreadsheet stakeholder (Mode Belajar, `feat/drive-sheet-links`) | Rancangan awal (isi kolom foto export lewat `callable`) diganti atas permintaan pengguna: daftar manual `DOC_COLUMNS` (`kolom penanda => [modul, [judul => field foto]]`), hanya foto. `driveFileIds()` satu query `drive_uploads` terkirim → `mapWithKeys` `reff|modul|item_key`; `withPhotoHeadings()`/`withPhotoLinks()` menyisipkan kolom setelah kolom penanda; link `drive.google.com/file/d/{id}/view`. Job `SendCustomerToDrive` sudah mengantrekan sheet setelah upload. Pelajaran: kolom yang tidak disebut di `get([...])` bernilai `null`; spasi di kunci string membuat pencarian gagal; autocomplete IDE bisa mengganti `string`→`Rectangle`, `where`→`wherePast` (tekan Esc); salah kunci `'row'` vs `'rows'` tidak error tapi data hilang, hanya tertangkap test; penanda `// ----` di contoh tidak diketik. Format on save IDEA diganti Pint. Docblock baru tidak dipakai (permintaan pengguna). DB test mati → `Connection refused` 3308, ~16 dtk per test: `docker compose up -d jars-db-test`. Test `DriveSyncTest`. |
+| 2026-12-21 | Mode kerja: **alat konversi per proyek** (kompor, water heater, dll.). Daftar alat di form proyek, isian jumlah di form SK web, penanda BA `{{konversi.kode}}`, kartu di detail SK, kolom export Excel. Mobile tidak diubah. Perlu `php artisan migrate`. Test `ProjectConversionItemTest`, `SkConversionTest`, `BaTemplateTest` |

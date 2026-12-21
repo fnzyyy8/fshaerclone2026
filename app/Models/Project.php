@@ -65,6 +65,13 @@ class Project extends Model
             ->orderBy('id');
     }
 
+    public function conversionItems(): HasMany
+    {
+        return $this->hasMany(ProjectConversionItem::class, 'project_id')
+            ->orderBy('urutan')
+            ->orderBy('id');
+    }
+
     public function users(): BelongsToMany
     {
         return $this->belongsToMany(User::class, 'project_user', 'project_id', 'user_id')

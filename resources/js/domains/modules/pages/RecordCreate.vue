@@ -2,14 +2,15 @@
 import { mdiContentSave } from '@mdi/js';
 import { Head, router, setLayoutProps, usePage } from '@inertiajs/vue3';
 import { computed, reactive, ref, watch } from 'vue';
+import ConversionFields from '@/domains/modules/components/ConversionFields.vue';
 import CustomerLookup from '@/domains/modules/components/CustomerLookup.vue';
 import IsometricEditor from '@/domains/modules/components/IsometricEditor.vue';
 import IsometricSourcePicker from '@/domains/modules/components/IsometricSourcePicker.vue';
 import GasInMeterFields from '@/domains/modules/components/GasInMeterFields.vue';
 import MaterialFields from '@/domains/modules/components/MaterialFields.vue';
 import { storeRecord, uploadDraftPhoto } from '@/domains/modules/services/moduleFormApi';
-import type { FormModule, GasInMeterValues, IsometricSettings, IsometricSource, IsometricSourceOption, MaterialField, PhotoSlot, ReffCustomer } from '@/domains/modules/types/form';
-import { applyBom, canRemovePhotos, errorLines, isCameraOnlySlot, isMaterialComplete, ISOMETRIC_SLOT, listBackUrl, materialValues, slotForSource } from '@/domains/modules/utils/module-form';
+import type { ConversionValues, FormModule, GasInMeterValues, IsometricSettings, IsometricSource, IsometricSourceOption, MaterialField, PhotoSlot, ReffCustomer } from '@/domains/modules/types/form';
+import { applyBom, canRemovePhotos, conversionPayload, conversionValues, errorLines, isCameraOnlySlot, isMaterialComplete, ISOMETRIC_SLOT, listBackUrl, materialValues, slotForSource } from '@/domains/modules/utils/module-form';
 import DatePickerField from '@/shared/components/form/DatePickerField.vue';
 import PhotoUploadField from '@/shared/components/photo/PhotoUploadField.vue';
 import PageHeader from '@/shared/components/ui/PageHeader.vue';
@@ -55,6 +56,12 @@ const sr = reactive({ jenis_tapping: '', no_seri_mgrt: '', merk_brand_mgrt: '', 
 const meter = ref<GasInMeterValues>({ awal_kalibrasi: '', stand_meter_awal: '', tekanan: '', suhu: '' });
 const files = reactive<Record<string, File | null>>(Object.fromEntries(props.photo_slots.map((s) => [s.field, null])));
 const uploadStatus = reactive<Record<string, string>>({});
+// SK: conversion appliances of the customer's project (from validate-reff), empty for another customer.
+const conversionItems = computed(() => (props.module.key === 'sk' ? (customer.value?.conversion_items ?? []) : []));
+const konversi = ref<ConversionValues>({});
+watch(conversionItems, (items) => {
+    konversi.value = conversionValues(items);
+});
 const submitting = ref(false);
 const isoSource = ref<IsometricSource | null>(props.isometric_sources.length ? 'aplikasi' : null);
 const slots = computed(() => props.photo_slots.map((slot) => slotForSource(slot, isoSource.value)));
@@ -96,6 +103,7 @@ function payload(): Record<string, unknown> {
         }
     }
     if (customer.value?.officers && createdBy.value) data.created_by = createdBy.value;
+    if (conversionItems.value.length) data.konversi = conversionPayload(conversionItems.value, konversi.value);
     return data;
 }
 
@@ -213,6 +221,15 @@ async function submit(): Promise<void> {
                     <v-chip color="orange" variant="tonal" size="small">Otomatis dari Isometrik (Dapat Diedit)</v-chip>
                 </template>
                 <MaterialFields :materials="materials" :values="values" />
+            </SectionCard>
+
+            <SectionCard
+                v-if="conversionItems.length"
+                title="Alat Konversi"
+                icon="fire"
+                description="Jumlah alat gas yang dikonversi di rumah pelanggan. Kosongkan jika tidak ada."
+            >
+                <ConversionFields :items="conversionItems" :values="konversi" />
             </SectionCard>
 
             <SectionCard :title="isGasIn ? 'Upload Foto Gas In' : 'Upload Foto'" icon="camera">

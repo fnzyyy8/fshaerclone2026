@@ -24,6 +24,7 @@ use App\Services\ModuleOfficerService;
 use App\Services\ModuleRecordService;
 use App\Services\NotificationService;
 use App\Services\ReportService;
+use App\Services\SkConversionService;
 use App\Support\Customers\CustomerSheet;
 use App\Support\Modules\InputModuleRegistry;
 use Exception;
@@ -996,6 +997,8 @@ class CalonPelangganController extends Controller
                         'project_id' => $cp->project_id ?? null,
                         // Accounts a super admin may pick as officer (ModuleOfficerService); null for others.
                         'officers' => app(ModuleOfficerService::class)->optionsFor(auth()->user(), $cp->reff_id_pelanggan),
+                        // Conversion appliances of the project for the SK form: [{kode, nama, satuan, jumlah: null}].
+                        'conversion_items' => app(SkConversionService::class)->formItems((string) $cp->reff_id_pelanggan),
                         // Status of the module data already made for this customer (null = none yet):
                         // the mobile create pages refuse a customer whose SK / SR / Gas In already exists.
                         'modules' => [

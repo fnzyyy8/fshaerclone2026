@@ -12,6 +12,7 @@ use App\Services\CustomerDocumentService;
 use App\Services\ModuleOfficerService;
 use App\Services\ModuleRecordService;
 use App\Services\PhotoApprovalService;
+use App\Services\SkConversionService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
@@ -128,7 +129,7 @@ class SkDataController extends Controller
         return view('sk.show', compact('sk', 'isometricDrawing'));
     }
 
-    public function store(Request $r, ModuleOfficerService $officers)
+    public function store(Request $r, ModuleOfficerService $officers, SkConversionService $conversions)
     {
         // Use smart lookup to find the actual ID in DB (e.g. "308" instead of forcing "00000308")
         // This matches frontend validateReff logic
@@ -164,9 +165,9 @@ class SkDataController extends Controller
             'tanggal_instalasi' => ['required', 'date', 'before_or_equal:'.SkData::latestWorkDate()],
             'notes' => ['nullable', 'string'],
             'isometric_source' => ['nullable', Rule::in(array_keys(SkData::ISO_SOURCES))],
-        ], $materialRules), [
+        ], $materialRules, $conversions->rules($finalReffId)), [
             'reff_id_pelanggan.unique' => 'SK untuk reff_id ini sudah ada. Tidak boleh membuat SK duplikat.',
-        ]);
+        ] + $conversions->messages());
 
         if ($v->fails()) {
             return response()->json(['success' => false, 'errors' => $v->errors()], 422);
@@ -186,6 +187,8 @@ class SkDataController extends Controller
         }
 
         $data = $v->validated();
+        $konversi = $data['konversi'] ?? null;
+        unset($data['konversi']);
 
         // The creator is the officer; only a super admin may name another account of the project.
         $officer = $officers->resolve($r->user(), (string) $data['reff_id_pelanggan'], $r->input('created_by'));
@@ -198,12 +201,15 @@ class SkDataController extends Controller
         $data['updated_by'] = Auth::id();
 
         $sk = SkData::create($data);
-        $this->audit('create', $sk, [], $sk->toArray());
+        if ($r->has('konversi')) {
+            $conversions->save($sk, $konversi);
+        }
+        $this->audit('create', $sk, [], $sk->toArray() + ['konversi' => $conversions->values($sk)]);
 
         return response()->json(['success' => true, 'data' => $sk], 201);
     }
 
-    public function update(Request $r, SkData $sk, ModuleOfficerService $officers)
+    public function update(Request $r, SkData $sk, ModuleOfficerService $officers, SkConversionService $conversions)
     {
         // Status and signed BA (BaseModuleModel::editBlockReason).
         if ($reason = $sk->editBlockReason()) {
@@ -216,7 +222,7 @@ class SkDataController extends Controller
             'tanggal_instalasi' => ['required', 'date', 'before_or_equal:'.SkData::latestWorkDate()],
             'notes' => ['nullable', 'string'],
             'isometric_source' => ['sometimes', 'nullable', Rule::in(array_keys(SkData::ISO_SOURCES))],
-        ], $materialRules));
+        ], $materialRules, $conversions->rules($sk->reff_id_pelanggan, $sk)), $conversions->messages());
 
         if ($v->fails()) {
             return response()->json(['success' => false, 'errors' => $v->errors()], 422);
@@ -228,13 +234,18 @@ class SkDataController extends Controller
             return response()->json(['success' => false, 'message' => $officer, 'errors' => ['created_by' => [$officer]]], 422);
         }
 
-        $old = $sk->getOriginal();
-        $sk->fill($v->validated());
+        $old = $sk->getOriginal() + ['konversi' => $conversions->values($sk)];
+        $data = $v->validated();
+        unset($data['konversi']);
+        $sk->fill($data);
         $sk->created_by = $officer;
         $sk->updated_by = Auth::id();
         $sk->save();
+        if ($r->has('konversi')) {
+            $conversions->save($sk, $v->validated()['konversi'] ?? null);
+        }
 
-        $this->audit('update', $sk, $old, $sk->toArray());
+        $this->audit('update', $sk, $old, $sk->toArray() + ['konversi' => $conversions->values($sk)]);
 
         return response()->json(['success' => true, 'data' => $sk]);
     }

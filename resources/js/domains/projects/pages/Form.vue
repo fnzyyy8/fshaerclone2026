@@ -1,11 +1,11 @@
 <script setup lang="ts">
-import { mdiContentSave, mdiPlus } from '@mdi/js';
+import { mdiContentSave, mdiDelete, mdiPlus } from '@mdi/js';
 import { Head, router, setLayoutProps } from '@inertiajs/vue3';
 import LocationDatalists from '@/domains/projects/components/LocationDatalists.vue';
 import ProjectRegionRowFields from '@/domains/projects/components/ProjectRegionRowFields.vue';
 import ProjectSpkRowFields from '@/domains/projects/components/ProjectSpkRowFields.vue';
 import { useProjectForm } from '@/domains/projects/composables/useProjectForm';
-import type { LocationHierarchy, ProjectFormData, ProjectRegion, ProjectSpkRow } from '@/domains/projects/types/project';
+import type { LocationHierarchy, ProjectConversionItemRow, ProjectFormData, ProjectRegion, ProjectSpkRow } from '@/domains/projects/types/project';
 import DatePickerField from '@/shared/components/form/DatePickerField.vue';
 import FormErrorSummary from '@/shared/components/form/FormErrorSummary.vue';
 import PageHeader from '@/shared/components/ui/PageHeader.vue';
@@ -17,6 +17,7 @@ const props = defineProps<{
     project: ProjectFormData;
     regions: ProjectRegion[];
     spks: Omit<ProjectSpkRow, 'file'>[];
+    conversionItems: ProjectConversionItemRow[];
     locationHierarchy: LocationHierarchy;
 }>();
 
@@ -24,7 +25,12 @@ const isEdit = props.project.id !== null;
 const title = isEdit ? 'Edit Proyek' : 'Tambah Proyek';
 setLayoutProps({ title });
 
-const { form, addSpk, removeSpk, addRegion, duplicateRegion, removeRegion, submit } = useProjectForm(props.project, props.regions, props.spks);
+const { form, addSpk, removeSpk, addRegion, duplicateRegion, removeRegion, addConversionItem, removeConversionItem, submit } = useProjectForm(
+    props.project,
+    props.regions,
+    props.spks,
+    props.conversionItems,
+);
 
 </script>
 
@@ -99,6 +105,49 @@ const { form, addSpk, removeSpk, addRegion, duplicateRegion, removeRegion, submi
                         :errors="form.errors"
                         @remove="removeSpk(index)"
                     />
+                </div>
+            </SectionCard>
+
+            <SectionCard
+                title="Alat Konversi"
+                icon="fire"
+                description="Alat gas yang jumlahnya diisi petugas SK, mis. kompor, water heater. Di template BA tulis {{konversi.kode}}, mis. {{konversi.water_heater}}. Alat yang sudah diisi di SK tidak bisa dihapus atau diganti kodenya, hanya dinonaktifkan."
+            >
+                <template #actions>
+                    <v-btn variant="tonal" color="primary" :prepend-icon="mdiPlus" @click="addConversionItem">Tambah Alat</v-btn>
+                </template>
+                <p v-if="form.conversion_items.length === 0" class="text-sm text-gray-500">Belum ada alat konversi.</p>
+                <div class="space-y-3">
+                    <div
+                        v-for="(item, index) in form.conversion_items"
+                        :key="item.id ?? `new-${index}`"
+                        class="grid grid-cols-1 items-start gap-3 md:grid-cols-[1fr_1.4fr_0.7fr_auto_auto]"
+                    >
+                        <v-text-field
+                            v-model="item.kode"
+                            label="Kode *"
+                            placeholder="water_heater"
+                            class="[&_input]:font-mono"
+                            :readonly="item.used"
+                            :hint="item.used ? 'Sudah dipakai di SK' : 'Huruf kecil, angka, _'"
+                            persistent-hint
+                            :error-messages="form.errors[`conversion_items.${index}.kode`]"
+                        />
+                        <v-text-field v-model="item.nama" label="Nama *" placeholder="Water Heater" :error-messages="form.errors[`conversion_items.${index}.nama`]" />
+                        <v-text-field v-model="item.satuan" label="Satuan" placeholder="unit" :error-messages="form.errors[`conversion_items.${index}.satuan`]" />
+                        <v-checkbox v-model="item.is_active" label="Aktif" color="primary" density="compact" hide-details />
+                        <v-btn
+                            variant="tonal"
+                            color="error"
+                            size="small"
+                            class="mt-2"
+                            :prepend-icon="mdiDelete"
+                            :disabled="item.used && !item.is_active"
+                            @click="removeConversionItem(index)"
+                        >
+                            {{ item.used ? 'Nonaktifkan' : 'Hapus' }}
+                        </v-btn>
+                    </div>
                 </div>
             </SectionCard>
 

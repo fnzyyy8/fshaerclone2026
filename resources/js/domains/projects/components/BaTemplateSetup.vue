@@ -151,8 +151,8 @@ async function remove(spk: ProjectDetailSpk, baType: BaTypeOption, template: BaT
     <SectionCard title="Template Berita Acara" icon="file-signature" description="Satu file Word (.docx) untuk setiap jenis BA, per SPK">
         <p class="mb-4 text-sm text-gray-600">
             Tulis penanda sesuai database di file Word, mis. <code v-pre>{{calon_pelanggan.nama_pelanggan}}</code> atau
-            <code v-pre>{{sk_data.tanggal_instalasi | hari}}</code>. Tombol <strong>Contoh</strong> menampilkan template yang sudah
-            diisi data contoh.
+            <code v-pre>{{sk_data.tanggal_instalasi | hari}}</code>. Jumlah alat konversi: <code v-pre>{{konversi.kode}}</code>
+            sesuai kartu Alat Konversi. Tombol <strong>Contoh</strong> menampilkan template yang sudah diisi data contoh.
         </p>
 
         <EmptyState

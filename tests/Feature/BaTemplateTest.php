@@ -9,6 +9,7 @@ use App\Models\CalonPelanggan;
 use App\Models\PhotoApproval;
 use App\Models\Project;
 use App\Models\ProjectSpk;
+use App\Models\SkConversionValue;
 use App\Models\SkData;
 use App\Models\SrData;
 use App\Models\User;
@@ -372,7 +373,7 @@ class BaTemplateTest extends TestCase
     public function test_unknown_placeholders_are_rejected(): void
     {
         $this->upload([['{{calon_pelanggan.id_reff_pelanggan}} {{no_telepon}}']])
-            ->assertSessionHasErrors(['file' => 'Penanda tidak dikenal: {{calon_pelanggan.id_reff_pelanggan}}, {{no_telepon}}. Gunakan {{tabel.kolom}} sesuai database.']);
+            ->assertSessionHasErrors(['file' => 'Penanda tidak dikenal: {{calon_pelanggan.id_reff_pelanggan}}, {{no_telepon}}. Gunakan {{tabel.kolom}} sesuai database, atau {{konversi.kode}} sesuai daftar Alat Konversi proyek.']);
 
         $this->assertSame(0, BaTemplate::count());
     }
@@ -545,5 +546,36 @@ class BaTemplateTest extends TestCase
         $this->assertSame('Dua Ribu Dua Puluh Enam', BaPlaceholders::format('2026-12-15', 'tahun'));
         $this->assertSame('15/12/2026', BaPlaceholders::format('2026-12-15'));
         $this->assertSame('Seratus Sebelas', BaPlaceholders::words(111));
+    }
+
+    public function test_konversi_placeholders_must_name_an_item_of_the_project(): void
+    {
+        $this->upload([['Water heater: {{konversi.water_heater}}']])
+            ->assertSessionHasErrors(['file' => 'Penanda tidak dikenal: {{konversi.water_heater}}. Gunakan {{tabel.kolom}} sesuai database, atau {{konversi.kode}} sesuai daftar Alat Konversi proyek.']);
+
+        $this->project->conversionItems()->create(['kode' => 'water_heater', 'nama' => 'Water Heater']);
+        $this->upload([['Water heater: {{konversi.water_heater}}']])->assertSessionHasNoErrors();
+        $this->assertSame(['konversi.water_heater'], BaTemplate::sole()->placeholders);
+    }
+
+    public function test_konversi_placeholders_print_the_sk_count_and_a_dash_when_not_filled(): void
+    {
+        $customer = $this->customerWithSk();
+        $kompor = $this->project->conversionItems()->create(['kode' => 'kompor', 'nama' => 'Kompor']);
+        $this->project->conversionItems()->create(['kode' => 'water_heater', 'nama' => 'Water Heater']);
+        SkConversionValue::create(['sk_data_id' => SkData::sole()->id, 'project_conversion_item_id' => $kompor->id, 'jumlah' => 2]);
+        $this->upload([['Kompor {{konversi.kompor}} heater {{konversi.water_heater}} akhir']]);
+
+        $this->actingAs($this->superAdmin())
+            ->get('/signatures/330101/ba_sk/preview?download=1')
+            ->assertOk()
+            // a conversion appliance not filled is no missing data
+            ->assertHeader('X-Document-Empty-Fields', rawurlencode(json_encode([])));
+        $this->assertStringContainsString('Kompor 2 heater - akhir', strip_tags($this->sentDocumentXml()));
+
+        $this->assertSame(
+            ['konversi.kompor' => '2', 'konversi.water_heater' => '-'],
+            app(BaTemplateService::class)->rawValues(BaTemplate::sole(), $customer->fresh()),
+        );
     }
 }

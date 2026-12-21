@@ -81,6 +81,24 @@ export interface ProjectSpkRow {
     file: File | null;
 }
 
+/** A conversion appliance of the project (kompor, water heater, ...); kode = BA placeholder {{konversi.kode}}. */
+export interface ProjectConversionItemRow {
+    id: number | null;
+    kode: string;
+    nama: string;
+    satuan: string;
+    is_active: boolean;
+    /** Already counted in an SK: kode is fixed and the row can only be deactivated. */
+    used: boolean;
+}
+
+export interface ProjectDetailConversionItem {
+    kode: string;
+    nama: string;
+    satuan: string;
+    is_active: boolean;
+}
+
 export interface LocationOption {
     id: number;
     parent_id: number | null;

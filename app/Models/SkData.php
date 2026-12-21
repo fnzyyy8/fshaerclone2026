@@ -196,6 +196,12 @@ class SkData extends BaseModuleModel
             ->where('module_name', 'sk');
     }
 
+    // Counts of the project's conversion appliances (App\Services\SkConversionService).
+    public function conversionValues(): HasMany
+    {
+        return $this->hasMany(SkConversionValue::class, 'sk_data_id');
+    }
+
     public function scopeReadyForTracer($q)
     {
         return $q->where('status', self::STATUS_READY_FOR_TRACER);
@@ -316,6 +322,7 @@ class SkData extends BaseModuleModel
             'qty_double_nipple_1_2' => 'required|integer|min:0|max:100',
             'qty_seal_tape' => 'required|integer|min:0|max:100',
             'qty_tee_1_2' => 'nullable|integer|min:0|max:100',
+            // No longer on the forms (konversi.kompor instead); kept for app builds that still send it.
             'jumlah_tungku' => 'nullable|integer|min:1|max:10',
         ];
     }

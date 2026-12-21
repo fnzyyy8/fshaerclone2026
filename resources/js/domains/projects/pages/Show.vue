@@ -5,6 +5,7 @@ import BaTemplateSetup from '@/domains/projects/components/BaTemplateSetup.vue';
 import type {
     BaTypeOption,
     ProjectDetail,
+    ProjectDetailConversionItem,
     ProjectDetailRegion,
     ProjectDetailSpk
 } from '@/domains/projects/types/project';
@@ -21,6 +22,7 @@ const props = defineProps<{
     project: ProjectDetail;
     regions: ProjectDetailRegion[];
     spks: ProjectDetailSpk[];
+    conversionItems: ProjectDetailConversionItem[];
     baTypes: BaTypeOption[];
     baTemplateDeletable: Record<string, boolean>;
 }>();
@@ -54,6 +56,9 @@ const spkColumns: DataTableColumn[] = [
     {key: 'keterangan', label: 'Keterangan'},
     {key: 'file', label: 'Dokumen', class: 'w-36 text-right'},
 ];
+
+// BA template placeholder of a conversion item.
+const placeholder = (kode: string) => `{{konversi.${kode}}}`;
 
 const isSuperAdmin = computed(() => usePage().props.auth.user?.roles.includes("super_admin") ?? false)
 </script>
@@ -116,6 +121,23 @@ const isSuperAdmin = computed(() => usePage().props.auth.user?.roles.includes("s
                     <span v-else class="text-gray-400">-</span>
                 </template>
             </DataTable>
+        </SectionCard>
+
+        <SectionCard
+            title="Alat Konversi"
+            icon="fire"
+            description="Jumlahnya diisi petugas SK. Salin penanda ke tabel template BA SK."
+        >
+            <ul v-if="conversionItems.length" class="divide-y divide-gray-100 text-sm">
+                <li v-for="item in conversionItems" :key="item.kode" class="flex flex-wrap items-center justify-between gap-2 py-2">
+                    <span class="font-medium text-gray-900">
+                        {{ item.nama }} <span class="text-gray-500">({{ item.satuan }})</span>
+                        <v-chip v-if="!item.is_active" size="x-small" variant="tonal" color="neutral" class="ml-1">Nonaktif</v-chip>
+                    </span>
+                    <code class="rounded bg-slate-100 px-2 py-0.5 font-mono text-xs text-slate-700">{{ placeholder(item.kode) }}</code>
+                </li>
+            </ul>
+            <EmptyState v-else icon="fire" title="Belum ada alat konversi" description="Tambahkan lewat tombol Edit."/>
         </SectionCard>
 
         <BaTemplateSetup :project-id="project.id" :spks="spks" :ba-types="baTypes" :deletable="baTemplateDeletable"/>
