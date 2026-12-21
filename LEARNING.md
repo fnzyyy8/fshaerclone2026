@@ -7,6 +7,10 @@ Dirangkum 2026-12-10: fokus ke yang akan dikerjakan. Catatan lengkap sebelumnya 
 
 ## Posisi sekarang
 
+- **Sedang dikerjakan (sejak 2026-12-21): link Drive di spreadsheet stakeholder**, branch `feat/drive-sheet-links`.
+  Tab `Laporan` di `04. Excel Calon Pelanggan`: setelah kolom `Tgl CGP Approval` tiap pekerjaan (SK, SR, Gas In) disisipkan
+  kolom link foto dokumentasi di Drive stakeholder itu (daftar manual `DriveSyncService::DOC_COLUMNS`, hanya gambar, tanpa
+  PDF/BA/isometrik). Export Excel web tidak berubah. Kode selesai; sisa: test, Pint, commit, PR.
 - **Sedang dikerjakan (sejak 2026-12-20): pengingat versi APK**, branch `feat/app-version`.
   Alur: build APK → GitHub Release `apk-preview-<versi>` → `mobile-app:sync` tiap 10 menit mengunduh APK ke
   `storage/app/public/mobile-app/JarsByJargas-v<versi>.apk`, cek SHA-256, simpan 2 APK → `GET /api/v1/app-version`.
@@ -196,6 +200,7 @@ Bantuan: tambahkan `--help`. Dokumentasi: https://laravel.com/docs/13.x/artisan
 **Backend jars**
 - Test di laptop: `php artisan test ...` (pakai `.env.testing`, `127.0.0.1:3308`). `.env` tetap `jars-db:3306` untuk container.
 - Pint selalu dengan nama file atau `--dirty`; tanpa argumen merapikan seluruh proyek.
+- IntelliJ IDEA (sejak 2026-12-21): Pint jadi *external formatter* (PHP → Quality Tools → External Formatters: Laravel Pint, Ruleset `laravel`, path `vendor\bin\pint.bat`) + Actions on Save → Reformat code. Format on save tetap nyala tanpa merusak gaya proyek. CI menjalankan `pint --test` (`deploy.yml`), jadi gaya PSR-12 ditolak.
 - Pola lapisan baru: Repository → Service → Controller + Form Request + Resource + `ApiResponse`
   (rencana: [BACKEND_MIGRATION.md](BACKEND_MIGRATION.md)).
 - Akses data dibatasi per proyek oleh global scope `App\Support\ProjectScope` (super admin bebas).
@@ -354,6 +359,10 @@ Bantuan: tambahkan `--help`. Dokumentasi: https://laravel.com/docs/13.x/artisan
 | Gotenberg | Container berisi LibreOffice yang mengubah Word ke PDF lewat HTTP (`/forms/libreoffice/convert`) |
 | Font metric-compatible | Font pengganti dengan lebar huruf identik, jadi layout tidak bergeser (Carlito = Calibri) |
 | Advisory keamanan | Pengumuman celah keamanan pada sebuah package beserta versi yang sudah diperbaiki (`composer audit`) |
+| `callable` | Parameter yang isinya sebuah fungsi; pemanggil menentukan perilakunya |
+| Destructuring | `[$a, $b] = $array;` membongkar array ke beberapa variabel sekaligus |
+| `??=` | Isi variabel hanya jika masih `null` (*null coalescing assignment*) |
+| `mapWithKeys` | Ubah koleksi jadi array kunci → nilai, supaya pencarian per kunci cepat tanpa query berulang |
 
 ## Pertanyaan terbuka
 
@@ -389,3 +398,4 @@ Bantuan: tambahkan `--help`. Dokumentasi: https://laravel.com/docs/13.x/artisan
 | 2026-12-16 (3) | Mode kerja: **uji alur penuh & profil kecepatan** (pelanggan → SK → SR → Gas In, approval Tracer/CGP, pembatalan, tanda tangan, Drive, export, import, semua GET web & API). Perbaikan: (1) link `<a href>`/`v-btn href` di halaman Vue memicu reload penuh; sekarang `shared/navigation/interceptLinks.ts` mengubah klik link internal jadi kunjungan Inertia, dan `HandleInertiaRequests::handle` membalas `Inertia::location` bila tujuannya halaman Blade/file (link unduhan diberi atribut `download`); (2) `User` menyimpan daftar role per instance (`roleList()`, `forgetRoles()`): 39–63 query `user_roles` per halaman jadi 1; (3) cek `Schema::hasColumn` mati di relasi `files()`/`photoApprovals()` SK/SR/Gas In dihapus; (4) login: `Auth::login` setelah `Hash::check` (bcrypt tidak dua kali) dan jeda redirect 1,5 dtk dihapus; (5) PDF isometrik 2,8 → 0,6 dtk dengan logo 600 px di `public/assets/pdf/`. Hasil: halaman 0,3–0,6 dtk (warm), API GET 90–160 ms, approve 0,4–0,5 dtk, import dry-run 2000 baris 2,8 dtk (3 query). Test baru `InertiaLinkFallbackTest`. Istilah: *memoize* = simpan hasil perhitungan supaya tidak diulang. Terbuka: thumbnail foto di halaman review masih ukuran penuh; BA Gas In proyek lokal belum punya template. |
 | 2026-12-20 | Endpoint versi APK (Mode Belajar) | Controller satu method (`__invoke`, `make:controller --invokable`). `env()` hanya di `config/`, di controller pakai `config()`. `throttle:60,1,app-version`: nilai ketiga memberi hitungan sendiri; tanpa itu tamu dari IP yang sama berbagi batas login 10x/menit. `php -l` hanya memeriksa sintaks. |
 | 2026-12-20 (2) | Sinkronisasi APK dari GitHub Release (Mode Belajar) | `Http::sink()` menulis unduhan langsung ke disk; file sementara `.part` lalu `move`; `hash_file` untuk checksum; letak kurung `!==` menentukan hasil. Generator Laravel 13 memberi `#[Signature]` yang mengalahkan `$signature`. Konflik merge: simpan kedua sisi, hapus penandanya. cURL error 60 di laptop: isi `curl.cainfo` di php.ini. |
+| 2026-12-21 | Link foto Drive di spreadsheet stakeholder (Mode Belajar, `feat/drive-sheet-links`) | Rancangan awal (isi kolom foto export lewat `callable`) diganti atas permintaan pengguna: daftar manual `DOC_COLUMNS` (`kolom penanda => [modul, [judul => field foto]]`), hanya foto. `driveFileIds()` satu query `drive_uploads` terkirim → `mapWithKeys` `reff|modul|item_key`; `withPhotoHeadings()`/`withPhotoLinks()` menyisipkan kolom setelah kolom penanda; link `drive.google.com/file/d/{id}/view`. Job `SendCustomerToDrive` sudah mengantrekan sheet setelah upload. Pelajaran: kolom yang tidak disebut di `get([...])` bernilai `null`; spasi di kunci string membuat pencarian gagal; autocomplete IDE bisa mengganti `string`→`Rectangle`, `where`→`wherePast` (tekan Esc); salah kunci `'row'` vs `'rows'` tidak error tapi data hilang, hanya tertangkap test; penanda `// ----` di contoh tidak diketik. Format on save IDEA diganti Pint. Docblock baru tidak dipakai (permintaan pengguna). DB test mati → `Connection refused` 3308, ~16 dtk per test: `docker compose up -d jars-db-test`. Test `DriveSyncTest`. |

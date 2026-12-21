@@ -26,6 +26,26 @@ class DriveSyncService
 {
     public const SHEET_NAME = 'Data Calon Pelanggan';
 
+    private const DOC_COLUMNS = [
+        'SK - Tgl CGP Approval' => ['sk', [
+            'PNEUMATIC SK START' => 'pneumatic_start',
+            'PNEUMATIC SK FINISH' => 'pneumatic_finish',
+            'VALVE SK' => 'valve',
+        ]],
+        'SR - Tgl CGP Approval' => ['sr', [
+            'PNEUMATIC SR START' => 'pneumatic_start',
+            'PNEUMATIC SR FINISH' => 'pneumatic_finish',
+            'JENIS TAPPING SR' => 'jenis_tapping',
+            'MGRT' => 'mgrt',
+            'PONDASI SR' => 'pondasi',
+        ]],
+        'GasIn - Tgl CGP Approval' => ['gas_in', [
+            'BUBBLE TEST GAS IN' => 'foto_bubble_test',
+            'REGULATOR GAS IN' => 'foto_regulator',
+            'KOMPOR MENYALA GAS IN' => 'foto_kompor_menyala',
+        ]],
+    ];
+
     public function __construct(
         private readonly DriveConnectionService $drive,
         private readonly CustomerDocumentService $documents,
@@ -185,11 +205,16 @@ class DriveSyncService
                 ->latest('tanggal_registrasi')
                 ->get();
 
+            $report = $this->report->table($customers, photoLinks: false);
+            $ids = $this->driveFileIds($connection);
+
             return [
                 'path' => [DriveConnection::FOLDERS['spreadsheet']],
                 'name' => self::SHEET_NAME,
                 'sheets' => [
-                    ['title' => 'Laporan', ...$this->report->table($customers, photoLinks: false)],
+                    ['title' => 'Laporan',
+                        'headings' => $this->withPhotoHeadings($report['headings']),
+                        'rows' => $customers->values()->map(fn (CalonPelanggan $c, int $i) => $this->withPhotoLinks($report['rows'][$i], $report['headings'], (string) $c->reff_id_pelanggan, $ids))->all()],
                     [
                         'title' => 'Data Pelanggan',
                         'headings' => CustomerSheet::headings(),
@@ -198,6 +223,48 @@ class DriveSyncService
                 ],
             ];
         }, 'sheet');
+    }
+
+    private function driveFileIds(DriveConnection $connection): array
+    {
+        return DriveUpload::query()
+            ->where('drive_connection_id', $connection->id)
+            ->where('status', DriveUpload::STATUS_SENT)
+            ->whereNotNull('drive_file_id')
+            ->get(['reff_id_pelanggan', 'module', 'item_key', 'drive_file_id'])
+            ->mapWithKeys(fn (DriveUpload $u) => ["{$u->reff_id_pelanggan}|{$u->module}|{$u->item_key}" => $u->drive_file_id])
+            ->all();
+    }
+
+    private function withPhotoHeadings(array $headings): array
+    {
+        $result = [];
+        foreach ($headings as $heading) {
+            $result[] = $heading;
+
+            foreach (self::DOC_COLUMNS[$heading][1] ?? [] as $title => $field) {
+                $result[] = $title;
+            }
+
+        }
+
+        return $result;
+    }
+
+    private function withPhotoLinks(array $row, array $headings, string $reffId, array $ids): array
+    {
+        $result = [];
+        foreach ($row as $i => $value) {
+            $result[] = $value;
+            [$module, $photos] = self::DOC_COLUMNS[$headings[$i]] ?? [null, []];
+            foreach ($photos as $field) {
+                $id = $ids["{$reffId}|{$module}|photo:{$field}"] ?? null;
+                $result[] = $id ? "https://drive.google.com/file/d/{$id}/view" : '';
+
+            }
+        }
+
+        return $result;
     }
 
     /**
