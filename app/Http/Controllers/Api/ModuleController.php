@@ -10,6 +10,7 @@ use App\Models\SrData;
 use App\Services\BaSignatureService;
 use App\Services\FileUploadService;
 use App\Services\PhotoApprovalService;
+use App\Services\SkConversionService;
 use App\Support\Modules\InputModuleRegistry;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\JsonResponse;
@@ -207,6 +208,11 @@ class ModuleController extends Controller
                 // A signed BA locks the header and materials (PUT answers 422); photos and Kirim Data
                 // stay open. The message, or null when nothing is locked.
                 'data_lock' => $this->dataLock($record),
+                // SK only: conversion appliances of the customer's project with the counts
+                // ([{kode, nama, satuan, jumlah}], jumlah null = not filled); sent back as konversi[kode].
+                'conversion_items' => $record instanceof SkData
+                    ? app(SkConversionService::class)->formItems((string) $record->reff_id_pelanggan, $record)
+                    : [],
                 'photos' => (object) $photos,
             ],
         ]);

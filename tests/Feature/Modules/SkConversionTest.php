@@ -12,10 +12,11 @@ use App\Models\User;
 use App\Services\ComprehensiveExportService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Inertia\Testing\AssertableInertia as Assert;
+use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
 
 // Counts of the project's conversion appliances on an SK: konversi[kode] of store / update
-// (web form; the mobile app sends none and keeps them), the SK pages and the Excel report.
+// (web form and the mobile app; a request without konversi keeps them), the SK pages and the Excel report.
 class SkConversionTest extends TestCase
 {
     use RefreshDatabase;
@@ -201,5 +202,24 @@ class SkConversionTest extends TestCase
         $this->assertSame(['2', '1'], array_slice($table['rows'][0], -2));
         $this->assertSame(['', ''], array_slice($table['rows'][1], -2));
         $this->assertNotNull($id);
+    }
+
+    public function test_the_app_gets_the_items_with_counts_and_saves_them_as_form_data(): void
+    {
+        $this->customer();
+        $admin = $this->admin();
+        Sanctum::actingAs($admin);
+        // The app sends form data: konversi[kode] keys, '' for an empty input.
+        $id = $this->post('/api/v1/sk', $this->base(['konversi' => ['kompor' => '2', 'water_heater' => '']]), ['Accept' => 'application/json'])
+            ->assertCreated()
+            ->json('data.id');
+        $this->assertSame(['kompor' => 2], $this->counts($id));
+
+        $this->getJson("/api/v1/sk/{$id}/detail")
+            ->assertOk()
+            ->assertJsonPath('data.conversion_items', [
+                ['kode' => 'kompor', 'nama' => 'Kompor', 'satuan' => 'tungku', 'jumlah' => 2],
+                ['kode' => 'water_heater', 'nama' => 'Water Heater', 'satuan' => 'unit', 'jumlah' => null],
+            ]);
     }
 }
