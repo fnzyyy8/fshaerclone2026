@@ -1,5 +1,5 @@
 import { useForm } from '@inertiajs/vue3';
-import type { ProjectFormData, ProjectRegion, ProjectSpkRow } from '@/domains/projects/types/project';
+import type { ProjectConversionItemRow, ProjectFormData, ProjectRegion, ProjectSpkRow } from '@/domains/projects/types/project';
 
 // Form state + row helpers for the project create/edit page
 // (was the Alpine projectForm() of projects/form.blade.php).
@@ -20,12 +20,30 @@ function newSpk(index: number, nomor = ''): ProjectSpkRow {
     };
 }
 
-export function useProjectForm(project: ProjectFormData, regions: ProjectRegion[], spks: Omit<ProjectSpkRow, 'file'>[]) {
+export function useProjectForm(
+    project: ProjectFormData,
+    regions: ProjectRegion[],
+    spks: Omit<ProjectSpkRow, 'file'>[],
+    conversionItems: ProjectConversionItemRow[],
+) {
     const form = useForm({
         ...project,
         spks: spks.length > 0 ? spks.map((spk) => ({ ...spk, file: null as File | null })) : [newSpk(0, project.nomor_spk)],
         regions: regions.length > 0 ? regions : [emptyRegion()],
+        conversion_items: conversionItems.map((item) => ({ ...item })),
     });
+
+    function addConversionItem(): void {
+        form.conversion_items.push({ id: null, kode: '', nama: '', satuan: 'unit', is_active: true, used: false });
+    }
+
+    // A used item is only deactivated (the server keeps it for the SKs that counted it).
+    function removeConversionItem(index: number): void {
+        const item = form.conversion_items[index];
+        if (!item) return;
+        if (item.used) item.is_active = false;
+        else form.conversion_items.splice(index, 1);
+    }
 
     function addSpk(): void {
         form.spks.push(newSpk(form.spks.length));
@@ -60,6 +78,7 @@ export function useProjectForm(project: ProjectFormData, regions: ProjectRegion[
         form.transform((data) => ({
             ...data,
             kode_proyek: data.kode_proyek.toUpperCase(),
+            conversion_items: data.conversion_items.map(({ used: _used, ...item }) => ({ ...item, kode: item.kode.trim().toLowerCase() })),
             ...(editing ? { _method: 'put' } : {}),
         })).post(editing ? `/projects/${project.id}` : '/projects', {
             forceFormData: true,
@@ -69,5 +88,5 @@ export function useProjectForm(project: ProjectFormData, regions: ProjectRegion[
         });
     }
 
-    return { form, addSpk, removeSpk, addRegion, duplicateRegion, removeRegion, submit };
+    return { form, addSpk, removeSpk, addRegion, duplicateRegion, removeRegion, addConversionItem, removeConversionItem, submit };
 }

@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Project;
 
 use App\Http\Requests\BaseFormRequest;
+use App\Models\ProjectConversionItem;
 use Illuminate\Validation\Rule;
 
 /** New project, from the web form or the mobile app (route is limited to super_admin). */
@@ -29,6 +30,13 @@ class StoreProjectRequest extends BaseFormRequest
             'spks.*.keterangan' => ['nullable', 'string', 'max:1000'],
             'spks.*.file' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:10240'],
             'spks.*.remove_file' => ['nullable', 'boolean'],
+            // Conversion appliances of the project (web form only); kode is the BA placeholder {{konversi.kode}}.
+            'conversion_items' => ['nullable', 'array'],
+            'conversion_items.*.id' => ['nullable', 'integer'],
+            'conversion_items.*.kode' => ['required', 'string', 'max:50', 'regex:'.ProjectConversionItem::KODE_PATTERN, 'distinct'],
+            'conversion_items.*.nama' => ['required', 'string', 'max:100'],
+            'conversion_items.*.satuan' => ['nullable', 'string', 'max:20'],
+            'conversion_items.*.is_active' => ['nullable', 'boolean'],
             'tanggal_mulai' => ['nullable', 'date'],
             'tanggal_selesai' => ['nullable', 'date', 'after_or_equal:tanggal_mulai'],
             'has_padukuhan_detail' => ['nullable', 'boolean'],
@@ -55,6 +63,10 @@ class StoreProjectRequest extends BaseFormRequest
             'regions.*.kota_kabupaten.required' => 'Kota/Kabupaten pada setiap baris wilayah wajib diisi.',
             'regions.*.kecamatan.required' => 'Kecamatan pada setiap baris wilayah wajib diisi.',
             'regions.*.kelurahan.required' => 'Kelurahan pada setiap baris wilayah wajib diisi.',
+            'conversion_items.*.kode.required' => 'Kode alat konversi wajib diisi.',
+            'conversion_items.*.kode.regex' => 'Kode alat konversi hanya boleh huruf kecil, angka, dan garis bawah (_).',
+            'conversion_items.*.kode.distinct' => 'Kode alat konversi tidak boleh sama.',
+            'conversion_items.*.nama.required' => 'Nama alat konversi wajib diisi.',
         ];
     }
 

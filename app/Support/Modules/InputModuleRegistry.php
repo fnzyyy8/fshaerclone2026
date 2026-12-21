@@ -87,7 +87,8 @@ final class InputModuleRegistry
             'label' => 'SK',
             'field_role' => 'sk',
             'info_subtitle' => 'Sambungan kompor',
-            'extra_fields' => ['jumlah_tungku' => 'Jumlah Tungku Kompor', 'isometric_source_label' => 'Sumber Isometrik'],
+            // jumlah_tungku is hidden: stoves are counted as a conversion appliance of the project (konversi.kompor).
+            'extra_fields' => ['isometric_source_label' => 'Sumber Isometrik'],
             'signature_types' => ['ba_sk', 'iso_sk'],
             'signature_title' => 'Tanda Tangan Pelanggan — Berita Acara & Isometrik SK',
             'documents' => [
@@ -160,7 +161,6 @@ final class InputModuleRegistry
                 ['field' => 'qty_double_nipple_1_2', 'label' => 'Double Nipple 1/2" (Pcs)', 'unit' => 'pcs', 'required' => true, 'max' => 100],
                 ['field' => 'qty_seal_tape', 'label' => 'Seal Tape (Pcs)', 'unit' => 'pcs', 'required' => true, 'max' => 100],
                 ['field' => 'qty_tee_1_2', 'label' => 'Tee 1/2" (Pcs) - Opsional', 'unit' => 'pcs', 'required' => false, 'max' => 100],
-                ['field' => 'jumlah_tungku', 'label' => 'Jumlah Tungku Kompor (opsional)', 'unit' => 'pcs', 'required' => false, 'min' => 1, 'max' => 10],
             ],
             'fields' => ['isometric_source'],
             'isometric' => true,

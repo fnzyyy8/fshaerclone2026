@@ -2,6 +2,8 @@
 
 namespace App\Services;
 
+use App\Models\ProjectConversionItem;
+use App\Models\SkConversionValue;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Log;
 use PhpOffice\PhpSpreadsheet\Cell\Coordinate;
@@ -24,9 +26,10 @@ class ComprehensiveExportService
         $spreadsheet = new Spreadsheet;
         $sheet = $spreadsheet->getActiveSheet();
 
-        $headers = $this->getExportHeaders();
+        $conversions = $this->conversionColumns($customers);
+        $headers = [...$this->getExportHeaders(), ...$conversions['headings']];
         $this->setHeaders($sheet, $headers);
-        $this->fillData($sheet, $customers);
+        $this->fillData($sheet, $customers, $conversions);
         $this->applyStyles($sheet, $headers, $customers->count());
 
         return $spreadsheet;
@@ -40,17 +43,56 @@ class ComprehensiveExportService
      */
     public function table($customers, bool $photoLinks = true): array
     {
-        $headers = $this->getExportHeaders();
+        $conversions = $this->conversionColumns($customers);
+        $headers = [...$this->getExportHeaders(), ...$conversions['headings']];
         $keep = array_keys(array_filter($headers, fn (string $h) => $photoLinks || ! str_contains($h, ' - Foto ')));
 
         return [
             'headings' => array_values(array_intersect_key($headers, array_flip($keep))),
-            'rows' => $customers->map(function ($customer) use ($keep) {
-                $data = $this->mapCustomerData($customer, photos: false);
+            'rows' => $customers->map(function ($customer) use ($keep, $conversions) {
+                $data = [...$this->mapCustomerData($customer, photos: false), ...$this->conversionCells($customer, $conversions)];
 
                 return array_map(fn (int $i) => (string) ($data[$i] ?? ''), $keep);
             })->values()->all(),
         ];
+    }
+
+    // SK conversion appliances (kompor, water heater, ...) of the customers' projects, one column per
+    // kode after the fixed columns, so the column indexes above stay. Empty = not filled.
+    private function conversionColumns($customers): array
+    {
+        $projectIds = $customers->pluck('project_id')->filter()->unique()->values();
+        $items = ProjectConversionItem::whereIn('project_id', $projectIds)
+            ->orderBy('urutan')
+            ->orderBy('id')
+            ->get()
+            ->unique('kode');
+
+        $skIds = $customers->map(fn ($customer) => $customer->skData?->id)->filter()->values();
+        $values = [];
+        if ($items->isNotEmpty() && $skIds->isNotEmpty()) {
+            foreach ($skIds->chunk(1000) as $chunk) {
+                SkConversionValue::with('item:id,kode')->whereIn('sk_data_id', $chunk)->get()
+                    ->each(function (SkConversionValue $value) use (&$values) {
+                        if ($value->item) {
+                            $values[$value->sk_data_id][$value->item->kode] = $value->jumlah;
+                        }
+                    });
+            }
+        }
+
+        return [
+            'kodes' => $items->pluck('kode')->values()->all(),
+            'headings' => $items->map(fn (ProjectConversionItem $item) => "SK Konversi - {$item->nama} ({$item->satuan})")->values()->all(),
+            'values' => $values,
+        ];
+    }
+
+    private function conversionCells($customer, array $conversions): array
+    {
+        $counts = $conversions['values'][$customer->skData?->id] ?? [];
+
+        return array_map(fn (string $kode) => $counts[$kode] ?? '', $conversions['kodes']);
     }
 
     private function setHeaders($sheet, array $headers): void
@@ -64,7 +106,7 @@ class ComprehensiveExportService
         $this->excel->styleHeader($sheet, count($headers));
     }
 
-    private function fillData($sheet, $customers): void
+    private function fillData($sheet, $customers, array $conversions): void
     {
         // Photo link column indexes (0-based)
         // SK Photos: columns 23-27 (after 8 customer + 15 SK data)
@@ -90,7 +132,7 @@ class ComprehensiveExportService
 
         $row = 2;
         foreach ($customers as $customer) {
-            $data = $this->mapCustomerData($customer);
+            $data = [...$this->mapCustomerData($customer), ...$this->conversionCells($customer, $conversions)];
             $col = 'A';
 
             foreach ($data as $index => $value) {

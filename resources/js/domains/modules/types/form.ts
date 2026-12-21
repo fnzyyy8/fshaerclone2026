@@ -70,6 +70,17 @@ export interface EditLock {
     message: string | null;
 }
 
+/** A conversion appliance of the customer's project on the SK form; jumlah null = not filled. */
+export interface ConversionItem {
+    kode: string;
+    nama: string;
+    satuan: string;
+    jumlah: number | null;
+}
+
+/** konversi[kode] while editing ('' when empty). */
+export type ConversionValues = Record<string, string | number>;
+
 export interface ReffCustomer {
     reff_id_pelanggan: string;
     nama_pelanggan: string | null;
@@ -87,6 +98,8 @@ export interface ReffCustomer {
     missing_ba_templates?: Record<string, string[]>;
     /** Accounts of the customer's project a super admin may pick as officer; null for other roles. */
     officers?: UserOption[] | null;
+    /** Conversion appliances of the customer's project (SK form). */
+    conversion_items?: ConversionItem[];
 }
 
 export interface EditRecord {

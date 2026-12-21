@@ -4,6 +4,8 @@ namespace App\Services;
 
 use App\Models\BaSignature;
 use App\Models\PhotoApproval;
+use App\Models\SkConversionValue;
+use App\Models\SkData;
 use App\Models\User;
 use App\Support\Modules\InputModuleRegistry;
 use Carbon\CarbonInterface;
@@ -58,6 +60,7 @@ class ModuleDetailService
             'timeline' => $this->timeline($record, $photos, $list['photo_key']),
             'customer' => $this->customer($record),
             'materials' => $this->materials($record),
+            'conversions' => $this->conversions($record),
             'photos' => $this->photos($record, $photos),
             'signature' => [
                 'title' => $detail['signature_title'],
@@ -141,6 +144,25 @@ class ModuleDetailService
         $pipe = collect($record->getRequiredMaterialItems())->first(fn ($value, string $field) => str_starts_with($field, 'panjang_pipa'));
 
         return ['items' => $items, 'pipe_total' => $pipe ?: null];
+    }
+
+    // SK only: the filled counts of the project's conversion appliances, in the project's order.
+    private function conversions(Model $record): array
+    {
+        if (! $record instanceof SkData) {
+            return [];
+        }
+
+        return $record->conversionValues()->with('item')->get()
+            ->filter(fn (SkConversionValue $value) => $value->item !== null)
+            ->sortBy(fn (SkConversionValue $value) => [$value->item->urutan, $value->item->id])
+            ->map(fn (SkConversionValue $value) => [
+                'label' => $value->item->nama,
+                'value' => $value->jumlah,
+                'unit' => $value->item->satuan,
+            ])
+            ->values()
+            ->all();
     }
 
     /**

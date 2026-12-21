@@ -4,12 +4,13 @@ import { Head, router, setLayoutProps } from '@inertiajs/vue3';
 import { computed, reactive, ref } from 'vue';
 import IsometricEditor from '@/domains/modules/components/IsometricEditor.vue';
 import IsometricSourcePicker from '@/domains/modules/components/IsometricSourcePicker.vue';
+import ConversionFields from '@/domains/modules/components/ConversionFields.vue';
 import GasInMeterFields from '@/domains/modules/components/GasInMeterFields.vue';
 import MaterialFields from '@/domains/modules/components/MaterialFields.vue';
 import PhotoReuploadSlot from '@/domains/modules/components/PhotoReuploadSlot.vue';
 import { updateRecord } from '@/domains/modules/services/moduleFormApi';
-import type { EditLock, EditPhotoSlot, EditRecord, FormModule, GasInMeterValues, IsometricSettings, IsometricSource, IsometricSourceOption, MaterialField, UserOption } from '@/domains/modules/types/form';
-import { applyBom, errorLines, isMaterialComplete, ISOMETRIC_SLOT, listBackUrl, materialValues, slotForSource } from '@/domains/modules/utils/module-form';
+import type { ConversionItem, EditLock, EditPhotoSlot, EditRecord, FormModule, GasInMeterValues, IsometricSettings, IsometricSource, IsometricSourceOption, MaterialField, UserOption } from '@/domains/modules/types/form';
+import { applyBom, conversionPayload, conversionValues, errorLines, isMaterialComplete, ISOMETRIC_SLOT, listBackUrl, materialValues, slotForSource } from '@/domains/modules/utils/module-form';
 import DatePickerField from '@/shared/components/form/DatePickerField.vue';
 import PageHeader from '@/shared/components/ui/PageHeader.vue';
 import SectionCard from '@/shared/components/ui/SectionCard.vue';
@@ -29,6 +30,8 @@ const props = defineProps<{
     /** Accounts of the customer's project; null unless the user is a super admin. */
     officers: UserOption[] | null;
     material_lock: EditLock;
+    /** SK only: conversion appliances of the customer's project with the saved counts. */
+    conversion_items: ConversionItem[];
     isometric: IsometricSettings | null;
     isometric_sources: IsometricSourceOption[];
     tapping_options: string[];
@@ -50,6 +53,7 @@ const text = (field: string): string => String(initial[field] ?? '');
 const createdBy = ref<number | null>(props.record.created_by);
 const date = ref(props.record.date);
 const values = reactive(materialValues(props.materials, initial));
+const konversi = reactive(conversionValues(props.conversion_items));
 const extra = reactive({ jenis_tapping: text('jenis_tapping'), no_seri_mgrt: text('no_seri_mgrt'), merk_brand_mgrt: text('merk_brand_mgrt'), nama_operator: text('nama_operator'), notes: text('notes') });
 const meter = ref<GasInMeterValues>({ awal_kalibrasi: text('awal_kalibrasi'), stand_meter_awal: text('stand_meter_awal'), tekanan: text('tekanan'), suhu: text('suhu') });
 const updating = ref(false);
@@ -86,6 +90,7 @@ function payload(): Record<string, unknown> {
     if (isGasIn) Object.assign(data, { notes: extra.notes }, meter.value);
     if (isoSource.value) data.isometric_source = isoSource.value;
     if (props.officers && createdBy.value) data.created_by = createdBy.value;
+    if (props.conversion_items.length) data.konversi = conversionPayload(props.conversion_items, konversi);
     return data;
 }
 
@@ -189,6 +194,11 @@ async function update(): Promise<void> {
                     </div>
 
                     <MaterialFields :materials="materials" :values="values" :disabled="locked" />
+
+                    <div v-if="conversion_items.length" class="rounded-lg border border-orange-200 bg-orange-50 p-4">
+                        <h3 class="mb-3 text-sm font-medium text-orange-800"><i class="fas fa-fire mr-2"></i>Alat Konversi</h3>
+                        <ConversionFields :items="conversion_items" :values="konversi" :disabled="locked" />
+                    </div>
                 </div>
 
                 <div class="mt-4 flex justify-end">

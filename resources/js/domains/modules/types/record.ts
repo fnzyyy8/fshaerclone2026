@@ -134,6 +134,8 @@ export interface ModuleRecordDetail {
     customer: ModuleCustomer | null;
     /** null for Gas In, which has no materials. */
     materials: { items: { label: string; value: number; unit: string }[]; pipe_total: number | null } | null;
+    /** SK only: filled counts of the project's conversion appliances. */
+    conversions: { label: string; value: number; unit: string }[];
     photos: ModulePhotoSlot[];
     signature: { title: string; statuses: BaSignatureStatusMap };
     documents: ModuleDocument[];

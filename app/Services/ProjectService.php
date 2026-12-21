@@ -43,6 +43,9 @@ class ProjectService extends BaseService
 
             $this->syncSpks($project, $data['spks'] ?? []);
             $this->syncRegions($project, $data['regions'], (bool) $project->has_padukuhan_detail);
+            if (array_key_exists('conversion_items', $data)) {
+                $this->syncConversionItems($project, (array) $data['conversion_items']);
+            }
 
             return $project;
         });
@@ -60,6 +63,9 @@ class ProjectService extends BaseService
 
             $this->syncSpks($project, $data['spks'] ?? []);
             $this->syncRegions($project, $data['regions'], (bool) $project->has_padukuhan_detail);
+            if (array_key_exists('conversion_items', $data)) {
+                $this->syncConversionItems($project, (array) $data['conversion_items']);
+            }
 
             return $project;
         });
@@ -230,6 +236,50 @@ class ProjectService extends BaseService
             'spk_file_path' => $firstFilePath,
             'spk_original_name' => $firstOriginalName,
         ]);
+    }
+
+    // Conversion appliances from the web form. A row missing from the form is deleted, or only
+    // deactivated once an SK holds a count for it; the kode of such an item stays as it is,
+    // because BA templates refer to it.
+    private function syncConversionItems(Project $project, array $items): void
+    {
+        $existing = $project->conversionItems()->withCount('values')->get()->keyBy('id');
+        $sentIds = collect($items)->pluck('id')->filter()->map(fn ($id) => (int) $id)->all();
+
+        // Removed rows first, so a new row may take over their kode.
+        foreach ($existing as $oldId => $old) {
+            if (in_array($oldId, $sentIds, true)) {
+                continue;
+            }
+            if ($old->values_count > 0) {
+                $old->update(['is_active' => false]);
+            } else {
+                $old->delete();
+                $existing->forget($oldId);
+            }
+        }
+
+        foreach (array_values($items) as $index => $item) {
+            $id = ! empty($item['id']) ? (int) $item['id'] : null;
+            $kode = trim($item['kode']);
+            // A new row with the kode of a deactivated item brings that item back.
+            $current = ($id && $existing->has($id)) ? $existing->get($id) : $existing->firstWhere('kode', $kode);
+            $satuan = trim((string) ($item['satuan'] ?? ''));
+
+            $attributes = [
+                'kode' => $current && $current->values_count > 0 ? $current->kode : $kode,
+                'nama' => trim($item['nama']),
+                'satuan' => $satuan !== '' ? $satuan : 'unit',
+                'urutan' => $index,
+                'is_active' => (bool) ($item['is_active'] ?? true),
+            ];
+
+            if ($current) {
+                $current->update($attributes);
+            } else {
+                $project->conversionItems()->create($attributes);
+            }
+        }
     }
 
     /** Replaces the coverage areas; blank and duplicate rows are skipped. */

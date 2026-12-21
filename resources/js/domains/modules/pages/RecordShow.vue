@@ -57,6 +57,8 @@ function backUrl(): string {
 
         <MaterialCard v-if="record.materials" :title="`Material ${module.label}`" :materials="record.materials" />
 
+        <MaterialCard v-if="record.conversions?.length" title="Alat Konversi" :materials="{ items: record.conversions, pipe_total: null }" />
+
 
         <SectionCard title="Dokumentasi Foto" icon="camera">
             <div v-if="record.photos.length" class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">

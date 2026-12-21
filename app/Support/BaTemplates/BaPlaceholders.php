@@ -23,6 +23,10 @@ class BaPlaceholders
 
     public const USER_COLUMNS = ['full_name', 'name'];
 
+    // {{konversi.<kode>}}: SK count of a conversion appliance of the template's project
+    // (project_conversion_items.kode); an item not filled prints "-".
+    public const CONVERSION = 'konversi';
+
     public const SIGNATURE_KEYS = [
         'pelanggan' => 'Tanda tangan pelanggan',
         'petugas' => 'Tanda tangan petugas',
@@ -95,7 +99,7 @@ class BaPlaceholders
     }
 
     /** True when the (normalised) placeholder names a column or key that exists, with a known format. */
-    public static function isKnown(string $placeholder): bool
+    public static function isKnown(string $placeholder, array $conversionKodes = []): bool
     {
         [$key, $format] = array_pad(explode('|', $placeholder, 2), 2, null);
         if ($format !== null && ! array_key_exists($format, self::FORMATS)) {
@@ -106,6 +110,7 @@ class BaPlaceholders
         return match (true) {
             $table === 'ttd' => array_key_exists($column, self::SIGNATURE_KEYS) && $format === null,
             $table === 'users' => in_array($column, self::USER_COLUMNS, true),
+            $table === self::CONVERSION => in_array($column, $conversionKodes, true) && $format === null,
             in_array($table, self::TABLES, true) => in_array($column, self::columns($table), true),
             default => false,
         };
@@ -115,9 +120,9 @@ class BaPlaceholders
      * @param  array<int, string>  $placeholders  normalised
      * @return array<int, string> the unknown ones
      */
-    public static function unknown(array $placeholders): array
+    public static function unknown(array $placeholders, array $conversionKodes = []): array
     {
-        return array_values(array_filter($placeholders, fn (string $p) => ! self::isKnown($p)));
+        return array_values(array_filter($placeholders, fn (string $p) => ! self::isKnown($p, $conversionKodes)));
     }
 
     /** Printable columns of a data table. @return array<int, string> */
@@ -137,6 +142,9 @@ class BaPlaceholders
 
         if (str_starts_with($key, 'ttd.') && ! str_starts_with($key, 'ttd.nama_')) {
             return '['.self::SIGNATURE_KEYS[substr($key, 4)].']';
+        }
+        if (str_starts_with($key, self::CONVERSION.'.')) {
+            return '1';
         }
         if ($format !== null || str_contains($key, 'tanggal')) {
             return self::format(self::SAMPLE_DATE, $format);

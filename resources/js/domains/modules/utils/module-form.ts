@@ -1,4 +1,4 @@
-import type { IsometricSource, MaterialField, MaterialValues, PhotoSlot } from '@/domains/modules/types/form';
+import type { ConversionItem, ConversionValues, IsometricSource, MaterialField, MaterialValues, PhotoSlot } from '@/domains/modules/types/form';
 
 // Helpers shared by the create and edit pages of an input module (SK, SR, Gas In).
 
@@ -19,6 +19,19 @@ export function listBackUrl(moduleKey: string, indexUrl: string): string {
 /** Input values for the materials: the given ones, '' where empty. */
 export function materialValues(fields: MaterialField[], values: Record<string, string | number | null> = {}): MaterialValues {
     return Object.fromEntries(fields.map((m) => [m.field, values[m.field] ?? '']));
+}
+
+// Inputs of the SK conversion appliances: the saved counts, '' where empty.
+export function conversionValues(items: ConversionItem[]): ConversionValues {
+    return Object.fromEntries(items.map((item) => [item.kode, item.jumlah ?? '']));
+}
+
+// konversi sent to store / update: every item of the form, null when empty (the server clears it).
+export function conversionPayload(items: ConversionItem[], values: ConversionValues): Record<string, number | null> {
+    return Object.fromEntries(items.map((item) => {
+        const value = values[item.kode];
+        return [item.kode, value === '' || value === undefined || value === null ? null : Number(value)];
+    }));
 }
 
 /** Same rule as the Blade pages: required fields filled (and above 0 where `positive`). */

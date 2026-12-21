@@ -22,6 +22,7 @@ class ModuleFormService
     public function __construct(
         private readonly BaSignatureService $signatures,
         private readonly ModuleOfficerService $officers,
+        private readonly SkConversionService $conversions,
     ) {}
 
     /** @return array<string, mixed> */
@@ -76,6 +77,8 @@ class ModuleFormService
             // Accounts of the customer's project; null unless a super admin may change the officer.
             'officers' => $this->officers->optionsFor(auth()->user(), $reffId),
             'material_lock' => $materialLock,
+            // SK only: conversion appliances of the customer's project with the counts (locked like the materials).
+            'conversion_items' => $record instanceof SkData ? $this->conversions->formItems($reffId, $record) : [],
             'isometric' => $form['isometric']
                 ? $this->isometric($module, $this->drawing($reffId, $module), $this->lock($reffId, $form['iso_lock']))
                 : null,

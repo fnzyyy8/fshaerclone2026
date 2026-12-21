@@ -11,6 +11,7 @@ use App\Models\BaSignature;
 use App\Models\BaTemplate;
 use App\Models\LocationOption;
 use App\Models\Project;
+use App\Models\ProjectConversionItem;
 use App\Models\ProjectSpk;
 use App\Services\BaTemplateService;
 use App\Services\ProjectService;
@@ -61,7 +62,7 @@ class ProjectController extends Controller
 
     public function store(StoreProjectRequest $request): RedirectResponse
     {
-        $project = $this->projects->create($request->validated(), $request->user());
+        $project = $this->projects->create($this->formData($request), $request->user());
 
         return redirect()
             ->route('projects.index')
@@ -78,6 +79,7 @@ class ProjectController extends Controller
         $project->load([
             'regions',
             'spks.baTemplates.uploader:id,full_name,name',
+            'conversionItems',
         ])->loadCount(['customers', 'users']);
 
         return Inertia::render('projects/Show', [
@@ -99,6 +101,12 @@ class ProjectController extends Controller
                 'kecamatan' => $r->kecamatan,
                 'kelurahan' => $r->kelurahan,
                 'padukuhan' => $r->padukuhan,
+            ])->values()->all(),
+            'conversionItems' => $project->conversionItems->map(fn (ProjectConversionItem $item) => [
+                'kode' => $item->kode,
+                'nama' => $item->nama,
+                'satuan' => $item->satuan,
+                'is_active' => $item->is_active,
             ])->values()->all(),
             'spks' => $project->spks->map(fn (ProjectSpk $spk) => [
                 'id' => $spk->id,
@@ -158,6 +166,12 @@ class ProjectController extends Controller
         return $this->renderForm($project, $initialRegions, $initialSpks, $locationHierarchy);
     }
 
+    // FormData leaves out an empty list, so a form whose last conversion item was removed sends none.
+    private function formData(StoreProjectRequest $request): array
+    {
+        return $request->validated() + ['conversion_items' => []];
+    }
+
     private function renderForm(Project $project, array $regions, array $spks, array $locationHierarchy): Response
     {
         return Inertia::render('projects/Form', [
@@ -174,13 +188,24 @@ class ProjectController extends Controller
             ],
             'regions' => $regions,
             'spks' => $spks,
+            // Items already counted in an SK keep their kode and can only be deactivated.
+            'conversionItems' => $project->exists
+                ? $project->conversionItems()->withCount('values')->get()->map(fn (ProjectConversionItem $item) => [
+                    'id' => $item->id,
+                    'kode' => $item->kode,
+                    'nama' => $item->nama,
+                    'satuan' => $item->satuan,
+                    'is_active' => $item->is_active,
+                    'used' => $item->values_count > 0,
+                ])->values()->all()
+                : [],
             'locationHierarchy' => $locationHierarchy,
         ]);
     }
 
     public function update(UpdateProjectRequest $request, Project $project): RedirectResponse
     {
-        $this->projects->update($project, $request->validated(), $request->user());
+        $this->projects->update($project, $this->formData($request), $request->user());
 
         return redirect()
             ->route('projects.index')

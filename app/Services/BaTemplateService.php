@@ -8,7 +8,9 @@ use App\Models\BaTemplate;
 use App\Models\CalonPelanggan;
 use App\Models\GasInData;
 use App\Models\Project;
+use App\Models\ProjectConversionItem;
 use App\Models\ProjectSpk;
+use App\Models\SkConversionValue;
 use App\Models\SkData;
 use App\Models\SrData;
 use App\Models\User;
@@ -54,11 +56,12 @@ class BaTemplateService
         $this->assertDocx($tmp);
 
         $placeholders = DocxPlaceholderDocument::placeholders($tmp);
-        $unknown = BaPlaceholders::unknown($placeholders);
+        $conversionKodes = ProjectConversionItem::where('project_id', $spk->project_id)->pluck('kode')->all();
+        $unknown = BaPlaceholders::unknown($placeholders, $conversionKodes);
         if ($unknown !== []) {
             throw ValidationException::withMessages([
                 'file' => 'Penanda tidak dikenal: '.implode(', ', array_map(fn ($p) => '{{'.$p.'}}', $unknown))
-                    .'. Gunakan {{tabel.kolom}} sesuai database.',
+                    .'. Gunakan {{tabel.kolom}} sesuai database, atau {{konversi.kode}} sesuai daftar Alat Konversi proyek.',
             ]);
         }
 
@@ -245,6 +248,10 @@ class BaTemplateService
                 $filled,
                 function (string $placeholder) use ($customer, $template, $record, &$empty) {
                     $value = $this->valueFor($placeholder, $customer, $template->ba_type, $record);
+                    // A conversion appliance not filled on the SK is no missing data.
+                    if ($value === '' && str_starts_with($placeholder, BaPlaceholders::CONVERSION.'.')) {
+                        return '-';
+                    }
                     if ($value === '' && ! str_starts_with($placeholder, 'ttd.')) {
                         $empty[] = explode('|', $placeholder, 2)[0];
 
@@ -280,6 +287,8 @@ class BaTemplateService
             }
             $value = $this->sourceValue($key, $customer, $template->ba_type, $record);
             $values[$key] = match (true) {
+                // As render() prints an appliance not filled.
+                $value === null && str_starts_with($key, BaPlaceholders::CONVERSION.'.') => '-',
                 $value instanceof CarbonInterface => $value->format('Y-m-d'),
                 $value === null => '',
                 default => (string) $value,
@@ -346,6 +355,9 @@ class BaTemplateService
         if ($table === 'projects') {
             return $this->projectValue($customer->project, $column);
         }
+        if ($table === BaPlaceholders::CONVERSION) {
+            return $this->conversionValue($customer, $column);
+        }
 
         $source = match ($table) {
             'calon_pelanggan' => $customer,
@@ -358,6 +370,19 @@ class BaTemplateService
         };
 
         return $source?->getAttribute($column);
+    }
+
+    // Count of a conversion appliance on the customer's SK; null when not filled.
+    private function conversionValue(CalonPelanggan $customer, string $kode): ?int
+    {
+        $sk = $customer->skData;
+        if (! $sk) {
+            return null;
+        }
+
+        return SkConversionValue::where('sk_data_id', $sk->id)
+            ->whereHas('item', fn ($q) => $q->where('kode', $kode)->where('project_id', $customer->project_id))
+            ->value('jumlah');
     }
 
     private function signature(CalonPelanggan $customer, string $baType, string $role): ?BaSignature
