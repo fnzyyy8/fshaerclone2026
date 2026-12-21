@@ -52,6 +52,18 @@ Dirangkum 2026-12-10: fokus ke yang akan dikerjakan. Catatan lengkap sebelumnya 
 
 ## Yang akan dilakukan
 
+### Stamp pneumatic SK/SR di HP (mode kerja, 2026-12-22)
+
+Branch `feat/pneumatic-stamp` di web dan mobile (worktree `../jars-mobile-tungku`).
+
+| Langkah | Isi | Status |
+|---|---|---|
+| P1 | Kolom `tekanan_uji` (bar), `holding_time` (menit), `pneumatic_start_at` di `sk_data` + `sr_data` (trait `HasPneumaticTest`). Tidak masuk Excel | ✅ |
+| P2 | Wajib di form web (`PneumaticFields.vue`); dari app hanya jika dikirim (`sometimes`), supaya build lama tidak gagal | ✅ |
+| P3 | `validate-reff` + `nama_proyek`; detail API + `pneumatic_start_at` | ✅ |
+| P4 | Mobile: isian di langkah 1 SK/SR; template stamp per slot (`src/domains/photos/stamps.ts`), logo PGN kiri + PGAS kanan di semua stamp; jam foto Start dikirim sebagai `pneumatic_start_at` | ✅ |
+| P5 | Migrate dev, test, cek di HP, commit, PR, OTA | ⬜ |
+
 ### Alat konversi tambahan per proyek (dimulai 2026-12-21)
 
 Tiap proyek punya daftar alat konversi sendiri (`kode` → `nama`, mis. `water_heater` → Water Heater). Jumlah tiap alat
@@ -432,3 +444,4 @@ Bantuan: tambahkan `--help`. Dokumentasi: https://laravel.com/docs/13.x/artisan
 | 2026-12-21 | Link foto Drive di spreadsheet stakeholder (Mode Belajar, `feat/drive-sheet-links`) | Rancangan awal (isi kolom foto export lewat `callable`) diganti atas permintaan pengguna: daftar manual `DOC_COLUMNS` (`kolom penanda => [modul, [judul => field foto]]`), hanya foto. `driveFileIds()` satu query `drive_uploads` terkirim → `mapWithKeys` `reff|modul|item_key`; `withPhotoHeadings()`/`withPhotoLinks()` menyisipkan kolom setelah kolom penanda; link `drive.google.com/file/d/{id}/view`. Job `SendCustomerToDrive` sudah mengantrekan sheet setelah upload. Pelajaran: kolom yang tidak disebut di `get([...])` bernilai `null`; spasi di kunci string membuat pencarian gagal; autocomplete IDE bisa mengganti `string`→`Rectangle`, `where`→`wherePast` (tekan Esc); salah kunci `'row'` vs `'rows'` tidak error tapi data hilang, hanya tertangkap test; penanda `// ----` di contoh tidak diketik. Format on save IDEA diganti Pint. Docblock baru tidak dipakai (permintaan pengguna). DB test mati → `Connection refused` 3308, ~16 dtk per test: `docker compose up -d jars-db-test`. Test `DriveSyncTest`. |
 | 2026-12-21 | Mode kerja: **alat konversi per proyek** (kompor, water heater, dll.). Daftar alat di form proyek, isian jumlah di form SK web, penanda BA `{{konversi.kode}}`, kartu di detail SK, kolom export Excel. Mobile tidak diubah. Perlu `php artisan migrate`. Test `ProjectConversionItemTest`, `SkConversionTest`, `BaTemplateTest` |
 | 2026-12-22 | Mode kerja: **alat konversi di mobile**. Sebelumnya sengaja tidak dibuat (input cukup di web); kini isian di langkah material SK + kartu di detail SK. API detail SK mengirim `conversion_items`. Data offline lama tidak punya daftar alat, jadi isiannya tidak muncul untuk pelanggan itu saat offline |
+| 2026-12-22 | Mode kerja: **stamp pneumatic**. Slot foto menunjuk template stamp (`stamp: 'pneumatic_start'`); template baru cukup satu entri di `STAMP_TEMPLATES`. Jam Start disimpan di server supaya stamp Finish tetap benar walau beda sesi/HP |

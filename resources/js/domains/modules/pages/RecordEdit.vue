@@ -7,9 +7,10 @@ import IsometricSourcePicker from '@/domains/modules/components/IsometricSourceP
 import ConversionFields from '@/domains/modules/components/ConversionFields.vue';
 import GasInMeterFields from '@/domains/modules/components/GasInMeterFields.vue';
 import MaterialFields from '@/domains/modules/components/MaterialFields.vue';
+import PneumaticFields from '@/domains/modules/components/PneumaticFields.vue';
 import PhotoReuploadSlot from '@/domains/modules/components/PhotoReuploadSlot.vue';
 import { updateRecord } from '@/domains/modules/services/moduleFormApi';
-import type { ConversionItem, EditLock, EditPhotoSlot, EditRecord, FormModule, GasInMeterValues, IsometricSettings, IsometricSource, IsometricSourceOption, MaterialField, UserOption } from '@/domains/modules/types/form';
+import type { ConversionItem, EditLock, EditPhotoSlot, EditRecord, FormModule, GasInMeterValues, IsometricSettings, IsometricSource, IsometricSourceOption, MaterialField, PneumaticValues, UserOption } from '@/domains/modules/types/form';
 import { applyBom, conversionPayload, conversionValues, errorLines, isMaterialComplete, ISOMETRIC_SLOT, listBackUrl, materialValues, slotForSource } from '@/domains/modules/utils/module-form';
 import DatePickerField from '@/shared/components/form/DatePickerField.vue';
 import PageHeader from '@/shared/components/ui/PageHeader.vue';
@@ -56,6 +57,8 @@ const values = reactive(materialValues(props.materials, initial));
 const konversi = reactive(conversionValues(props.conversion_items));
 const extra = reactive({ jenis_tapping: text('jenis_tapping'), no_seri_mgrt: text('no_seri_mgrt'), merk_brand_mgrt: text('merk_brand_mgrt'), nama_operator: text('nama_operator'), notes: text('notes') });
 const meter = ref<GasInMeterValues>({ awal_kalibrasi: text('awal_kalibrasi'), stand_meter_awal: text('stand_meter_awal'), tekanan: text('tekanan'), suhu: text('suhu') });
+const pneumatic = ref<PneumaticValues>({ tekanan_uji: text('tekanan_uji'), holding_time: text('holding_time') });
+const pneumaticComplete = computed(() => isGasIn || (pneumatic.value.tekanan_uji !== '' && pneumatic.value.holding_time !== ''));
 const updating = ref(false);
 // Null for records saved before the choice existed (and from the mobile app).
 const savedSource = computed(() => (props.record.values.isometric_source as IsometricSource | null) ?? null);
@@ -74,7 +77,7 @@ const officerOptions = computed(() => (props.officers ?? []).map((u) => ({ value
 const materialComplete = computed(() => isMaterialComplete(props.materials, values));
 // SR needs the operator's name (required on web).
 const canUpdate = computed(
-    () => !updating.value && !locked && !!date.value && materialComplete.value && (!isSr || !!extra.nama_operator.trim()),
+    () => !updating.value && !locked && !!date.value && materialComplete.value && pneumaticComplete.value && (!isSr || !!extra.nama_operator.trim()),
 );
 
 function onBom(totals: Record<string, number>): void {
@@ -88,6 +91,7 @@ function payload(): Record<string, unknown> {
         Object.assign(data, { jenis_tapping: extra.jenis_tapping ?? '', no_seri_mgrt: extra.no_seri_mgrt, merk_brand_mgrt: extra.merk_brand_mgrt, nama_operator: extra.nama_operator });
     }
     if (isGasIn) Object.assign(data, { notes: extra.notes }, meter.value);
+    else Object.assign(data, pneumatic.value);
     if (isoSource.value) data.isometric_source = isoSource.value;
     if (props.officers && createdBy.value) data.created_by = createdBy.value;
     if (props.conversion_items.length) data.konversi = conversionPayload(props.conversion_items, konversi);
@@ -183,6 +187,7 @@ async function update(): Promise<void> {
                         <DatePickerField v-model="date" :label="`${module.date_label} *`" :max="module.max_date" :disabled="locked" />
                         <v-select v-if="isSr" v-model="extra.jenis_tapping" :items="tapping_options" label="Jenis Tapping" placeholder="Pilih Jenis Tapping" clearable :disabled="locked" />
                         <v-text-field v-if="isSr" v-model="extra.nama_operator" label="Nama Operator *" placeholder="Nama operator yang memasang SR" maxlength="100" :disabled="locked" />
+                        <PneumaticFields v-model="pneumatic" :disabled="locked" />
                     </div>
 
                     <div v-if="isSr" class="rounded-lg border border-blue-200 bg-blue-50 p-4">

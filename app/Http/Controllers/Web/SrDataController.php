@@ -153,10 +153,10 @@ class SrDataController extends Controller
             'tanggal_pemasangan' => ['required', 'date', 'before_or_equal:'.SrData::latestWorkDate()],
             'notes' => ['nullable', 'string'],
             'isometric_source' => ['nullable', Rule::in(array_keys(SrData::ISO_SOURCES))],
-        ], $materialRules), [
+        ], $materialRules, SrData::pneumaticRules($r->is('api/*'))), [
             'reff_id_pelanggan.unique' => 'SR untuk reff_id ini sudah ada. Tidak boleh membuat SR duplikat.',
             'nama_operator.required' => 'Nama operator wajib diisi.',
-        ]);
+        ] + SrData::pneumaticMessages());
 
         if ($v->fails()) {
             return response()->json(['success' => false, 'errors' => $v->errors()], 422);
@@ -210,7 +210,7 @@ class SrDataController extends Controller
             'tanggal_pemasangan' => ['required', 'date', 'before_or_equal:'.SrData::latestWorkDate()],
             'notes' => ['nullable', 'string'],
             'isometric_source' => ['sometimes', 'nullable', Rule::in(array_keys(SrData::ISO_SOURCES))],
-        ], $materialRules), ['nama_operator.required' => 'Nama operator wajib diisi.']);
+        ], $materialRules, SrData::pneumaticRules($r->is('api/*'))), ['nama_operator.required' => 'Nama operator wajib diisi.'] + SrData::pneumaticMessages());
 
         if ($v->fails()) {
             return response()->json(['success' => false, 'errors' => $v->errors()], 422);

@@ -995,6 +995,8 @@ class CalonPelangganController extends Controller
                         'spk' => $this->firstSpkLabel($cp->project_id),
                         'provinsi' => $cp->provinsi ?? null,
                         'project_id' => $cp->project_id ?? null,
+                        // Printed on the pneumatic photo stamps of the mobile app.
+                        'nama_proyek' => $cp->project?->nama_proyek,
                         // Accounts a super admin may pick as officer (ModuleOfficerService); null for others.
                         'officers' => app(ModuleOfficerService::class)->optionsFor(auth()->user(), $cp->reff_id_pelanggan),
                         // Conversion appliances of the project for the SK form: [{kode, nama, satuan, jumlah: null}].

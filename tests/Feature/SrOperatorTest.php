@@ -44,7 +44,7 @@ class SrOperatorTest extends TestCase
     {
         $rules = array_filter($this->sr->getMaterialValidationRules(), fn ($rule) => str_starts_with((string) $rule, 'required'));
 
-        return ['tanggal_pemasangan' => now()->toDateString(), ...array_map(fn () => 1, $rules)];
+        return ['tanggal_pemasangan' => now()->toDateString(), 'tekanan_uji' => 2.5, 'holding_time' => 15, ...array_map(fn () => 1, $rules)];
     }
 
     public function test_web_update_requires_the_operator_name(): void

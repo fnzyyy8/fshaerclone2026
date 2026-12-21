@@ -35,6 +35,12 @@ export interface MaterialField {
 }
 
 /** Gas meter readings of the Gas In form ('' when empty); awal_kalibrasi is "YYYY-MM". */
+// Pneumatic test of an SK / SR (required, printed on the pneumatic photo stamps of the app).
+export interface PneumaticValues {
+    tekanan_uji: string;
+    holding_time: string;
+}
+
 export interface GasInMeterValues {
     awal_kalibrasi: string;
     stand_meter_awal: string;

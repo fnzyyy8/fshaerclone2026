@@ -88,7 +88,7 @@ final class InputModuleRegistry
             'field_role' => 'sk',
             'info_subtitle' => 'Sambungan kompor',
             // jumlah_tungku is hidden: stoves are counted as a conversion appliance of the project (konversi.kompor).
-            'extra_fields' => ['isometric_source_label' => 'Sumber Isometrik'],
+            'extra_fields' => ['tekanan_uji' => 'Tekanan Uji (bar)', 'holding_time' => 'Holding Time (menit)', 'isometric_source_label' => 'Sumber Isometrik'],
             'signature_types' => ['ba_sk', 'iso_sk'],
             'signature_title' => 'Tanda Tangan Pelanggan — Berita Acara & Isometrik SK',
             'documents' => [
@@ -100,7 +100,7 @@ final class InputModuleRegistry
             'label' => 'SR',
             'field_role' => 'sr',
             'info_subtitle' => 'Sambungan rumah',
-            'extra_fields' => ['jenis_tapping' => 'Jenis Tapping', 'no_seri_mgrt' => 'No. Seri MGRT', 'merk_brand_mgrt' => 'Merk/Brand MGRT', 'nama_operator' => 'Nama Operator', 'isometric_source_label' => 'Sumber Isometrik'],
+            'extra_fields' => ['jenis_tapping' => 'Jenis Tapping', 'no_seri_mgrt' => 'No. Seri MGRT', 'merk_brand_mgrt' => 'Merk/Brand MGRT', 'nama_operator' => 'Nama Operator', 'tekanan_uji' => 'Tekanan Uji (bar)', 'holding_time' => 'Holding Time (menit)', 'isometric_source_label' => 'Sumber Isometrik'],
             'signature_types' => ['ba_mgrt', 'ba_sr', 'iso_sr'],
             'signature_title' => 'Tanda Tangan Pelanggan — Berita Acara MGRT, SR & Isometrik SR',
             'documents' => [
@@ -162,7 +162,7 @@ final class InputModuleRegistry
                 ['field' => 'qty_seal_tape', 'label' => 'Seal Tape (Pcs)', 'unit' => 'pcs', 'required' => true, 'max' => 100],
                 ['field' => 'qty_tee_1_2', 'label' => 'Tee 1/2" (Pcs) - Opsional', 'unit' => 'pcs', 'required' => false, 'max' => 100],
             ],
-            'fields' => ['isometric_source'],
+            'fields' => ['isometric_source', 'tekanan_uji', 'holding_time'],
             'isometric' => true,
             'iso_lock' => [BaSignature::ISO_SK],
             'material_lock' => [BaSignature::ISO_SK, BaSignature::BA_SK],
@@ -186,7 +186,7 @@ final class InputModuleRegistry
                 ['field' => 'panjang_casing_1_inch_m', 'label' => 'Casing 1" (meter)', 'unit' => 'meter', 'required' => true, 'max' => 100],
                 ['field' => 'qty_sealtape', 'label' => 'Sealtape (Pcs)', 'unit' => 'pcs', 'required' => true, 'max' => 100],
             ],
-            'fields' => ['jenis_tapping', 'no_seri_mgrt', 'merk_brand_mgrt', 'nama_operator', 'isometric_source'],
+            'fields' => ['jenis_tapping', 'no_seri_mgrt', 'merk_brand_mgrt', 'nama_operator', 'isometric_source', 'tekanan_uji', 'holding_time'],
             'isometric' => true,
             'iso_lock' => [BaSignature::ISO_SR],
             'material_lock' => [BaSignature::ISO_SR, BaSignature::BA_SR, BaSignature::BA_MGRT],

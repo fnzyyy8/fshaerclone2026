@@ -165,9 +165,9 @@ class SkDataController extends Controller
             'tanggal_instalasi' => ['required', 'date', 'before_or_equal:'.SkData::latestWorkDate()],
             'notes' => ['nullable', 'string'],
             'isometric_source' => ['nullable', Rule::in(array_keys(SkData::ISO_SOURCES))],
-        ], $materialRules, $conversions->rules($finalReffId)), [
+        ], $materialRules, SkData::pneumaticRules($r->is('api/*')), $conversions->rules($finalReffId)), [
             'reff_id_pelanggan.unique' => 'SK untuk reff_id ini sudah ada. Tidak boleh membuat SK duplikat.',
-        ] + $conversions->messages());
+        ] + SkData::pneumaticMessages() + $conversions->messages());
 
         if ($v->fails()) {
             return response()->json(['success' => false, 'errors' => $v->errors()], 422);
@@ -222,7 +222,8 @@ class SkDataController extends Controller
             'tanggal_instalasi' => ['required', 'date', 'before_or_equal:'.SkData::latestWorkDate()],
             'notes' => ['nullable', 'string'],
             'isometric_source' => ['sometimes', 'nullable', Rule::in(array_keys(SkData::ISO_SOURCES))],
-        ], $materialRules, $conversions->rules($sk->reff_id_pelanggan, $sk)), $conversions->messages());
+        ], $materialRules, SkData::pneumaticRules($r->is('api/*')), $conversions->rules($sk->reff_id_pelanggan, $sk)),
+            SkData::pneumaticMessages() + $conversions->messages());
 
         if ($v->fails()) {
             return response()->json(['success' => false, 'errors' => $v->errors()], 422);

@@ -208,6 +208,9 @@ class ModuleController extends Controller
                 // A signed BA locks the header and materials (PUT answers 422); photos and Kirim Data
                 // stay open. The message, or null when nothing is locked.
                 'data_lock' => $this->dataLock($record),
+                // SK / SR: when the pneumatic "start" photo was taken (Y-m-d H:i:s, app time zone), so the
+                // "finish" stamp can print it; null when unknown. Sent back as pneumatic_start_at.
+                'pneumatic_start_at' => $record->pneumatic_start_at?->format('Y-m-d H:i:s'),
                 // SK only: conversion appliances of the customer's project with the counts
                 // ([{kode, nama, satuan, jumlah}], jumlah null = not filled); sent back as konversi[kode].
                 'conversion_items' => $record instanceof SkData
