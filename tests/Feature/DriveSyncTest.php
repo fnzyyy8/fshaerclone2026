@@ -116,18 +116,52 @@ class DriveSyncTest extends TestCase
         $sheet = collect($this->sent)->where('action', 'sheet')->last()['payload'];
         $this->assertSame(['04. Excel Calon Pelanggan'], $sheet['path']);
         [$report, $data] = $sheet['sheets'];
-        // The tabs of the customer export, the report without its photo link columns.
+        // The tabs of the customer export, each work followed by the links to its photos in this Drive.
         $this->assertSame('Laporan', $report['title']);
-        $this->assertSame(['Reff ID', 'Nama Pelanggan'], array_slice($report['headings'], 0, 2));
-        $this->assertContains('SK - Status', $report['headings']);
-        $this->assertEmpty(preg_grep('/ - Foto /', $report['headings']));
+        $headings = $report['headings'];
+        $this->assertSame(['Reff ID', 'Nama Pelanggan'], array_slice($headings, 0, 2));
+        $this->assertEmpty(preg_grep('/ - Foto /', $headings));
+        $sk = array_search('SK - Tgl CGP Approval', $headings);
+        $this->assertSame(['PNEUMATIC SK START', 'PNEUMATIC SK FINISH', 'VALVE SK', 'SR - Tgl Pemasangan'], array_slice($headings, $sk + 1, 4));
+        $gasIn = array_search('GasIn - Tgl CGP Approval', $headings);
+        $this->assertSame(['BUBBLE TEST GAS IN', 'REGULATOR GAS IN', 'KOMPOR MENYALA GAS IN'], array_slice($headings, $gasIn + 1));
+        $this->assertCount(count($headings), $report['rows'][0]);
         $this->assertSame(['00770001', 'Budi Santoso'], array_slice($report['rows'][0], 0, 2));
+        $row = array_combine($headings, $report['rows'][0]);
+        $link = fn (string $key) => 'https://drive.google.com/file/d/'.DriveUpload::where('item_key', $key)->value('drive_file_id').'/view';
+        $this->assertSame($link('photo:valve'), $row['VALVE SK']);
+        $this->assertSame('', $row['PNEUMATIC SK START']);           // not sent: no link
+        $this->assertStringNotContainsString($link('photo:isometrik_scan'), json_encode($sheet['sheets']));   // documents are not linked
         $this->assertSame('Data Pelanggan', $data['title']);
         $this->assertSame('ID Reff', $data['headings'][0]);
         $this->assertSame([['770001', 'Budi Santoso']], array_map(fn ($row) => array_slice($row, 0, 2), $data['rows']));
-        $this->assertStringNotContainsString('http', json_encode($sheet['sheets']));
+        $this->assertStringNotContainsString('example.test', json_encode($sheet['sheets']));   // never a link to the app
 
         $this->assertSame(3, DriveUpload::where('status', DriveUpload::STATUS_SENT)->count());
+    }
+
+    public function test_the_report_links_only_the_photos_sent_to_this_drive(): void
+    {
+        $this->customer('770011', 'Sari');
+        $other = $this->connection(Project::create(['nama_proyek' => 'Proyek B', 'kode_proyek' => 'PB']));
+        $log = fn (DriveConnection $connection, string $key, string $status, string $id) => DriveUpload::create([
+            'drive_connection_id' => $connection->id, 'reff_id_pelanggan' => '770011', 'module' => 'sk', 'item_key' => $key,
+            'file_name' => $key, 'status' => $status, 'drive_file_id' => $id, 'attempts' => 1,
+        ]);
+        $log($this->connection, 'photo:valve', DriveUpload::STATUS_SENT, 'VALVE');
+        $log($this->connection, 'photo:pneumatic_finish', DriveUpload::STATUS_FAILED, 'FINISH');
+        $log($this->connection, 'doc:ba_sk', DriveUpload::STATUS_SENT, 'BA');
+        $log($other, 'photo:pneumatic_start', DriveUpload::STATUS_SENT, 'OTHER');
+
+        app(DriveSyncService::class)->sendSheet($this->connection);
+
+        $sheets = collect($this->sent)->where('action', 'sheet')->last()['payload']['sheets'];
+        $row = array_combine($sheets[0]['headings'], $sheets[0]['rows'][0]);
+        $this->assertSame('https://drive.google.com/file/d/VALVE/view', $row['VALVE SK']);
+        $this->assertSame('', $row['PNEUMATIC SK FINISH']);          // failed: no link
+        $this->assertSame('', $row['PNEUMATIC SK START']);           // sent to another Drive only
+        $this->assertSame('', $row['PONDASI SR']);                   // no SR yet
+        $this->assertStringNotContainsString('/d/BA/', json_encode($sheets));   // a document (PDF), not a photo
     }
 
     public function test_the_spreadsheet_is_written_only_at_a_cgp_approval_with_every_customer(): void
